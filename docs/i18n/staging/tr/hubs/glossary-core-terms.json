@@ -1,0 +1,532 @@
+{
+  "_about": "Core glossary terms for /tr/learn/glossary/. Written natively, one entry per English core term plus Sun sign, Moon sign and the dignity group. The dignity wording uses zarar / zarardadır on the owner's instruction (the glossary.json sign list says zararlı; see the review note). 'receipt' strings use the engine's real orbs. Aliases listed here are the words the tooltip should also recognise.",
+  "draft": true,
+  "locale": "tr",
+  "path": "/tr/learn/glossary/",
+  "terms": [
+    {
+      "slug": "birth-chart",
+      "term": "doğum haritası",
+      "englishTerm": "birth chart",
+      "aliases": [
+        "natal harita",
+        "doğum çizelgesi"
+      ],
+      "group": "setup",
+      "level": "core",
+      "plainDefinition": "Doğduğun an gökyüzünün, doğduğun yerden bakıldığında çizilmiş haritası.",
+      "definition": "Doğum haritası, doğum tarihinden, saatinden ve yerinden hesaplanan bir gökyüzü çizimidir. Güneş, Ay ve gezegenlerin burçlardaki yerini, evleri ve aralarındaki açıları gösterir. Hesap bir gerçektir; ondan ne çıkarılacağı ise astrolojinin yorumudur.",
+      "related": [
+        "big-three",
+        "house",
+        "aspect"
+      ],
+      "path": "/tr/learn/glossary/#birth-chart"
+    },
+    {
+      "slug": "big-three",
+      "term": "Büyük Üçlü",
+      "englishTerm": "big three",
+      "aliases": [
+        "Güneş, Ay ve yükselen"
+      ],
+      "group": "setup",
+      "level": "core",
+      "plainDefinition": "Güneş burcun, Ay burcun ve yükselen burcun: haritanın en hızlı giriş kapısı.",
+      "definition": "Büyük Üçlü, bir haritayı tanımanın en kısa yoludur: Güneş benliği ve yönü, Ay ihtiyacı ve rahatlığı, yükselen ise ilk izlenimi anlatır. Yükselen burç için doğum saati gerekir; saat yoksa Büyük Üçlü yalnızca Güneş ve Ay ile, daha düşük bir yorum netliğiyle okunur.",
+      "related": [
+        "sun-sign",
+        "moon-sign",
+        "rising-sign"
+      ],
+      "path": "/tr/learn/glossary/#big-three"
+    },
+    {
+      "slug": "house-system",
+      "term": "ev sistemi",
+      "englishTerm": "house system",
+      "aliases": [
+        "ev bölme sistemi"
+      ],
+      "group": "setup",
+      "level": "core",
+      "plainDefinition": "Gökyüzünü on iki eve bölmenin yöntemi.",
+      "definition": "Ev sistemi, doğum haritasının on iki eve nasıl bölüneceğini belirler. Sistemler arasında hesap farkı vardır; aynı gezegen bir sistemde bir evde, başka bir sistemde komşu evde görünebilir.",
+      "related": [
+        "whole-sign-houses",
+        "placidus",
+        "house"
+      ],
+      "path": "/tr/learn/glossary/#house-system"
+    },
+    {
+      "slug": "whole-sign-houses",
+      "term": "Tüm burç evleri",
+      "englishTerm": "whole sign houses",
+      "aliases": [
+        "tüm burç ev sistemi",
+        "bütün burç evleri"
+      ],
+      "group": "setup",
+      "level": "core",
+      "plainDefinition": "Yükselen burcun tamamının birinci ev olduğu, sonraki her burcun bir sonraki ev olduğu sistem.",
+      "definition": "Tüm burç evlerinde ev sınırları burç sınırlarına denk gelir. Yükselen burç birinci evin tamamıdır ve yükselenin derecesi bu evin içinde bir yerde durur; sonraki burç ikinci ev olur ve böyle on ikinci eve kadar gider. En eski ev sistemlerinden biridir.",
+      "related": [
+        "house-system",
+        "placidus",
+        "rising-sign"
+      ],
+      "path": "/tr/learn/glossary/#whole-sign-houses"
+    },
+    {
+      "slug": "placidus",
+      "term": "Placidus",
+      "englishTerm": "Placidus",
+      "aliases": [
+        "Placidus evleri"
+      ],
+      "group": "setup",
+      "level": "core",
+      "plainDefinition": "Evlerin eşit olmayan boyda olduğu, yükselenin birinci evin başlangıcı sayıldığı yaygın bir ev sistemi.",
+      "definition": "Placidus, zamana dayalı bir bölme yöntemidir: ev sınırları burç sınırlarını izlemez ve evler farklı genişlikte olabilir. Kutup bölgelerine yakın enlemlerde hesap yapılamaz ya da tuhaflaşır; bu yüzden her yerde çalışmaz.",
+      "related": [
+        "house-system",
+        "whole-sign-houses",
+        "ascendant"
+      ],
+      "path": "/tr/learn/glossary/#placidus"
+    },
+    {
+      "slug": "degree",
+      "term": "derece",
+      "englishTerm": "degree",
+      "aliases": [
+        "dereceler"
+      ],
+      "group": "anatomy",
+      "level": "core",
+      "plainDefinition": "Bir burcun içindeki konum: otuz derecelik bir burçta 0° ile 30° arası bir sayı.",
+      "definition": "Her burç 30 derecelik bir dilimdir ve bir gezegenin derecesi onun o dilimin neresinde durduğunu söyler. Derece, bir açının ne kadar tam olduğunu hesaplamak için de kullanılır. Bir gezegen burç sınırına yakınsa derece, o gezegenin burcunu belirleyebilir.",
+      "related": [
+        "placement",
+        "aspect",
+        "orb"
+      ],
+      "path": "/tr/learn/glossary/#degree"
+    },
+    {
+      "slug": "placement",
+      "term": "yerleşim",
+      "englishTerm": "placement",
+      "aliases": [
+        "yerleşimler"
+      ],
+      "group": "anatomy",
+      "level": "core",
+      "plainDefinition": "Bir gezegenin harita üzerindeki yeri: hangi burçta, hangi evde ve hangi derecede.",
+      "definition": "Yerleşim bir gezegenin burcunu, evini ve derecesini bir arada anlatır. Burç gezegenin nasıl çalıştığını, ev bunun hayatın hangi alanında göründüğünü gösterir. Güneş, Ay ve on gezegenin her biri için bir yerleşim vardır.",
+      "related": [
+        "house",
+        "degree",
+        "big-three"
+      ],
+      "path": "/tr/learn/glossary/#placement"
+    },
+    {
+      "slug": "house",
+      "term": "ev",
+      "englishTerm": "house",
+      "aliases": [
+        "evler"
+      ],
+      "group": "anatomy",
+      "level": "core",
+      "plainDefinition": "Hayatının on iki alanından biri: hangi gezegenin neyle ilgilendiğini gösterir.",
+      "definition": "Ev, doğum haritasının on iki dilimden biridir ve her biri hayatın bir alanına bağlıdır: kimlik, para, yakın çevre, ev ve aile, keyif, günlük işler, ortaklık, ortak kaynaklar, inanç, itibar, topluluk ve içe çekilme. Evler doğum saati ve yer gerektirir.",
+      "related": [
+        "house-system",
+        "placement",
+        "rising-sign"
+      ],
+      "path": "/tr/learn/glossary/#house"
+    },
+    {
+      "slug": "rising-sign",
+      "term": "yükselen burç",
+      "englishTerm": "rising sign",
+      "aliases": [
+        "yükselen",
+        "Asendant burcu"
+      ],
+      "group": "anatomy",
+      "level": "core",
+      "plainDefinition": "Doğduğun anda doğu ufkunda yükselmekte olan burç.",
+      "definition": "Yükselen burç, doğum anında doğu ufkundan çıkan burçtur ve yaklaşık iki saatte bir değişir; bu yüzden doğum saati gerektirir. Astrolojide dışa dönük yüzün ve ilk izlenimin okunduğu yerdir ve birinci evin başlangıcını işaretler.",
+      "related": [
+        "ascendant",
+        "big-three",
+        "whole-sign-houses"
+      ],
+      "path": "/tr/learn/glossary/#rising-sign"
+    },
+    {
+      "slug": "north-node",
+      "term": "Kuzey Ay düğümü",
+      "englishTerm": "north node",
+      "aliases": [
+        "Kuzey düğüm"
+      ],
+      "group": "anatomy",
+      "level": "core",
+      "plainDefinition": "Ay'ın yörüngesinin ekliptiği yukarı doğru kestiği nokta: astrolojide yöneldiğin yön olarak okunur.",
+      "definition": "Ay düğümleri bir gezegen değil, hesaplanmış noktalardır: Ay'ın yörüngesi ile Güneş'in görünen yolunun kesiştiği iki yer. Kuzey düğüm, astrolojide gelişmeye çalıştığın yön olarak okunur. Hesap bir gerçektir, bu anlam ise yorumdur.",
+      "related": [
+        "south-node",
+        "placement"
+      ],
+      "path": "/tr/learn/glossary/#north-node"
+    },
+    {
+      "slug": "south-node",
+      "term": "Güney Ay düğümü",
+      "englishTerm": "south node",
+      "aliases": [
+        "Güney düğüm"
+      ],
+      "group": "anatomy",
+      "level": "core",
+      "plainDefinition": "Kuzey düğümün tam karşısındaki nokta: astrolojide tanıdık olan, geride bırakılanı anlatır.",
+      "definition": "Güney düğüm her zaman Kuzey düğümün karşısındadır: aynı derece, karşıt burç. Astrolojide alışkanlık ve geçmişten gelen eğilim olarak okunur; bu anlam, hesaplanan konumun kendisi gibi ölçülebilir bir şey değildir.",
+      "related": [
+        "north-node",
+        "opposition"
+      ],
+      "path": "/tr/learn/glossary/#south-node"
+    },
+    {
+      "slug": "ascendant",
+      "term": "Asendant",
+      "englishTerm": "ascendant",
+      "aliases": [
+        "yükselen derece",
+        "ASC"
+      ],
+      "group": "anatomy",
+      "level": "core",
+      "plainDefinition": "Doğu ufkunun harita üzerindeki tam derecesi: birinci evin başlangıcı.",
+      "definition": "Asendant, yükselen burcun içindeki tam derecedir. Ev sistemine göre birinci evin başlangıcı olabilir ya da Tüm burç evlerinde birinci evin içinde bir nokta olarak kalır. Doğum saati bir dakika bile kaysa derecesi değişebilir.",
+      "related": [
+        "rising-sign",
+        "house-system",
+        "placidus"
+      ],
+      "path": "/tr/learn/glossary/#ascendant"
+    },
+    {
+      "slug": "aspect",
+      "term": "açı",
+      "englishTerm": "aspect",
+      "aliases": [
+        "açılar"
+      ],
+      "group": "aspect",
+      "level": "core",
+      "plainDefinition": "İki gezegen arasındaki ölçülmüş açı; astrologlar bunu iki parça arasındaki ilişki olarak okur.",
+      "definition": "Açı, haritadaki iki noktanın arasındaki mesafenin derece olarak ölçülmesidir. Beş büyük açı vardır: kavuşum, sekstil, kare, üçgen ve karşıt. Açının tam açıya ne kadar yakın olduğuna orb denir.",
+      "related": [
+        "conjunction",
+        "sextile",
+        "square",
+        "trine",
+        "opposition",
+        "orb"
+      ],
+      "path": "/tr/learn/glossary/#aspect"
+    },
+    {
+      "slug": "conjunction",
+      "term": "kavuşum",
+      "englishTerm": "conjunction",
+      "aliases": [
+        "kavuşum açısı"
+      ],
+      "group": "aspect",
+      "level": "core",
+      "plainDefinition": "0° açı: iki parçayı aynı yerde toplar.",
+      "definition": "Kavuşumda iki gezegen aynı yerde, birbirine çok yakın durur ve haritada tek bir ses gibi okunur. Etkisi, birleştirdiği gezegenlere bağlıdır; iki uyumlu gezegende güç, iki zıt gezegende gerilim getirebilir.",
+      "related": [
+        "aspect",
+        "orb"
+      ],
+      "path": "/tr/learn/glossary/#conjunction",
+      "receipt": "Kavuşum için kullanılan orb: 8° (Güneş ve Ay söz konusuysa 10°)."
+    },
+    {
+      "slug": "sextile",
+      "term": "sekstil",
+      "englishTerm": "sextile",
+      "aliases": [],
+      "group": "aspect",
+      "level": "core",
+      "plainDefinition": "60° açı: iki parçanın birlikte çalışabileceği bir fırsat olarak okunur.",
+      "definition": "Sekstil iki gezegenin 60 derece uzakta durmasıdır ve genellikle uyumlu element ya da tamamlayıcı yapıdaki burçlar arasında oluşur. Kolay ama kendiliğinden gelmeyen bir iş birliği olarak okunur: kullanmak istersen orada.",
+      "related": [
+        "aspect",
+        "trine"
+      ],
+      "path": "/tr/learn/glossary/#sextile",
+      "receipt": "Sekstil için kullanılan orb: 4° (Güneş ve Ay söz konusuysa 5°)."
+    },
+    {
+      "slug": "square",
+      "term": "kare",
+      "englishTerm": "square",
+      "aliases": [
+        "kare açı"
+      ],
+      "group": "aspect",
+      "level": "core",
+      "plainDefinition": "90° açı: eylem ya da ayarlama isteyen bir sürtüşme olarak okunur.",
+      "definition": "Kare, iki gezegenin 90 derece uzakta olmasıdır. Aynı niteliği paylaşan ama elementi uyuşmayan burçlar arasında oluşur ve astrolojide harekete geçiren gerilim olarak okunur. Gerilim bir hüküm değil, bir eğilimdir.",
+      "related": [
+        "aspect",
+        "opposition"
+      ],
+      "path": "/tr/learn/glossary/#square",
+      "receipt": "Kare için kullanılan orb: 7° (Güneş ve Ay söz konusuysa 8°)."
+    },
+    {
+      "slug": "trine",
+      "term": "üçgen",
+      "englishTerm": "trine",
+      "aliases": [
+        "üçgen açı"
+      ],
+      "group": "aspect",
+      "level": "core",
+      "plainDefinition": "120° açı: iki parça arasında kolayca akan bir bağlantı olarak okunur.",
+      "definition": "Üçgen, iki gezegenin 120 derece uzakta olmasıdır ve genellikle aynı elementteki burçlar arasında oluşur. Kolaylık getirir; ama sürtüşme olmadığı için bu yeteneği geliştirmek bazen sana kalır.",
+      "related": [
+        "aspect",
+        "sextile"
+      ],
+      "path": "/tr/learn/glossary/#trine",
+      "receipt": "Üçgen için kullanılan orb: 7° (Güneş ve Ay söz konusuysa 8°)."
+    },
+    {
+      "slug": "opposition",
+      "term": "karşıt",
+      "englishTerm": "opposition",
+      "aliases": [
+        "karşıt açı"
+      ],
+      "group": "aspect",
+      "level": "core",
+      "plainDefinition": "180° açı: iki noktayı birbirinin tam karşısına koyar.",
+      "definition": "Karşıt, iki gezegenin haritanın zıt uçlarında durmasıdır. Astrolojide iki ihtiyaç arasında gidip gelmek, çoğu zaman da gerilimi başkalarında görmek olarak okunur. Dengeyi bulduğunda iki ucu birlikte kullanmak mümkündür.",
+      "related": [
+        "aspect",
+        "square"
+      ],
+      "path": "/tr/learn/glossary/#opposition",
+      "receipt": "Karşıt için kullanılan orb: 8° (Güneş ve Ay söz konusuysa 10°)."
+    },
+    {
+      "slug": "retrograde",
+      "term": "retro",
+      "englishTerm": "retrograde",
+      "aliases": [
+        "retro hareket",
+        "geri hareket"
+      ],
+      "group": "timing",
+      "level": "core",
+      "plainDefinition": "Bir gezegenin gökyüzünde geriye gidiyormuş gibi görünmesi.",
+      "definition": "Retro, Dünya'dan bakıldığında bir gezegenin burçlar boyunca geriye doğru ilerlemiş gibi görünmesidir. Bir görünüm etkisidir: gezegen gerçekte geri gitmez. Merkür yılda üç ya da dört kez retroya girer; astrolojide bu dönem yeniden bakma ve gözden geçirme zamanı olarak okunur.",
+      "related": [
+        "transit",
+        "station"
+      ],
+      "path": "/tr/learn/glossary/#retrograde"
+    },
+    {
+      "slug": "transit",
+      "term": "transit",
+      "englishTerm": "transit",
+      "aliases": [
+        "transitler"
+      ],
+      "group": "timing",
+      "level": "core",
+      "plainDefinition": "Bugünün gökyüzündeki bir gezegenin, doğum haritandaki bir noktayla kurduğu ilişki.",
+      "definition": "Transit, gökyüzünde şu an hareket eden bir gezegenin, doğum haritandaki bir gezegenin ya da noktanın üzerinden geçmesi ya da onunla açı yapmasıdır. Zamanlama okumalarının temelidir. Zodiacs transit açıları için 3° orb kullanır.",
+      "related": [
+        "retrograde",
+        "aspect",
+        "ingress"
+      ],
+      "path": "/tr/learn/glossary/#transit",
+      "receipt": "Transitlerde kullanılan orb: 3°."
+    },
+    {
+      "slug": "element",
+      "term": "element",
+      "englishTerm": "element",
+      "aliases": [
+        "elementler"
+      ],
+      "group": "sign-quality",
+      "level": "core",
+      "plainDefinition": "Burçların dört gruba ayrıldığı yapı: Ateş, Toprak, Hava ve Su.",
+      "definition": "Her element üç burç içerir ve bir mizaç ailesini anlatır: Ateş (Koç, Aslan, Yay), Toprak (Boğa, Başak, Oğlak), Hava (İkizler, Terazi, Kova) ve Su (Yengeç, Akrep, Balık). Aynı elementteki burçlar birbirine üçgen açıyla bağlanır.",
+      "related": [
+        "modality",
+        "trine"
+      ],
+      "path": "/tr/learn/glossary/#element"
+    },
+    {
+      "slug": "modality",
+      "term": "nitelik",
+      "englishTerm": "modality",
+      "aliases": [
+        "nitelikler",
+        "modalite"
+      ],
+      "group": "sign-quality",
+      "level": "core",
+      "plainDefinition": "Burçların üç gruba ayrıldığı yapı: Öncü, Sabit ve Değişken.",
+      "definition": "Nitelik, bir burcun mevsimdeki rolünü anlatır: Öncü burçlar başlatır, Sabit burçlar sürdürür, Değişken burçlar uyarlar. Her niteliğin dört burcu vardır ve aralarında kare ya da karşıt açı oluşur.",
+      "related": [
+        "element",
+        "square",
+        "opposition"
+      ],
+      "path": "/tr/learn/glossary/#modality"
+    },
+    {
+      "slug": "sun-sign",
+      "term": "Güneş burcu",
+      "englishTerm": "sun sign",
+      "aliases": [
+        "burç",
+        "Güneş"
+      ],
+      "group": "setup",
+      "level": "core",
+      "plainDefinition": "Doğduğun gün Güneş'in bulunduğu burç: herkesin bildiği burcun.",
+      "definition": "Güneş burcu, doğum anında Güneş'in bulunduğu burçtur. Burç sınırında doğduysan doğum saati ve yer, burcunu belirler; çünkü geçiş her yıl aynı saatte olmaz. Burç, haritanın yalnızca bir parçasıdır.",
+      "related": [
+        "big-three",
+        "moon-sign",
+        "placement"
+      ],
+      "path": "/tr/learn/glossary/#sun-sign"
+    },
+    {
+      "slug": "moon-sign",
+      "term": "Ay burcu",
+      "englishTerm": "moon sign",
+      "aliases": [
+        "Ay"
+      ],
+      "group": "setup",
+      "level": "core",
+      "plainDefinition": "Doğduğun anda Ay'ın bulunduğu burç: ihtiyaçların ve duygusal alışkanlıkların.",
+      "definition": "Ay yaklaşık iki buçuk günde bir burç değiştirir; bu yüzden Ay burcunu bulmak için doğum tarihi yetmez, saat de gerekir. Astrolojide neye ihtiyaç duyduğunu ve nasıl toparlandığını anlatır.",
+      "related": [
+        "big-three",
+        "sun-sign"
+      ],
+      "path": "/tr/learn/glossary/#moon-sign"
+    },
+    {
+      "slug": "essential-dignity",
+      "term": "asalet",
+      "englishTerm": "essential dignity",
+      "aliases": [
+        "asalet durumu"
+      ],
+      "group": "dignity",
+      "level": "intermediate",
+      "plainDefinition": "Bir gezegenin bir burçta ne kadar desteklendiğini anlatan geleneksel sistem.",
+      "definition": "Asalet, geleneksel astrolojide bir gezegenin burcunu nasıl taşıdığını anlatan dört durumdan oluşur: yönetici, yücelim, zarar ve düşüş. Bunlar sade veri olarak verilir, hüküm olarak değil.",
+      "related": [
+        "domicile",
+        "exaltation",
+        "detriment",
+        "fall"
+      ],
+      "path": "/tr/learn/glossary/#essential-dignity"
+    },
+    {
+      "slug": "domicile",
+      "term": "yönetici",
+      "englishTerm": "domicile",
+      "aliases": [
+        "yöneticilik"
+      ],
+      "group": "dignity",
+      "level": "intermediate",
+      "plainDefinition": "Gezegenin kendi yönettiği burçta bulunması.",
+      "definition": "Yönetici durumda gezegen kendi burcundadır: örneğin Venüs Boğa burcunda. Geleneksel olarak gezegenin evinde gibi rahat olduğu söylenir.",
+      "related": [
+        "essential-dignity",
+        "detriment"
+      ],
+      "path": "/tr/learn/glossary/#domicile"
+    },
+    {
+      "slug": "exaltation",
+      "term": "yücelim",
+      "englishTerm": "exaltation",
+      "aliases": [
+        "yüceliş"
+      ],
+      "group": "dignity",
+      "level": "intermediate",
+      "plainDefinition": "Gezegenin özellikle desteklenmiş sayıldığı burç.",
+      "definition": "Yücelim, geleneksel olarak bir gezegenin ağırlanan bir konuk gibi karşılandığı burçtur: örneğin Güneş Koç burcunda.",
+      "related": [
+        "essential-dignity",
+        "fall"
+      ],
+      "path": "/tr/learn/glossary/#exaltation"
+    },
+    {
+      "slug": "detriment",
+      "term": "zarar",
+      "englishTerm": "detriment",
+      "aliases": [
+        "zarardadır",
+        "zararda"
+      ],
+      "group": "dignity",
+      "level": "intermediate",
+      "plainDefinition": "Gezegenin yönettiği burcun tam karşısındaki burçta bulunması.",
+      "definition": "Zarar, gezegenin kendi yönettiği burcun karşısındaki burçta durmasıdır; örneğin Venüs Koç burcunda zarardadır. Geleneksel olarak gezegenin işi zorlukla yaptığı söylenir. Bu bir hüküm değil, geleneksel bir etikettir.",
+      "related": [
+        "domicile",
+        "essential-dignity"
+      ],
+      "path": "/tr/learn/glossary/#detriment"
+    },
+    {
+      "slug": "fall",
+      "term": "düşüş",
+      "englishTerm": "fall",
+      "aliases": [
+        "düşüşte"
+      ],
+      "group": "dignity",
+      "level": "intermediate",
+      "plainDefinition": "Gezegenin yücelim burcunun tam karşısındaki burçta bulunması.",
+      "definition": "Düşüş, yücelim burcunun karşısındaki burçtur: örneğin Güneş Terazi burcunda düşüştedir. Geleneksel olarak desteğin az olduğu bir durum olarak anılır.",
+      "related": [
+        "exaltation",
+        "essential-dignity"
+      ],
+      "path": "/tr/learn/glossary/#fall"
+    }
+  ]
+}

@@ -1,0 +1,1412 @@
+{
+  "_about": "78 Sun-sign pair entries for /tr/compatibility/: canonical slug in zodiac order (same as src/lib/compat.ts pairSlug), Turkish title (base, without ' | Zodiacs.org'), meta description, link anchor. Every sign is written 'X burcu' (all twelve; required for Terazi, Yay, Kova and Balık). Same-sign pairs read 'İki X burcunun uyumu'. The per-pair articles themselves are not part of this draft.",
+  "draft": true,
+  "locale": "tr",
+  "count": 78,
+  "pairs": [
+    {
+      "slug": "aries-aries",
+      "signs": [
+        "aries",
+        "aries"
+      ],
+      "path": "/tr/compatibility/aries-aries/",
+      "title": "İki Koç burcunun uyumu",
+      "description": "İki Koç burcunun uyumu: aynı hız, aynı sabırsızlık. Nerede akar, nerede sürter, neyle kalıcı olur?",
+      "anchor": "İki Koç burcu",
+      "distance": 0,
+      "elements": [
+        "ateş",
+        "ateş"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "aries-taurus",
+      "signs": [
+        "aries",
+        "taurus"
+      ],
+      "path": "/tr/compatibility/aries-taurus/",
+      "title": "Koç burcu ile Boğa burcu uyumu",
+      "description": "Koç burcu ile Boğa burcu uyumu: atılgan ve sabırlı, ateş ile toprak (komşu burçlar, farklı ritim). Nerede akar, nerede sürter?",
+      "anchor": "Koç burcu ile Boğa burcu",
+      "distance": 1,
+      "elements": [
+        "ateş",
+        "toprak"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "aries-gemini",
+      "signs": [
+        "aries",
+        "gemini"
+      ],
+      "path": "/tr/compatibility/aries-gemini/",
+      "title": "Koç burcu ile İkizler burcu uyumu",
+      "description": "Koç burcu ile İkizler burcu uyumu: atılgan ve meraklı, ateş ile hava (iş birliği kolay). Nerede akar, nerede sürter?",
+      "anchor": "Koç burcu ile İkizler burcu",
+      "distance": 2,
+      "elements": [
+        "ateş",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "aries-cancer",
+      "signs": [
+        "aries",
+        "cancer"
+      ],
+      "path": "/tr/compatibility/aries-cancer/",
+      "title": "Koç burcu ile Yengeç burcu uyumu",
+      "description": "Koç burcu ile Yengeç burcu uyumu: atılgan ve korumacı, ateş ile su (sürtüşme çıkarır, harekete geçirir). Nerede akar, nerede sürter?",
+      "anchor": "Koç burcu ile Yengeç burcu",
+      "distance": 3,
+      "elements": [
+        "ateş",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "aries-leo",
+      "signs": [
+        "aries",
+        "leo"
+      ],
+      "path": "/tr/compatibility/aries-leo/",
+      "title": "Koç burcu ile Aslan burcu uyumu",
+      "description": "Koç burcu ile Aslan burcu uyumu: atılgan ve cömert, iki ateş burcu (doğal bir akış). Nerede akar, nerede sürter?",
+      "anchor": "Koç burcu ile Aslan burcu",
+      "distance": 4,
+      "elements": [
+        "ateş",
+        "ateş"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "aries-virgo",
+      "signs": [
+        "aries",
+        "virgo"
+      ],
+      "path": "/tr/compatibility/aries-virgo/",
+      "title": "Koç burcu ile Başak burcu uyumu",
+      "description": "Koç burcu ile Başak burcu uyumu: atılgan ve titiz, ateş ile toprak (ayarlama isteyen bir çift). Nerede akar, nerede sürter?",
+      "anchor": "Koç burcu ile Başak burcu",
+      "distance": 5,
+      "elements": [
+        "ateş",
+        "toprak"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "aries-libra",
+      "signs": [
+        "aries",
+        "libra"
+      ],
+      "path": "/tr/compatibility/aries-libra/",
+      "title": "Koç burcu ile Terazi burcu uyumu",
+      "description": "Koç burcu ile Terazi burcu uyumu: atılgan ve dengeli, ateş ile hava (karşıt ama tamamlayıcı). Nerede akar, nerede sürter?",
+      "anchor": "Koç burcu ile Terazi burcu",
+      "distance": 6,
+      "elements": [
+        "ateş",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "aries-scorpio",
+      "signs": [
+        "aries",
+        "scorpio"
+      ],
+      "path": "/tr/compatibility/aries-scorpio/",
+      "title": "Koç burcu ile Akrep burcu uyumu",
+      "description": "Koç burcu ile Akrep burcu uyumu: atılgan ve yoğun, ateş ile su (ayarlama isteyen bir çift). Nerede akar, nerede sürter?",
+      "anchor": "Koç burcu ile Akrep burcu",
+      "distance": 5,
+      "elements": [
+        "ateş",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "aries-sagittarius",
+      "signs": [
+        "aries",
+        "sagittarius"
+      ],
+      "path": "/tr/compatibility/aries-sagittarius/",
+      "title": "Koç burcu ile Yay burcu uyumu",
+      "description": "Koç burcu ile Yay burcu uyumu: atılgan ve özgür, iki ateş burcu (doğal bir akış). Nerede akar, nerede sürter?",
+      "anchor": "Koç burcu ile Yay burcu",
+      "distance": 4,
+      "elements": [
+        "ateş",
+        "ateş"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "aries-capricorn",
+      "signs": [
+        "aries",
+        "capricorn"
+      ],
+      "path": "/tr/compatibility/aries-capricorn/",
+      "title": "Koç burcu ile Oğlak burcu uyumu",
+      "description": "Koç burcu ile Oğlak burcu uyumu: atılgan ve kararlı, ateş ile toprak (sürtüşme çıkarır, harekete geçirir). Nerede akar, nerede sürter?",
+      "anchor": "Koç burcu ile Oğlak burcu",
+      "distance": 3,
+      "elements": [
+        "ateş",
+        "toprak"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "aries-aquarius",
+      "signs": [
+        "aries",
+        "aquarius"
+      ],
+      "path": "/tr/compatibility/aries-aquarius/",
+      "title": "Koç burcu ile Kova burcu uyumu",
+      "description": "Koç burcu ile Kova burcu uyumu: atılgan ve bağımsız, ateş ile hava (iş birliği kolay). Nerede akar, nerede sürter?",
+      "anchor": "Koç burcu ile Kova burcu",
+      "distance": 2,
+      "elements": [
+        "ateş",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "aries-pisces",
+      "signs": [
+        "aries",
+        "pisces"
+      ],
+      "path": "/tr/compatibility/aries-pisces/",
+      "title": "Koç burcu ile Balık burcu uyumu",
+      "description": "Koç burcu ile Balık burcu uyumu: atılgan ve duyarlı, ateş ile su (komşu burçlar, farklı ritim). Nerede akar, nerede sürter?",
+      "anchor": "Koç burcu ile Balık burcu",
+      "distance": 1,
+      "elements": [
+        "ateş",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "taurus-taurus",
+      "signs": [
+        "taurus",
+        "taurus"
+      ],
+      "path": "/tr/compatibility/taurus-taurus/",
+      "title": "İki Boğa burcunun uyumu",
+      "description": "İki Boğa burcunun uyumu: aynı inat, aynı konfor düşkünlüğü. Nerede akar, nerede sürter, neyle kalıcı olur?",
+      "anchor": "İki Boğa burcu",
+      "distance": 0,
+      "elements": [
+        "toprak",
+        "toprak"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "taurus-gemini",
+      "signs": [
+        "taurus",
+        "gemini"
+      ],
+      "path": "/tr/compatibility/taurus-gemini/",
+      "title": "Boğa burcu ile İkizler burcu uyumu",
+      "description": "Boğa burcu ile İkizler burcu uyumu: sabırlı ve meraklı, toprak ile hava (komşu burçlar, farklı ritim). Nerede akar, nerede sürter?",
+      "anchor": "Boğa burcu ile İkizler burcu",
+      "distance": 1,
+      "elements": [
+        "toprak",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "taurus-cancer",
+      "signs": [
+        "taurus",
+        "cancer"
+      ],
+      "path": "/tr/compatibility/taurus-cancer/",
+      "title": "Boğa burcu ile Yengeç burcu uyumu",
+      "description": "Boğa burcu ile Yengeç burcu uyumu: sabırlı ve korumacı, toprak ile su (iş birliği kolay). Nerede akar, nerede sürter?",
+      "anchor": "Boğa burcu ile Yengeç burcu",
+      "distance": 2,
+      "elements": [
+        "toprak",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "taurus-leo",
+      "signs": [
+        "taurus",
+        "leo"
+      ],
+      "path": "/tr/compatibility/taurus-leo/",
+      "title": "Boğa burcu ile Aslan burcu uyumu",
+      "description": "Boğa burcu ile Aslan burcu uyumu: sabırlı ve cömert, toprak ile ateş (sürtüşme çıkarır, harekete geçirir). Nerede akar, nerede sürter?",
+      "anchor": "Boğa burcu ile Aslan burcu",
+      "distance": 3,
+      "elements": [
+        "toprak",
+        "ateş"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "taurus-virgo",
+      "signs": [
+        "taurus",
+        "virgo"
+      ],
+      "path": "/tr/compatibility/taurus-virgo/",
+      "title": "Boğa burcu ile Başak burcu uyumu",
+      "description": "Boğa burcu ile Başak burcu uyumu: sabırlı ve titiz, iki toprak burcu (doğal bir akış). Nerede akar, nerede sürter?",
+      "anchor": "Boğa burcu ile Başak burcu",
+      "distance": 4,
+      "elements": [
+        "toprak",
+        "toprak"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "taurus-libra",
+      "signs": [
+        "taurus",
+        "libra"
+      ],
+      "path": "/tr/compatibility/taurus-libra/",
+      "title": "Boğa burcu ile Terazi burcu uyumu",
+      "description": "Boğa burcu ile Terazi burcu uyumu: sabırlı ve dengeli, toprak ile hava (ayarlama isteyen bir çift). Nerede akar, nerede sürter?",
+      "anchor": "Boğa burcu ile Terazi burcu",
+      "distance": 5,
+      "elements": [
+        "toprak",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "taurus-scorpio",
+      "signs": [
+        "taurus",
+        "scorpio"
+      ],
+      "path": "/tr/compatibility/taurus-scorpio/",
+      "title": "Boğa burcu ile Akrep burcu uyumu",
+      "description": "Boğa burcu ile Akrep burcu uyumu: sabırlı ve yoğun, toprak ile su (karşıt ama tamamlayıcı). Nerede akar, nerede sürter?",
+      "anchor": "Boğa burcu ile Akrep burcu",
+      "distance": 6,
+      "elements": [
+        "toprak",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "taurus-sagittarius",
+      "signs": [
+        "taurus",
+        "sagittarius"
+      ],
+      "path": "/tr/compatibility/taurus-sagittarius/",
+      "title": "Boğa burcu ile Yay burcu uyumu",
+      "description": "Boğa burcu ile Yay burcu uyumu: sabırlı ve özgür, toprak ile ateş (ayarlama isteyen bir çift). Nerede akar, nerede sürter?",
+      "anchor": "Boğa burcu ile Yay burcu",
+      "distance": 5,
+      "elements": [
+        "toprak",
+        "ateş"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "taurus-capricorn",
+      "signs": [
+        "taurus",
+        "capricorn"
+      ],
+      "path": "/tr/compatibility/taurus-capricorn/",
+      "title": "Boğa burcu ile Oğlak burcu uyumu",
+      "description": "Boğa burcu ile Oğlak burcu uyumu: sabırlı ve kararlı, iki toprak burcu (doğal bir akış). Nerede akar, nerede sürter?",
+      "anchor": "Boğa burcu ile Oğlak burcu",
+      "distance": 4,
+      "elements": [
+        "toprak",
+        "toprak"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "taurus-aquarius",
+      "signs": [
+        "taurus",
+        "aquarius"
+      ],
+      "path": "/tr/compatibility/taurus-aquarius/",
+      "title": "Boğa burcu ile Kova burcu uyumu",
+      "description": "Boğa burcu ile Kova burcu uyumu: sabırlı ve bağımsız, toprak ile hava (sürtüşme çıkarır, harekete geçirir). Nerede akar, nerede sürter?",
+      "anchor": "Boğa burcu ile Kova burcu",
+      "distance": 3,
+      "elements": [
+        "toprak",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "taurus-pisces",
+      "signs": [
+        "taurus",
+        "pisces"
+      ],
+      "path": "/tr/compatibility/taurus-pisces/",
+      "title": "Boğa burcu ile Balık burcu uyumu",
+      "description": "Boğa burcu ile Balık burcu uyumu: sabırlı ve duyarlı, toprak ile su (iş birliği kolay). Nerede akar, nerede sürter?",
+      "anchor": "Boğa burcu ile Balık burcu",
+      "distance": 2,
+      "elements": [
+        "toprak",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "gemini-gemini",
+      "signs": [
+        "gemini",
+        "gemini"
+      ],
+      "path": "/tr/compatibility/gemini-gemini/",
+      "title": "İki İkizler burcunun uyumu",
+      "description": "İki İkizler burcunun uyumu: iki meraklı zihin, çifte ruh hâli. Nerede akar, nerede sürter, neyle kalıcı olur?",
+      "anchor": "İki İkizler burcu",
+      "distance": 0,
+      "elements": [
+        "hava",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "gemini-cancer",
+      "signs": [
+        "gemini",
+        "cancer"
+      ],
+      "path": "/tr/compatibility/gemini-cancer/",
+      "title": "İkizler burcu ile Yengeç burcu uyumu",
+      "description": "İkizler burcu ile Yengeç burcu uyumu: meraklı ve korumacı, hava ile su (komşu burçlar, farklı ritim). Nerede akar, nerede sürter?",
+      "anchor": "İkizler burcu ile Yengeç burcu",
+      "distance": 1,
+      "elements": [
+        "hava",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "gemini-leo",
+      "signs": [
+        "gemini",
+        "leo"
+      ],
+      "path": "/tr/compatibility/gemini-leo/",
+      "title": "İkizler burcu ile Aslan burcu uyumu",
+      "description": "İkizler burcu ile Aslan burcu uyumu: meraklı ve cömert, hava ile ateş (iş birliği kolay). Nerede akar, nerede sürter?",
+      "anchor": "İkizler burcu ile Aslan burcu",
+      "distance": 2,
+      "elements": [
+        "hava",
+        "ateş"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "gemini-virgo",
+      "signs": [
+        "gemini",
+        "virgo"
+      ],
+      "path": "/tr/compatibility/gemini-virgo/",
+      "title": "İkizler burcu ile Başak burcu uyumu",
+      "description": "İkizler burcu ile Başak burcu uyumu: meraklı ve titiz, hava ile toprak (sürtüşme çıkarır, harekete geçirir). Nerede akar, nerede sürter?",
+      "anchor": "İkizler burcu ile Başak burcu",
+      "distance": 3,
+      "elements": [
+        "hava",
+        "toprak"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "gemini-libra",
+      "signs": [
+        "gemini",
+        "libra"
+      ],
+      "path": "/tr/compatibility/gemini-libra/",
+      "title": "İkizler burcu ile Terazi burcu uyumu",
+      "description": "İkizler burcu ile Terazi burcu uyumu: meraklı ve dengeli, iki hava burcu (doğal bir akış). Nerede akar, nerede sürter?",
+      "anchor": "İkizler burcu ile Terazi burcu",
+      "distance": 4,
+      "elements": [
+        "hava",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "gemini-scorpio",
+      "signs": [
+        "gemini",
+        "scorpio"
+      ],
+      "path": "/tr/compatibility/gemini-scorpio/",
+      "title": "İkizler burcu ile Akrep burcu uyumu",
+      "description": "İkizler burcu ile Akrep burcu uyumu: meraklı ve yoğun, hava ile su (ayarlama isteyen bir çift). Nerede akar, nerede sürter?",
+      "anchor": "İkizler burcu ile Akrep burcu",
+      "distance": 5,
+      "elements": [
+        "hava",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "gemini-sagittarius",
+      "signs": [
+        "gemini",
+        "sagittarius"
+      ],
+      "path": "/tr/compatibility/gemini-sagittarius/",
+      "title": "İkizler burcu ile Yay burcu uyumu",
+      "description": "İkizler burcu ile Yay burcu uyumu: meraklı ve özgür, hava ile ateş (karşıt ama tamamlayıcı). Nerede akar, nerede sürter?",
+      "anchor": "İkizler burcu ile Yay burcu",
+      "distance": 6,
+      "elements": [
+        "hava",
+        "ateş"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "gemini-capricorn",
+      "signs": [
+        "gemini",
+        "capricorn"
+      ],
+      "path": "/tr/compatibility/gemini-capricorn/",
+      "title": "İkizler burcu ile Oğlak burcu uyumu",
+      "description": "İkizler burcu ile Oğlak burcu uyumu: meraklı ve kararlı, hava ile toprak (ayarlama isteyen bir çift). Nerede akar, nerede sürter?",
+      "anchor": "İkizler burcu ile Oğlak burcu",
+      "distance": 5,
+      "elements": [
+        "hava",
+        "toprak"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "gemini-aquarius",
+      "signs": [
+        "gemini",
+        "aquarius"
+      ],
+      "path": "/tr/compatibility/gemini-aquarius/",
+      "title": "İkizler burcu ile Kova burcu uyumu",
+      "description": "İkizler burcu ile Kova burcu uyumu: meraklı ve bağımsız, iki hava burcu (doğal bir akış). Nerede akar, nerede sürter?",
+      "anchor": "İkizler burcu ile Kova burcu",
+      "distance": 4,
+      "elements": [
+        "hava",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "gemini-pisces",
+      "signs": [
+        "gemini",
+        "pisces"
+      ],
+      "path": "/tr/compatibility/gemini-pisces/",
+      "title": "İkizler burcu ile Balık burcu uyumu",
+      "description": "İkizler burcu ile Balık burcu uyumu: meraklı ve duyarlı, hava ile su (sürtüşme çıkarır, harekete geçirir). Nerede akar, nerede sürter?",
+      "anchor": "İkizler burcu ile Balık burcu",
+      "distance": 3,
+      "elements": [
+        "hava",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "cancer-cancer",
+      "signs": [
+        "cancer",
+        "cancer"
+      ],
+      "path": "/tr/compatibility/cancer-cancer/",
+      "title": "İki Yengeç burcunun uyumu",
+      "description": "İki Yengeç burcunun uyumu: iki yumuşak kalp, aynı kabuk. Nerede akar, nerede sürter, neyle kalıcı olur?",
+      "anchor": "İki Yengeç burcu",
+      "distance": 0,
+      "elements": [
+        "su",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "cancer-leo",
+      "signs": [
+        "cancer",
+        "leo"
+      ],
+      "path": "/tr/compatibility/cancer-leo/",
+      "title": "Yengeç burcu ile Aslan burcu uyumu",
+      "description": "Yengeç burcu ile Aslan burcu uyumu: korumacı ve cömert, su ile ateş (komşu burçlar, farklı ritim). Nerede akar, nerede sürter?",
+      "anchor": "Yengeç burcu ile Aslan burcu",
+      "distance": 1,
+      "elements": [
+        "su",
+        "ateş"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "cancer-virgo",
+      "signs": [
+        "cancer",
+        "virgo"
+      ],
+      "path": "/tr/compatibility/cancer-virgo/",
+      "title": "Yengeç burcu ile Başak burcu uyumu",
+      "description": "Yengeç burcu ile Başak burcu uyumu: korumacı ve titiz, su ile toprak (iş birliği kolay). Nerede akar, nerede sürter?",
+      "anchor": "Yengeç burcu ile Başak burcu",
+      "distance": 2,
+      "elements": [
+        "su",
+        "toprak"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "cancer-libra",
+      "signs": [
+        "cancer",
+        "libra"
+      ],
+      "path": "/tr/compatibility/cancer-libra/",
+      "title": "Yengeç burcu ile Terazi burcu uyumu",
+      "description": "Yengeç burcu ile Terazi burcu uyumu: korumacı ve dengeli, su ile hava (sürtüşme çıkarır, harekete geçirir). Nerede akar, nerede sürter?",
+      "anchor": "Yengeç burcu ile Terazi burcu",
+      "distance": 3,
+      "elements": [
+        "su",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "cancer-scorpio",
+      "signs": [
+        "cancer",
+        "scorpio"
+      ],
+      "path": "/tr/compatibility/cancer-scorpio/",
+      "title": "Yengeç burcu ile Akrep burcu uyumu",
+      "description": "Yengeç burcu ile Akrep burcu uyumu: korumacı ve yoğun, iki su burcu (doğal bir akış). Nerede akar, nerede sürter?",
+      "anchor": "Yengeç burcu ile Akrep burcu",
+      "distance": 4,
+      "elements": [
+        "su",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "cancer-sagittarius",
+      "signs": [
+        "cancer",
+        "sagittarius"
+      ],
+      "path": "/tr/compatibility/cancer-sagittarius/",
+      "title": "Yengeç burcu ile Yay burcu uyumu",
+      "description": "Yengeç burcu ile Yay burcu uyumu: korumacı ve özgür, su ile ateş (ayarlama isteyen bir çift). Nerede akar, nerede sürter?",
+      "anchor": "Yengeç burcu ile Yay burcu",
+      "distance": 5,
+      "elements": [
+        "su",
+        "ateş"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "cancer-capricorn",
+      "signs": [
+        "cancer",
+        "capricorn"
+      ],
+      "path": "/tr/compatibility/cancer-capricorn/",
+      "title": "Yengeç burcu ile Oğlak burcu uyumu",
+      "description": "Yengeç burcu ile Oğlak burcu uyumu: korumacı ve kararlı, su ile toprak (karşıt ama tamamlayıcı). Nerede akar, nerede sürter?",
+      "anchor": "Yengeç burcu ile Oğlak burcu",
+      "distance": 6,
+      "elements": [
+        "su",
+        "toprak"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "cancer-aquarius",
+      "signs": [
+        "cancer",
+        "aquarius"
+      ],
+      "path": "/tr/compatibility/cancer-aquarius/",
+      "title": "Yengeç burcu ile Kova burcu uyumu",
+      "description": "Yengeç burcu ile Kova burcu uyumu: korumacı ve bağımsız, su ile hava (ayarlama isteyen bir çift). Nerede akar, nerede sürter?",
+      "anchor": "Yengeç burcu ile Kova burcu",
+      "distance": 5,
+      "elements": [
+        "su",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "cancer-pisces",
+      "signs": [
+        "cancer",
+        "pisces"
+      ],
+      "path": "/tr/compatibility/cancer-pisces/",
+      "title": "Yengeç burcu ile Balık burcu uyumu",
+      "description": "Yengeç burcu ile Balık burcu uyumu: korumacı ve duyarlı, iki su burcu (doğal bir akış). Nerede akar, nerede sürter?",
+      "anchor": "Yengeç burcu ile Balık burcu",
+      "distance": 4,
+      "elements": [
+        "su",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "leo-leo",
+      "signs": [
+        "leo",
+        "leo"
+      ],
+      "path": "/tr/compatibility/leo-leo/",
+      "title": "İki Aslan burcunun uyumu",
+      "description": "İki Aslan burcunun uyumu: iki sahne, tek ışık. Nerede akar, nerede sürter, neyle kalıcı olur?",
+      "anchor": "İki Aslan burcu",
+      "distance": 0,
+      "elements": [
+        "ateş",
+        "ateş"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "leo-virgo",
+      "signs": [
+        "leo",
+        "virgo"
+      ],
+      "path": "/tr/compatibility/leo-virgo/",
+      "title": "Aslan burcu ile Başak burcu uyumu",
+      "description": "Aslan burcu ile Başak burcu uyumu: cömert ve titiz, ateş ile toprak (komşu burçlar, farklı ritim). Nerede akar, nerede sürter?",
+      "anchor": "Aslan burcu ile Başak burcu",
+      "distance": 1,
+      "elements": [
+        "ateş",
+        "toprak"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "leo-libra",
+      "signs": [
+        "leo",
+        "libra"
+      ],
+      "path": "/tr/compatibility/leo-libra/",
+      "title": "Aslan burcu ile Terazi burcu uyumu",
+      "description": "Aslan burcu ile Terazi burcu uyumu: cömert ve dengeli, ateş ile hava (iş birliği kolay). Nerede akar, nerede sürter?",
+      "anchor": "Aslan burcu ile Terazi burcu",
+      "distance": 2,
+      "elements": [
+        "ateş",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "leo-scorpio",
+      "signs": [
+        "leo",
+        "scorpio"
+      ],
+      "path": "/tr/compatibility/leo-scorpio/",
+      "title": "Aslan burcu ile Akrep burcu uyumu",
+      "description": "Aslan burcu ile Akrep burcu uyumu: cömert ve yoğun, ateş ile su (sürtüşme çıkarır, harekete geçirir). Nerede akar, nerede sürter?",
+      "anchor": "Aslan burcu ile Akrep burcu",
+      "distance": 3,
+      "elements": [
+        "ateş",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "leo-sagittarius",
+      "signs": [
+        "leo",
+        "sagittarius"
+      ],
+      "path": "/tr/compatibility/leo-sagittarius/",
+      "title": "Aslan burcu ile Yay burcu uyumu",
+      "description": "Aslan burcu ile Yay burcu uyumu: cömert ve özgür, iki ateş burcu (doğal bir akış). Nerede akar, nerede sürter?",
+      "anchor": "Aslan burcu ile Yay burcu",
+      "distance": 4,
+      "elements": [
+        "ateş",
+        "ateş"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "leo-capricorn",
+      "signs": [
+        "leo",
+        "capricorn"
+      ],
+      "path": "/tr/compatibility/leo-capricorn/",
+      "title": "Aslan burcu ile Oğlak burcu uyumu",
+      "description": "Aslan burcu ile Oğlak burcu uyumu: cömert ve kararlı, ateş ile toprak (ayarlama isteyen bir çift). Nerede akar, nerede sürter?",
+      "anchor": "Aslan burcu ile Oğlak burcu",
+      "distance": 5,
+      "elements": [
+        "ateş",
+        "toprak"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "leo-aquarius",
+      "signs": [
+        "leo",
+        "aquarius"
+      ],
+      "path": "/tr/compatibility/leo-aquarius/",
+      "title": "Aslan burcu ile Kova burcu uyumu",
+      "description": "Aslan burcu ile Kova burcu uyumu: cömert ve bağımsız, ateş ile hava (karşıt ama tamamlayıcı). Nerede akar, nerede sürter?",
+      "anchor": "Aslan burcu ile Kova burcu",
+      "distance": 6,
+      "elements": [
+        "ateş",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "leo-pisces",
+      "signs": [
+        "leo",
+        "pisces"
+      ],
+      "path": "/tr/compatibility/leo-pisces/",
+      "title": "Aslan burcu ile Balık burcu uyumu",
+      "description": "Aslan burcu ile Balık burcu uyumu: cömert ve duyarlı, ateş ile su (ayarlama isteyen bir çift). Nerede akar, nerede sürter?",
+      "anchor": "Aslan burcu ile Balık burcu",
+      "distance": 5,
+      "elements": [
+        "ateş",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "virgo-virgo",
+      "signs": [
+        "virgo",
+        "virgo"
+      ],
+      "path": "/tr/compatibility/virgo-virgo/",
+      "title": "İki Başak burcunun uyumu",
+      "description": "İki Başak burcunun uyumu: iki titiz göz, çifte eleştiri. Nerede akar, nerede sürter, neyle kalıcı olur?",
+      "anchor": "İki Başak burcu",
+      "distance": 0,
+      "elements": [
+        "toprak",
+        "toprak"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "virgo-libra",
+      "signs": [
+        "virgo",
+        "libra"
+      ],
+      "path": "/tr/compatibility/virgo-libra/",
+      "title": "Başak burcu ile Terazi burcu uyumu",
+      "description": "Başak burcu ile Terazi burcu uyumu: titiz ve dengeli, toprak ile hava (komşu burçlar, farklı ritim). Nerede akar, nerede sürter?",
+      "anchor": "Başak burcu ile Terazi burcu",
+      "distance": 1,
+      "elements": [
+        "toprak",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "virgo-scorpio",
+      "signs": [
+        "virgo",
+        "scorpio"
+      ],
+      "path": "/tr/compatibility/virgo-scorpio/",
+      "title": "Başak burcu ile Akrep burcu uyumu",
+      "description": "Başak burcu ile Akrep burcu uyumu: titiz ve yoğun, toprak ile su (iş birliği kolay). Nerede akar, nerede sürter?",
+      "anchor": "Başak burcu ile Akrep burcu",
+      "distance": 2,
+      "elements": [
+        "toprak",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "virgo-sagittarius",
+      "signs": [
+        "virgo",
+        "sagittarius"
+      ],
+      "path": "/tr/compatibility/virgo-sagittarius/",
+      "title": "Başak burcu ile Yay burcu uyumu",
+      "description": "Başak burcu ile Yay burcu uyumu: titiz ve özgür, toprak ile ateş (sürtüşme çıkarır, harekete geçirir). Nerede akar, nerede sürter?",
+      "anchor": "Başak burcu ile Yay burcu",
+      "distance": 3,
+      "elements": [
+        "toprak",
+        "ateş"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "virgo-capricorn",
+      "signs": [
+        "virgo",
+        "capricorn"
+      ],
+      "path": "/tr/compatibility/virgo-capricorn/",
+      "title": "Başak burcu ile Oğlak burcu uyumu",
+      "description": "Başak burcu ile Oğlak burcu uyumu: titiz ve kararlı, iki toprak burcu (doğal bir akış). Nerede akar, nerede sürter?",
+      "anchor": "Başak burcu ile Oğlak burcu",
+      "distance": 4,
+      "elements": [
+        "toprak",
+        "toprak"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "virgo-aquarius",
+      "signs": [
+        "virgo",
+        "aquarius"
+      ],
+      "path": "/tr/compatibility/virgo-aquarius/",
+      "title": "Başak burcu ile Kova burcu uyumu",
+      "description": "Başak burcu ile Kova burcu uyumu: titiz ve bağımsız, toprak ile hava (ayarlama isteyen bir çift). Nerede akar, nerede sürter?",
+      "anchor": "Başak burcu ile Kova burcu",
+      "distance": 5,
+      "elements": [
+        "toprak",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "virgo-pisces",
+      "signs": [
+        "virgo",
+        "pisces"
+      ],
+      "path": "/tr/compatibility/virgo-pisces/",
+      "title": "Başak burcu ile Balık burcu uyumu",
+      "description": "Başak burcu ile Balık burcu uyumu: titiz ve duyarlı, toprak ile su (karşıt ama tamamlayıcı). Nerede akar, nerede sürter?",
+      "anchor": "Başak burcu ile Balık burcu",
+      "distance": 6,
+      "elements": [
+        "toprak",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "libra-libra",
+      "signs": [
+        "libra",
+        "libra"
+      ],
+      "path": "/tr/compatibility/libra-libra/",
+      "title": "İki Terazi burcunun uyumu",
+      "description": "İki Terazi burcunun uyumu: iki denge arayışı, ertelenen kararlar. Nerede akar, nerede sürter, neyle kalıcı olur?",
+      "anchor": "İki Terazi burcu",
+      "distance": 0,
+      "elements": [
+        "hava",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "libra-scorpio",
+      "signs": [
+        "libra",
+        "scorpio"
+      ],
+      "path": "/tr/compatibility/libra-scorpio/",
+      "title": "Terazi burcu ile Akrep burcu uyumu",
+      "description": "Terazi burcu ile Akrep burcu uyumu: dengeli ve yoğun, hava ile su (komşu burçlar, farklı ritim). Nerede akar, nerede sürter?",
+      "anchor": "Terazi burcu ile Akrep burcu",
+      "distance": 1,
+      "elements": [
+        "hava",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "libra-sagittarius",
+      "signs": [
+        "libra",
+        "sagittarius"
+      ],
+      "path": "/tr/compatibility/libra-sagittarius/",
+      "title": "Terazi burcu ile Yay burcu uyumu",
+      "description": "Terazi burcu ile Yay burcu uyumu: dengeli ve özgür, hava ile ateş (iş birliği kolay). Nerede akar, nerede sürter?",
+      "anchor": "Terazi burcu ile Yay burcu",
+      "distance": 2,
+      "elements": [
+        "hava",
+        "ateş"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "libra-capricorn",
+      "signs": [
+        "libra",
+        "capricorn"
+      ],
+      "path": "/tr/compatibility/libra-capricorn/",
+      "title": "Terazi burcu ile Oğlak burcu uyumu",
+      "description": "Terazi burcu ile Oğlak burcu uyumu: dengeli ve kararlı, hava ile toprak (sürtüşme çıkarır, harekete geçirir). Nerede akar, nerede sürter?",
+      "anchor": "Terazi burcu ile Oğlak burcu",
+      "distance": 3,
+      "elements": [
+        "hava",
+        "toprak"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "libra-aquarius",
+      "signs": [
+        "libra",
+        "aquarius"
+      ],
+      "path": "/tr/compatibility/libra-aquarius/",
+      "title": "Terazi burcu ile Kova burcu uyumu",
+      "description": "Terazi burcu ile Kova burcu uyumu: dengeli ve bağımsız, iki hava burcu (doğal bir akış). Nerede akar, nerede sürter?",
+      "anchor": "Terazi burcu ile Kova burcu",
+      "distance": 4,
+      "elements": [
+        "hava",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "libra-pisces",
+      "signs": [
+        "libra",
+        "pisces"
+      ],
+      "path": "/tr/compatibility/libra-pisces/",
+      "title": "Terazi burcu ile Balık burcu uyumu",
+      "description": "Terazi burcu ile Balık burcu uyumu: dengeli ve duyarlı, hava ile su (ayarlama isteyen bir çift). Nerede akar, nerede sürter?",
+      "anchor": "Terazi burcu ile Balık burcu",
+      "distance": 5,
+      "elements": [
+        "hava",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "scorpio-scorpio",
+      "signs": [
+        "scorpio",
+        "scorpio"
+      ],
+      "path": "/tr/compatibility/scorpio-scorpio/",
+      "title": "İki Akrep burcunun uyumu",
+      "description": "İki Akrep burcunun uyumu: iki derin sır, çifte yoğunluk. Nerede akar, nerede sürter, neyle kalıcı olur?",
+      "anchor": "İki Akrep burcu",
+      "distance": 0,
+      "elements": [
+        "su",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "scorpio-sagittarius",
+      "signs": [
+        "scorpio",
+        "sagittarius"
+      ],
+      "path": "/tr/compatibility/scorpio-sagittarius/",
+      "title": "Akrep burcu ile Yay burcu uyumu",
+      "description": "Akrep burcu ile Yay burcu uyumu: yoğun ve özgür, su ile ateş (komşu burçlar, farklı ritim). Nerede akar, nerede sürter?",
+      "anchor": "Akrep burcu ile Yay burcu",
+      "distance": 1,
+      "elements": [
+        "su",
+        "ateş"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "scorpio-capricorn",
+      "signs": [
+        "scorpio",
+        "capricorn"
+      ],
+      "path": "/tr/compatibility/scorpio-capricorn/",
+      "title": "Akrep burcu ile Oğlak burcu uyumu",
+      "description": "Akrep burcu ile Oğlak burcu uyumu: yoğun ve kararlı, su ile toprak (iş birliği kolay). Nerede akar, nerede sürter?",
+      "anchor": "Akrep burcu ile Oğlak burcu",
+      "distance": 2,
+      "elements": [
+        "su",
+        "toprak"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "scorpio-aquarius",
+      "signs": [
+        "scorpio",
+        "aquarius"
+      ],
+      "path": "/tr/compatibility/scorpio-aquarius/",
+      "title": "Akrep burcu ile Kova burcu uyumu",
+      "description": "Akrep burcu ile Kova burcu uyumu: yoğun ve bağımsız, su ile hava (sürtüşme çıkarır, harekete geçirir). Nerede akar, nerede sürter?",
+      "anchor": "Akrep burcu ile Kova burcu",
+      "distance": 3,
+      "elements": [
+        "su",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "scorpio-pisces",
+      "signs": [
+        "scorpio",
+        "pisces"
+      ],
+      "path": "/tr/compatibility/scorpio-pisces/",
+      "title": "Akrep burcu ile Balık burcu uyumu",
+      "description": "Akrep burcu ile Balık burcu uyumu: yoğun ve duyarlı, iki su burcu (doğal bir akış). Nerede akar, nerede sürter?",
+      "anchor": "Akrep burcu ile Balık burcu",
+      "distance": 4,
+      "elements": [
+        "su",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "sagittarius-sagittarius",
+      "signs": [
+        "sagittarius",
+        "sagittarius"
+      ],
+      "path": "/tr/compatibility/sagittarius-sagittarius/",
+      "title": "İki Yay burcunun uyumu",
+      "description": "İki Yay burcunun uyumu: iki özgür ruh, tek yön. Nerede akar, nerede sürter, neyle kalıcı olur?",
+      "anchor": "İki Yay burcu",
+      "distance": 0,
+      "elements": [
+        "ateş",
+        "ateş"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "sagittarius-capricorn",
+      "signs": [
+        "sagittarius",
+        "capricorn"
+      ],
+      "path": "/tr/compatibility/sagittarius-capricorn/",
+      "title": "Yay burcu ile Oğlak burcu uyumu",
+      "description": "Yay burcu ile Oğlak burcu uyumu: özgür ve kararlı, ateş ile toprak (komşu burçlar, farklı ritim). Nerede akar, nerede sürter?",
+      "anchor": "Yay burcu ile Oğlak burcu",
+      "distance": 1,
+      "elements": [
+        "ateş",
+        "toprak"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "sagittarius-aquarius",
+      "signs": [
+        "sagittarius",
+        "aquarius"
+      ],
+      "path": "/tr/compatibility/sagittarius-aquarius/",
+      "title": "Yay burcu ile Kova burcu uyumu",
+      "description": "Yay burcu ile Kova burcu uyumu: özgür ve bağımsız, ateş ile hava (iş birliği kolay). Nerede akar, nerede sürter?",
+      "anchor": "Yay burcu ile Kova burcu",
+      "distance": 2,
+      "elements": [
+        "ateş",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "sagittarius-pisces",
+      "signs": [
+        "sagittarius",
+        "pisces"
+      ],
+      "path": "/tr/compatibility/sagittarius-pisces/",
+      "title": "Yay burcu ile Balık burcu uyumu",
+      "description": "Yay burcu ile Balık burcu uyumu: özgür ve duyarlı, ateş ile su (sürtüşme çıkarır, harekete geçirir). Nerede akar, nerede sürter?",
+      "anchor": "Yay burcu ile Balık burcu",
+      "distance": 3,
+      "elements": [
+        "ateş",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "capricorn-capricorn",
+      "signs": [
+        "capricorn",
+        "capricorn"
+      ],
+      "path": "/tr/compatibility/capricorn-capricorn/",
+      "title": "İki Oğlak burcunun uyumu",
+      "description": "İki Oğlak burcunun uyumu: iki kararlı planlayıcı. Nerede akar, nerede sürter, neyle kalıcı olur?",
+      "anchor": "İki Oğlak burcu",
+      "distance": 0,
+      "elements": [
+        "toprak",
+        "toprak"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "capricorn-aquarius",
+      "signs": [
+        "capricorn",
+        "aquarius"
+      ],
+      "path": "/tr/compatibility/capricorn-aquarius/",
+      "title": "Oğlak burcu ile Kova burcu uyumu",
+      "description": "Oğlak burcu ile Kova burcu uyumu: kararlı ve bağımsız, toprak ile hava (komşu burçlar, farklı ritim). Nerede akar, nerede sürter?",
+      "anchor": "Oğlak burcu ile Kova burcu",
+      "distance": 1,
+      "elements": [
+        "toprak",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "capricorn-pisces",
+      "signs": [
+        "capricorn",
+        "pisces"
+      ],
+      "path": "/tr/compatibility/capricorn-pisces/",
+      "title": "Oğlak burcu ile Balık burcu uyumu",
+      "description": "Oğlak burcu ile Balık burcu uyumu: kararlı ve duyarlı, toprak ile su (iş birliği kolay). Nerede akar, nerede sürter?",
+      "anchor": "Oğlak burcu ile Balık burcu",
+      "distance": 2,
+      "elements": [
+        "toprak",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "aquarius-aquarius",
+      "signs": [
+        "aquarius",
+        "aquarius"
+      ],
+      "path": "/tr/compatibility/aquarius-aquarius/",
+      "title": "İki Kova burcunun uyumu",
+      "description": "İki Kova burcunun uyumu: iki bağımsız zihin, az açıklama. Nerede akar, nerede sürter, neyle kalıcı olur?",
+      "anchor": "İki Kova burcu",
+      "distance": 0,
+      "elements": [
+        "hava",
+        "hava"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "aquarius-pisces",
+      "signs": [
+        "aquarius",
+        "pisces"
+      ],
+      "path": "/tr/compatibility/aquarius-pisces/",
+      "title": "Kova burcu ile Balık burcu uyumu",
+      "description": "Kova burcu ile Balık burcu uyumu: bağımsız ve duyarlı, hava ile su (komşu burçlar, farklı ritim). Nerede akar, nerede sürter?",
+      "anchor": "Kova burcu ile Balık burcu",
+      "distance": 1,
+      "elements": [
+        "hava",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    },
+    {
+      "slug": "pisces-pisces",
+      "signs": [
+        "pisces",
+        "pisces"
+      ],
+      "path": "/tr/compatibility/pisces-pisces/",
+      "title": "İki Balık burcunun uyumu",
+      "description": "İki Balık burcunun uyumu: iki hayalperest, ortak bulanıklık. Nerede akar, nerede sürter, neyle kalıcı olur?",
+      "anchor": "İki Balık burcu",
+      "distance": 0,
+      "elements": [
+        "su",
+        "su"
+      ],
+      "draft": true,
+      "locale": "tr"
+    }
+  ]
+}

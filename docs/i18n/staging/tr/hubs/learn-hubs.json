@@ -1,0 +1,300 @@
+{
+  "_about": "Titles and descriptions for the Learn hub pages. 'title' is the base without ' | Zodiacs.org' (keep base + suffix at 60 or less). {currentYear}, {nextYear} and {count} are filled by the page at build time. Hub copy is written natively; items follow the structure of the English pages, not their sentences.",
+  "draft": true,
+  "locale": "tr",
+  "hubs": {
+    "learn": {
+      "path": "/tr/learn/",
+      "title": "Astroloji öğren: burçlar, evler ve Büyük Üçlü",
+      "description": "Burçlar, gezegenler, evler, açılar ve Büyük Üçlün üzerine beş kısa ders; ardından her rehberin kütüphanesi: 12 burç, 10 gezegen, 12 ev, 5 açı.",
+      "draft": true,
+      "locale": "tr"
+    },
+    "planets": {
+      "path": "/tr/learn/planets/",
+      "title": "Astrolojide gezegenler ve anlamları",
+      "description": "Doğum haritasında her gezegenin anlamı: Güneş ve Ay, Merkür'den Mars'a ve yavaş dış gezegenler; döngüleri ve yönettikleri burçlarla, sade anlatımla.",
+      "draft": true,
+      "locale": "tr",
+      "crumb": "Öğren",
+      "h1": "Gezegenler",
+      "lede": "Bir [doğum haritası](/tr/learn/glossary/#birth-chart) on hareketli gök cismiyle başlar ve her birine farklı bir iş düşer. [Güneş](/tr/learn/glossary/#sun) kimliği ve yönü, [Ay](/tr/learn/glossary/#moon) içgüdüyü ve rahatlığı anlatır. [Merkür](/tr/learn/glossary/#mercury) düşünceyi ve dili, [Venüs](/tr/learn/glossary/#venus) çekimi, Mars da çabayı ve iştahı yönetir. Jüpiter ve Satürn çerçeveyi büyümeye, sınırlara, zamana ve sonuçlara doğru genişletir. Uranüs, Neptün ve Plüton bir kuşağı işaretleyecek kadar yavaş ilerler; kişisel hâle ise tek bir haritada bulundukları evler ve kurdukları açılar sayesinde gelir. Bir gezegen tek başına tam bir yorum değildir: burcu nasıl çalıştığını anlatır, evi bu işin nerede göründüğünü, açıları da haritanın hangi parçalarının onu desteklediğini ya da zorladığını. Aşağıdaki on rehber gezegenin temel işiyle başlar, sonra döngüsünü, yönettiği burçları ve tanımdan kendi haritana geçerken işe yarayan bilgileri anlatır. Her sayfa ayrıca o gezegenin on iki olası burç yerleşimine açılır.",
+      "items": [
+        {
+          "slug": "sun",
+          "name": "Güneş",
+          "role": "Temel kimlik, canlılık ve haritanın geri kalanının yöneldiği yön.",
+          "path": "/tr/learn/planets/sun/"
+        },
+        {
+          "slug": "moon",
+          "name": "Ay",
+          "role": "İhtiyaçlar, içgüdüler ve kimse bakmazken nasıl toparlandığın.",
+          "path": "/tr/learn/planets/moon/"
+        },
+        {
+          "slug": "mercury",
+          "name": "Merkür",
+          "role": "Nasıl düşündüğün, konuştuğun ve parçaları birleştirdiğin.",
+          "path": "/tr/learn/planets/mercury/"
+        },
+        {
+          "slug": "venus",
+          "name": "Venüs",
+          "role": "Neye çekildiğin, neye değer verdiğin ve insanları nasıl kendine çektiğin.",
+          "path": "/tr/learn/planets/venus/"
+        },
+        {
+          "slug": "mars",
+          "name": "Mars",
+          "role": "İtki, arzu ve uğruna mücadele etmeye razı olduğun şeyler.",
+          "path": "/tr/learn/planets/mars/"
+        },
+        {
+          "slug": "jupiter",
+          "name": "Jüpiter",
+          "role": "Büyüme, inanç ve karşındakine şüphenin yararını tanıma.",
+          "path": "/tr/learn/planets/jupiter/"
+        },
+        {
+          "slug": "saturn",
+          "name": "Satürn",
+          "role": "Yapı, sınırlar ve yavaş yoldan hak ettiğin şeyler.",
+          "path": "/tr/learn/planets/saturn/"
+        },
+        {
+          "slug": "uranus",
+          "name": "Uranüs",
+          "role": "Kesinti, bağımsızlık ve senaryodan ani çıkış.",
+          "path": "/tr/learn/planets/uranus/"
+        },
+        {
+          "slug": "neptune",
+          "name": "Neptün",
+          "role": "Hayal gücü, özlem ve sınırın olması gereken yerdeki bulanıklık.",
+          "path": "/tr/learn/planets/neptune/"
+        },
+        {
+          "slug": "pluto",
+          "name": "Plüton",
+          "role": "Güç, bitişler ve ardından gelen yeniden kuruluş.",
+          "path": "/tr/learn/planets/pluto/"
+        }
+      ],
+      "note": "Her birinin senin haritanda bir burcu, bir evi ve açıları var. Nereye düştüklerini görmek için [kendi haritanı çıkar](/tr/birth-chart/). Ya da [evler](/tr/learn/houses/) ve [açılar](/tr/learn/aspects/) ile devam et."
+    },
+    "houses": {
+      "path": "/tr/learn/houses/",
+      "title": "Astrolojide 12 ev ve anlamları",
+      "description": "Doğum haritasının on iki evi sade anlatımla: ev, aile, iş, ortaklık, itibar ve hayatın geri kalan planı, ev ev.",
+      "draft": true,
+      "locale": "tr",
+      "crumb": "Öğren",
+      "h1": "On iki ev",
+      "lede": "Evler, bir [doğum haritasını](/tr/learn/glossary/#birth-chart) hayatın on iki alanına böler. Placidus gibi dörtlü bölme sistemlerinde birinci evin başlangıcı tam [yükselen](/tr/learn/glossary/#ascendant) derecesidir. [Tüm burç evlerinde](/tr/learn/glossary/#whole-sign-houses) yükselenin bulunduğu burcun tamamı birinci evdir ve yükselen noktası onun içinde bir yerde durur. Birinci ev benliği ve yaklaşımı anlatır; sıra sonra para, kardeşler ve yakın çevre, ev, yaratıcılık, iş, ortaklık, ortak kaynaklar, inanç, itibar, topluluk ve içe çekilme alanlarından geçer. [Gezegenler](/tr/learn/glossary/#planet) ne olduğunu, [burçlar](/tr/learn/glossary/#zodiac-sign) nasıl olduğunu anlatır; evler de bunun hayatının hangi alanında göründüğünü gösterir. Ev hesabı doğum saati ve yer ister; bu yüzden yalnızca tarihle çıkarılan bir haritada evler yer almaz.",
+      "items": [
+        {
+          "n": 1,
+          "name": "birinci ev",
+          "theme": "Önce gösterdiğin yüz.",
+          "path": "/tr/learn/houses/birinci-ev/"
+        },
+        {
+          "n": 2,
+          "name": "ikinci ev",
+          "theme": "Sahip olduğun şeyler ve senin için değeri.",
+          "path": "/tr/learn/houses/ikinci-ev/"
+        },
+        {
+          "n": 3,
+          "name": "üçüncü ev",
+          "theme": "Sözlerin ve işlerin gündelik trafiği.",
+          "path": "/tr/learn/houses/üçüncü-ev/"
+        },
+        {
+          "n": 4,
+          "name": "dördüncü ev",
+          "theme": "Nereden geldiğin ve nereye döndüğün.",
+          "path": "/tr/learn/houses/dördüncü-ev/"
+        },
+        {
+          "n": 5,
+          "name": "beşinci ev",
+          "theme": "Sırf keyfi için yaptığın şeyler.",
+          "path": "/tr/learn/houses/beşinci-ev/"
+        },
+        {
+          "n": 6,
+          "name": "altıncı ev",
+          "theme": "Gerçekte yaşadığın günler.",
+          "path": "/tr/learn/houses/altıncı-ev/"
+        },
+        {
+          "n": 7,
+          "name": "yedinci ev",
+          "theme": "Masanın karşısındaki kişi.",
+          "path": "/tr/learn/houses/yedinci-ev/"
+        },
+        {
+          "n": 8,
+          "name": "sekizinci ev",
+          "theme": "Paylaşılan, borçlu olunan ve atlatılan şeyler.",
+          "path": "/tr/learn/houses/sekizinci-ev/"
+        },
+        {
+          "n": 9,
+          "name": "dokuzuncu ev",
+          "theme": "Bildiklerinin uzak kıyısı.",
+          "path": "/tr/learn/houses/dokuzuncu-ev/"
+        },
+        {
+          "n": 10,
+          "name": "onuncu ev",
+          "theme": "Neyle tanındığın.",
+          "path": "/tr/learn/houses/onuncu-ev/"
+        },
+        {
+          "n": 11,
+          "name": "on birinci ev",
+          "theme": "Seçtiğin topluluk.",
+          "path": "/tr/learn/houses/on-birinci-ev/"
+        },
+        {
+          "n": 12,
+          "name": "on ikinci ev",
+          "theme": "Kimse bakmazken yaptıkların.",
+          "path": "/tr/learn/houses/on-ikinci-ev/"
+        }
+      ],
+      "itemsNote": "Ev adresleri örnek olarak İngilizce slug düzenini izler (first-house, second-house ...); gerçek slug listesi R0'da belirlenir.",
+      "note": "Evler, doğum saati bilindiğinde açılır. [Kendi haritanı çıkar](/tr/birth-chart/) ve her gezegenin hangi evde olduğuna bak."
+    },
+    "aspects": {
+      "path": "/tr/learn/aspects/",
+      "title": "Astrolojide açılar: kare, üçgen ve ötesi",
+      "description": "Doğum haritasının beş büyük açısı sade anlatımla: kavuşum, sekstil, kare, üçgen ve karşıt; gezegenler arasındaki her açı ne anlama gelir.",
+      "draft": true,
+      "locale": "tr",
+      "crumb": "Öğren",
+      "h1": "Açılar",
+      "lede": "[Açılar](/tr/learn/glossary/#aspect), [gezegenler](/tr/learn/glossary/#planet) arasındaki ölçülmüş açılardır ve iki parçanın birbirine nasıl davrandığını anlatır. Beş büyük açı vardır: kavuşum (0°), sekstil (60°), kare (90°), üçgen (120°) ve karşıt (180°). Tam açıdan olan uzaklığa orb denir; açı ne kadar tam olursa etkisi o kadar güçlü okunur. Üçgen ve sekstil kolaylık, kare ve karşıt sürtüşme olarak okunur; ama kolaylık da sürtüşme de bir hüküm değil, bir eğilimdir.",
+      "items": [
+        {
+          "slug": "conjunction",
+          "name": "Kavuşum",
+          "angle": 0,
+          "theme": "İki itki, tek ses.",
+          "path": "/tr/learn/aspects/conjunction/"
+        },
+        {
+          "slug": "sextile",
+          "name": "Sekstil",
+          "angle": 60,
+          "theme": "Kullanılmayı bekleyen kolaylık.",
+          "path": "/tr/learn/aspects/sextile/"
+        },
+        {
+          "slug": "square",
+          "name": "Kare",
+          "angle": 90,
+          "theme": "Biriken sürtüşme.",
+          "path": "/tr/learn/aspects/square/"
+        },
+        {
+          "slug": "trine",
+          "name": "Üçgen",
+          "angle": 120,
+          "theme": "Hiçbir şey istemeyen akış.",
+          "path": "/tr/learn/aspects/trine/"
+        },
+        {
+          "slug": "opposition",
+          "name": "Karşıt",
+          "angle": 180,
+          "theme": "Başkalarında karşılaştığın gerilim.",
+          "path": "/tr/learn/aspects/opposition/"
+        }
+      ],
+      "note": "Açılar haritanın kablolaması gibidir: kimin kiminle konuştuğunu gösterir. [Kendi haritanı çıkar](/tr/birth-chart/) ve en sıkı açılarına bak."
+    },
+    "placements": {
+      "path": "/tr/learn/placements/",
+      "title": "Yerleşimler: her gezegen her burçta",
+      "description": "120 gezegen-burç yerleşiminin tamamı sade anlatımla: her gezegen her burçta nasıl davranır; transit pencereleri ve klasik asaletler veri olarak.",
+      "draft": true,
+      "locale": "tr",
+      "crumb": "Öğren",
+      "h1": "Yerleşimler",
+      "lede": "Bir harita, on [gezegenin](/tr/learn/glossary/#planet) giyebileceği on iki kıyafet demektir: {placementCount} birleşim ve her birinin kendine ait bir tavrı. Aşağıdan kendininkini bul ya da [tüm haritanı hesapla](/tr/birth-chart/) ve gerçekte sahip olduğun her yerleşimi oku. Bir gezegen kendi yönettiği burçta (yönetici), yücelim burcunda, karşısındaki burçta (zarar) ya da yücelimin karşısında (düşüş) bulunabilir; örneğin Venüs Koç burcunda zarardadır. Bu durumlar sayfalarda sade bir veri olarak yer alır, bir hüküm olarak değil.",
+      "note": ""
+    },
+    "zodiac-dates": {
+      "path": "/tr/learn/zodiac-dates/",
+      "title": "Burç tarihleri {currentYear} ve {nextYear}: geçiş saatleri",
+      "description": "On iki tropikal burç tek tabloda: boylam aralıkları, karşılıkları, mevsimleri ve {currentYear} ile {nextYear} için yıla özel Güneş burç geçiş anları.",
+      "draft": true,
+      "locale": "tr",
+      "crumb": "Öğren",
+      "h1": "Yaşayan burç tablosu",
+      "lede": "On iki tropikal burç tek tabloda: boylam sınırları, karşılıkları, yarım küre mevsimleri ve {currentYear} ile {nextYear} için yıla özel Güneş burç geçiş anları. Geçişler UTC ile verilir ve bir burç sınırında doğduysan doğum yılın ve saatin kontrol edilmelidir; sınır her yıl aynı takvim gününe düşmez.",
+      "note": "Tablonun CSV hâli ayrıca indirilebilir. Sınırda doğduysan [doğum günü rehberine](/tr/birthday/) bak."
+    },
+    "communication": {
+      "path": "/tr/learn/communication/",
+      "title": "Haritan nasıl konuşuyor: Merkür, Ay ve Mars",
+      "description": "Nasıl düşündüğün, bir konuşmanın nasıl hissettirmesi gerektiği ve sürtüşmeyi nasıl yönettiğin; doğum haritandaki Merkür, Ay ve Mars'tan okunur.",
+      "draft": true,
+      "locale": "tr",
+      "crumb": "Öğren",
+      "h1": "Haritan nasıl konuşuyor",
+      "lede": "Güneş burcu listeleri sana bir Boğa'ya nasıl mesaj atacağını söyler. Haritan daha iyisini yapabilir: Merkür gerçekte nasıl düşündüğünü ve cümleni nasıl kurduğunu, Ay bir konuşmanın sende kalmaya değer olması için neyi hissettirmesi gerektiğini, Mars ise konuşma bir anlaşmazlığa dönüştüğünde ne olduğunu gösterir. Üçü de burada, senin cihazında, gerçek doğum bilgilerinden hesaplanır.",
+      "sections": [
+        {
+          "h2": "Merkür: ses",
+          "body": "Merkür'ün burcu, düşünmenin içinde aktığı kayıttır: hızlı ya da ölçülü, düz ya da yanal, açık sözlü ya da diplomatik. Konuşarak düşünenlerle düşünce bitince konuşanlar arasındaki farktır. Aşağıdan kendininkini bul ya da tüm haritayı hesapla ve yerinde oku."
+        },
+        {
+          "h2": "Ay: dinleyen",
+          "body": "Ay konuşmaz; odanın konuşmaya devam edecek kadar güvenli hissettirip hissettirmediğine karar verir. Merkür'ü uyumlu iki kişi, birinin Ay'ı duygunun adının konmasını, diğerininki ise ele alınmasını istediğinde yine de birbirinin yanından geçip gidebilir. Bu bir iletişim becerisi sorunu değil, bir yerleşim farkıdır; bunu bilmek tartışma biçimini değiştirir."
+        },
+        {
+          "h2": "Mars: tartışma",
+          "body": "Her konuşma er ya da geç sürtüşmeye varır; Mars bu sürtüşmenin aldığı biçimdir: akşama geçen parlama, soğuk strateji, yan yoldan geri dönen çekilme. Bu biçimlerin hiçbiri yanlış değil. Adı konmadığında her biri karşındakine bunun kişisel olduğunu düşündürür."
+        }
+      ],
+      "note": ""
+    },
+    "how-to-read-a-birth-chart": {
+      "path": "/tr/learn/how-to-read-a-birth-chart/",
+      "title": "Doğum haritası nasıl okunur, adım adım",
+      "description": "Her doğum haritasını okumak için dört adımlı yöntem: Büyük Üçlü, evlerdeki gezegenler, en çok iş gören açılar ve haritanın genel havası.",
+      "draft": true,
+      "locale": "tr",
+      "h1": "Doğum haritası nasıl okunur.",
+      "lede": "Dört adım: önce [Büyük Üçlü](/tr/big-three/) (Güneş, Ay ve yükselen), sonra gezegenlerin ev ev yerleşimi, sonra en çok iş gören açılar ve en sonda haritanın bütününün genel havası. Her adım bir öncekinin üstüne kurulur; hepsini bir oturuşta bitirmen gerekmiyor.",
+      "steps": [
+        {
+          "n": 1,
+          "name": "Büyük Üçlü",
+          "body": "Güneş, Ay ve yükselen burcunu bul. Üçü birlikte haritanın en hızlı giriş kapısıdır."
+        },
+        {
+          "n": 2,
+          "name": "Evlerdeki gezegenler",
+          "body": "Her gezegenin hangi evde olduğuna bak: hayatının hangi alanında çalıştığını gösterir."
+        },
+        {
+          "n": 3,
+          "name": "En çok iş gören açılar",
+          "body": "En sıkı açıları seç. Orb küçüldükçe etki güçlü okunur."
+        },
+        {
+          "n": 4,
+          "name": "Haritanın havası",
+          "body": "Element ve nitelik dağılımına, yığılmalara ve boş alanlara bak; haritanın bütününün tonunu verir."
+        }
+      ],
+      "note": "Doğum saatin yoksa evler ve yükselen dışarıda kalır; adım bir ve üç yine çalışır. Yorum netliği, kullanılan bilginin miktarını gösterir (%40, %55 ya da %70); bir şeyin gerçekleşme olasılığı değildir."
+    }
+  }
+}

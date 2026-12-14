@@ -1,0 +1,403 @@
+{
+  "draft": true,
+  "locale": "tr",
+  "rows": [
+    {
+      "sign": "aries",
+      "label": "Koç burcu",
+      "href": "/tr/aries/",
+      "chips": [
+        {
+          "slug": "aries-aries",
+          "label": "İki Koç burcu"
+        },
+        {
+          "slug": "aries-taurus",
+          "label": "Boğa burcu"
+        },
+        {
+          "slug": "aries-gemini",
+          "label": "İkizler burcu"
+        },
+        {
+          "slug": "aries-cancer",
+          "label": "Yengeç burcu"
+        },
+        {
+          "slug": "aries-leo",
+          "label": "Aslan burcu"
+        },
+        {
+          "slug": "aries-virgo",
+          "label": "Başak burcu"
+        },
+        {
+          "slug": "aries-libra",
+          "label": "Terazi burcu"
+        },
+        {
+          "slug": "aries-scorpio",
+          "label": "Akrep burcu"
+        },
+        {
+          "slug": "aries-sagittarius",
+          "label": "Yay burcu"
+        },
+        {
+          "slug": "aries-capricorn",
+          "label": "Oğlak burcu"
+        },
+        {
+          "slug": "aries-aquarius",
+          "label": "Kova burcu"
+        },
+        {
+          "slug": "aries-pisces",
+          "label": "Balık burcu"
+        }
+      ]
+    },
+    {
+      "sign": "taurus",
+      "label": "Boğa burcu",
+      "href": "/tr/taurus/",
+      "chips": [
+        {
+          "slug": "taurus-taurus",
+          "label": "İki Boğa burcu"
+        },
+        {
+          "slug": "taurus-gemini",
+          "label": "İkizler burcu"
+        },
+        {
+          "slug": "taurus-cancer",
+          "label": "Yengeç burcu"
+        },
+        {
+          "slug": "taurus-leo",
+          "label": "Aslan burcu"
+        },
+        {
+          "slug": "taurus-virgo",
+          "label": "Başak burcu"
+        },
+        {
+          "slug": "taurus-libra",
+          "label": "Terazi burcu"
+        },
+        {
+          "slug": "taurus-scorpio",
+          "label": "Akrep burcu"
+        },
+        {
+          "slug": "taurus-sagittarius",
+          "label": "Yay burcu"
+        },
+        {
+          "slug": "taurus-capricorn",
+          "label": "Oğlak burcu"
+        },
+        {
+          "slug": "taurus-aquarius",
+          "label": "Kova burcu"
+        },
+        {
+          "slug": "taurus-pisces",
+          "label": "Balık burcu"
+        }
+      ]
+    },
+    {
+      "sign": "gemini",
+      "label": "İkizler burcu",
+      "href": "/tr/gemini/",
+      "chips": [
+        {
+          "slug": "gemini-gemini",
+          "label": "İki İkizler burcu"
+        },
+        {
+          "slug": "gemini-cancer",
+          "label": "Yengeç burcu"
+        },
+        {
+          "slug": "gemini-leo",
+          "label": "Aslan burcu"
+        },
+        {
+          "slug": "gemini-virgo",
+          "label": "Başak burcu"
+        },
+        {
+          "slug": "gemini-libra",
+          "label": "Terazi burcu"
+        },
+        {
+          "slug": "gemini-scorpio",
+          "label": "Akrep burcu"
+        },
+        {
+          "slug": "gemini-sagittarius",
+          "label": "Yay burcu"
+        },
+        {
+          "slug": "gemini-capricorn",
+          "label": "Oğlak burcu"
+        },
+        {
+          "slug": "gemini-aquarius",
+          "label": "Kova burcu"
+        },
+        {
+          "slug": "gemini-pisces",
+          "label": "Balık burcu"
+        }
+      ]
+    },
+    {
+      "sign": "cancer",
+      "label": "Yengeç burcu",
+      "href": "/tr/cancer/",
+      "chips": [
+        {
+          "slug": "cancer-cancer",
+          "label": "İki Yengeç burcu"
+        },
+        {
+          "slug": "cancer-leo",
+          "label": "Aslan burcu"
+        },
+        {
+          "slug": "cancer-virgo",
+          "label": "Başak burcu"
+        },
+        {
+          "slug": "cancer-libra",
+          "label": "Terazi burcu"
+        },
+        {
+          "slug": "cancer-scorpio",
+          "label": "Akrep burcu"
+        },
+        {
+          "slug": "cancer-sagittarius",
+          "label": "Yay burcu"
+        },
+        {
+          "slug": "cancer-capricorn",
+          "label": "Oğlak burcu"
+        },
+        {
+          "slug": "cancer-aquarius",
+          "label": "Kova burcu"
+        },
+        {
+          "slug": "cancer-pisces",
+          "label": "Balık burcu"
+        }
+      ]
+    },
+    {
+      "sign": "leo",
+      "label": "Aslan burcu",
+      "href": "/tr/leo/",
+      "chips": [
+        {
+          "slug": "leo-leo",
+          "label": "İki Aslan burcu"
+        },
+        {
+          "slug": "leo-virgo",
+          "label": "Başak burcu"
+        },
+        {
+          "slug": "leo-libra",
+          "label": "Terazi burcu"
+        },
+        {
+          "slug": "leo-scorpio",
+          "label": "Akrep burcu"
+        },
+        {
+          "slug": "leo-sagittarius",
+          "label": "Yay burcu"
+        },
+        {
+          "slug": "leo-capricorn",
+          "label": "Oğlak burcu"
+        },
+        {
+          "slug": "leo-aquarius",
+          "label": "Kova burcu"
+        },
+        {
+          "slug": "leo-pisces",
+          "label": "Balık burcu"
+        }
+      ]
+    },
+    {
+      "sign": "virgo",
+      "label": "Başak burcu",
+      "href": "/tr/virgo/",
+      "chips": [
+        {
+          "slug": "virgo-virgo",
+          "label": "İki Başak burcu"
+        },
+        {
+          "slug": "virgo-libra",
+          "label": "Terazi burcu"
+        },
+        {
+          "slug": "virgo-scorpio",
+          "label": "Akrep burcu"
+        },
+        {
+          "slug": "virgo-sagittarius",
+          "label": "Yay burcu"
+        },
+        {
+          "slug": "virgo-capricorn",
+          "label": "Oğlak burcu"
+        },
+        {
+          "slug": "virgo-aquarius",
+          "label": "Kova burcu"
+        },
+        {
+          "slug": "virgo-pisces",
+          "label": "Balık burcu"
+        }
+      ]
+    },
+    {
+      "sign": "libra",
+      "label": "Terazi burcu",
+      "href": "/tr/libra/",
+      "chips": [
+        {
+          "slug": "libra-libra",
+          "label": "İki Terazi burcu"
+        },
+        {
+          "slug": "libra-scorpio",
+          "label": "Akrep burcu"
+        },
+        {
+          "slug": "libra-sagittarius",
+          "label": "Yay burcu"
+        },
+        {
+          "slug": "libra-capricorn",
+          "label": "Oğlak burcu"
+        },
+        {
+          "slug": "libra-aquarius",
+          "label": "Kova burcu"
+        },
+        {
+          "slug": "libra-pisces",
+          "label": "Balık burcu"
+        }
+      ]
+    },
+    {
+      "sign": "scorpio",
+      "label": "Akrep burcu",
+      "href": "/tr/scorpio/",
+      "chips": [
+        {
+          "slug": "scorpio-scorpio",
+          "label": "İki Akrep burcu"
+        },
+        {
+          "slug": "scorpio-sagittarius",
+          "label": "Yay burcu"
+        },
+        {
+          "slug": "scorpio-capricorn",
+          "label": "Oğlak burcu"
+        },
+        {
+          "slug": "scorpio-aquarius",
+          "label": "Kova burcu"
+        },
+        {
+          "slug": "scorpio-pisces",
+          "label": "Balık burcu"
+        }
+      ]
+    },
+    {
+      "sign": "sagittarius",
+      "label": "Yay burcu",
+      "href": "/tr/sagittarius/",
+      "chips": [
+        {
+          "slug": "sagittarius-sagittarius",
+          "label": "İki Yay burcu"
+        },
+        {
+          "slug": "sagittarius-capricorn",
+          "label": "Oğlak burcu"
+        },
+        {
+          "slug": "sagittarius-aquarius",
+          "label": "Kova burcu"
+        },
+        {
+          "slug": "sagittarius-pisces",
+          "label": "Balık burcu"
+        }
+      ]
+    },
+    {
+      "sign": "capricorn",
+      "label": "Oğlak burcu",
+      "href": "/tr/capricorn/",
+      "chips": [
+        {
+          "slug": "capricorn-capricorn",
+          "label": "İki Oğlak burcu"
+        },
+        {
+          "slug": "capricorn-aquarius",
+          "label": "Kova burcu"
+        },
+        {
+          "slug": "capricorn-pisces",
+          "label": "Balık burcu"
+        }
+      ]
+    },
+    {
+      "sign": "aquarius",
+      "label": "Kova burcu",
+      "href": "/tr/aquarius/",
+      "chips": [
+        {
+          "slug": "aquarius-aquarius",
+          "label": "İki Kova burcu"
+        },
+        {
+          "slug": "aquarius-pisces",
+          "label": "Balık burcu"
+        }
+      ]
+    },
+    {
+      "sign": "pisces",
+      "label": "Balık burcu",
+      "href": "/tr/pisces/",
+      "chips": [
+        {
+          "slug": "pisces-pisces",
+          "label": "İki Balık burcu"
+        }
+      ]
+    }
+  ],
+  "_about": "Sign rows and pair chips for the hub's 'compat-index' (each row lists its own pair and every later sign, like the English hub). Chip labels read 'X burcu'; the same-sign chip reads 'İki X burcu'."
+}

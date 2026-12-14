@@ -1,0 +1,102 @@
+{
+  "draft": true,
+  "locale": "tr",
+  "chapters": [
+    {
+      "sign": "aries",
+      "name": "Koç",
+      "path": "/tr/horoscopes/aries/2027/",
+      "file": "chapters/aries.md",
+      "title": "Koç burcu 2027 yıllık burç yorumu",
+      "description": "Koç burcu için 2027: Satürn ve Neptün burcunda, tutulmalar, Merkür retroları ve yıl için üç tarih. Güneş burcundan okunur; Yorum netliği %40."
+    },
+    {
+      "sign": "taurus",
+      "name": "Boğa",
+      "path": "/tr/horoscopes/taurus/2027/",
+      "file": "chapters/taurus.md",
+      "title": "Boğa burcu 2027 yıllık burç yorumu",
+      "description": "Boğa burcu için 2027: Jüpiter'in kareden üçgene geçişi, tutulmalar, Merkür retroları ve yıl için üç tarih. Güneş burcundan okunur; Yorum netliği %40."
+    },
+    {
+      "sign": "gemini",
+      "name": "İkizler",
+      "path": "/tr/horoscopes/gemini/2027/",
+      "file": "chapters/gemini.md",
+      "title": "İkizler burcu 2027 yıllık burç yorumu",
+      "description": "İkizler burcu için 2027: Uranüs'ün burcunda geçen yılı, tutulmalar, Merkür retroları ve yıl için üç tarih. Güneş burcundan okunur; Yorum netliği %40."
+    },
+    {
+      "sign": "cancer",
+      "name": "Yengeç",
+      "path": "/tr/horoscopes/cancer/2027/",
+      "file": "chapters/cancer.md",
+      "title": "Yengeç burcu 2027 yıllık burç yorumu",
+      "description": "Yengeç burcu için 2027: Satürn karesi ve Jüpiter sekstili, tutulmalar, Merkür retroları ve yıl için üç tarih. Güneş burcundan okunur; Yorum netliği %40."
+    },
+    {
+      "sign": "leo",
+      "name": "Aslan",
+      "path": "/tr/horoscopes/leo/2027/",
+      "file": "chapters/leo.md",
+      "title": "Aslan burcu 2027 yıllık burç yorumu",
+      "description": "Aslan burcu için 2027: Jüpiter'in burcundan ayrılışı, tutulmalar, Merkür retroları ve yıl için üç tarih. Güneş burcundan okunur; Yorum netliği %40."
+    },
+    {
+      "sign": "virgo",
+      "name": "Başak",
+      "path": "/tr/horoscopes/virgo/2027/",
+      "file": "chapters/virgo.md",
+      "title": "Başak burcu 2027 yıllık burç yorumu",
+      "description": "Başak burcu için 2027: Jüpiter'in burcuna girişi, tutulmalar, Merkür retroları ve yıl için üç tarih. Güneş burcundan okunur; Yorum netliği %40."
+    },
+    {
+      "sign": "libra",
+      "name": "Terazi",
+      "path": "/tr/horoscopes/libra/2027/",
+      "file": "chapters/libra.md",
+      "title": "Terazi burcu 2027 yıllık burç yorumu",
+      "description": "Terazi burcu için 2027: Satürn karşıtı ve iki üçgen, tutulmalar, Merkür retroları ve yıl için üç tarih. Güneş burcundan okunur; Yorum netliği %40."
+    },
+    {
+      "sign": "scorpio",
+      "name": "Akrep",
+      "path": "/tr/horoscopes/scorpio/2027/",
+      "file": "chapters/scorpio.md",
+      "title": "Akrep burcu 2027 yıllık burç yorumu",
+      "description": "Akrep burcu için 2027: Plüton karesi ve Jüpiter'in dönüşü, tutulmalar, Merkür retroları ve yıl için üç tarih. Güneş burcundan okunur; Yorum netliği %40."
+    },
+    {
+      "sign": "sagittarius",
+      "name": "Yay",
+      "path": "/tr/horoscopes/sagittarius/2027/",
+      "file": "chapters/sagittarius.md",
+      "title": "Yay burcu 2027 yıllık burç yorumu",
+      "description": "Yay burcu için 2027: Uranüs karşıtı ve Satürn üçgeni, tutulmalar, Merkür retroları ve yıl için üç tarih. Güneş burcundan okunur; Yorum netliği %40."
+    },
+    {
+      "sign": "capricorn",
+      "name": "Oğlak",
+      "path": "/tr/horoscopes/capricorn/2027/",
+      "file": "chapters/capricorn.md",
+      "title": "Oğlak burcu 2027 yıllık burç yorumu",
+      "description": "Oğlak burcu için 2027: Satürn karesi ve Jüpiter üçgeni, tutulmalar, Merkür retroları ve yıl için üç tarih. Güneş burcundan okunur; Yorum netliği %40."
+    },
+    {
+      "sign": "aquarius",
+      "name": "Kova",
+      "path": "/tr/horoscopes/aquarius/2027/",
+      "file": "chapters/aquarius.md",
+      "title": "Kova burcu 2027 yıllık burç yorumu",
+      "description": "Kova burcu için 2027: Plüton ve iki tutulma burcunda, tutulmalar, Merkür retroları ve yıl için üç tarih. Güneş burcundan okunur; Yorum netliği %40."
+    },
+    {
+      "sign": "pisces",
+      "name": "Balık",
+      "path": "/tr/horoscopes/pisces/2027/",
+      "file": "chapters/pisces.md",
+      "title": "Balık burcu 2027 yıllık burç yorumu",
+      "description": "Balık burcu için 2027: Uranüs karesi ve Jüpiter karşıtı, tutulmalar, Merkür retroları ve yıl için üç tarih. Güneş burcundan okunur; Yorum netliği %40."
+    }
+  ]
+}
