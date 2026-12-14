@@ -1,0 +1,1814 @@
+{
+  "trustDueIntro": {
+    "en": "A due date offers a glimpse of the sky around your baby’s arrival, rather than a fixed birth chart.",
+    "tr": "Tahmini doğum tarihi, kesin bir doğum haritasından çok bebeğinin dünyaya gelişi civarındaki gökyüzüne dair bir fikir verir."
+  },
+  "buyWithFomo": {
+    "en": "Buy with Fomo",
+    "tr": "Fomo ile satın al"
+  },
+  "trustSkyReference": {
+    "en": "Reference UTC instant (no time was supplied)",
+    "tr": "Referans UTC anı (saat belirtilmedi)"
+  },
+  "trustRecordInstant": {
+    "en": "Public record UTC instant",
+    "tr": "Genel kayıt UTC anı"
+  },
+  "trustAddressGuide": {
+    "en": "How to buy a Zodiac",
+    "tr": "Zodiac nasıl satın alınır"
+  },
+  "trustAddressIntro": {
+    "en": "Choose a sign below to check its official public address. Purchasing takes place in an independent service.",
+    "tr": "Resmi açık adresini kontrol etmek için aşağıdan bir burç seç. Satın alma işlemi bağımsız bir hizmette gerçekleşir."
+  },
+  "trustQuestions": {
+    "en": "Common questions",
+    "tr": "Sık sorulan sorular"
+  },
+  "trustFreeQuestion": {
+    "en": "Is it free?",
+    "tr": "Ücretsiz mi?"
+  },
+  "trustFreeAnswer": {
+    "en": "Our astrology tools and guides are free, with no signup required. Zodiacs.org also operates Astrofolio, the Zodiac token collection.",
+    "tr": "Astroloji araçlarımız ve rehberlerimiz ücretsizdir, üyelik gerektirmez. Zodiacs.org ayrıca Zodiac token koleksiyonu Astrofolio'yu da işletir."
+  },
+  "trustDisclosure": {
+    "en": "Read our disclosure",
+    "tr": "Açıklamamızı oku"
+  },
+  "trustAccuracyQuestion": {
+    "en": "How accurate are the charts?",
+    "tr": "Haritalar ne kadar doğru?"
+  },
+  "trustAccuracyAnswer": {
+    "en": "We test our planetary calculations against astronomical reference data. The precision of your chart also depends on the birth details you enter; astrology is an interpretive practice, not a scientifically validated prediction.",
+    "tr": "Gezegen hesaplamalarımızı astronomik referans verileriyle test ediyoruz. Haritanın hassasiyeti girdiğin doğum bilgilerine de bağlıdır; astroloji bilimsel olarak doğrulanmış bir öngörü değil, bir yorum pratiğidir."
+  },
+  "trustMethodology": {
+    "en": "How we calculate charts",
+    "tr": "Haritaları nasıl hesaplıyoruz"
+  },
+  "trustMath": {
+    "en": "Check our math",
+    "tr": "Hesaplamamızı incele"
+  },
+  "trustInstant": {
+    "en": "Computed UTC instant",
+    "tr": "Hesaplanan UTC anı"
+  },
+  "trustReference": {
+    "en": "Reference UTC instant (birth time unknown; no rising sign or houses)",
+    "tr": "Referans UTC anı (doğum saati bilinmiyor; yükselen burç ve evler yok)"
+  },
+  "trustMissingInstant": {
+    "en": "The original UTC instant was not shared with these positions.",
+    "tr": "Özgün UTC anı bu konumlarla paylaşılmadı."
+  },
+  "trustReturnInstant": {
+    "en": "Return UTC instant",
+    "tr": "Dönüş UTC anı"
+  },
+  "trustApproxReturn": {
+    "en": "Approximate return UTC date, based on a reference birth time",
+    "tr": "Referans doğum saatine göre yaklaşık dönüş UTC tarihi"
+  },
+  "trustIntro": {
+    "en": "Your chart can help you reflect on your needs, strengths, and relationships.",
+    "tr": "Haritan, ihtiyaçların, güçlü yönlerin ve ilişkilerin üzerine düşünmene yardımcı olabilir."
+  },
+  "trustOtherIntro": {
+    "en": "This chart can help you reflect on this person’s needs, strengths, and relationships.",
+    "tr": "Bu harita, bu kişinin ihtiyaçları, güçlü yönleri ve ilişkileri üzerine düşünmene yardımcı olabilir."
+  },
+  "trustPairIntro": {
+    "en": "Your differences can be a starting point for understanding each other.",
+    "tr": "Farklılıklarınız birbirinizi anlamanız için bir başlangıç noktası olabilir."
+  },
+  "trustReturnIntro": {
+    "en": "Your return chart offers a moment to reflect on what you want to nurture next.",
+    "tr": "Dönüş haritan, önümüzdeki dönemde neleri beslemek istediğin üzerine düşünmek için bir alan sunar."
+  },
+  "trustSaturnIntro": {
+    "en": "Your Saturn return is a chance to reflect on the commitments you want to keep.",
+    "tr": "Satürn dönüşün, sürdürmek istediğin sorumluluklar ve bağlılıklar üzerine düşünmek için bir fırsattır."
+  },
+  "trustGamesTitle": {
+    "en": "Zodiac Games",
+    "tr": "Burç Oyunları"
+  },
+  "trustGamesScore": {
+    "en": "Twelve zodiac teams compete for participation points: 100 for your first join, then 25 for one check-in per UTC week.",
+    "tr": "On iki burç takımı katılım puanı için yarışır: ilk katılımda 100 puan, ardından her UTC haftasında bir yoklama için 25 puan."
+  },
+  "trustGamesLink": {
+    "en": "See the standings",
+    "tr": "Sıralamayı gör"
+  },
+  "trustGamesIndependent": {
+    "en": "Participation is free. Token ownership and prices do not affect the score.",
+    "tr": "Katılım ücretsizdir. Token sahipliği ve fiyatları puanı etkilemez."
+  },
+  "chartDepthOpen": {
+    "en": "See it in three dimensions",
+    "tr": "Üç boyutlu gör"
+  },
+  "chartDepthClose": {
+    "en": "Hide the third dimension",
+    "tr": "Üçüncü boyutu gizle"
+  },
+  "calculationLoadError": {
+    "en": "The calculation files could not load. Check your connection and try again.",
+    "tr": "Hesaplama dosyaları yüklenemedi. Bağlantını kontrol edip tekrar dene."
+  },
+  "calculationReload": {
+    "en": "Reload page",
+    "tr": "Sayfayı yenile"
+  },
+  "calculationReloadWarning": {
+    "en": "Reloading clears unsaved entries.",
+    "tr": "Yenileme, kaydedilmemiş bilgileri temizler."
+  },
+  "calculationRetry": {
+    "en": "Try again",
+    "tr": "Tekrar dene"
+  },
+  "pfdYearError": {
+    "en": "We couldn’t finish your year-ahead reading. Try again.",
+    "tr": "Önündeki yıl yorumu tamamlanamadı. Tekrar dene."
+  },
+  "placeSearching": {
+    "en": "Searching places…",
+    "tr": "Yer aranıyor…"
+  },
+  "chartWheelActions": {
+    "en": "Chart actions",
+    "tr": "Harita işlemleri"
+  },
+  "chartWheelGuide": {
+    "en": "Take the guided tour",
+    "tr": "Rehberli tura katıl"
+  },
+  "chartWheelReplay": {
+    "en": "Replay the tour",
+    "tr": "Turu yeniden oynat"
+  },
+  "chartWheelAnother": {
+    "en": "Read another chart",
+    "tr": "Başka bir harita oku"
+  },
+  "chartWheelSignatureSelf": {
+    "en": "Your chart signature",
+    "tr": "Harita imzan"
+  },
+  "chartWheelSignatureOther": {
+    "en": "Their chart signature",
+    "tr": "Bu kişinin harita imzası"
+  },
+  "chartWheelCompareMine": {
+    "en": "Compare with mine",
+    "tr": "Benimkiyle karşılaştır"
+  },
+  "chartWheelCompareAdd": {
+    "en": "Add my chart to compare",
+    "tr": "Karşılaştırmak için haritamı ekle"
+  },
+  "chartWheelShareOther": {
+    "en": "Share this chart",
+    "tr": "Bu haritayı paylaş"
+  },
+  "navPrimary": {
+    "en": "Primary",
+    "tr": "Ana menü"
+  },
+  "navSigns": {
+    "en": "Signs",
+    "tr": "Burçlar"
+  },
+  "navTools": {
+    "en": "Tools",
+    "tr": "Araçlar"
+  },
+  "navLearn": {
+    "en": "Learn",
+    "tr": "Öğren"
+  },
+  "navHoroscopes": {
+    "en": "Horoscopes",
+    "tr": "Burç yorumları"
+  },
+  "navCollect": {
+    "en": "Astrofolio",
+    "tr": "Astrofolio"
+  },
+  "navSavedCharts": {
+    "en": "Saved charts",
+    "tr": "Kayıtlı haritalar"
+  },
+  "navMenu": {
+    "en": "Menu",
+    "tr": "Menü"
+  },
+  "navSite": {
+    "en": "The site",
+    "tr": "Site"
+  },
+  "navTwelve": {
+    "en": "The twelve",
+    "tr": "On İki Burç"
+  },
+  "footerTag": {
+    "en": "Free astrology tools and sign guides, with charts calculated privately in your browser.",
+    "tr": "Kendi tarayıcında gizlilik içinde hesaplanan haritalarla ücretsiz astroloji araçları ve burç rehberleri."
+  },
+  "footerStartHere": {
+    "en": "Learn astrology",
+    "tr": "Astroloji öğren"
+  },
+  "footerPlanets": {
+    "en": "The planets",
+    "tr": "Gezegenler"
+  },
+  "footerHouses": {
+    "en": "The houses",
+    "tr": "Evler"
+  },
+  "footerZodiacDates": {
+    "en": "Zodiac dates",
+    "tr": "Burç tarihleri"
+  },
+  "footerGlossary": {
+    "en": "Glossary",
+    "tr": "Sözlük"
+  },
+  "footerCompute": {
+    "en": "How charts are calculated",
+    "tr": "Haritalar nasıl hesaplanır"
+  },
+  "footerRegistry": {
+    "en": "Registry",
+    "tr": "Registry"
+  },
+  "footerThesis": {
+    "en": "Thesis",
+    "tr": "Tez"
+  },
+  "footerArchive": {
+    "en": "Archive",
+    "tr": "Arşiv"
+  },
+  "footerSdk": {
+    "en": "SDK",
+    "tr": "SDK"
+  },
+  "footerCollectNote": {
+    "en": "Registry records, lookups, catalogue profiles, and the SDK are read-only. Astrofolio’s optional buying tool uses independent Jupiter and your own wallet; Zodiacs.org holds no keys or funds. Nothing here is financial advice.",
+    "tr": "Kayıt belgeleri, sorgulamalar, katalog profilleri ve SDK yalnızca okuma amaçlıdır. Astrofolio'nun isteğe bağlı satın alma aracı, bağımsız Jupiter hizmeti ve kendi cüzdanını kullanır; Zodiacs.org hiçbir anahtar ya da fon tutmaz. Buradaki hiçbir içerik finansal tavsiye değildir."
+  },
+  "footerMethodology": {
+    "en": "Methodology",
+    "tr": "Yöntem"
+  },
+  "footerAbout": {
+    "en": "About",
+    "tr": "Hakkımızda"
+  },
+  "footerPrivacy": {
+    "en": "Privacy",
+    "tr": "Gizlilik"
+  },
+  "footerTerms": {
+    "en": "Terms",
+    "tr": "Koşullar"
+  },
+  "footerPlaceData": {
+    "en": "Place data",
+    "tr": "Yer verisi"
+  },
+  "footerFonts": {
+    "en": "Fonts under",
+    "tr": "Yazı tipleri lisansı:"
+  },
+  "skipContent": {
+    "en": "Skip to content",
+    "tr": "İçeriğe geç"
+  },
+  "open": {
+    "en": "Open",
+    "tr": "Aç"
+  },
+  "birthChart": {
+    "en": "Birth chart",
+    "tr": "Doğum haritası"
+  },
+  "compatibility": {
+    "en": "Compatibility",
+    "tr": "Uyum"
+  },
+  "moonSign": {
+    "en": "Moon sign",
+    "tr": "Ay burcu"
+  },
+  "risingSign": {
+    "en": "Rising sign",
+    "tr": "Yükselen burç"
+  },
+  "moonPhase": {
+    "en": "Moon phase",
+    "tr": "Ay evresi"
+  },
+  "saturnReturn": {
+    "en": "Saturn return",
+    "tr": "Satürn dönüşü"
+  },
+  "transits": {
+    "en": "Transits",
+    "tr": "Transitler"
+  },
+  "birthday": {
+    "en": "Birthday",
+    "tr": "Doğum günü (İngilizce)"
+  },
+  "retrogrades": {
+    "en": "Retrogrades",
+    "tr": "Retrolar"
+  },
+  "sun": {
+    "en": "Sun",
+    "tr": "Güneş"
+  },
+  "moon": {
+    "en": "Moon",
+    "tr": "Ay"
+  },
+  "rising": {
+    "en": "Rising",
+    "tr": "Yükselen"
+  },
+  "body": {
+    "en": "Body",
+    "tr": "Gök cismi"
+  },
+  "position": {
+    "en": "Position",
+    "tr": "Konum"
+  },
+  "sign": {
+    "en": "Sign",
+    "tr": "Burç"
+  },
+  "house": {
+    "en": "House",
+    "tr": "Ev"
+  },
+  "chart": {
+    "en": "Chart",
+    "tr": "Harita"
+  },
+  "date": {
+    "en": "Date",
+    "tr": "Tarih"
+  },
+  "time": {
+    "en": "Time",
+    "tr": "Saat"
+  },
+  "place": {
+    "en": "Place",
+    "tr": "Yer"
+  },
+  "motion": {
+    "en": "Motion",
+    "tr": "Hareket"
+  },
+  "optional": {
+    "en": "optional",
+    "tr": "isteğe bağlı"
+  },
+  "birthDate": {
+    "en": "Birth date",
+    "tr": "Doğum tarihi"
+  },
+  "birthTime": {
+    "en": "Birth time",
+    "tr": "Doğum saati"
+  },
+  "birthplace": {
+    "en": "Birthplace",
+    "tr": "Doğum yeri"
+  },
+  "birthDateRequired": {
+    "en": "Enter your birth date.",
+    "tr": "Doğum tarihini gir."
+  },
+  "birthDateRange": {
+    "en": "Choose a birth date from 1800 through 2199.",
+    "tr": "1800 ile 2199 arasında bir doğum tarihi seç."
+  },
+  "birthTimeRequired": {
+    "en": "Enter your birth time.",
+    "tr": "Doğum saatini gir."
+  },
+  "houseSystem": {
+    "en": "House system",
+    "tr": "Ev sistemi"
+  },
+  "wholeSignDefault": {
+    "en": "Whole sign (default)",
+    "tr": "Tüm Burç (varsayılan)"
+  },
+  "placidus": {
+    "en": "Placidus",
+    "tr": "Placidus"
+  },
+  "houseSystemHelp": {
+    "en": "How the chart divides into twelve areas of life. Whole sign gives each sign one house; Placidus varies house sizes by exact birth time and place. Planets stay put. Only house boundaries move.",
+    "tr": "Haritanın yaşamın on iki alanına nasıl bölündüğünü belirler. Tüm Burç her burca bir ev verir; Placidus ise ev genişliklerini kesin doğum saatine ve yerine göre değiştirir. Gezegenler yerinden oynamaz, yalnızca ev sınırları değişir."
+  },
+  "computing": {
+    "en": "Computing…",
+    "tr": "Hesaplanıyor…"
+  },
+  "checking": {
+    "en": "Checking…",
+    "tr": "Kontrol ediliyor…"
+  },
+  "comparing": {
+    "en": "Comparing…",
+    "tr": "Karşılaştırılıyor…"
+  },
+  "save": {
+    "en": "Save",
+    "tr": "Kaydet"
+  },
+  "rename": {
+    "en": "Rename",
+    "tr": "Yeniden adlandır"
+  },
+  "remove": {
+    "en": "Remove",
+    "tr": "Kaldır"
+  },
+  "getBirthChart": {
+    "en": "Get your free birth chart",
+    "tr": "Ücretsiz doğum haritanı çıkar"
+  },
+  "findMoonSign": {
+    "en": "Find your moon sign",
+    "tr": "Ay burcunu bul"
+  },
+  "findRisingSign": {
+    "en": "Find your rising sign",
+    "tr": "Yükselen burcunu bul"
+  },
+  "savedCharts": {
+    "en": "Saved charts",
+    "tr": "Kayıtlı haritalar"
+  },
+  "profile": {
+    "en": "Your profile",
+    "tr": "Profilin"
+  },
+  "read": {
+    "en": "Read",
+    "tr": "Oku"
+  },
+  "rightNow": {
+    "en": "Right now",
+    "tr": "Şu an"
+  },
+  "enterBirthDetails": {
+    "en": "Enter birth details…",
+    "tr": "Doğum bilgilerini gir…"
+  },
+  "privacyDevice": {
+    "en": "Private by default. Your birth details stay in this browser.",
+    "tr": "Varsayılan olarak gizli. Doğum bilgilerin bu tarayıcıda kalır."
+  },
+  "placePlaceholder": {
+    "en": "Start typing a city…",
+    "tr": "Bir şehir yazmaya başla…"
+  },
+  "placeChange": {
+    "en": "Change birthplace",
+    "tr": "Doğum yerini değiştir"
+  },
+  "placePickHint": {
+    "en": "Pick your birthplace from the list.",
+    "tr": "Listeden doğum yerini seç."
+  },
+  "placeNoResults": {
+    "en": "Not listed? Choose the nearest town. A few km rarely changes the chart.",
+    "tr": "Listede yok mu? En yakın yerleşim yerini seç. Birkaç kilometre haritayı nadiren değiştirir."
+  },
+  "placeError": {
+    "en": "Couldn't load the place index. Check your connection and try again.",
+    "tr": "Yer dizini yüklenemedi. Bağlantını kontrol edip tekrar dene."
+  },
+  "searchGeo": {
+    "en": "Enter the city or town where you were born. Place data: GeoNames (CC BY 4.0).",
+    "tr": "Doğduğun şehir ya da ilçeyi gir. Yer verisi: GeoNames (CC BY 4.0)."
+  },
+  "chartError": {
+    "en": "Something went wrong computing the chart. Please try again.",
+    "tr": "Harita hesaplanırken bir sorun oluştu. Lütfen tekrar dene."
+  },
+  "moonError": {
+    "en": "Something went wrong computing that moon. Please try again.",
+    "tr": "Ay konumu hesaplanırken bir sorun oluştu. Lütfen tekrar dene."
+  },
+  "localDateReferenceError": {
+    "en": "We couldn’t establish a calculation time within this local date. Check the date and place.",
+    "tr": "Bu yerel tarih içinde hesaplama zamanı belirlenemedi. Tarihi ve yeri kontrol et."
+  },
+  "returnError": {
+    "en": "Something went wrong computing the return. Please try again.",
+    "tr": "Dönüş haritası hesaplanırken bir sorun oluştu. Lütfen tekrar dene."
+  },
+  "transitError": {
+    "en": "Something went wrong computing the transits. Please try again.",
+    "tr": "Transitler hesaplanırken bir sorun oluştu. Lütfen tekrar dene."
+  },
+  "compareError": {
+    "en": "Something went wrong comparing the charts. Please try again.",
+    "tr": "Haritalar karşılaştırılırken bir sorun oluştu. Lütfen tekrar dene."
+  },
+  "noBirthTime": {
+    "en": "I don't know it",
+    "tr": "Bilmiyorum"
+  },
+  "risingTimeHelp": {
+    "en": "Rising signs change every two hours. The clock matters here.",
+    "tr": "Yükselen burç yaklaşık iki saatte bir değişir. Burada saat önemlidir."
+  },
+  "chartTimeHelp": {
+    "en": "You can continue without a birth time. We cannot show your rising sign or houses, and your Moon sign may be uncertain.",
+    "tr": "Doğum saati olmadan devam edebilirsin. Yükselen burcunu ve evlerini gösteremeyiz, Ay burcun da kesin olmayabilir."
+  },
+  "chartSavedDevice": {
+    "en": "Saved · on this device",
+    "tr": "Kaydedildi · bu cihazda"
+  },
+  "saveThisChart": {
+    "en": "Save this chart",
+    "tr": "Bu haritayı kaydet"
+  },
+  "chartSavedStatus": {
+    "en": "Chart saved on this device.",
+    "tr": "Harita bu cihaza kaydedildi."
+  },
+  "chartSaveFull": {
+    "en": "You can save up to 40 charts. Remove one first.",
+    "tr": "En fazla 40 harita kaydedebilirsin. Önce birini kaldır."
+  },
+  "profileSaveUnavailable": {
+    "en": "The save couldn't start. Please try again.",
+    "tr": "Kaydetme başlatılamadı. Lütfen tekrar dene."
+  },
+  "chartSaveError": {
+    "en": "Couldn't save. Your browser may be blocking local storage.",
+    "tr": "Kaydedilemedi. Tarayıcın yerel depolamayı engelliyor olabilir."
+  },
+  "chartSavedMessage": {
+    "en": "Saved to your charts. Sign in here when you want them on every device.",
+    "tr": "Haritalarına kaydedildi. Tüm cihazlarında görmek istediğinde buradan giriş yap."
+  },
+  "linkCopied": {
+    "en": "Link copied",
+    "tr": "Bağlantı kopyalandı"
+  },
+  "copyChartLink": {
+    "en": "Copy a link to this chart",
+    "tr": "Bu haritanın bağlantısını kopyala"
+  },
+  "rendering": {
+    "en": "Rendering…",
+    "tr": "Oluşturuluyor…"
+  },
+  "cardSaved": {
+    "en": "Card saved",
+    "tr": "Kart kaydedildi"
+  },
+  "saveChartCard": {
+    "en": "Save a chart card",
+    "tr": "Harita kartını kaydet"
+  },
+  "shareChart": {
+    "en": "Share your chart",
+    "tr": "Haritanı paylaş"
+  },
+  "linkToChart": {
+    "en": "Link to this chart",
+    "tr": "Bu haritanın bağlantısı"
+  },
+  "chartLinkCopied": {
+    "en": "Chart link copied to your clipboard.",
+    "tr": "Harita bağlantısı panoya kopyalandı."
+  },
+  "chartCardSaved": {
+    "en": "Chart card saved.",
+    "tr": "Harita kartı kaydedildi."
+  },
+  "cardError": {
+    "en": "Couldn't draw the card in this browser. The wheel above will screenshot just as well.",
+    "tr": "Kart bu tarayıcıda oluşturulamadı. Yukarıdaki haritanın ekran görüntüsünü almak da aynı işi görür."
+  },
+  "shareNote": {
+    "en": "The link carries the birth details you entered. They are not sent to us, but anyone who has the link can open it, including anyone it is forwarded to. The card is a 1080×1350 image drawn on your device.",
+    "tr": "Bağlantı girdiğin doğum bilgilerini taşır. Bu bilgiler bize gönderilmez, ancak bağlantıya sahip herkes (iletildiği kişiler dahil) haritayı açabilir. Kart, cihazında oluşturulan 1080×1350 boyutunda bir görseldir."
+  },
+  "needsBirthTime": {
+    "en": "Needs a birth time",
+    "tr": "Doğum saati gerekir"
+  },
+  "yourMoonSign": {
+    "en": "Your Moon sign",
+    "tr": "Ay burcun"
+  },
+  "yourRisingSign": {
+    "en": "Your Rising sign",
+    "tr": "Yükselen burcun"
+  },
+  "moonPhaseAtBirth": {
+    "en": "Moon phase at birth",
+    "tr": "Doğumdaki Ay evresi"
+  },
+  "chartRuler": {
+    "en": "Chart ruler",
+    "tr": "Harita yöneticisi"
+  },
+  "planetSteering": {
+    "en": "the planet steering your rising sign.",
+    "tr": "yükselen burcuna yön veren gezegen."
+  },
+  "aspectsFound": {
+    "en": "Aspects",
+    "tr": "Açılar"
+  },
+  "found": {
+    "en": "found",
+    "tr": "bulundu"
+  },
+  "applying": {
+    "en": "applying",
+    "tr": "yaklaşan"
+  },
+  "wholeSignHouses": {
+    "en": "Whole sign houses",
+    "tr": "Tüm Burç evleri"
+  },
+  "placidusHouses": {
+    "en": "Placidus houses",
+    "tr": "Placidus evleri"
+  },
+  "engine": {
+    "en": "engine v",
+    "tr": "motor v"
+  },
+  "readInOrder": {
+    "en": "Reading it in order",
+    "tr": "Sırayla harita okuması"
+  },
+  "readIntro": {
+    "en": "Top to bottom, the way an astrologer would take it in. The tables above are the data; this is what they say.",
+    "tr": "Bir astroloğun baktığı gibi baştan sona oku. Yukarıdaki tablolar veriyi gösterir; burası o verilerin ne anlattığını söyler."
+  },
+  "readBigThree": {
+    "en": "Start with the big three",
+    "tr": "Büyük Üçlü ile başla"
+  },
+  "readBigThreeBody": {
+    "en": "Sun, Moon, rising: the three cards at the top. Identity, instinct, entrance. Everything below refines them; nothing replaces them.",
+    "tr": "Güneş, Ay, yükselen: en üstteki üç kart. Kimlik, içgüdü, ilk izlenim. Aşağıdaki her şey bunları derinleştirir; hiçbiri yerini almaz."
+  },
+  "readRooms": {
+    "en": "Planets, room by room",
+    "tr": "Ev ev gezegenler"
+  },
+  "readNoHouses": {
+    "en": "Without a birth time there are no houses, so each planet reads by sign alone. Add a time and this section gains its rooms.",
+    "tr": "Doğum saati olmadan evler hesaplanamaz; bu yüzden her gezegen yalnızca burcuna göre yorumlanır. Saat eklediğinde bu bölüm evleriyle birlikte açılır."
+  },
+  "readAspects": {
+    "en": "The aspects doing the most work",
+    "tr": "En belirgin açılar"
+  },
+  "readWeather": {
+    "en": "The chart’s weather",
+    "tr": "Haritanın genel havası"
+  },
+  "readIn": {
+    "en": "in",
+    "tr": "konumu:"
+  },
+  "today": {
+    "en": "today",
+    "tr": "bugün"
+  },
+  "todayBySignTitle": {
+    "en": "The sky today, by sign",
+    "tr": "Burçlara göre bugün gökyüzü"
+  },
+  "todayBySignPrompt": {
+    "en": "Tap your Sun sign for a clear reading for today, no birth time needed.",
+    "tr": "Bugünün net yorumu için Güneş burcuna dokun; doğum saati gerekmez."
+  },
+  "todaySolarNote": {
+    "en": "read from your sign’s solar houses",
+    "tr": "burcunun güneş evlerine göre yorumlandı"
+  },
+  "whyThisReading": {
+    "en": "Why this reading",
+    "tr": "Bu yorum neden böyle?"
+  },
+  "todayHoroscopeLink": {
+    "en": "{sign} horoscope",
+    "tr": "{sign} burcu yorumu"
+  },
+  "or": {
+    "en": "or",
+    "tr": "veya"
+  },
+  "chartSavedBeforeLink": {
+    "en": "Saved to your charts. Sign in",
+    "tr": "Haritalarına kaydedildi. Tüm cihazlarında görmek için"
+  },
+  "chartSavedLink": {
+    "en": "here",
+    "tr": "buradan"
+  },
+  "chartSavedAfterLink": {
+    "en": "when you want them on every device.",
+    "tr": "giriş yap."
+  },
+  "signedInAs": {
+    "en": "Signed in as {email}",
+    "tr": "{email} ile giriş yapıldı"
+  },
+  "removeChartConfirm": {
+    "en": "Remove \"{name}\" from this device?",
+    "tr": "\"{name}\" bu cihazdan kaldırılsın mı?"
+  },
+  "compareSavedHeading": {
+    "en": "Compare {a} & {b}",
+    "tr": "{a} ve {b} haritalarını karşılaştır"
+  },
+  "compareSavedPitch": {
+    "en": "Two charts saved is a comparison waiting to happen: every cross-chart aspect, read honestly, computed on this device.",
+    "tr": "İki kayıtlı harita, karşılaştırmaya hazır demektir: iki harita arasındaki tüm açılar, dürüst bir yorumla ve bu cihazda hesaplanır."
+  },
+  "saturnDateHelp": {
+    "en": "The date alone pins your return years. Time and place sharpen the dates by a few days, never the year.",
+    "tr": "Yalnızca tarih, dönüş yıllarını belirler. Saat ve yer tarihleri birkaç gün netleştirir, yılı değiştirmez."
+  },
+  "saturnReturnHeading": {
+    "en": "{ordinal} return",
+    "tr": "{ordinal} dönüş"
+  },
+  "skyMercuryRetrograde": {
+    "en": "Mercury retrograde",
+    "tr": "Merkür retroda"
+  },
+  "skyMercuryDirect": {
+    "en": "Mercury direct",
+    "tr": "Merkür ileri harekette"
+  },
+  "skyPlanetRetrograde": {
+    "en": "{planet} retrograde",
+    "tr": "{planet} retroda"
+  },
+  "skyFullMoon": {
+    "en": "Full moon",
+    "tr": "Dolunay"
+  },
+  "skyNewMoon": {
+    "en": "New moon",
+    "tr": "Yeni Ay"
+  },
+  "skyMoonOn": {
+    "en": "{event} · {date}",
+    "tr": "{event} · {date}"
+  },
+  "skyAsOf": {
+    "en": "{date} · 12 UTC",
+    "tr": "{date} · 12 UTC"
+  },
+  "skyTickerAria": {
+    "en": "Sky positions for {date} at 12:00 UTC",
+    "tr": "{date} tarihinde 12:00 UTC gökyüzü konumları"
+  },
+  "moonDiscAria": {
+    "en": "Moon, {percent}% illuminated",
+    "tr": "Ay, %{percent} aydınlık"
+  },
+  "pairingCta": {
+    "en": "Read the {a} and {b} pairing",
+    "tr": "{a} ve {b} uyumunu oku"
+  },
+  "inviteWith": {
+    "en": "Invite someone to compare with {name}",
+    "tr": "{name} ile karşılaştırmak için birini davet et"
+  },
+  "inviteNamedNote": {
+    "en": "The link carries {name}'s birth details and opens this page with that side filled in. Nothing is sent to us. Worth their okay if that isn't you.",
+    "tr": "Bağlantı {name} için girilen doğum bilgilerini taşır ve bu sayfayı o tarafı dolu olarak açar. Bize hiçbir şey gönderilmez. Bu kişi sen değilsen onayını alman iyi olur."
+  },
+  "transitMiddayUtc": {
+    "en": "{date} · midday UTC",
+    "tr": "{date} · öğle UTC"
+  },
+  "planetReturn": {
+    "en": "{planet} return",
+    "tr": "{planet} dönüşü"
+  },
+  "natalPlanet": {
+    "en": "Natal {planet}",
+    "tr": "Natal {planet}"
+  },
+  "pfdToday": {
+    "en": "Today for this chart",
+    "tr": "Bu harita için bugün"
+  },
+  "pfdComing": {
+    "en": "Coming up for this chart",
+    "tr": "Bu harita için yaklaşan etkiler"
+  },
+  "pfdYearAhead": {
+    "en": "The year ahead for this chart",
+    "tr": "Bu harita için önündeki yıl"
+  },
+  "pfdYearBusy": {
+    "en": "Computing the year on your device, a few seconds…",
+    "tr": "Önündeki yıl cihazında hesaplanıyor, birkaç saniye…"
+  },
+  "pfdYearNote": {
+    "en": "Computed from your saved chart: exact dates for the next twelve months.",
+    "tr": "Kayıtlı haritandan hesaplandı: önümüzdeki on iki ayın kesin tarihleri."
+  },
+  "saveYearAheadNote": {
+    "en": "Save your chart to use it with Today and return without entering your birth details again.",
+    "tr": "Doğum bilgilerini yeniden girmeden Bugün ve dönüş araçlarında kullanmak için haritanı kaydet."
+  },
+  "recordLabel": {
+    "en": "Collector’s wing",
+    "tr": "Koleksiyon kanadı"
+  },
+  "recordOneOfTwelve": {
+    "en": "also exists as one of the Twelve, a canonical record in the registry.",
+    "tr": "burcu, resmi Kayıt'ta On İki'nin kanonik girdilerinden biri olarak da yer alır."
+  },
+  "recordViewLink": {
+    "en": "View the record →",
+    "tr": "Kaydı incele (şimdilik yalnızca İngilizce) →"
+  },
+  "recordChartSun": {
+    "en": "Your Sun is in {sign}.",
+    "tr": "Güneş burcun {sign}."
+  },
+  "recordChartBody": {
+    "en": "{sign} is one of the Twelve, with its own artwork, history, and official Registry record.",
+    "tr": "{sign} burcu, kendine özgü eseri, tarihi ve resmi Kayıt belgesiyle On İki'den biridir."
+  },
+  "recordChartLink": {
+    "en": "Explore the {sign} Registry →",
+    "tr": "{sign} Kayıt sayfasını keşfet (şimdilik yalnızca İngilizce) →"
+  },
+  "babyDueDate": {
+    "en": "Due date",
+    "tr": "Tahmini doğum tarihi"
+  },
+  "babyCompute": {
+    "en": "Explore baby’s zodiac signs",
+    "tr": "Bebeğin burçlarını keşfet"
+  },
+  "babyNeedDate": {
+    "en": "Enter a due date first.",
+    "tr": "Önce bir tahmini doğum tarihi gir."
+  },
+  "babyError": {
+    "en": "Something went wrong computing the sky. Please try again.",
+    "tr": "Gökyüzü hesaplanırken bir sorun oluştu. Lütfen tekrar dene."
+  },
+  "babySunHead": {
+    "en": "Sun sign, near certain",
+    "tr": "Güneş burcu, neredeyse kesin"
+  },
+  "babySunSingle": {
+    "en": "A birth on this date gets the Sun in",
+    "tr": "Bu tarihte doğan bir bebeğin Güneş burcu:"
+  },
+  "babySunNearEdge": {
+    "en": "The date sits close to the edge of the sign, so arriving more than a day early or late can tip into",
+    "tr": "Bu tarih burç sınırına yakın olduğu için bir günden fazla erken ya da geç doğumda Güneş burcu"
+  },
+  "babySunNearEdgeTail": {
+    "en": "(the birth date decides).",
+    "tr": "olabilir (doğum tarihi belirler)."
+  },
+  "babySunSplitA": {
+    "en": "The Sun changes signs on this date: a birth comes out",
+    "tr": "Güneş bu tarihte burç değiştiriyor: doğum saatine göre bebek"
+  },
+  "babySunSplitOr": {
+    "en": "or",
+    "tr": "ya da"
+  },
+  "babySunSplitTail": {
+    "en": "depending on the hour. The exact birth moment decides.",
+    "tr": "burcu olabilir. Kesin doğum anı belirler."
+  },
+  "babyNoonNote": {
+    "en": "signs read at midday universal time",
+    "tr": "burçlar evrensel saatle öğle vaktine göre okundu"
+  },
+  "babyMoonHead": {
+    "en": "Moon sign, one of a few",
+    "tr": "Ay burcu, birkaç olasılıktan biri"
+  },
+  "babyMoonBody": {
+    "en": "The Moon changes signs every two or three days, so a due week usually spans two or three moon signs. Babies born the same week can carry different ones. The birth day and hour decide.",
+    "tr": "Ay her iki ya da üç günde bir burç değiştirir; bu yüzden tahmini doğum haftası genellikle iki veya üç Ay burcunu kapsar. Aynı hafta doğan bebeklerin Ay burcu farklı olabilir. Doğum günü ve saati belirler."
+  },
+  "babyRetroHead": {
+    "en": "Retrograde at birth",
+    "tr": "Doğumda retro gezegenler"
+  },
+  "babyRetroBody": {
+    "en": "these planets are in their retrograde stretch around the due date. In a birth chart a retrograde planet reads as more inward than usual, common and nothing to fix.",
+    "tr": "bu gezegenler tahmini doğum tarihi civarında retro hareketinde. Doğum haritasında retro bir gezegen her zamankinden daha içe dönük çalışır; bu yaygın bir durumdur ve düzeltilmesi gereken bir şey değildir."
+  },
+  "babyRisingHead": {
+    "en": "Rising sign, unknowable until the minute",
+    "tr": "Yükselen burç, dakikasına kadar bilinemez"
+  },
+  "babyRisingBody": {
+    "en": "The rising sign changes roughly every two hours, so no due date can predict it. It is the one placement that has to wait for the birth certificate.",
+    "tr": "Yükselen burç yaklaşık iki saatte bir değiştiği için hiçbir tahmini doğum tarihi bunu önceden belirleyemez. Doğum kaydını beklemek zorunda olan tek yerleşim budur."
+  },
+  "babyDateLink": {
+    "en": "Read this birthday in depth",
+    "tr": "Bu doğum gününü ayrıntılı oku"
+  },
+  "babyChartLink": {
+    "en": "After the birth: the full chart",
+    "tr": "Doğumdan sonra: tam harita"
+  },
+  "pfdChartPick": {
+    "en": "Chart",
+    "tr": "Harita"
+  },
+  "pfdQuietSky": {
+    "en": "A quiet sky for this chart today, nothing within 3° of a natal point.",
+    "tr": "Bu harita için gökyüzü bugün sakin: natal bir noktaya 3° içinde hiçbir etki yok."
+  },
+  "pfdQuietAhead": {
+    "en": "Nothing major on this chart’s horizon in the computed window.",
+    "tr": "Hesaplanan aralıkta bu harita için öne çıkan büyük bir etki yok."
+  },
+  "pfdSaturnBusy": {
+    "en": "Computing Saturn windows on your device…",
+    "tr": "Satürn dönemleri cihazında hesaplanıyor…"
+  },
+  "pfdEmptyTitle": {
+    "en": "Your sky, once you save a chart",
+    "tr": "Haritanı kaydettiğinde senin gökyüzün burada"
+  },
+  "pfdEmptyBody": {
+    "en": "Save a birth chart and this page opens each day with its transits, its houses, and what’s coming for it.",
+    "tr": "Bir doğum haritası kaydet; bu sayfa her gün kendi transitlerin, evlerin ve yaklaşan etkilerinle açılsın."
+  },
+  "pfdWindows": {
+    "en": "windows",
+    "tr": "dönem"
+  },
+  "openChart": {
+    "en": "Open",
+    "tr": "Aç"
+  },
+  "dignityDomicile": {
+    "en": "domicile",
+    "tr": "yönetici"
+  },
+  "dignityExaltation": {
+    "en": "exaltation",
+    "tr": "yücelim"
+  },
+  "dignityDetriment": {
+    "en": "detriment",
+    "tr": "zararlı"
+  },
+  "dignityFall": {
+    "en": "fall",
+    "tr": "düşüş"
+  },
+  "explorerHint": {
+    "en": "Tap any planet, sign, house, or aspect line to inspect it, or focus the wheel and use the arrow keys.",
+    "tr": "İncelemek için herhangi bir gezegene, burca, eve ya da açı çizgisine dokun veya çarka odaklanıp yön tuşlarını kullan."
+  },
+  "explorerLabel": {
+    "en": "Interactive birth chart",
+    "tr": "Etkileşimli doğum haritası"
+  },
+  "explorerSelectPart": {
+    "en": "Choose a chart part",
+    "tr": "Bir harita öğesi seç"
+  },
+  "explorerNoSelection": {
+    "en": "No selection",
+    "tr": "Seçim yok"
+  },
+  "explorerAngles": {
+    "en": "Angles",
+    "tr": "Köşe noktaları"
+  },
+  "explorerControlsLoading": {
+    "en": "Loading chart readings and controls…",
+    "tr": "Harita yorumları ve denetimler yükleniyor…"
+  },
+  "explorerControlsError": {
+    "en": "Your chart is ready, but its readings and controls could not load. Check your connection and try again.",
+    "tr": "Haritan hazır, ancak yorumları ve denetimleri yüklenemedi. Bağlantını kontrol edip tekrar dene."
+  },
+  "explorerKeyHint": {
+    "en": "Left and right arrow keys move between placements; Enter opens the details panel.",
+    "tr": "Sol ve sağ yön tuşları yerleşimler arasında gezinir; Enter ayrıntı panelini açar."
+  },
+  "selectionCleared": {
+    "en": "Selection cleared.",
+    "tr": "Seçim temizlendi."
+  },
+  "inspectorClose": {
+    "en": "Close details",
+    "tr": "Ayrıntıları kapat"
+  },
+  "speed": {
+    "en": "Speed",
+    "tr": "Hız"
+  },
+  "day": {
+    "en": "day",
+    "tr": "gün"
+  },
+  "dignity": {
+    "en": "Standing",
+    "tr": "Asalet"
+  },
+  "separating": {
+    "en": "separating",
+    "tr": "uzaklaşan"
+  },
+  "dates": {
+    "en": "Dates",
+    "tr": "Tarihler"
+  },
+  "element": {
+    "en": "Element",
+    "tr": "Element"
+  },
+  "ruler": {
+    "en": "Ruler",
+    "tr": "Yönetici"
+  },
+  "inThisSign": {
+    "en": "In this sign",
+    "tr": "Bu burçta"
+  },
+  "inThisHouse": {
+    "en": "In this house",
+    "tr": "Bu evde"
+  },
+  "cusp": {
+    "en": "Cusp",
+    "tr": "Ev girişi"
+  },
+  "span": {
+    "en": "Span",
+    "tr": "Aralık"
+  },
+  "emptyHouseNote": {
+    "en": "No planets here. An empty house isn't a blank. Its themes run through the planet that rules it.",
+    "tr": "Burada gezegen yok. Boş bir ev anlamsız değildir; konuları, o evi yöneten gezegen üzerinden işler."
+  },
+  "angleAscNote": {
+    "en": "The Ascendant, the degree rising on the eastern horizon at the birth moment. It anchors the whole wheel.",
+    "tr": "Yükselen, doğum anında doğu ufkundan yükselen derecedir. Tüm haritanın temelini kurar."
+  },
+  "angleDscNote": {
+    "en": "The Descendant, the degree setting in the west, opposite the Ascendant. The traditional doorway to partners.",
+    "tr": "Alçalan, Yükselen'in tam karşısında batı ufkundan batan derecedir. Geleneksel olarak ortaklıkların ve yakın ilişkilerin kapısıdır."
+  },
+  "angleMcNote": {
+    "en": "The Midheaven, the degree culminating overhead at birth. Career, reputation, the visible life.",
+    "tr": "Tepe Noktası (MC), doğum anında gökyüzünün en yüksek noktasındaki derecedir. Kariyer, itibar ve dış dünyadaki görünürlüğü anlatır."
+  },
+  "angleIcNote": {
+    "en": "The IC, the lowest point of the wheel, opposite the Midheaven. Home, roots, the private life.",
+    "tr": "Dip Noktası (IC), Tepe Noktası'nın tam karşısındaki en alt noktadır. Ev, kökler ve özel yaşamı anlatır."
+  },
+  "layersLabel": {
+    "en": "Chart layers",
+    "tr": "Harita katmanları"
+  },
+  "layerHouses": {
+    "en": "Houses",
+    "tr": "Evler"
+  },
+  "editedBy": {
+    "en": "Published by",
+    "tr": "Yayımlayan"
+  },
+  "tourStart": {
+    "en": "Take the tour",
+    "tr": "Turu başlat"
+  },
+  "firstReadingLabel": {
+    "en": "Understand your chart in 2 minutes",
+    "tr": "Haritanı 2 dakikada anla"
+  },
+  "firstReadingTitle": {
+    "en": "Start with your Sun, Moon, and rising sign",
+    "tr": "Güneş, Ay ve yükselen burcunla başla"
+  },
+  "firstReadingBody": {
+    "en": "Read what your placements mean, explore one pattern, then save your chart to use it with today’s reading.",
+    "tr": "Yerleşimlerinin ne anlama geldiğini oku, bir kalıbı incele, ardından bugünkü yorumla birlikte kullanmak için haritanı kaydet."
+  },
+  "firstReadingResumeTitle": {
+    "en": "Your reading is waiting",
+    "tr": "Yorumun seni bekliyor"
+  },
+  "firstReadingResumeBody": {
+    "en": "Continue where you left off on this device.",
+    "tr": "Bu cihazda kaldığın yerden devam et."
+  },
+  "firstReadingStart": {
+    "en": "Read my chart",
+    "tr": "Haritamı oku"
+  },
+  "firstReadingExplore": {
+    "en": "Explore on my own",
+    "tr": "Kendim keşfedeyim"
+  },
+  "firstReadingResume": {
+    "en": "Continue my reading",
+    "tr": "Yorumuma devam et"
+  },
+  "firstReadingStep": {
+    "en": "Step",
+    "tr": "Adım"
+  },
+  "firstReadingFullTour": {
+    "en": "See how the chart works (advanced tour)",
+    "tr": "Haritanın nasıl çalıştığını gör (ayrıntılı tur)"
+  },
+  "firstReadingReplay": {
+    "en": "Replay my chart story",
+    "tr": "Harita öykümü yeniden oynat"
+  },
+  "chartActionsMore": {
+    "en": "More ways to use this chart",
+    "tr": "Bu haritayı kullanmanın diğer yolları"
+  },
+  "chartReceiptDownload": {
+    "en": "Download calculation receipt (.json)",
+    "tr": "Hesaplama belgesini indir (.json)"
+  },
+  "chartReceiptPrivacy": {
+    "en": "This file contains sensitive birth details and chart data. Keep it private.",
+    "tr": "Bu dosya hassas doğum bilgilerini ve harita verilerini içerir. Gizli tut."
+  },
+  "chartReceiptError": {
+    "en": "The file could not be downloaded. Please try again.",
+    "tr": "Dosya indirilemedi. Lütfen tekrar dene."
+  },
+  "chartReceiptUnavailable": {
+    "en": "A calculation receipt is not available for this chart.",
+    "tr": "Bu harita için hesaplama belgesi mevcut değil."
+  },
+  "seeTodaySky": {
+    "en": "Open my daily reading",
+    "tr": "Günlük yorumumu aç"
+  },
+  "contextHelpCue": {
+    "en": "Dotted terms can be tapped for a plain-English explanation.",
+    "tr": "Altı noktalı terimlere dokunarak sade bir açıklama görebilirsin."
+  },
+  "editorialHow": {
+    "en": "editorial standards",
+    "tr": "yayın ilkeleri"
+  },
+  "dstGapNotice": {
+    "en": "That clock time was skipped when the clocks jumped forward, so it never quite existed. We shifted forward across the gap, the standard convention.",
+    "tr": "Saatler ileri alındığı için bu saat dilimi atlandı ve fiilen hiç yaşanmadı. Standart kurala uyarak boşluğun hemen sonrasına kaydırdık."
+  },
+  "dstFoldNotice": {
+    "en": "Clocks repeated that hour where you were born; we used the earlier pass. If you know it was the later one, your chart barely changes. The Moon moves about half a degree an hour.",
+    "tr": "Doğduğun yerde saatler geri alındığı için bu saat iki kez yaşandı; biz ilk geçişi kullandık. İkinci geçiş olduğunu biliyorsan haritan neredeyse hiç değişmez. Ay saatte yaklaşık yarım derece ilerler."
+  },
+  "lmtNotice": {
+    "en": "Born before standardized time zones. We used local mean time for that era, the same convention professional software uses.",
+    "tr": "Standart saat dilimlerinden önce doğmuşsun. Profesyonel yazılımların da uyguladığı kurala göre o dönemin yerel ortalama saatini kullandık."
+  },
+  "polarNotice": {
+    "en": "Placidus houses aren't defined that close to the pole, so this chart uses whole sign houses instead.",
+    "tr": "Placidus evleri kutuplara bu kadar yakın enlemlerde tanımlı olmadığı için bu haritada Tüm Burç ev sistemi kullanıldı."
+  },
+  "referenceChartName": {
+    "en": "Reference",
+    "tr": "Referans"
+  },
+  "unknownTimeSunReference": {
+    "en": "Birth time is unknown. These are reference-moment positions; the Sun sign has not been verified across the whole birth date.",
+    "tr": "Doğum saati bilinmiyor. Bunlar referans anına ait konumlardır; Güneş burcu doğum gününün tamamı boyunca doğrulanmamıştır."
+  },
+  "noTimeNotice": {
+    "en": "Without a birth time, we show reference positions and omit the rising sign, angles, and houses.",
+    "tr": "Doğum saati olmadan referans konumları gösteriyor; yükselen burcu, köşe noktalarını ve evleri hariç tutuyoruz."
+  },
+  "moonUnverifiedNotice": {
+    "en": "The Moon’s possible signs across this birth date are unverified. Add a birth time for a result at that moment.",
+    "tr": "Bu doğum günündeki olası Ay burçları doğrulanmadı. Belirli bir anın sonucu için doğum saati ekle."
+  },
+  "moonAmbiguousNotice": {
+    "en": "The Moon also changed signs that day. Reading both neighbors is fair until you find the time.",
+    "tr": "Ay o gün burç da değiştirdi. Doğum saatini bulana kadar komşu iki burcu birlikte okumak yerinde olur."
+  },
+  "fromLinkNotice": {
+    "en": "Opened from a shared link. The birth details came in the link itself, and the chart was computed on your device just now.",
+    "tr": "Paylaşılan bağlantıdan açıldı. Doğum bilgileri bağlantının kendisiyle geldi ve harita az önce cihazında hesaplandı."
+  },
+  "howWeCompute": {
+    "en": "How we compute",
+    "tr": "Nasıl hesaplıyoruz"
+  },
+  "welcomeBack": {
+    "en": "Welcome back.",
+    "tr": "Tekrar hoş geldin."
+  },
+  "savedChartAria": {
+    "en": "Your saved chart",
+    "tr": "Kayıtlı haritan"
+  },
+  "todayAgainstChart": {
+    "en": "Today against your chart",
+    "tr": "Haritana göre bugün"
+  },
+  "yourCharts": {
+    "en": "Your charts",
+    "tr": "Haritaların"
+  },
+  "recommendedNext": {
+    "en": "Recommended next",
+    "tr": "Sıradaki öneri"
+  },
+  "todayForName": {
+    "en": "See what today means for {name}",
+    "tr": "Bugünün {name} için ne anlama geldiğini gör"
+  },
+  "savedChartTodayBody": {
+    "en": "Read today’s sky alongside your saved chart. Save an observation if something stands out, then revisit it in your timeline.",
+    "tr": "Bugünün gökyüzünü kayıtlı haritanla birlikte oku. Dikkatini çeken bir şey olursa not kaydet, sonra zaman çizelgende yeniden göz at."
+  },
+  "openSavedChart": {
+    "en": "Open saved chart",
+    "tr": "Kayıtlı haritayı aç"
+  },
+  "moonReadingSky": {
+    "en": "Reading the sky…",
+    "tr": "Gökyüzü okunuyor…"
+  },
+  "illuminated": {
+    "en": "illuminated",
+    "tr": "aydınlık"
+  },
+  "moonIn": {
+    "en": "Moon in",
+    "tr": "Ay burcu:"
+  },
+  "findThatMoon": {
+    "en": "Find that moon",
+    "tr": "O günün Ay'ını bul"
+  },
+  "dateHelp": {
+    "en": "A birthday, an anniversary, any date at all.",
+    "tr": "Bir doğum günü, bir yıl dönümü ya da herhangi bir tarih."
+  },
+  "placeHelpMoon": {
+    "en": "Converts your local date and time to universal time.",
+    "tr": "Yerel tarih ve saatini evrensel saate çevirir."
+  },
+  "referenceLocalCaption": {
+    "en": "Reference result for this local date. The Moon’s sign and phase may differ at other times that day. Add a birth time to calculate a specific moment.",
+    "tr": "Bu yerel tarih için referans sonuç. Günün diğer saatlerinde Ay burcu ve evresi farklı olabilir. Belirli bir anı hesaplamak için doğum saati ekle."
+  },
+  "utcTimeCaption": {
+    "en": "The time is read as universal time. Add a birthplace to convert your local clock.",
+    "tr": "Saat evrensel saat olarak okunur. Yerel saatini dönüştürmek için bir doğum yeri ekle."
+  },
+  "referenceUtcCaption": {
+    "en": "Reference result for this UTC date. The Moon’s sign and phase may differ at other times that day. Add a time and place to calculate a local moment.",
+    "tr": "Bu UTC tarihi için referans sonuç. Günün diğer saatlerinde Ay burcu ve evresi farklı olabilir. Yerel bir anı hesaplamak için saat ve yer ekle."
+  },
+  "moonPhaseAtReference": {
+    "en": "Moon phase at reference time",
+    "tr": "Referans zamandaki Ay evresi"
+  },
+  "birthChartForDate": {
+    "en": "Get the birth chart for this date",
+    "tr": "Bu tarih için doğum haritası çıkar"
+  },
+  "natalSaturn": {
+    "en": "Your natal Saturn",
+    "tr": "Doğum haritandaki Satürn"
+  },
+  "addBirthDetails": {
+    "en": "Add birth time and place (optional)",
+    "tr": "Doğum saati ve yeri ekle (isteğe bağlı)"
+  },
+  "findSaturnReturn": {
+    "en": "Find your Saturn return",
+    "tr": "Satürn dönüşünü bul"
+  },
+  "returnApprox": {
+    "en": "Dates computed from a noon reading. With a birth time and place they can shift by a few days either way.",
+    "tr": "Tarihler öğle vaktine göre hesaplandı. Doğum saati ve yeriyle her iki yönde birkaç gün kayabilir."
+  },
+  "complete": {
+    "en": "Complete",
+    "tr": "Tamamlandı"
+  },
+  "underwayNow": {
+    "en": "Underway now",
+    "tr": "Şu an devam ediyor"
+  },
+  "aheadOfYou": {
+    "en": "Ahead of you",
+    "tr": "Önünde"
+  },
+  "first": {
+    "en": "First",
+    "tr": "Birinci"
+  },
+  "second": {
+    "en": "Second",
+    "tr": "İkinci"
+  },
+  "third": {
+    "en": "Third",
+    "tr": "Üçüncü"
+  },
+  "fourth": {
+    "en": "Fourth",
+    "tr": "Dördüncü"
+  },
+  "aroundAge29": {
+    "en": "around age 29",
+    "tr": "yaklaşık 29 yaş"
+  },
+  "aroundAge58": {
+    "en": "around age 58",
+    "tr": "yaklaşık 58 yaş"
+  },
+  "aroundAge88": {
+    "en": "around age 88",
+    "tr": "yaklaşık 88 yaş"
+  },
+  "retrogradePass": {
+    "en": "retrograde pass",
+    "tr": "retro geçişi"
+  },
+  "threePasses": {
+    "en": "Three exact passes: Saturn crosses your degree, backs over it in retrograde, then seals it on the way out. The whole span is the return.",
+    "tr": "Üç kesin geçiş: Satürn önce derecenden geçer, retro hareketiyle üzerinden geri döner, sonra ileri giderken süreci tamamlar. Bu dönemin tamamı Satürn dönüşüdür."
+  },
+  "seeSaturnChart": {
+    "en": "See Saturn in your birth chart",
+    "tr": "Doğum haritanda Satürn'ü gör"
+  },
+  "whatSaturnMeans": {
+    "en": "What Saturn means",
+    "tr": "Satürn ne anlama gelir"
+  },
+  "yourChart": {
+    "en": "Your chart",
+    "tr": "Haritan"
+  },
+  "theSky": {
+    "en": "The sky",
+    "tr": "Gökyüzü"
+  },
+  "transitRingLede": {
+    "en": "Draw your chart, then move a slider to watch the planets travel over it, forward or back, up to a year.",
+    "tr": "Haritanı çiz, ardından bir kaydırıcıyı ileri veya geri hareket ettirerek gezegenlerin bir yıla kadar haritan üzerindeki yolculuğunu izle."
+  },
+  "checkTransits": {
+    "en": "Check your transits",
+    "tr": "Transitlerini kontrol et"
+  },
+  "savedChartHelp": {
+    "en": "Charts you calculate and save appear here as one-tap choices, so the next check skips the typing.",
+    "tr": "Hesaplayıp kaydettiğin haritalar burada tek dokunuşluk seçenekler olarak görünür; böylece sonraki kontrolde yeniden yazman gerekmez."
+  },
+  "noTransitTimeNotice": {
+    "en": "No birth time on this chart, so its Moon is a midday estimate. It can sit up to six degrees off, and a transit to the Moon near the edge of its orb may come or go with the real time.",
+    "tr": "Bu haritada doğum saati yok; bu yüzden Ay konumu öğle saatine göre tahmin edildi. Altı dereceye kadar sapabilir ve orb sınırına yakın bir Ay transiti gerçek saatle ortaya çıkabilir ya da kaybolabilir."
+  },
+  "skyAt": {
+    "en": "Sky at",
+    "tr": "Gökyüzü zamanı:"
+  },
+  "noTransitsWithin": {
+    "en": "No transits within",
+    "tr": "Şu aralıkta transit yok:"
+  },
+  "activeTransitsWithin": {
+    "en": "active transits within",
+    "tr": "aktif transit, aralık:"
+  },
+  "activeTransitWithin": {
+    "en": "active transit within",
+    "tr": "aktif transit, aralık:"
+  },
+  "ofExact": {
+    "en": "of exact",
+    "tr": "(kesin açıya uzaklık)"
+  },
+  "transitMoonOmitted": {
+    "en": "transiting Moon left out (it crosses the whole chart every month)",
+    "tr": "transit Ay dahil edilmedi (her ay tüm haritayı dolaşır)"
+  },
+  "quietSky": {
+    "en": "A quiet sky by the tight orb this page uses. Nothing pressing. Check back in a few days, or widen your reading to the month's events below.",
+    "tr": "Bu sayfanın kullandığı dar orb aralığına göre gökyüzü sakin. Acil bir etki yok. Birkaç gün sonra yeniden bakabilir ya da aşağıdaki ayın gökyüzü olaylarıyla okumanı genişletebilirsin."
+  },
+  "natal": {
+    "en": "Natal",
+    "tr": "Natal"
+  },
+  "forYourChart": {
+    "en": "For your chart",
+    "tr": "Haritan için"
+  },
+  "orb": {
+    "en": "orb",
+    "tr": "orb"
+  },
+  "openDailyBrief": {
+    "en": "Open my full daily brief",
+    "tr": "Tam günlük özetimi aç"
+  },
+  "allTransits": {
+    "en": "All your transits",
+    "tr": "Tüm transitlerin"
+  },
+  "personA": {
+    "en": "Person A",
+    "tr": "Kişi A"
+  },
+  "personB": {
+    "en": "Person B",
+    "tr": "Kişi B"
+  },
+  "sharedChart": {
+    "en": "Shared chart",
+    "tr": "Paylaşılan harita"
+  },
+  "sharedWithYou": {
+    "en": "shared with you",
+    "tr": "seninle paylaşıldı"
+  },
+  "removeSharedChart": {
+    "en": "Remove the shared chart",
+    "tr": "Paylaşılan haritayı kaldır"
+  },
+  "sharedSideHelp": {
+    "en": "This side arrived in the link. Clear it to enter someone else.",
+    "tr": "Bu taraf bağlantıyla geldi. Başka birini girmek için temizle."
+  },
+  "name": {
+    "en": "Name",
+    "tr": "Ad"
+  },
+  "compareCharts": {
+    "en": "Compare the charts",
+    "tr": "Haritaları karşılaştır"
+  },
+  "sameChart": {
+    "en": "That's the same chart twice. Pick two different ones to compare.",
+    "tr": "İkisi de aynı harita. Karşılaştırmak için iki farklı harita seç."
+  },
+  "compareSavedHelp": {
+    "en": "Charts you calculate and save appear here as one-tap choices, so the second comparison is faster than the first.",
+    "tr": "Hesaplayıp kaydettiğin haritalar burada tek dokunuşluk seçenekler olarak görünür; böylece ikinci karşılaştırma ilkinden daha hızlı olur."
+  },
+  "compareNoTimeNotice": {
+    "en": "No birth time for",
+    "tr": "Doğum saati bilinmiyor:"
+  },
+  "moonMiddayEstimate": {
+    "en": "so that Moon is a midday estimate. It can sit up to six degrees off, and a Moon aspect near the edge of its orb may come or go with the real time.",
+    "tr": "için Ay konumu öğle saatine göre tahmin edildi. Altı dereceye kadar sapabilir ve orb sınırına yakın bir Ay açısı gerçek saatle ortaya çıkabilir ya da kaybolabilir."
+  },
+  "crossChartAspects": {
+    "en": "cross-chart aspects",
+    "tr": "haritalar arası açı"
+  },
+  "easeful": {
+    "en": "easeful",
+    "tr": "akıcı"
+  },
+  "charged": {
+    "en": "charged",
+    "tr": "gerilimli"
+  },
+  "readPairing": {
+    "en": "Read the pairing",
+    "tr": "Uyum yorumunu oku"
+  },
+  "inviteCompare": {
+    "en": "Invite someone to compare",
+    "tr": "Karşılaştırmak için birini davet et"
+  },
+  "inviteLink": {
+    "en": "Invite link",
+    "tr": "Davet bağlantısı"
+  },
+  "inviteNote": {
+    "en": "The link carries this person's birth details and opens this page with that side filled in. Nothing is sent to us. Worth their okay if that isn't you.",
+    "tr": "Bağlantı bu kişinin doğum bilgilerini taşır ve bu sayfayı o tarafı dolu olarak açar. Bize hiçbir şey gönderilmez. Bu kişi sen değilsen onayını alman iyi olur."
+  },
+  "inviteCopied": {
+    "en": "Invite link copied to your clipboard.",
+    "tr": "Davet bağlantısı panoya kopyalandı."
+  },
+  "syncOn": {
+    "en": "Chart sync is paused",
+    "tr": "Harita eşitleme duraklatıldı"
+  },
+  "keepEveryDevice": {
+    "en": "Chart sync is paused",
+    "tr": "Harita eşitleme duraklatıldı"
+  },
+  "signedIn": {
+    "en": "Signed in",
+    "tr": "Giriş yapıldı"
+  },
+  "syncCopyOn": {
+    "en": "Your charts are still saved on this device. Nothing new is being sent to your account. You can still remove charts you synced before.",
+    "tr": "Haritaların bu cihazda kayıtlı kalmaya devam ediyor. Hesabına yeni veri gönderilmiyor. Daha önce eşitlediğin haritaları yine de kaldırabilirsin."
+  },
+  "syncCopyOff": {
+    "en": "Saved charts stay in this browser. Chart sync is paused for now.",
+    "tr": "Kayıtlı haritalar bu tarayıcıda kalır. Harita eşitleme şimdilik duraklatıldı."
+  },
+  "weeklyDigestTitle": {
+    "en": "Weekly sky email",
+    "tr": "Haftalık gökyüzü e-postası"
+  },
+  "weeklyDigestCopy": {
+    "en": "One email a week: the sky against your saved charts. Unsubscribe any time.",
+    "tr": "Haftada bir e-posta: kayıtlı haritalarına göre gökyüzü. İstediğin zaman abonelikten çıkabilirsin."
+  },
+  "weeklyDigestAria": {
+    "en": "Weekly digest opt-in",
+    "tr": "Haftalık özet aboneliği"
+  },
+  "digestSaved": {
+    "en": "Digest preference saved.",
+    "tr": "Özet tercihi kaydedildi."
+  },
+  "digestFailed": {
+    "en": "Couldn't update digest preference. Please try again.",
+    "tr": "Özet tercihi güncellenemedi. Lütfen tekrar dene."
+  },
+  "checkEmail": {
+    "en": "Check your email for a sign-in link.",
+    "tr": "Giriş bağlantısı için e-postanı kontrol et."
+  },
+  "syncFailed": {
+    "en": "Sync failed. Please try again.",
+    "tr": "Eşitleme başarısız oldu. Lütfen tekrar dene."
+  },
+  "syncing": {
+    "en": "Syncing…",
+    "tr": "Eşitleniyor…"
+  },
+  "synced": {
+    "en": "Sync paused",
+    "tr": "Eşitleme duraklatıldı"
+  },
+  "syncNow": {
+    "en": "Sync now",
+    "tr": "Şimdi eşitle"
+  },
+  "signOut": {
+    "en": "Sign out",
+    "tr": "Çıkış yap"
+  },
+  "emailSyncAria": {
+    "en": "Email for profile sync",
+    "tr": "Profil eşitleme için e-posta"
+  },
+  "sending": {
+    "en": "Sending…",
+    "tr": "Gönderiliyor…"
+  },
+  "sendSignIn": {
+    "en": "Send sign-in link",
+    "tr": "Giriş bağlantısı gönder"
+  },
+  "nothingSaved": {
+    "en": "Nothing saved yet.",
+    "tr": "Henüz kayıtlı bir şey yok."
+  },
+  "emptyProfile": {
+    "en": "Charts you save will live here, on your device first. Run a chart and tap Save this chart to start your saved charts.",
+    "tr": "Kaydettiğin haritalar önce bu cihazda olmak üzere burada yer alır. Kayıtlı haritalarına başlamak için bir harita çıkar ve Bu haritayı kaydet seçeneğine dokun."
+  },
+  "saved": {
+    "en": "saved",
+    "tr": "kayıtlı"
+  },
+  "chartSingular": {
+    "en": "chart",
+    "tr": "harita"
+  },
+  "chartPlural": {
+    "en": "charts",
+    "tr": "harita"
+  },
+  "savedChartSingular": {
+    "en": "saved chart",
+    "tr": "kayıtlı harita"
+  },
+  "savedChartPlural": {
+    "en": "saved charts",
+    "tr": "kayıtlı harita"
+  },
+  "syncedWhenSignedIn": {
+    "en": "synced when signed in",
+    "tr": "giriş yapıldığında eşitlenir"
+  },
+  "storedBrowser": {
+    "en": "stored in this browser",
+    "tr": "bu tarayıcıda saklanır"
+  },
+  "chartName": {
+    "en": "Chart name",
+    "tr": "Harita adı"
+  },
+  "timeUnknown": {
+    "en": "time unknown",
+    "tr": "saat bilinmiyor"
+  },
+  "needsTime": {
+    "en": "needs a time",
+    "tr": "saat gerekir"
+  },
+  "compareThese": {
+    "en": "Compare these two charts",
+    "tr": "Bu iki haritayı karşılaştır"
+  },
+  "addAnotherChart": {
+    "en": "Add another chart",
+    "tr": "Başka bir harita ekle"
+  },
+  "footerWidgets": {
+    "en": "Widgets",
+    "tr": "Widgets"
+  },
+  "footerDisclosure": {
+    "en": "Disclosure",
+    "tr": "Açıklama"
+  },
+  "emailCaptureKicker": {
+    "en": "Free weekly forecast",
+    "tr": "Ücretsiz haftalık yorum"
+  },
+  "emailCaptureTitle": {
+    "en": "Your week ahead.",
+    "tr": "Önündeki hafta."
+  },
+  "emailCapturePersonalTitle": {
+    "en": "Your {sign} week ahead.",
+    "tr": "{sign} burcu için önündeki hafta."
+  },
+  "emailCaptureCopy": {
+    "en": "A weekly forecast for your sign. Free, unsubscribe anytime.",
+    "tr": "Burcun için haftalık bir yorum. Ücretsiz, istediğin zaman abonelikten çıkabilirsin."
+  },
+  "emailCaptureEmailLabel": {
+    "en": "Email address",
+    "tr": "E-posta adresi"
+  },
+  "emailCaptureEmailPlaceholder": {
+    "en": "you@example.com",
+    "tr": "sen@example.com"
+  },
+  "emailCaptureSignLegend": {
+    "en": "Your sun sign (optional)",
+    "tr": "Güneş burcun (isteğe bağlı)"
+  },
+  "emailCaptureNoSign": {
+    "en": "Skip the sign",
+    "tr": "Burç seçmeden devam et"
+  },
+  "emailCaptureUsingSign": {
+    "en": "Using your Sun sign: {sign}",
+    "tr": "Kullanılan Güneş burcu: {sign}"
+  },
+  "emailCaptureChangeSign": {
+    "en": "Change",
+    "tr": "Değiştir"
+  },
+  "emailCaptureSubmit": {
+    "en": "Send my week",
+    "tr": "Haftamı gönder"
+  },
+  "emailCaptureSubmitting": {
+    "en": "Joining…",
+    "tr": "Katılınıyor…"
+  },
+  "emailCaptureSuccess": {
+    "en": "Check your email to confirm your subscription.",
+    "tr": "Aboneliğini onaylamak için e-postanı kontrol et."
+  },
+  "emailCaptureErrorTitle": {
+    "en": "Subscription unavailable",
+    "tr": "Abonelik kullanılamıyor"
+  },
+  "emailCaptureError": {
+    "en": "Couldn't start the subscription. Please try again.",
+    "tr": "Abonelik başlatılamadı. Lütfen tekrar dene."
+  },
+  "emailCapturePrivacy": {
+    "en": "We store your email with your chosen sign only, never your birth data.",
+    "tr": "E-postanı yalnızca seçtiğin burçla saklıyoruz, doğum bilgilerini asla saklamıyoruz."
+  },
+  "emailCaptureHoneypot": {
+    "en": "Leave this field blank",
+    "tr": "Bu alanı boş bırak"
+  },
+  "emailPendingTitle": {
+    "en": "Check your email.",
+    "tr": "E-postanı kontrol et."
+  },
+  "emailPendingBody": {
+    "en": "Use the confirmation link we sent before your weekly forecast begins.",
+    "tr": "Haftalık yorumun başlamadan önce gönderdiğimiz onay bağlantısını kullan."
+  },
+  "emailConfirmSubject": {
+    "en": "Confirm your Zodiacs.org weekly forecast",
+    "tr": "Zodiacs.org haftalık yorumunu onayla"
+  },
+  "emailConfirmMessage": {
+    "en": "Confirm that you want the free Zodiacs.org weekly forecast:",
+    "tr": "Ücretsiz Zodiacs.org haftalık yorumunu almak istediğini onayla:"
+  },
+  "emailConfirmIgnore": {
+    "en": "If you did not request this, ignore this email. Nothing will be subscribed.",
+    "tr": "Bunu sen istemediysen bu e-postayı yok say. Hiçbir abonelik başlatılmaz."
+  },
+  "emailConfirmTitle": {
+    "en": "One last check.",
+    "tr": "Son bir kontrol."
+  },
+  "emailConfirmBody": {
+    "en": "Confirm this subscription to begin the free weekly forecast. Until then, no weekly subscription is active.",
+    "tr": "Ücretsiz haftalık yorumun başlaması için bu aboneliği onayla. O zamana kadar hiçbir haftalık abonelik etkin değildir."
+  },
+  "emailConfirmAction": {
+    "en": "Confirm subscription",
+    "tr": "Aboneliği onayla"
+  },
+  "emailConfirmedTitle": {
+    "en": "Subscription confirmed.",
+    "tr": "Abonelik onaylandı."
+  },
+  "emailConfirmedBody": {
+    "en": "Your free weekly forecast is on. Every message includes an unsubscribe link.",
+    "tr": "Ücretsiz haftalık yorumun etkin. Her mesajda abonelikten çıkma bağlantısı yer alır."
+  },
+  "emailConfirmInvalidTitle": {
+    "en": "This link is not valid.",
+    "tr": "Bu bağlantı geçerli değil."
+  },
+  "emailConfirmInvalidBody": {
+    "en": "The confirmation link is invalid or has expired. Return to Zodiacs.org to request another.",
+    "tr": "Onay bağlantısı geçersiz ya da süresi dolmuş. Yeni bir bağlantı istemek için Zodiacs.org'a dön."
+  },
+  "emailReturnHome": {
+    "en": "Return to Zodiacs.org",
+    "tr": "Zodiacs.org'a dön"
+  },
+  "trustWalletNotice": {
+    "en": "Zodiacs.org does not connect wallets, request signatures, or submit transactions. Public address lookups use an address you paste. Purchase links open independent services with their own terms and risks.",
+    "tr": "Zodiacs.org cüzdan bağlamaz, imza istemez ve işlem göndermez. Açık adres sorgulamaları senin yapıştırdığın adresi kullanır. Satın alma bağlantıları kendi koşullarına ve risklerine sahip bağımsız hizmetleri açar."
+  },
+  "trustGuideNotice": {
+    "en": "Guide sends the questions you type, recent Guide messages, and enabled public page or sky context to our cloud service. It does not automatically attach your saved birth chart or personal chart placements. Avoid entering private birth details in Guide.",
+    "tr": "Guide, yazdığın soruları, son Guide mesajlarını ve etkinleştirilmiş genel sayfa ya da gökyüzü bağlamını bulut hizmetimize gönderir. Kayıtlı doğum haritanı veya kişisel harita yerleşimlerini otomatik olarak eklemez. Guide'a özel doğum bilgilerini girmekten kaçın."
+  }
+}
