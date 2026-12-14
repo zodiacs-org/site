@@ -141,7 +141,7 @@ describe('i18n helpers', () => {
   });
 
   it('publishes Russian only on the reviewed core route family', () => {
-    expect(LOCALES).toEqual(['en', 'es', 'pt', 'fr', 'it', 'ru', 'ar', 'zh-hans', 'zh-hant']);
+    expect(LOCALES).toEqual(['en', 'es', 'pt', 'fr', 'it', 'ru', 'ar', 'tr', 'zh-hans', 'zh-hant']);
     expect(RELEASED_LOCALES).toEqual(['en', 'es', 'pt', 'fr', 'it']);
     expect(CORE_ROUTE_LOCALES).toEqual(['en', 'es', 'pt', 'fr', 'it', 'ru']);
     expect(CATALOG_LOCALES).toEqual(['en', 'es', 'pt', 'fr', 'it', 'ru']);

@@ -132,6 +132,117 @@
   font-display: optional;
 }
 
+/* Turkish letters (staged for the Turkish locale, ZOD-514; no /tr/ page is
+   published). The current Latin subsets above carry ç, Ç, ö, Ö, ü, Ü and the
+   dotless ı but not Ğ, ğ, İ, Ş or ş, which sit in each family's latin-ext
+   subset (the same @fontsource files, self-hosted; no font host is added).
+   Each latin-ext face repeats its Latin pair's family, weight, style and
+   display, and is scoped to exactly those five code points. A browser fetches
+   a face only when text on the page uses a code point in its range, so no
+   page that is written without them downloads a byte more. The range is kept
+   this narrow on purpose: the full latin-ext range would also reach œ (French)
+   and the pinyin vowels of the Chinese zodiac guide, and those pages would
+   start to fetch about 57 KB they do not fetch now. A later locale that needs
+   more of Latin Extended widens this one range, which the font check and
+   src/styles/tokens.latin-ext.test.ts hold to the shipped pages. ı (U+0131) is
+   already in the Latin subsets, so it stays out of the range. */
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('/fonts/instrument-sans-latin-ext-wght-normal.woff2') format('woff2-variations');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
+}
+@font-face {
+  font-family: 'Instrument Sans';
+  src: url('/fonts/instrument-sans-latin-ext-wght-italic.woff2') format('woff2-variations');
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
+}
+@font-face {
+  font-family: 'JetBrains Mono';
+  src: url('/fonts/jetbrains-mono-latin-ext-wght-normal.woff2') format('woff2-variations');
+  font-weight: 300 600;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
+}
+@font-face {
+  font-family: 'EB Garamond';
+  src: url('/fonts/eb-garamond-latin-ext-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
+}
+@font-face {
+  font-family: 'EB Garamond';
+  src: url('/fonts/eb-garamond-latin-ext-500-normal.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: swap;
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
+}
+@font-face {
+  font-family: 'EB Garamond';
+  src: url('/fonts/eb-garamond-latin-ext-400-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: swap;
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
+}
+@font-face {
+  font-family: 'Instrument Sans Phase1';
+  src: url('/fonts/instrument-sans-latin-ext-wght-normal.woff2') format('woff2-variations');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: optional;
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
+}
+@font-face {
+  font-family: 'Instrument Sans Phase1';
+  src: url('/fonts/instrument-sans-latin-ext-wght-italic.woff2') format('woff2-variations');
+  font-weight: 400 700;
+  font-style: italic;
+  font-display: optional;
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
+}
+@font-face {
+  font-family: 'JetBrains Mono Phase1';
+  src: url('/fonts/jetbrains-mono-latin-ext-wght-normal.woff2') format('woff2-variations');
+  font-weight: 300 600;
+  font-style: normal;
+  font-display: optional;
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
+}
+@font-face {
+  font-family: 'EB Garamond Phase1';
+  src: url('/fonts/eb-garamond-latin-ext-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: optional;
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
+}
+@font-face {
+  font-family: 'EB Garamond Phase1';
+  src: url('/fonts/eb-garamond-latin-ext-500-normal.woff2') format('woff2');
+  font-weight: 500;
+  font-style: normal;
+  font-display: optional;
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
+}
+@font-face {
+  font-family: 'EB Garamond Phase1';
+  src: url('/fonts/eb-garamond-latin-ext-400-italic.woff2') format('woff2');
+  font-weight: 400;
+  font-style: italic;
+  font-display: optional;
+  unicode-range: U+011E-011F, U+0130, U+015E-015F;
+}
+
 /* Metric-matched local fallbacks so the swap when a webfont arrives doesn't
    rewrap text that's already on screen (overrides = target metric ÷
    size-adjust, one face per fallback family à la capsize/fontaine).

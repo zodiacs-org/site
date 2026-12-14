@@ -30,9 +30,9 @@ describe('hreflang release policy', () => {
       expect(entry.hreflang).toBe(LOCALE_META[entry.locale].hreflang);
     }
     expect(ACTIVE_HREFLANGS).toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'ru', 'zh-Hans', 'zh-Hant']);
-    expect(INACTIVE_HREFLANGS).toEqual(['ar']);
+    expect(INACTIVE_HREFLANGS).toEqual(['ar', 'tr']);
     expect(STAGED_NOINDEX_LOCALES).toEqual([]);
-    expect(ABSENT_LOCALES).toEqual(['ar']);
+    expect(ABSENT_LOCALES).toEqual(['ar', 'tr']);
     expect(X_DEFAULT_HREFLANG).toEqual({
       hreflang: 'x-default', locale: 'en', expectedBlocks: 1224 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnEs + (released['x-default'] ?? 0),
     });

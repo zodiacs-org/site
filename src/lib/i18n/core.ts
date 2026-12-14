@@ -1,4 +1,4 @@
-export const LOCALES = ['en', 'es', 'pt', 'fr', 'it', 'ru', 'ar', 'zh-hans', 'zh-hant'] as const;
+export const LOCALES = ['en', 'es', 'pt', 'fr', 'it', 'ru', 'ar', 'tr', 'zh-hans', 'zh-hant'] as const;
 export type Locale = typeof LOCALES[number];
 
 /** Locales with complete production routes and catalogs. */
@@ -43,8 +43,14 @@ export interface LocaleMeta {
 }
 
 /**
- * Metadata describes every known locale. Route availability is deliberately
- * separate: adding a locale here must never publish a URL or selector entry.
+ * Metadata for the released locales. A staged locale's entry (tr) lives in
+ * locale-meta.ts, which holds the table for every known locale and is what the
+ * i18n index exports. This file is bundled into the published AI panels, whose
+ * fingerprints refuse any change to their bytes, and esbuild's minified names
+ * follow the letters in the code it bundles: so nothing but comments and the
+ * line of LOCALES may change here until the panels get new addresses.
+ * Route availability is deliberately separate: adding a locale must never
+ * publish a URL or selector entry.
  */
 export const LOCALE_META = {
   en: { pathPrefix: '', htmlLang: 'en', dir: 'ltr', hreflang: 'en', intlLocale: 'en-US', ogLocale: 'en_US', languageName: 'English' },
@@ -56,6 +62,7 @@ export const LOCALE_META = {
   ar: { pathPrefix: '/ar', htmlLang: 'ar', dir: 'rtl', hreflang: 'ar', intlLocale: 'ar-u-ca-gregory-nu-latn', ogLocale: 'ar_AR', languageName: 'العربية' },
   'zh-hans': { pathPrefix: '/zh-hans', htmlLang: 'zh-Hans', dir: 'ltr', hreflang: 'zh-Hans', intlLocale: 'zh-Hans', ogLocale: 'zh_CN', languageName: '简体中文' },
   'zh-hant': { pathPrefix: '/zh-hant', htmlLang: 'zh-Hant', dir: 'ltr', hreflang: 'zh-Hant', intlLocale: 'zh-Hant', ogLocale: 'zh_TW', languageName: '繁體中文' },
+// @ts-expect-error tr has no entry here: it is in locale-meta.ts (see the note above).
 } as const satisfies Record<Locale, LocaleMeta>;
 
 export function isLocale(locale: string): locale is Locale {
@@ -123,5 +130,6 @@ export function requireCatalogLocale(locale: Locale): CatalogLocale {
 }
 
 export function localeHtmlLang(locale: Locale): string {
+  // @ts-expect-error The same: locale-meta.ts has a version that knows every locale.
   return LOCALE_META[locale].htmlLang;
 }

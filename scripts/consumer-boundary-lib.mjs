@@ -2,6 +2,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { extname, relative, resolve } from 'node:path';
 import ts from 'typescript';
 import { createHash } from 'node:crypto';
+import { TURKISH_CONSUMER_RULES } from '../src/lib/locale-expansion/turkish-rules.mjs';
 
 const SOURCE_EXTENSIONS = new Set([
   '.astro', '.js', '.jsx', '.json', '.md', '.mdx', '.mjs', '.ts', '.tsx', '.txt',
@@ -75,6 +76,33 @@ const VOCABULARY = Object.freeze([
 
 const EXTERNAL_WING_DESTINATION = /\b(?:astrofolio\.xyz|api\.dexscreener\.com|dexscreener\.com|jup\.ag|raydium\.io|orca\.so|fomo\.family|wallet\.coinbase\.com|web3\.okx\.com|phantom\.com|solflare\.com|binance\.com\/en\/web3wallet|bybit\.com\/web3)\b/giu;
 const INTERNAL_WING_DESTINATION = /(?:^|[\s("'`=]|https?:\/\/(?:www\.)?zodiacs\.org)(\/(?:archive|astrofolio|disclosure|fomo|registry|sdk|terminal|thesis)(?:(?:\/|[?#])[a-z0-9._/?=&%#${}…-]*)?)(?=$|[\s("'`=),.;:<>])/giu;
+/**
+ * Turkish sources (staged for ZOD-514, no /tr/ route yet). The Turkish
+ * vocabulary rules run on these files only: a Turkish stem such as "borsa" or
+ * "hisse" can be an ordinary word in another language's source, and the
+ * language-neutral VOCABULARY rules above keep scanning every file as before.
+ */
+const TURKISH_SOURCE = Object.freeze([
+  /^src\/lib\/i18n\/ui\/tr\.ts$/u,
+  /^src\/strings\/(?:[\w-]+\.)*tr\.mjs$/u,
+  /^src\/lib\/locale-expansion\/(?:[\w-]+\/)?(?:daily-)?tr\.ts$/u,
+  /^src\/locale-pages\/tr\//u,
+]);
+
+/**
+ * Turkish catalog keys that belong to the Collector's wing or a sanctioned
+ * bridge (docs/i18n/staging/tr/COPY-DECK.md, section 9). They are approved by
+ * exact key in the Turkish catalog, never by loosening a Turkish pattern, and
+ * the Turkish rules still read every other key of the file. The three owner
+ * trust keys are not here: they pass only by the hash of their approved text.
+ */
+const TURKISH_WING_CATALOG_KEYS = Object.freeze(new Set([
+  'tr.trustAddressGuide',
+  'tr.trustAddressIntro',
+  'tr.trustWalletNotice',
+  'tr.footerCollectNote',
+]));
+
 const SOURCE_PROBE = /(?:astrofolio\.xyz|jup\.ag|raydium\.io|orca\.so|fomo\.family|wallet\.coinbase\.com|web3\.okx\.com|phantom\.com|solflare\.com|binance\.com\/en\/web3wallet|bybit\.com\/web3|\/(?:archive|astrofolio|disclosure|fomo|registry|sdk|terminal|thesis)(?:\/|[?#]|(?=$))|(?<![\p{L}\p{N}_])(?:acquir(?:e|ed|ing)|acquisition|altcoins?|assets?|blockchains?|buy(?:ing)?|coins?|crypto(?:currenc(?:y|ies))?|cryptomonnaie?s?|cripto(?:moned\p{L}*|moed\p{L}*|valut\p{L}*)?|крипто(?:валют\p{L}*)?|dexscreener|erc-?20|getton\p{L}*|jeton\p{L}*|liquidity|markets?|marchés?|mercad\p{L}*|mercat\p{L}*|memecoins?|on-?chain|purchas(?:e|ed|ing)|рын\p{L}*|sell(?:ing)?|solana|spl|t[oó]kens?|tokens?|токен\p{L}*|trad(?:e|ed|ing)|web3|zodiac)(?![\p{L}\p{N}_])|代币|代幣|加密货币|加密貨幣)/iu;
 
 const LEGAL_PATH = /^(?:src\/components\/LocalizedDisclosurePage\.astro|src\/lib\/disclosure\.ts|src\/pages\/(?:privacy|terms|disclosure)\/|src\/pages\/(?:es|fr|it|pt|ru)\/(?:privacy|terms|disclosure)\/)/u;
@@ -443,11 +471,18 @@ const OWNER_TRUST_COPY_HASHES = new Set([
   "b6215489dd1fdbd8baea944dee38a965b4838e51436320d4107645d3fe7ca6e3",
   "cb044b723d7e6bc78bbe81e657b810f664bc5868703b6734e6560ff5b4068222",
   "c4a8335606375cfb8e5a24918341227d158ab1cc4e48ae4c8d5f3c198fe6562c",
-  "9ad50a1c139b62f50049f489cd65624fb5d8df1795b8a05039300504f6eeff08"
+  "9ad50a1c139b62f50049f489cd65624fb5d8df1795b8a05039300504f6eeff08",
+  // Turkish owner trust strings (approved by delegation, recorded on ZOD-514 and
+  // ZOD-416, 2026-12-14): trustFreeAnswer and trustGamesIndependent, pinned to
+  // the text in src/lib/i18n/ui/tr.ts. trustGamesScore is approved too but
+  // carries no flagged word, so it needs no hash. A change to any of the three
+  // needs a new approval and new hashes.
+  "b132205cf010f825712a510f70edb9ad9dea486758a0a27a40c32fd9fdc80d69",
+  "076196b25a51bc8121157c0d0c15171dd6c740c131879f44b50124cea5a484e9"
 ]);
 function isOwnerTrustStatement(fragment) {
-  return /^src\/lib\/i18n\/ui\/(?:en|es|pt|fr|it|ru|zh-hans|zh-hant)\.ts$/.test(fragment.file)
-    && /^(?:en|es|pt|fr|it|ru|zhHans|zhHant)\.trust(?:FreeAnswer|GamesScore|GamesIndependent)$/.test(fragment.key)
+  return /^src\/lib\/i18n\/ui\/(?:en|es|pt|fr|it|ru|tr|zh-hans|zh-hant)\.ts$/.test(fragment.file)
+    && /^(?:en|es|pt|fr|it|ru|tr|zhHans|zhHant)\.trust(?:FreeAnswer|GamesScore|GamesIndependent)$/.test(fragment.key)
     && OWNER_TRUST_COPY_HASHES.has(createHash('sha256').update(fragment.text).digest('hex'));
 }
 
@@ -500,8 +535,19 @@ function internalDestinationAllowed(fragment, destination) {
   ));
 }
 
+export function isTurkishSource(file) {
+  return TURKISH_SOURCE.some((pattern) => pattern.test(toPosix(file)));
+}
+
+function turkishRulesAllowed(fragment) {
+  return isOwnerTrustStatement(fragment)
+    || (fragment.file === 'src/lib/i18n/ui/tr.ts' && TURKISH_WING_CATALOG_KEYS.has(fragment.key))
+    || isPureRouteOrState(fragment.text);
+}
+
 export function findConsumerBoundaryViolations(source, file) {
   const normalizedFile = toPosix(file);
+  const turkishSource = isTurkishSource(normalizedFile);
   const fragments = extractConsumerFragments(source, normalizedFile);
   const violations = [];
   const seen = new Set();
@@ -524,6 +570,13 @@ export function findConsumerBoundaryViolations(source, file) {
     if (!vocabularyAllowed(fragment)) {
       for (const [rule, pattern] of VOCABULARY) {
         const match = vocabularyText(fragment).match(pattern)?.[0];
+        if (match) add(fragment, rule, match);
+      }
+    }
+
+    if (turkishSource && !turkishRulesAllowed(fragment)) {
+      for (const [rule, pattern] of TURKISH_CONSUMER_RULES) {
+        const match = fragment.text.match(pattern)?.[0];
         if (match) add(fragment, rule, match);
       }
     }
@@ -575,7 +628,9 @@ export async function scanConsumerBoundary(repoRoot) {
   const violations = [];
   for (const file of files) {
     const source = await readFile(resolve(repoRoot, file), 'utf8');
-    if (!SOURCE_PROBE.test(source)) continue;
+    // The probe is English and Romance vocabulary; a Turkish source carries
+    // words it has no stem for (piyasa, borsa, cüzdan, kripto), so it is read.
+    if (!isTurkishSource(file) && !SOURCE_PROBE.test(source)) continue;
     violations.push(...findConsumerBoundaryViolations(source, file));
   }
   return { files, violations };
