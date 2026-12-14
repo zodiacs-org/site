@@ -293,6 +293,14 @@
   ],
   "rewrites": [
     {
+      "source": "/assets/card-art/:piece(wedding|milestones|sky-calendar)-hero-:variant(720|1200|light-720|light-1200).webp",
+      "destination": "/assets/card-art/photo/:piece-1200.webp"
+    },
+    {
+      "source": "/assets/card-art/twins-hero-:variant(720|1200|light-720|light-1200).webp",
+      "destination": "/assets/card-art/photo/chart-twins-1200.webp"
+    },
+    {
       "source": "/api/og/chart",
       "destination": "/api/compatibility?__zodiacs_og_route=link"
     },
