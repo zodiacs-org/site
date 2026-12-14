@@ -23,7 +23,6 @@ interface Pillar {
   title: string;
   body: string;
   link: string;
-  alt: string;
 }
 
 export interface HomeCopy {
@@ -58,7 +57,7 @@ export interface HomeCopy {
   signs: { id: string; title: string; lede: string };
   pillars: { title: string; lede: string; learn: Pillar; calculate: Pillar; keep: Pillar };
   faq: { lead: string; link: string; trail: string };
-  close: { title: string; lede: string; more: string; image: string };
+  close: { title: string; lede: string; more: string };
   company: { before: string; after: string };
 }
 
@@ -70,7 +69,7 @@ export const HOME_COPY: Record<HomeLocale, HomeCopy> = {
       cta: 'Obtén tu carta natal gratis',
       horoscope: 'Tu horóscopo',
       trust: 'Gratis · Sin registro · Calculado en tu navegador',
-      credit: 'Vespro · Los doce signos',
+      credit: 'La banda del zodiaco, del video de portada de Zodiacs',
       pause: 'Pausar animación',
     },
     sky: { label: 'El cielo ahora', link: 'El cielo de hoy' },
@@ -113,21 +112,18 @@ export const HOME_COPY: Record<HomeLocale, HomeCopy> = {
         title: 'Una guía para cada signo',
         body: 'Doce guías de signos, con su carácter, sus relaciones y lo que cada uno significa en tu carta.',
         link: 'Ver los doce signos',
-        alt: 'Aguador pintado que vierte agua de un cántaro sobre una banda zodiacal oscura',
       },
       calculate: {
         kicker: 'Calcular',
         title: 'Herramientas de astrología gratis',
         body: 'Carta natal, Luna, ascendente, compatibilidad y tránsitos, calculados en privado en tu navegador.',
         link: 'Herramientas de astrología',
-        alt: 'Volutas de latón labrado sobre la esfera grabada de un reloj',
       },
       keep: {
         kicker: 'Guardar',
         title: 'Cartas guardadas',
         body: 'Guarda una carta, vuelve a ella cuando quieras y ten cerca a las personas que te importan. Inicia sesión solo si quieres sincronizar.',
         link: 'Cartas guardadas',
-        alt: 'Rostro solar dorado sobre una banda pintada de figuras del zodiaco',
       },
     },
     faq: { lead: '¿Te quedan dudas? Mira ', link: 'cómo calculamos las cartas', trail: '.' },
@@ -135,7 +131,6 @@ export const HOME_COPY: Record<HomeLocale, HomeCopy> = {
       title: 'Empieza con tu carta natal.',
       lede: 'Fecha, hora y lugar de nacimiento. Privado en tu navegador.',
       more: 'O mira tus tres grandes en segundos',
-      image: '/assets/hero/zodiacs-hero-poster-v7.avif',
     },
     company: {
       before: 'Zodiacs.org es propiedad de ',
@@ -149,7 +144,7 @@ export const HOME_COPY: Record<HomeLocale, HomeCopy> = {
       cta: 'Faça seu mapa astral grátis',
       horoscope: 'Seu horóscopo',
       trust: 'Grátis · Sem cadastro · Calculado no seu navegador',
-      credit: 'Vespro · Os doze signos',
+      credit: 'A faixa do zodíaco, do vídeo de abertura do Zodiacs',
       pause: 'Pausar animação',
     },
     sky: { label: 'O céu agora', link: 'O céu de hoje' },
@@ -192,21 +187,18 @@ export const HOME_COPY: Record<HomeLocale, HomeCopy> = {
         title: 'Um guia para cada signo',
         body: 'Doze guias de signos, com personalidade, relacionamentos e o que cada um significa no seu mapa.',
         link: 'Ver os doze signos',
-        alt: 'Aguadeiro pintado despejando água de um jarro sobre uma faixa escura do zodíaco',
       },
       calculate: {
         kicker: 'Calcular',
         title: 'Ferramentas de astrologia grátis',
         body: 'Mapa astral, Lua, ascendente, compatibilidade e trânsitos, calculados com privacidade no seu navegador.',
         link: 'Ferramentas de astrologia',
-        alt: 'Arabescos de latão trabalhado sobre o mostrador gravado de um relógio',
       },
       keep: {
         kicker: 'Guardar',
         title: 'Mapas salvos',
         body: 'Salve um mapa, volte a ele quando quiser e mantenha por perto as pessoas de quem você gosta. Entre na conta só se quiser sincronizar.',
         link: 'Mapas salvos',
-        alt: 'Rosto de sol dourado sobre uma faixa pintada com figuras do zodíaco',
       },
     },
     faq: { lead: 'Ainda tem dúvidas? Veja ', link: 'como calculamos os mapas', trail: '.' },
@@ -214,7 +206,6 @@ export const HOME_COPY: Record<HomeLocale, HomeCopy> = {
       title: 'Comece pelo seu mapa astral.',
       lede: 'Data, hora e local de nascimento. Com privacidade, no seu navegador.',
       more: 'Ou veja seus três signos principais em segundos',
-      image: '/assets/hero/zodiacs-hero-poster-v7.avif',
     },
     company: {
       before: 'O Zodiacs.org pertence à ',
@@ -228,7 +219,7 @@ export const HOME_COPY: Record<HomeLocale, HomeCopy> = {
       cta: 'Obtiens ton thème astral gratuit',
       horoscope: 'Ton horoscope',
       trust: 'Gratuit · Sans inscription · Calculé dans ton navigateur',
-      credit: 'Vespro · Les douze signes',
+      credit: 'La bande du zodiaque, extraite du film d’accueil de Zodiacs',
       pause: 'Mettre l’animation en pause',
     },
     sky: { label: 'Le ciel en ce moment', link: 'Le ciel du jour' },
@@ -271,21 +262,18 @@ export const HOME_COPY: Record<HomeLocale, HomeCopy> = {
         title: 'Un guide pour chaque signe',
         body: 'Douze guides des signes : caractère, relations et ce que chacun signifie dans ton thème.',
         link: 'Voir les douze signes',
-        alt: 'Verseau peint versant l’eau d’une jarre sur une bande zodiacale sombre',
       },
       calculate: {
         kicker: 'Calculer',
         title: 'Outils d’astrologie gratuits',
         body: 'Thème astral, Lune, ascendant, compatibilité et transits, calculés en toute confidentialité dans ton navigateur.',
         link: 'Outils d’astrologie',
-        alt: 'Volutes de laiton ouvragé sur le cadran gravé d’une horloge',
       },
       keep: {
         kicker: 'Garder',
         title: 'Thèmes enregistrés',
         body: 'Enregistre un thème, reviens-y quand tu veux et garde près de toi les personnes qui comptent. Connecte-toi seulement si tu veux synchroniser.',
         link: 'Thèmes enregistrés',
-        alt: 'Visage solaire doré au-dessus d’une bande peinte de figures du zodiaque',
       },
     },
     faq: { lead: 'Encore des questions ? Découvre ', link: 'comment nous calculons les thèmes', trail: '.' },
@@ -293,7 +281,6 @@ export const HOME_COPY: Record<HomeLocale, HomeCopy> = {
       title: 'Commence par ton thème astral.',
       lede: 'Date, heure et lieu de naissance. En toute confidentialité, dans ton navigateur.',
       more: 'Ou découvre tes trois signes principaux en quelques secondes',
-      image: '/assets/hero/zodiacs-hero-poster-v7.avif',
     },
     company: {
       before: 'Zodiacs.org appartient à ',
@@ -307,7 +294,7 @@ export const HOME_COPY: Record<HomeLocale, HomeCopy> = {
       cta: 'Calcola gratis il tuo tema natale',
       horoscope: 'Il tuo oroscopo',
       trust: 'Gratis · Senza registrazione · Calcolato nel tuo browser',
-      credit: 'Vespro · I dodici segni',
+      credit: 'La fascia dello zodiaco, dal video di apertura di Zodiacs',
       pause: 'Metti in pausa l’animazione',
     },
     sky: { label: 'Il cielo adesso', link: 'Il cielo di oggi' },
@@ -350,21 +337,18 @@ export const HOME_COPY: Record<HomeLocale, HomeCopy> = {
         title: 'Una guida per ogni segno',
         body: 'Dodici guide ai segni: carattere, relazioni e che cosa significa ciascuno nel tuo tema.',
         link: 'Vedi i dodici segni',
-        alt: 'Acquario dipinto che versa l’acqua da una brocca su una fascia zodiacale scura',
       },
       calculate: {
         kicker: 'Calcolare',
         title: 'Strumenti astrologici gratuiti',
         body: 'Tema natale, Luna, ascendente, compatibilità e transiti, calcolati in privato nel tuo browser.',
         link: 'Strumenti di astrologia',
-        alt: 'Volute di ottone lavorato sul quadrante inciso di un orologio',
       },
       keep: {
         kicker: 'Conservare',
         title: 'Temi salvati',
         body: 'Salva un tema, ritrovalo quando vuoi e tieni vicine le persone a cui tieni. Accedi solo se vuoi sincronizzare.',
         link: 'Temi salvati',
-        alt: 'Volto solare dorato sopra una fascia dipinta di figure dello zodiaco',
       },
     },
     faq: { lead: 'Altre domande? Scopri ', link: 'come calcoliamo i temi', trail: '.' },
@@ -372,7 +356,6 @@ export const HOME_COPY: Record<HomeLocale, HomeCopy> = {
       title: 'Inizia dal tuo tema natale.',
       lede: 'Data, ora e luogo di nascita. In privato, nel tuo browser.',
       more: 'Oppure scopri i tuoi tre segni principali in pochi secondi',
-      image: '/assets/hero/zodiacs-hero-poster-v7.avif',
     },
     company: {
       before: 'Zodiacs.org è di proprietà di ',
@@ -386,7 +369,7 @@ export const HOME_COPY: Record<HomeLocale, HomeCopy> = {
       cta: 'Постройте бесплатную натальную карту',
       horoscope: 'Гороскопы',
       trust: 'Бесплатно · Без регистрации · Расчёт в вашем браузере',
-      credit: 'Vespro · Двенадцать знаков',
+      credit: 'Пояс зодиака, кадр из вступительного видео Zodiacs',
       pause: 'Приостановить анимацию',
     },
     sky: { label: 'Небо сейчас', link: 'Небо сегодня' },
@@ -429,21 +412,18 @@ export const HOME_COPY: Record<HomeLocale, HomeCopy> = {
         title: 'Гид по каждому знаку',
         body: 'Двенадцать гидов по знакам: характер, отношения и то, что каждый знак значит в вашей карте.',
         link: 'Все двенадцать знаков',
-        alt: 'Расписной Водолей льёт воду из кувшина на тёмном зодиакальном поясе',
       },
       calculate: {
         kicker: 'Рассчитать',
         title: 'Бесплатные инструменты',
         body: 'Натальная карта, Луна, асцендент, совместимость и транзиты, рассчитанные приватно в вашем браузере.',
         link: 'Астрологические инструменты',
-        alt: 'Узорные латунные завитки над гравированным циферблатом часов',
       },
       keep: {
         kicker: 'Сохранить',
         title: 'Сохранённые карты',
         body: 'Сохраните карту, возвращайтесь к ней и держите рядом карты близких. Входить в аккаунт нужно, только если хотите синхронизацию.',
         link: 'Сохранённые карты',
-        alt: 'Позолоченный лик солнца над расписным поясом зодиакальных фигур',
       },
     },
     faq: { lead: 'Остались вопросы? Посмотрите, ', link: 'как мы рассчитываем карты', trail: '.' },
@@ -451,7 +431,6 @@ export const HOME_COPY: Record<HomeLocale, HomeCopy> = {
       title: 'Начните со своей натальной карты.',
       lede: 'Дата, время и место рождения. Приватно, в вашем браузере.',
       more: 'Или узнайте свою большую тройку за несколько секунд',
-      image: '/assets/hero/zodiacs-hero-poster-ru-v7.avif',
     },
     company: {
       before: 'Zodiacs.org принадлежит компании ',
