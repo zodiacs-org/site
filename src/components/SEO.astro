@@ -18,7 +18,7 @@ import {
   WEB_APPLICATION_PATHS,
 } from '../strings/seo.en.mjs';
 import {
-  breadcrumbLabelForLocale,
+  automaticBreadcrumbItems,
   ogAltForPathAndLocale,
   ogImageForPathAndLocale,
   schemaCatalog,
@@ -160,41 +160,8 @@ function automaticBreadcrumb(): Record<string, unknown> | null {
   if (noindex || canonicalPath === '/' || pageNodes.some((node) => nodeHasType(node, 'BreadcrumbList'))) {
     return null;
   }
-  if (contentPath === '/' && locale !== DEFAULT_LOCALE) {
-    return {
-      '@type': 'BreadcrumbList',
-      itemListElement: [
-        { '@type': 'ListItem', position: 1, name: schema.breadcrumbHome, item: `${site}/` },
-        {
-          '@type': 'ListItem',
-          position: 2,
-          name: LOCALE_META[locale].languageName,
-          item: canonical,
-        },
-      ],
-    };
-  }
-  const segments = contentPath.split(/[?#]/, 1)[0].split('/').filter(Boolean);
-  const localePrefix = LOCALE_META[locale].pathPrefix;
-  const itemListElement: Record<string, unknown>[] = [
-    {
-      '@type': 'ListItem',
-      position: 1,
-      name: schema.breadcrumbHome,
-      item: `${site}${localePrefix || '/'}`,
-    },
-  ];
-  let current = localePrefix;
-  segments.forEach((segment, index) => {
-    current += `/${segment}`;
-    itemListElement.push({
-      '@type': 'ListItem',
-      position: index + 2,
-      name: breadcrumbLabelForLocale(segment, locale),
-      item: `${site}${current}/`,
-    });
-  });
-  return { '@type': 'BreadcrumbList', itemListElement };
+  // Each step is the canonical URL of the page it names (ZOD-497).
+  return { '@type': 'BreadcrumbList', itemListElement: automaticBreadcrumbItems(canonicalPath, locale) };
 }
 
 const normalizedCanonicalPath = contentPath === '/'

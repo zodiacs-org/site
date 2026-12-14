@@ -1,4 +1,5 @@
-import { isSectionLocale, type PageLocale as Locale, type SectionLocale } from '../lib/i18n/core';
+import { DEFAULT_LOCALE, LOCALE_META, isSectionLocale, type PageLocale as Locale, type SectionLocale } from '../lib/i18n/core';
+import { stripLocale } from '../lib/i18n';
 import { additionText, localizedAdditionObject } from './additions';
 import { localBreadcrumbLabel } from './breadcrumb-labels';
 import { BREADCRUMB_LABELS, OG_EN, SCHEMA_EN, ogImageForPath, ogSpecialForPath } from './seo.en.mjs';
@@ -26,6 +27,51 @@ export function breadcrumbLabelForLocale(segment: string, locale: Locale): strin
   if (locale === 'ru') return RU_BREADCRUMB_LABELS[key] ?? english;
   if (isSectionLocale(locale)) return english;
   return additionText(locale, `schema.breadcrumbLabels.${key}`, english);
+}
+
+const SITE_ORIGIN = 'https://zodiacs.org';
+
+/** One step of the BreadcrumbList SEO.astro writes. */
+export interface BreadcrumbListItem {
+  '@type': 'ListItem';
+  position: number;
+  name: string;
+  item: string;
+}
+
+/**
+ * The trail SEO.astro gives a page that writes no BreadcrumbList of its own:
+ * the home page in the page's language, then one step per path segment, each
+ * named by breadcrumbLabelForLocale. A language's own home page gets the
+ * site's home and the language instead. Every item is the canonical URL of
+ * the page it names, ending in a slash as the site's canonicals do, so a
+ * Spanish page's first step is https://zodiacs.org/es/, never
+ * https://zodiacs.org/es (ZOD-497).
+ */
+export function automaticBreadcrumbItems(canonicalPath: string, locale: Locale): BreadcrumbListItem[] {
+  const schema = schemaCatalog(locale);
+  const contentPath = stripLocale(canonicalPath);
+  if (contentPath === '/' && locale !== DEFAULT_LOCALE) {
+    return [
+      { '@type': 'ListItem', position: 1, name: schema.breadcrumbHome, item: `${SITE_ORIGIN}/` },
+      { '@type': 'ListItem', position: 2, name: LOCALE_META[locale].languageName, item: `${SITE_ORIGIN}${canonicalPath}` },
+    ];
+  }
+  const localePrefix = LOCALE_META[locale].pathPrefix;
+  const items: BreadcrumbListItem[] = [
+    { '@type': 'ListItem', position: 1, name: schema.breadcrumbHome, item: `${SITE_ORIGIN}${localePrefix}/` },
+  ];
+  let current = localePrefix;
+  contentPath.split(/[?#]/, 1)[0].split('/').filter(Boolean).forEach((segment, index) => {
+    current += `/${segment}`;
+    items.push({
+      '@type': 'ListItem',
+      position: index + 2,
+      name: breadcrumbLabelForLocale(segment, locale),
+      item: `${SITE_ORIGIN}${current}/`,
+    });
+  });
+  return items;
 }
 
 /** Resolve only cards that exist for the requested released route family. */
