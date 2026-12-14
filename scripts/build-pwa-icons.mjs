@@ -113,6 +113,20 @@ export function composeFaviconIco(images) {
   return Buffer.concat([header, ...images.map(({ image }) => image)]);
 }
 
+/**
+ * The installed app's identity. Until 2026-12-10 the manifest had no `id`, so
+ * browsers took the identity from `start_url`, then '/': the origin's root.
+ * A relative `id` resolves against the start URL's origin, so '/' is that same
+ * identity, and every phone and computer that installed the app before keeps
+ * treating this manifest as an update to it. Never change it: a manifest with
+ * another `id` describes another app, and those installs would no longer take
+ * its changes.
+ */
+export const PWA_APP_ID = '/';
+
+/** Where the installed app opens: Today, the page a returning reader wants. */
+export const PWA_START_URL = '/today/';
+
 export async function buildPwaIcons({ rootDirectory = root } = {}) {
   const publicPath = (path) => resolve(rootDirectory, 'public', path.replace(/^\//, ''));
   const outputDirectory = resolve(rootDirectory, 'public', BRAND_ICON_BASE.replace(/^\//, ''));
@@ -160,7 +174,8 @@ export async function buildPwaIcons({ rootDirectory = root } = {}) {
       name: PWA_MANIFEST_EN.name,
       short_name: PWA_MANIFEST_EN.shortName,
       description: PWA_MANIFEST_EN.description,
-      start_url: '/',
+      id: PWA_APP_ID,
+      start_url: PWA_START_URL,
       scope: '/',
       display: 'standalone',
       background_color: '#060709',

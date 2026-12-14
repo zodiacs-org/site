@@ -2,7 +2,8 @@
   "name": "Zodiacs | birth charts and daily astrology",
   "short_name": "Zodiacs",
   "description": "Birth charts, daily horoscopes, compatibility, and sign guides, free and private on your device.",
-  "start_url": "/",
+  "id": "/",
+  "start_url": "/today/",
   "scope": "/",
   "display": "standalone",
   "background_color": "#060709",
@@ -33,6 +34,32 @@
       "short_name": "Your page",
       "description": "Your chart, your people, and the year ahead.",
       "url": "/profile/",
+      "icons": [
+        {
+          "src": "/assets/app-icons/v3/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Signs",
+      "short_name": "Signs",
+      "description": "Daily readings for your zodiac sign.",
+      "url": "/horoscopes/",
+      "icons": [
+        {
+          "src": "/assets/app-icons/v3/icon-192.png",
+          "sizes": "192x192",
+          "type": "image/png"
+        }
+      ]
+    },
+    {
+      "name": "Birth chart",
+      "short_name": "Chart",
+      "description": "Get your free birth chart.",
+      "url": "/birth-chart/",
       "icons": [
         {
           "src": "/assets/app-icons/v3/icon-192.png",
