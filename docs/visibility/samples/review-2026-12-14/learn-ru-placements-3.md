@@ -33,6 +33,29 @@ The 36 files in `drafts/learn-i18n/ru/placements/uranus|neptune|pluto-in-*.mdx` 
 | 9 | Three FAQ questions were firmer than the English («Делает ли Уран в Рыбах человека духовным?», «Приносит ли ... удачу?») | Back to the English meaning: «Уран в Рыбах: это духовное положение?», «Уран в Стрельце: это счастливое положение?» |
 | 10 | «Нептун во Льве», «Плутон во Льве»: all checked | 27 occurrences of «во Льве», none of «в Льве» |
 
+## Follow-up after the independent review of the first push
+
+The independent review of head `9a74a7f23` passed the 36 files on schema, dashes, «во Льве» and section 14, and asked for 13 sentences where a deleted dash had left a bare «X это Y» (11 in its table, two flagged as borderline). All 13 are reworded in the deck's way (a verb, «считается», a colon, or a recast sentence), and one more of the same kind found by a scan of all 36 files (`uranus-in-gemini`, «Уран в Близнецах это транзит») is fixed with them:
+
+| File | Before | After |
+|---|---|---|
+| `uranus-in-aries` | «а Овен это знак первого хода» | «а Овен считается знаком первого хода» |
+| `uranus-in-leo` | «самовыражение это право, а не привилегия» | «самовыражение считается правом, а не привилегией» |
+| `uranus-in-leo` | «Риск, который называет традиция, это не столько высокомерие, сколько выступление…» | «Традиция видит риск не столько в высокомерии, сколько в выступлении…» |
+| `uranus-in-leo` | «Дар это тот же ток» | «Дар заключается в том же токе» |
+| `uranus-in-leo` | «Живые носители это люди, родившиеся…» | «Среди живых это положение носят люди, родившиеся…» |
+| `uranus-in-leo` | «а дом, историю человека» | «а дом рассказывает историю человека» |
+| `uranus-in-pisces` | «её носители это подростки…» | «её носят подростки…» |
+| `uranus-in-pisces` | «Растворение это ещё и способ бегства» | «Растворение служит ещё и способом бегства» |
+| `uranus-in-sagittarius` | «Удача это дело Юпитера» | «Удачей занимается Юпитер» |
+| `uranus-in-scorpio` | «Проект этого поколения это раскрытие» | «Проект этого поколения: раскрытие» |
+| `neptune-in-leo` | «а Лев это знак, где сцена…» | «а Лев остаётся знаком, где сцена…» |
+| `neptune-in-pisces` | «Общий идеал здесь это сама эмпатия» | «Общий идеал здесь состоит в самой эмпатии» |
+| `uranus-in-virgo` | «в шестом доме это сама работа, в двенадцатом это невидимые рутины» | «в шестом доме пересматривают саму работу, в двенадцатом невидимые рутины» |
+| `uranus-in-gemini` | «Уран в Близнецах это транзит, а не наследство» | «Уран в Близнецах остаётся транзитом, а не наследством» |
+
+The scan listed every «это» between two words in the 36 files (64 hits). The rest are ordinary demonstratives («это положение», «ли это совпадение») or a real «это» in the sentence («в худшем случае это бегство»); none is left that is a dropped dash. Earlier in this note, the first table's row 1 says the copula repairs were all done; with these, that is now true.
+
 ## Facts the Russian preserves
 
 Every ingress, station and era date in the 36 articles, the orbital periods (Uranus about seven years a sign, Neptune about 14, Pluto 12 to 31) and the generation windows. The scratch validator holds the set of four-digit years in each Russian file equal to the English twin's. The Pluto editor checked the ingress sequences (the slides between signs) against the English and found no difference. No ephemeris was recomputed for this batch, so the dates are as good as the English source.
