@@ -8,8 +8,10 @@ Source of truth for keys: `src/lib/i18n/ui/en.ts` (+ `growth.ts` spread),
 `src/lib/i18n/astrology.ts`, `src/lib/signs.ts` overrides. Every
 `{token}` is preserved byte-for-byte. `Zodiacs.org` is never translated.
 
-Conventions: contemporary standard Russian; «ёлочки» for quotes; spaced
-em dash ( — ) matching the house style; «ё» is used everywhere it is
+Conventions: contemporary standard Russian; «ёлочки» for quotes; no em or
+en dashes anywhere (the deck's earlier spaced em dash ( — ) is retired, see
+§14.1; the tables below still show it where the catalog has since moved to
+commas, colons and parentheses, and the catalog wins); «ё» is used everywhere it is
 pronounced (ещё, её, всё, расчёт, надёжный) — in the catalog, the pages and
 the sign guides alike; sentence case everywhere (no Latin-style Title Case); calm,
 non-deterministic astrology voice — the sky «подсказывает», never
@@ -158,7 +160,7 @@ linked with `hreflang="ru"`). It sits in the same «·»-separated row.
 | chartLinkCopied | Ссылка на карту скопирована в буфер обмена. |
 | chartCardSaved | Карточка карты сохранена. |
 | cardError | Не удалось нарисовать карточку в этом браузере — колесо выше отлично снимается и скриншотом. |
-| shareNote | Ссылка содержит введённые данные рождения. Нам они не отправляются, но открыть ссылку может любой, у кого она есть, в том числе тот, кому её переслали. Карточка — изображение 1080×1350, создаётся на вашем устройстве. |
+| shareNote | Ссылка содержит введённые данные рождения. Нам они не отправляются, но открыть ссылку может любой, у кого она есть, в том числе тот, кому её переслали. Карточка представляет собой изображение 1080×1350 и создаётся на вашем устройстве. |
 | needsBirthTime | Нужно время рождения |
 | chartName | Название карты |
 | birthDateRequired | Укажите дату рождения. |
@@ -190,9 +192,9 @@ linked with `hreflang="ru"`). It sits in the same «·»-separated row.
 | placidusHouses | Дома Плацидуса |
 | engine | движок v |
 | readInOrder | Читаем по порядку |
-| readIntro | Сверху вниз — так карту читал бы астролог. Таблицы выше — данные; здесь — что они значат. |
+| readIntro | Сверху вниз, так карту читал бы астролог. Таблицы выше показывают данные, а здесь написано, что они значат. |
 | readBigThree | Начните с большой тройки |
-| readBigThreeBody | Солнце, Луна, асцендент — три карточки наверху. Личность, инстинкт, первое впечатление. Всё, что ниже, уточняет их; ничто их не заменяет. |
+| readBigThreeBody | Солнце, Луна и асцендент: три карточки наверху. Личность, инстинкт, первое впечатление. Всё, что ниже, уточняет их; ничто их не заменяет. |
 | readRooms | Планеты, комната за комнатой |
 | readNoHouses | Без времени рождения нет домов, поэтому каждая планета читается только по знаку. Добавьте время — и раздел обретёт свои комнаты. |
 | readAspects | Аспекты, которые задают тон |
@@ -207,11 +209,11 @@ linked with `hreflang="ru"`). It sits in the same «·»-separated row.
 | inThisHouse | В этом доме |
 | cusp | Куспид |
 | span | Протяжённость |
-| emptyHouseNote | Планет здесь нет. Пустой дом — не пробел: его темы идут через планету, которая им управляет. |
-| angleAscNote | Асцендент — градус, восходящий над восточным горизонтом в момент рождения. Он держит всё колесо. |
-| angleDscNote | Десцендент — градус, заходящий на западе, напротив асцендента. Традиционная дверь к партнёрам. |
-| angleMcNote | Середина неба — градус, кульминирующий над головой при рождении. Карьера, репутация, видимая жизнь. |
-| angleIcNote | IC — нижняя точка колеса, напротив Середины неба. Дом, корни, частная жизнь. |
+| emptyHouseNote | Планет здесь нет. Пустой дом не пробел: его темы идут через планету, которая им управляет. |
+| angleAscNote | Асцендент: градус, восходящий над восточным горизонтом в момент рождения. Он держит всё колесо. |
+| angleDscNote | Десцендент: градус, заходящий на западе, напротив асцендента. Традиционная дверь к партнёрам. |
+| angleMcNote | Середина неба: градус, кульминирующий над головой при рождении. Карьера, репутация, видимая жизнь. |
+| angleIcNote | IC: нижняя точка колеса, напротив Середины неба. Дом, корни, частная жизнь. |
 | layersLabel | Слои карты |
 | layerHouses | Дома |
 | explorerHint | Коснитесь любой планеты, знака, дома или линии аспекта — или сфокусируйте колесо и листайте стрелками. |
@@ -272,9 +274,9 @@ linked with `hreflang="ru"`). It sits in the same «·»-separated row.
 | noTimeNotice | Без времени рождения показываем опорные положения и не показываем асцендент, углы и дома. |
 | moonAmbiguousNotice | В этот день Луна сменила знак — пока время не найдено, честно читать обоих соседей. |
 | fromLinkNotice | Открыто по ссылке — данные рождения пришли в самой ссылке, и карта только что рассчитана на вашем устройстве. |
-| noTransitTimeNotice | У этой карты нет времени рождения, так что её Луна — полуденная оценка: она может отстоять до шести градусов, и транзит к Луне у края орбиса может появиться или исчезнуть с настоящим временем. |
+| noTransitTimeNotice | У этой карты нет времени рождения, так что её Луна оценена на полдень: она может отстоять до шести градусов, и транзит к Луне у края орбиса может появиться или исчезнуть с настоящим временем. |
 | compareNoTimeNotice | Нет времени рождения у |
-| moonMiddayEstimate | поэтому эта Луна — полуденная оценка: она может отстоять до шести градусов, и лунный аспект у края орбиса может появиться или исчезнуть с настоящим временем. |
+| moonMiddayEstimate | поэтому эта Луна оценена на полдень: она может отстоять до шести градусов, и лунный аспект у края орбиса может появиться или исчезнуть с настоящим временем. |
 | unknownTimeSunReference | Время рождения неизвестно. Это положения на опорный момент; знак Солнца не проверен для всей даты рождения. |
 | moonUnverifiedNotice | Возможные знаки Луны в течение этой даты рождения не проверены. Укажите время рождения, чтобы получить результат для конкретного момента. |
 
@@ -324,7 +326,7 @@ see §12; the key itself carries no colon.
 | aroundAge58 | около 58 лет |
 | aroundAge88 | около 88 лет |
 | retrogradePass | ретроградный проход |
-| threePasses | Три точных прохода: Сатурн пересекает ваш градус, возвращается по нему ретроградно и закрепляет на выходе. Возвращение — весь этот отрезок. |
+| threePasses | Три точных прохода: Сатурн пересекает ваш градус, возвращается по нему ретроградно и закрепляет на выходе. Возвращением называется весь этот отрезок. |
 | seeSaturnChart | Сатурн в вашей натальной карте |
 | whatSaturnMeans | Что значит Сатурн |
 | planetReturn | Возвращение: {planet} |
@@ -366,7 +368,7 @@ see §12; the key itself carries no colon.
 | inviteNamedNote | Ссылка содержит данные рождения «{name}» и открывает эту страницу с заполненной стороной — нам ничего не отправляется. Если это не вы, стоит спросить согласия. |
 | pairingCta | Читать пару {a} и {b} |
 | compareSavedHeading | Сравнить: {a} и {b} |
-| compareSavedPitch | Две сохранённые карты — уже готовое сравнение: все аспекты между ними считаются на этом устройстве. |
+| compareSavedPitch | Две сохранённые карты уже дают готовое сравнение: все аспекты между ними считаются на этом устройстве. |
 | compareThese | Сравнить эти две карты |
 | addAnotherChart | Добавить ещё карту |
 | openDailyBrief | Открыть полный выпуск на сегодня — пока по-английски |
@@ -387,7 +389,7 @@ see §12; the key itself carries no colon.
 | babySunSplitOr | или |
 | babySunSplitTail | в зависимости от часа. Решает точный момент рождения. |
 | babyNoonNote | знаки читаются на полдень всемирного времени |
-| babyMoonHead | Лунный знак — один из нескольких |
+| babyMoonHead | У лунного знака несколько вариантов |
 | babyMoonBody | Луна меняет знак каждые два-три дня, так что неделя родов обычно охватывает два-три лунных знака. Дети, рождённые в одну неделю, могут нести разные — решают день и час рождения. |
 | babyRetroHead | Ретроградные при рождении |
 | babyRetroBody | эти планеты в своём ретроградном отрезке около даты родов. В натальной карте ретроградная планета читается как более обращённая внутрь — это обычное дело, чинить нечего. |
@@ -448,7 +450,7 @@ see §12; the key itself carries no colon.
 | removeChartConfirm | Удалить «{name}» с этого устройства? |
 | chartSavedBeforeLink | Сохранено в ваши карты. Войдите |
 | chartSavedLink | здесь |
-| chartSavedAfterLink | — когда захотите видеть их на всех устройствах. |
+| chartSavedAfterLink | для доступа к ним на всех устройствах. |
 | weeklyDigestTitle | Еженедельное письмо о небе |
 | weeklyDigestCopy | Одно письмо в неделю: небо на фоне ваших сохранённых карт. Отписаться можно в любой момент. |
 | weeklyDigestAria | Подписка на еженедельный дайджест |
@@ -542,9 +544,10 @@ Nominative names (SIGN_NAME_OVERRIDES.ru): Овен, Телец, Близнец�
 Лев, Дева, Весы, Скорпион, Стрелец, Козерог, Водолей, Рыбы.
 
 Dates (SIGN_DATES_OVERRIDES.ru, Latin digits, RU month abbreviations):
-21 мар – 19 апр · 20 апр – 20 мая · 21 мая – 20 июн · 21 июн – 22 июл ·
-23 июл – 22 авг · 23 авг – 22 сен · 23 сен – 22 окт · 23 окт – 21 ноя ·
-22 ноя – 21 дек · 22 дек – 19 янв · 20 янв – 18 фев · 19 фев – 20 мар.
+с 21 мар по 19 апр · с 20 апр по 20 мая · с 21 мая по 20 июн · с 21 июн по
+22 июл · с 23 июл по 22 авг · с 23 авг по 22 сен · с 23 сен по 22 окт · с
+23 окт по 21 ноя · с 22 ноя по 21 дек · с 22 дек по 19 янв · с 20 янв по
+18 фев · с 19 фев по 20 мар.
 
 Essences (SIGN_ESSENCE_OVERRIDES.ru):
 
@@ -563,26 +566,158 @@ Essences (SIGN_ESSENCE_OVERRIDES.ru):
 | Водолей | Свой угол зрения — и дверь, открытая будущему. |
 | Рыбы | Мягкая настройка на всех, море внутри. |
 
-## 14. Astrology vocabulary (astrology.ts + glossary)
+## 14. Astrology vocabulary and register (locked 2026-12-14, ZOD-518)
 
-Planets: Солнце, Луна, Меркурий, Венера, Марс, Юпитер, Сатурн, Уран,
-Нептун, Плутон; Северный узел, Южный узел.
-Aspects (lowercase in-sentence): соединение, секстиль, квадратура,
-трин, оппозиция.
-Moon phases: Новолуние, Растущий серп, Первая четверть, Растущая Луна,
-Полнолуние, Убывающая Луна, Последняя четверть, Убывающий серп.
-Elements: огонь, земля, воздух, вода. Modalities: кардинальный,
-фиксированный, мутабельный. Houses: «{n}-й дом» (1-й… 12-й), Дома —
-term list: асцендент, десцендент, Середина неба (MC), IC, куспид,
-орбис, ретроградный, директный, соединение узлов — see the bilingual
-glossary in the handoff §Glossary for the full canonical table shared
-with Arabic.
+This section is the single glossary for every Russian Learn article, placement
+page, guide and tool string. The 120 Russian placement articles (Sun, Moon and
+the other planets in the twelve signs) and everything after them follow it
+word for word. If a draft needs a term that is not here, add the term here in
+the same pull request; do not invent a second spelling in an article. Where an
+older table in this deck or a shipped string disagrees, this section wins and
+the string is a leftover to fix.
+
+### 14.1 Register
+
+- **«вы», always.** Address the reader as «вы» (lowercase mid-sentence, never
+  «Вы» as a courtesy capital), never «ты». Instructions use the polite
+  imperative («Введите дату», «Посмотрите, где…»). Headings use a noun phrase
+  or a question, not an imperative.
+- **Mandatory «ё».** Write «ё» wherever it is pronounced, in body copy,
+  headings, FAQ answers, alt text and metadata alike: ещё, её, всё, расчёт,
+  надёжный, звёзды, тёплый, чётко, обострённый, учёт, твёрдый, полёт, берёт,
+  ребёнок, чёрный. A «е» where «ё» belongs is a defect.
+- **Zero em and en dashes.** No «—» and no «–» anywhere in Russian copy,
+  including titles, descriptions, alt text, FAQ questions, numeric ranges and
+  the «—» that Russian grammar usually puts between subject and predicate. The
+  hyphen stays only inside words («два-три дня», «по-английски», «Нью-Мексико»).
+  Replace a dash by the pattern that fits, never by a blind swap:
+  - definition («Асцендент — это знак…»): «Асцендентом называют знак…», or a
+    colon in a short note («Асцендент: знак, восходящий…»);
+  - subject and predicate noun («Луна — как вы чувствуете»): repeat or supply
+    the verb («Луна описывает, как вы чувствуете»);
+  - comparative or gapped clause («Марс — за неделю, Плутон — годами»): drop
+    the dash and keep the comma («Марс за неделю, Плутон годами»);
+  - inserted phrase between two dashes: commas, or parentheses when the
+    insert is a list or an aside;
+  - introduction of a value or an example: a colon;
+  - numeric range: «с 21 мар по 19 апр», «от 12 до 31 года», or the hyphen for
+    a short pair of numbers («2-3 дня» is allowed, «2–3» is not);
+  - the English-only suffix: «(пока по-английски)», as in `ru.ts`.
+- **Quotes** are «ёлочки»; a chart or person name is a label inside them and
+  is never declined.
+- **Sign names after «в».** Use `signInRu()` (`src/lib/sign-ru.ts`) or the
+  `signPrepositional` map: «в Овне, в Тельце, в Близнецах, в Раке, **во Льве**,
+  в Деве, в Весах, в Скорпионе, в Стрельце, в Козероге, в Водолее, в Рыбах».
+  Before «Льве» the preposition is «во», not «в»: «во Льве», «Солнце во Льве».
+  Never write «в Льве», and never concatenate the nominative after «в».
+- **Plain voice.** The house voice rules apply in Russian: calm, specific, no
+  fate language, no «гарантирует»; the sky «подсказывает», a placement
+  «описывает», «показывает», «часто связывают с». A reading is what astrology
+  makes of a computed position and says so; it is not a verdict on the
+  person.
+- **Latin script and digits.** `Zodiacs.org`, `Astrofolio` and `Registry`
+  stay in Latin script. Dates, times, degrees, UTC and coordinates keep Latin
+  digits; a decimal uses the comma («29,5 суток»); a degree is «15° Овна».
+
+### 14.2 Bodies
+
+| English | Русский | Notes |
+| --- | --- | --- |
+| Sun, Moon | Солнце, Луна | Capitalised as bodies in running text; «солнечный знак», «лунный знак» are lowercase. |
+| Mercury, Venus, Mars | Меркурий, Венера, Марс | |
+| Jupiter, Saturn | Юпитер, Сатурн | |
+| Uranus, Neptune, Pluto | Уран, Нептун, Плутон | |
+| North Node, South Node | Северный узел, Южный узел | Both together: «лунные узлы». |
+| ascendant, descendant | асцендент, десцендент | Not «восходящий знак» as a term; «восходящий знак» may gloss it once. |
+| Midheaven, IC | Середина неба (MC), IC | |
+
+**Personal and outer planets.** Two group names, used exactly like this.
+
+| Group | Planets | Name in Russian |
+| --- | --- | --- |
+| Personal | Sun, Moon, Mercury, Venus, Mars | **личные планеты** (the Sun and Moon together are «светила», as in the daily copy) |
+| Outer | Uranus, Neptune, Pluto | **внешние планеты**; the sign each one holds is shared by a generation, so say «поколенческий знак» for the sign, never «поколенческая планета» |
+
+Jupiter and Saturn belong to neither group. Name them directly. When a
+sentence needs the slow bodies together (Jupiter, Saturn and the outer
+planets), say «медленные планеты», the phrase already used in the privacy
+page and the sky calendar. Never «социальные», «высшие» or «дальние» planets,
+and never «транссатурновые».
+
+A sentence about Uranus, Neptune or Pluto in a sign says that the sign is
+shared by everyone born over several years, and that it shows up in a chart
+through the house it occupies and its aspects to the personal planets.
+
+**Benefics and malefics.** The traditional pair stays as «бенефик» and
+«малефик» (plural «бенефики», «малефики»), and only when the article is
+reporting what the old texts said, never as a verdict on a person or a day.
+Venus and Jupiter are the benefics; Saturn is the «большой малефик» and Mars
+the «малый малефик». First use in an article carries a plain gloss:
+«малефик (так старые тексты называли планету, с которой связывали трудности)».
+Never «злая планета», «добрая планета», «вредная», and never a sentence that
+says a malefic «приносит» or «несёт» anything.
+
+### 14.3 Aspects, signs and houses
+
+| English | Русский | Notes |
+| --- | --- | --- |
+| aspect | аспект | |
+| conjunction | соединение | Not «конъюнкция». |
+| sextile | секстиль | |
+| **square** | **квадратура** (plural «квадратуры») | **Never «квадрат».** «Квадрат» is the geometric shape; the catalog, the daily copy and the horoscope labels all write the 90° aspect as «квадратура». «Квадратура Сатурна к Луне», «в квадратуре к Солнцу». |
+| trine | трин | Not «тригон». «Трины», «в трине к Венере». |
+| opposition | оппозиция | Not «противостояние». |
+| orb | орбис | |
+| applying, separating | сходящийся, расходящийся | As in `ru.ts`: «сходящийся аспект», «расходящийся аспект». |
+| retrograde, direct | ретроградный, директный | Planet names: use the gender-neutral frame «Ретроградность: {planet}» as in `ru.ts`. |
+| station | станция | As shipped in the daily copy: «ретроградная станция», «директная станция». Not «стояние». |
+| transit | транзит | The current position of a planet against a point of the chart. |
+| return | возвращение | «Возвращение Сатурна», «солярное возвращение», «лунарное возвращение». |
+
+Houses: «1-й дом» to «12-й дом», plural «дома»; «куспид», «пустой дом».
+House systems keep their English-derived names («Плацидус», «равные дома»,
+«целознаковые дома»).
+
+**Elements.** огонь, земля, воздух, вода. The sign sentence reads «знак огня»,
+«знак воды».
+
+**Modalities (`модальность`).** The word for the three-way division is
+«модальность», and the three values are «кардинальная», «фиксированная» and
+«мутабельная» (agreeing with «модальность»; for a sign, «кардинальный знак»,
+«фиксированный знак», «мутабельный знак»). **«Крест» is not the name of the
+division.** «Кардинальный крест» and its siblings name a chart configuration
+of four planets in one modality (the cardinal cross), and nothing else:
+write «кардинальный крест» only when a placement article describes that
+configuration, and never as a synonym for «кардинальная модальность». The
+phrase to avoid is «знак креста». The sign guides keep their short form
+«кардинальный знак огня».
+
+### 14.4 Moon phases and the sky
+
+Phases: Новолуние, Растущий серп, Первая четверть, Растущая Луна, Полнолуние,
+Убывающая Луна, Последняя четверть, Убывающий серп (capitalised as names of
+phases in headings, lowercase in the middle of a sentence). «Лунный знак»,
+«солнечный знак», «асцендент» (the three together: «большая тройка»).
+
+Eclipses: «солнечное затмение», «лунное затмение»; «новолуние» and
+«полнолуние» in running text.
+
+### 14.5 Copy of record
+
+Before an article is merged, search it for the two dash characters, for
+«квадрат» and «квадраты» as whole words, for «в Льве», for «Вы» in the middle
+of a sentence, and for any «е» in a word on the «ё» list above. The glossary in this section outranks the shorter
+vocabulary lines in earlier sections of the deck.
 
 ## 15. Route metadata (title · description)
 
 This table is the Open Graph card copy, pinned in `src/strings/seo.ru.mjs`
 (the committed cards in `public/assets/og/v2/ru/` are rendered from it, so a
-change here means regenerating the cards).
+change here means regenerating the cards). The spaced dashes in this
+table are the card catalogue as committed: `verify-og-cards` pins a digest of
+it, so they leave only when the Russian cards are redrawn
+(`npm run data:og -- --only-ru`), in a pull request of their own. The page
+titles and descriptions in the pages themselves already follow §14.1.
 
 | Route | Title | Description |
 | --- | --- | --- |
@@ -638,7 +773,7 @@ keeps its RU label and carries one quiet suffix, comma-set, small:
 | --- | --- |
 | Privacy anchor line | Расчёты выполняются в вашем браузере. Данные рождения не отправляются на сервер, если вы сами не включаете синхронизацию. |
 | Sync consent line | Синхронизация хранит выбранные карты в вашем аккаунте, чтобы показывать их на других устройствах. Включается только вами и выключается в один клик. |
-| Non-determinism line | Астрология здесь — язык наблюдения, а не приговор. Мы описываем паттерны и даты; выводы остаются за вами. |
+| Non-determinism line | Астрология здесь служит языком наблюдения, а не приговором. Мы описываем паттерны и даты; выводы остаются за вами. |
 | No-advice line | Ничто на сайте не является медицинским, финансовым или юридическим советом. |
 | Registry note | Коллекционное крыло — архив записей: только чтение, без кошельков, подписей и предложений что-либо купить. |
 | Fonts line (footer) | Шрифты под лицензией OFL. |
@@ -660,7 +795,7 @@ These keys joined the catalog after the launch deck. The wing is named
 | trustOtherIntro | Эта карта может помочь вам задуматься о потребностях, сильных сторонах и отношениях этого человека. |
 | trustPairIntro | Ваши различия могут стать отправной точкой для понимания друг друга. |
 | trustReturnIntro | Карта возвращения даёт повод задуматься о том, что вы хотите развивать дальше. |
-| trustSaturnIntro | Возвращение Сатурна — повод задуматься об обязательствах, которые вы хотите сохранить. |
+| trustSaturnIntro | Возвращение Сатурна даёт повод задуматься об обязательствах, которые вы хотите сохранить. |
 | trustDueIntro | Предполагаемая дата родов даёт представление о небе около рождения ребёнка, но не определяет его натальную карту. |
 | trustQuestions | Частые вопросы |
 | trustFreeQuestion | Это бесплатно? |
@@ -689,6 +824,6 @@ These keys joined the catalog after the launch deck. The wing is named
 | recordLabel | Реестр |
 | recordOneOfTwelve | также есть среди Двенадцати — это каноническая запись в Реестре, пока по-английски. |
 | recordViewLink | Посмотреть запись — пока по-английски → |
-| recordChartSun | Ваш солнечный знак — {sign}. |
+| recordChartSun | Ваш солнечный знак: {sign}. |
 | recordChartBody | {sign} входит в число Двенадцати — со своим образом, историей и официальной записью в Реестре, пока по-английски. |
 | recordChartLink | Открыть Реестр: {sign} — пока по-английски → |
