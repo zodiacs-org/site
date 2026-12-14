@@ -6,7 +6,7 @@
     "script": "tests/phase1-acceptance-drive.mjs",
     "contractVersion": 4
   },
-  "capturedAt": "2026-12-14T14:45:01.011Z",
+  "capturedAt": "2026-12-14T17:09:17.167Z",
   "browser": "Chromium 158.0.8127.88",
   "dailyDate": "2026-12-14",
   "publicationCanonicalSha256": "07bb47cc7a18bf4f3e912bbef39dddd1bb17d482452cce0eddb731ebc36b95fd",
@@ -19,7 +19,7 @@
   },
   "buildReceipt": {
     "schema": "zodiacs.phase1-build-receipt.v1",
-    "builtAt": "2026-12-14T14:44:12.698Z",
+    "builtAt": "2026-12-14T17:08:09.558Z",
     "templateSourceSha256": "50e76f89dd7f82505ec9fe5cd1809792dee426344578f95fae2d418ce4e0a2cd",
     "dailyDate": "2026-12-14",
     "publicationCanonicalSha256": "07bb47cc7a18bf4f3e912bbef39dddd1bb17d482452cce0eddb731ebc36b95fd",
@@ -282,7 +282,7 @@
         "file": "monthly-360.png",
         "width": 360,
         "height": 9576,
-        "sha256": "fc41de54e94d9919f23c97816b33977cacee30ef08c7abadf2222a1675a2b142"
+        "sha256": "05f7aadc5da007e4d0b267d00876e9318c5e9971666b662b7f204f4bd3cfcedb"
       },
       "layout": {
         "clientWidth": 360,
