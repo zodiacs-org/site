@@ -105,6 +105,19 @@ const VY = /(?<![\p{L}])(вы|вас|вам|вами|ваш\p{L}*)(?![\p{L}])/iu
 const L = '\\p{Script=Cyrillic}';
 const straightQuote = new RegExp(`"(?=${L})|(?<=${L})"`, 'u');
 const dashes = /[‐-―−]/u;
+// "X это Y" needs a dash in Russian, and dashes are out, so it has to be reworded.
+// A word before " это " that is a verb, a particle, a question word or a preposition
+// is fine ("читают это как", "Какое это затмение", "отражает ли это"); a noun is not.
+// "это не" and "это значит" pass. Extend NOT_NOUN if a true sentence is flagged.
+const NOT_NOUN = new Set(['и', 'а', 'но', 'что', 'как', 'ли', 'же', 'бы', 'да', 'нет', 'ведь', 'когда', 'где', 'какое', 'какой', 'какая', 'какие', 'чей', 'чья', 'чьё', 'кто', 'зачем', 'почему', 'сравни', 'посмотреть', 'отследить', 'читают', 'читает', 'значит', 'значат', 'считают', 'называют', 'видишь', 'увидишь', 'только', 'именно', 'всё', 'все', 'тоже', 'про', 'в', 'на', 'с', 'к', 'о', 'об', 'от', 'до', 'за', 'для']);
+function copulaWithoutDash(text) {
+  const hits = [];
+  for (const m of text.matchAll(/(?<![\p{L}])(\p{L}+) это (\p{L}+)/giu)) {
+    if (NOT_NOUN.has(m[1].toLowerCase()) || m[2].toLowerCase() === 'не' || m[2].toLowerCase() === 'значит') continue;
+    hits.push(m[0]);
+  }
+  return hits;
+}
 const stringsOf = (v) => (typeof v === 'string' ? [v] : v && typeof v === 'object' ? Object.values(v).flatMap(stringsOf) : []);
 const linksIn = (text) => [...text.matchAll(/\]\(([^)]+)\)/gu)].map((m) => m[1]);
 
@@ -116,6 +129,7 @@ for (const f of files) {
     if (/(?<![\p{L}])в Льве/u.test(text)) fail(name, '"в Льве" (must be "во Льве")');
     if (/в квадрате/iu.test(text)) fail(name, '"в квадрате" (must be "в квадратуре")');
     if (BANNED.test(text.replace(/recommended|\bsrc\/[^\s)]*/gu, ''))) fail(name, `banned consumer word: ${text.match(BANNED)[0]}`);
+    for (const hit of copulaWithoutDash(text)) fail(name, `noun + « это » without a dash: «${hit}»`);
     if (/[„“”]/u.test(text)) fail(name, 'curly or low quotes: use «ёлочки»');
     if ((text.match(/«/gu) ?? []).length !== (text.match(/»/gu) ?? []).length) fail(name, 'unbalanced «ёлочки»');
     if (/\.mjs$/u.test(f) === false && VY.test(text)) fail(name, `"вы" register: ${text.match(VY)[0]}`);

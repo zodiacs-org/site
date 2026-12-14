@@ -61,7 +61,7 @@ for (const e of eclipses.eclipses.filter((x) => inYear(x.peak))) {
 for (const r of sky.retrogrades.filter((x) => x.to >= `${YEAR}-01-01` && x.from < `${YEAR + 1}-01-01`)) {
   const id = `retrograde-${r.planet}-${r.from}`;
   const name = planet(r.planet);
-  if (!inYear(r.from)) push(null, 'retrograde', `${id}|under-way`, shared.retrograde.title.replace('{planet}', name), `${r.planet} retrograde`);
+  if (!inYear(r.from)) push(null, 'retrograde', `${id}|under-way`, shared.retrograde.underWayLine.replace('{planet:gen}', labels.planetsGen[r.planet]), `${r.planet} retrograde`);
   if (inYear(r.from)) push(dayOf(r.from), 'station', `${id}|${r.from}`, shared.retrograde.stationLine.replace('{planet}', name).replace('{label}', shared.retrograde.stationRetrograde), `${r.planet} turns retrograde`);
   if (inYear(r.to)) push(dayOf(r.to), 'station', `${id}|${r.to}`, shared.retrograde.stationLine.replace('{planet}', name).replace('{label}', shared.retrograde.stationDirect), `${r.planet} turns direct`);
 }
@@ -149,7 +149,7 @@ const md = [
     `## ${c.index + 1}. ${c.name}, ${c.season.label[0].toLowerCase()}${c.season.label.slice(1)}`,
     '',
     ...(c.sunEnters ? [c.sunEnters.text, ''] : []),
-    ...(c.quiet ? [c.quiet] : c.lines.map((l) => `- ${l.when}: ${l.title}`)),
+    ...(c.quiet ? [c.quiet] : c.lines.map((l) => (l.date === null ? `- ${l.when} ${l.title}` : `- ${l.when}: ${l.title}`))),
     '',
   ]),
 ].join('\n');

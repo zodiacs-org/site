@@ -17,7 +17,7 @@
     "focusEvent": "День для начала",
     "resetEvent": "День передышки",
     "reflectionLine": "Вопрос на месяц: {reflection}",
-    "confidenceLine": "Уверенность прочтения {confidence}%. Даты рассчитаны; то, что они значат, это прогноз астрологии, а не обещание.",
+    "confidenceLine": "Уверенность прочтения {confidence}%. Даты рассчитаны; их смысл даёт астрология, и это прогноз, а не обещание.",
     "moreLine": "Подробнее: {url}",
     "exactAt": "Точно в {time} UTC.",
     "_alarm": "Each focus day, reset day and turning point carries a reminder the day before; its text is the event's own summary, so it needs no label of its own."
@@ -76,7 +76,8 @@
       "stationRetrograde": "начало ретроградности",
       "stationDirect": "конец ретроградности",
       "stationLine": "{planet}: {label}",
-      "underWay": "Уже идёт в начале года",
+      "underWay": "С начала года",
+      "underWayLine": "идёт ретроградность {planet:gen}",
       "detail": "{range}{signs}.{shadow}",
       "detailSigns": ", {signs:inList}",
       "detailShadow": " Тень идёт {range}.",
@@ -118,5 +119,17 @@
         "pisces": "отдых и воображение"
       }
     }
+  },
+  "planetsGen": {
+    "Sun": "Солнца",
+    "Moon": "Луны",
+    "Mercury": "Меркурия",
+    "Venus": "Венеры",
+    "Mars": "Марса",
+    "Jupiter": "Юпитера",
+    "Saturn": "Сатурна",
+    "Uranus": "Урана",
+    "Neptune": "Нептуна",
+    "Pluto": "Плутона"
   }
 }
