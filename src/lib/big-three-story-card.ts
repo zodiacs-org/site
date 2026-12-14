@@ -10,7 +10,7 @@
  * the Moon held it all that day. The lockup's ring brings the Sun sign to
  * the front when the chart settles it (ring-front.ts).
  */
-import type { CatalogLocale as Locale } from './i18n';
+import type { LookupLocale as Locale } from './i18n';
 import { storyCardText } from './story-card-copy';
 import { t } from './i18n';
 import { signBySlug } from './signs';

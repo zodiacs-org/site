@@ -4,7 +4,7 @@
  * chart-only module so unrelated AI panels and non-calculator pages do not
  * bundle these strings.
  */
-import type { CatalogLocale } from './i18n/core';
+import type { LookupLocale } from './i18n/staged';
 
 export type Engine2NoticeFlag = 'polar-angles' | 'calendar-unknown' | 'host-zone-data-differs';
 export type Engine2NoticeKey =
@@ -13,7 +13,7 @@ export type Engine2NoticeKey =
   | 'calendar-unknown-saved'
   | 'host-zone-data-differs-saved';
 
-const NOTICES: Readonly<Record<CatalogLocale, Readonly<Record<Engine2NoticeKey, string>>>> = Object.freeze({
+const NOTICES: Readonly<Record<LookupLocale, Readonly<Record<Engine2NoticeKey, string>>>> = Object.freeze({
   en: {
     'polar-angles': 'This birthplace is inside a polar circle, where standard angles behave differently.',
     'calendar-unknown': 'Some countries switched from the Julian to the Gregorian calendar around this date. Check whether your birth record used the Gregorian (New Style) calendar.',
@@ -62,6 +62,15 @@ const NOTICES: Readonly<Record<CatalogLocale, Readonly<Record<Engine2NoticeKey, 
     'host-zone-data-differs': 'Данные часовых поясов вашего устройства отличаются от нашей исторической таблицы около этой даты, поэтому использовано смещение вашего устройства.',
     'host-zone-data-differs-saved': 'У устройства, на котором изначально была рассчитана эта сохранённая карта, данные часовых поясов отличались от нашей исторической таблицы около этой даты, поэтому было использовано то смещение.',
   },
+  // Staged German (ZOD-519): held preview pages only.
+  de: {
+    'polar-angles': 'Dieser Geburtsort liegt innerhalb eines Polarkreises, wo sich die üblichen Achsen anders verhalten.',
+    'calendar-unknown': 'Einige Länder sind um dieses Datum vom julianischen zum gregorianischen Kalender gewechselt. Prüfe, ob dein Geburtseintrag den gregorianischen Kalender (neuer Stil) verwendet.',
+    'calendar-unknown-julian': 'Einige Länder sind um dieses Datum vom julianischen zum gregorianischen Kalender gewechselt. Du hast den alten Stil (julianisch) gewählt: Prüfe, ob dein Geburtseintrag wirklich den julianischen und nicht den gregorianischen Kalender (neuer Stil) verwendet.',
+    'calendar-unknown-saved': 'Einige Länder sind um dieses Datum vom julianischen zum gregorianischen Kalender gewechselt. Prüfe, welchen Kalender dein Geburtseintrag verwendet.',
+    'host-zone-data-differs': 'Die Zeitzonendaten deines Geräts weichen um dieses Datum von unserer historischen Tabelle ab, deshalb wurde die Zeitverschiebung deines Geräts verwendet.',
+    'host-zone-data-differs-saved': 'Das Gerät, das dieses gespeicherte Horoskop ursprünglich berechnet hat, hatte um dieses Datum andere Zeitzonendaten als unsere historische Tabelle, deshalb wurde dessen Zeitverschiebung verwendet.',
+  },
 });
 
 export interface Engine2NoticeItem {
@@ -69,12 +78,12 @@ export interface Engine2NoticeItem {
   text: string;
 }
 
-export function engine2Notice(locale: CatalogLocale, flag: Engine2NoticeKey): string {
+export function engine2Notice(locale: LookupLocale, flag: Engine2NoticeKey): string {
   return NOTICES[locale][flag];
 }
 
 export function resolveEngine2Notices(
-  locale: CatalogLocale,
+  locale: LookupLocale,
   flags: readonly string[],
   options: { convertedFromJulian?: boolean; fromSavedChart?: boolean; fromSavedSummary?: boolean } = {},
 ): Engine2NoticeItem[] {

@@ -1,6 +1,7 @@
 import type { Chart } from '../../lib/engine/types';
 import { houseOf } from '../../lib/engine/houses';
-import { formatLongitude, signForLongitude } from '../../lib/signs';
+import { signForLongitude } from '../../lib/signs';
+import { formatLongitude } from '../../lib/sign-labels';
 import type { SolarReturnResultData } from './compute';
 import { planetsOnlyReturnReading, SR_COPY } from './copy';
 import { softenMinor } from '../../lib/reading-guards';

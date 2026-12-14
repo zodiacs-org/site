@@ -9,16 +9,16 @@ import { SIGNS } from '../lib/signs';
 import { chromeSignDateRange as signDateRange, chromeSignName as signName } from '../lib/i18n/section-signs';
 import SignIcon from './SignIcon.astro';
 import TiltedRing from './TiltedRing.astro';
-import { availableLocalesForPath, englishOnlyCue, isSectionLocale, localizePath, normalizePageLocale, t, type PageLocale as Locale, type StagedCatalogLocale } from '../lib/i18n';
+import { availableLocalesForPath, englishOnlyCue, isSectionLocale, localizePath, normalizeShellLocale, t, type ShellLocale as Locale, type StagedCatalogLocale } from '../lib/i18n';
 import { ALL_TOOLS_LABEL, NAV_MORE, NAV_MORE_LABEL, NAV_TOOLS, navToolLabelHasEnglishCue, type NavTool } from '../lib/nav-tools';
 import { MOBILE_DOCK_COPY, mobileDockTabs } from '../lib/mobile-dock';
 
 interface Props { locale?: Locale }
-// Staged locales (German, R0) carry their navigation strings here ahead of any
-// route. normalizePageLocale() still answers a released or section locale, so
-// none of these entries renders until a route policy adds the locale.
+// Staged locales (German) carry their navigation strings here. They render
+// only on a held preview page (ZOD-519: /de/birth-chart/ under
+// PUBLIC_LOCALE_EXPANSION_PREVIEW=de); default builds emit no German page.
 type NavLocale = Locale | StagedCatalogLocale;
-const locale = normalizePageLocale(Astro.props.locale);
+const locale = normalizeShellLocale(Astro.props.locale);
 // Owner-approved: the collection door is consistent on every primary navigation.
 const showCollection = true;
 const path = Astro.url.pathname;
@@ -519,6 +519,14 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
   }
   .nav--without-search .nav__links {
     grid-template-columns: 136px 84px repeat(2, minmax(0, 1fr));
+  }
+  /* German (held preview, ZOD-519): "Sternzeichen" with its chevron needs about 114px, so its
+     track is wider; the two flexible tracks keep room for "Horoskope EN". */
+  .nav--localized:lang(de) .nav__links {
+    grid-template-columns: 128px 128px repeat(2, minmax(0, 1fr));
+  }
+  .nav--localized.nav--with-today:lang(de) .nav__links {
+    grid-template-columns: 128px 128px 52px repeat(2, minmax(0, 1fr));
   }
 
   .nav__link {

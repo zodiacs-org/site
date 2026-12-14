@@ -26,11 +26,12 @@ import {
 } from '../../../lib/scene/chapters';
 import type { ChartSceneModel, EntityRef, SceneEmphasis } from '../../../lib/scene/types';
 import type { Aspect, AspectType, Chart } from '../../../lib/engine/types';
-import { formatLongitude, signForLongitude, signName } from '../../../lib/signs';
+import { signForLongitude } from '../../../lib/signs';
+import { formatLongitude, signName } from '../../../lib/sign-labels';
 import { moonAspectsUnsettled, moonCandidates, moonDegreeUnsettled, moonIsUncertain, moonLabel } from '../../../lib/moon-certainty';
 import { bigThree } from '../../../lib/interpretations';
-import { aspectLabel, planetLabel } from '../../../lib/i18n/astrology';
-import { englishOnlyCue, localizePath, t, type CatalogLocale as Locale } from '../../../lib/i18n';
+import { aspectLabel, planetLabel } from '../../../lib/i18n/astrology-labels';
+import { englishOnlyCue, localizePath, t, type LookupLocale as Locale } from '../../../lib/i18n';
 import PlanetGlyph from '../../../components/PlanetGlyph';
 import AspectGlyph from '../../../components/AspectGlyph';
 import AstroTerm from '../../AstroTerm';

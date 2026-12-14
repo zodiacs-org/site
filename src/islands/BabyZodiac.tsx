@@ -12,9 +12,11 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { signForLongitude, signName, signPrepositional, type Sign } from '../lib/signs';
 import { signInRu } from '../lib/sign-ru';
 import { birthdaySlug } from '../lib/birthdays';
-import { localizePath, normalizeCatalogLocale, t, type CatalogLocale as Locale } from '../lib/i18n';
+import { localizePath, normalizeLookupLocale, t, type LookupLocale as Locale } from '../lib/i18n';
+// German pages mark the English birthday page, as Russian ones do (COPY-DECK.md section 7).
+import { germanEnglishSeam } from '../lib/locale-joins';
 import { intlLocale } from '../lib/i18n/dates';
-import { planetLabel } from '../lib/i18n/astrology';
+import { planetLabel } from '../lib/i18n/astrology-labels';
 import { useEngine } from '../lib/hooks/useEngine';
 import CalculationReload, { calculationError } from './CalculationReload';
 import sky from '../data/sky.json';
@@ -41,7 +43,8 @@ function fmtDay(iso: string, locale: Locale): string {
 }
 
 export default function BabyZodiac({ locale: rawLocale = 'en' }: Props) {
-  const locale = normalizeCatalogLocale(rawLocale);
+  const locale = normalizeLookupLocale(rawLocale);
+  const germanSeam = germanEnglishSeam(locale);
   const loadEngine = useEngine();
   const [due, setDue] = useState('');
   const [busy, setBusy] = useState(false);
@@ -225,9 +228,10 @@ export default function BabyZodiac({ locale: rawLocale = 'en' }: Props) {
             <a
               class="btn btn--ghost"
               href={reading.birthdayHref}
-              title={locale === 'ru' ? 'Материал пока доступен по-английски' : undefined}
+              title={locale === 'ru' ? 'Материал пока доступен по-английски' : germanSeam?.title}
+              hreflang={germanSeam ? 'en' : undefined}
             >
-              <span>{t(locale, 'babyDateLink')}{locale === 'ru' ? ' (пока по-английски)' : ''}</span><span class="orb">→</span>
+              <span>{t(locale, 'babyDateLink')}{locale === 'ru' ? ' (пока по-английски)' : germanSeam?.suffix ?? ''}</span><span class="orb">→</span>
             </a>
             <a class="btn btn--primary" href={localizePath(locale, '/birth-chart/')}>
               <span>{t(locale, 'babyChartLink')}</span><span class="orb">↗</span>

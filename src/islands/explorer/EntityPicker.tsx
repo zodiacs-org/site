@@ -1,13 +1,13 @@
 import { useId } from 'preact/hooks';
-import { t, type CatalogLocale } from '../../lib/i18n';
-import { aspectLabel, planetLabel } from '../../lib/i18n/astrology';
-import { signName } from '../../lib/signs';
+import { t, type LookupLocale } from '../../lib/i18n';
+import { aspectLabel, planetLabel } from '../../lib/i18n/astrology-labels';
+import { signName } from '../../lib/sign-labels';
 import { entityId, parseEntityId, type ChartSceneModel, type EntityRef } from '../../lib/scene/types';
 
 interface EntityOption { ref: EntityRef; label: string }
 
 /** The same chart entities as the wheel, exposed through a native control. */
-export function entityPickerGroups(scene: ChartSceneModel, locale: CatalogLocale): {
+export function entityPickerGroups(scene: ChartSceneModel, locale: LookupLocale): {
   label: string;
   options: EntityOption[];
 }[] {
@@ -51,7 +51,7 @@ export function entityPickerGroups(scene: ChartSceneModel, locale: CatalogLocale
 interface Props {
   scene: ChartSceneModel;
   selection: EntityRef | null;
-  locale: CatalogLocale;
+  locale: LookupLocale;
   onSelect: (selection: EntityRef | null) => void;
 }
 

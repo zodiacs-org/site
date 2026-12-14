@@ -1,4 +1,4 @@
-import type { CatalogLocale as Locale } from './i18n';
+import type { LookupLocale as Locale } from './i18n';
 
 export const SHARE_CARD_EN = {
   bigThreeTitle: 'Your big three',
@@ -212,6 +212,42 @@ export const SHARE_CARD_COPY = {
     compatibilitySaved: 'Карточка совместимости сохранена.',
     compatibilityError: 'Не удалось нарисовать эту карточку в вашем браузере.',
     compatibilityNoTimeNote: 'Для карты без времени рождения изображение использует небо на 12:00 UTC в эту дату и не показывает Луну, поэтому его аспекты могут отличаться от этой страницы.',
+  },
+  // Staged German (ZOD-519): held preview pages only.
+  de: {
+    bigThreeTitle: 'Deine großen Drei',
+    fullChartTitle: 'Geburtshoroskop',
+    signatureTitle: 'Meine Horoskopsignatur',
+    signatureKicker: 'Markant in meinem Horoskop',
+    approachTitle: 'Wie man auf mich zugeht',
+    approachKicker: 'ERSTER KONTAKT · VERTRAUEN · REIBUNG',
+    compatibilityTitle: 'Kompatibilität',
+    sun: 'Sonne',
+    moon: 'Mond',
+    rising: 'Aszendent',
+    sunDescriptor: 'Kern der Identität und Richtung',
+    moonDescriptor: 'Instinkt und Gefühlsleben',
+    risingDescriptor: 'Erster Eindruck und Horizont des Horoskops',
+    dominant: 'Vorherrschend: {element} · {modality}',
+    balanced: 'Ausgewogen',
+    compatibilityFlow: 'Fließend, mit nützlicher Reibung',
+    compatibilityCharge: 'Eine Chemie, die Aufmerksamkeit verlangt',
+    compatibilityBalance: 'Leichtigkeit und Spannung im Gleichgewicht',
+    tightestContacts: 'Engste Kontakte',
+    engineReceipt: 'Rechenkern {version}',
+    bigThreeAction: 'Die großen Drei teilen',
+    fullChartAction: 'Das ganze Horoskop teilen',
+    signatureAction: 'Meine Horoskopsignatur teilen',
+    approachAction: '„Wie man auf mich zugeht“ teilen',
+    referenceTimeNote: 'Referenzpositionen · Geburtszeit unbekannt',
+    approachBirthTimeNote: 'Mit Geburtszeit käme mein Aszendent dazu.',
+    approachMoonTimeNote: 'Ohne genaue Geburtszeit kann mein Mond das Zeichen wechseln.',
+    moonSettledNote: 'Der Mond stand diesen ganzen Tag in diesem Zeichen, überall.',
+    compatibilityAction: 'Diese Kompatibilität teilen',
+    compatibilityBusy: 'Kompatibilitätskarte wird erstellt…',
+    compatibilitySaved: 'Kompatibilitätskarte gespeichert.',
+    compatibilityError: 'Diese Karte ließ sich in deinem Browser nicht zeichnen.',
+    compatibilityNoTimeNote: 'Für ein Horoskop ohne Geburtszeit nutzt das Bild den Himmel um 12:00 Uhr UTC an diesem Datum und lässt den Mond weg, deshalb können seine Kontakte von dieser Seite abweichen.',
   },
 } as const satisfies Record<Locale, Record<keyof typeof SHARE_CARD_EN, string>>;
 

@@ -5,7 +5,7 @@
  * The rail button labels live in the HOST (they render before this module
  * loads); everything below the wheel lives here.
  */
-import type { CatalogLocale as Locale } from '../../../lib/i18n';
+import type { LookupLocale as Locale } from '../../../lib/i18n';
 
 export type LensId = 'sky' | 'progressed' | 'return';
 
@@ -136,6 +136,25 @@ export const LENS_CHROME = {
     progressedAngles: 'Для прогрессивных домов нужна договорённость, которую мы не приняли, поэтому здесь прогрессируют только планеты.',
     trustLine: 'Каждое из этих положений неба рассчитано на вашем устройстве.',
     loading: 'Считаем…',
+  },
+  // Staged German (ZOD-519): held preview pages only.
+  de: {
+    skyRingLabel: 'der Himmel jetzt',
+    progressedRingLabel: 'deine progressiven Planeten',
+    returnRingLabel: 'der Himmel deines Solarhoroskops',
+    skyIntro: 'Der äußere Ring ist der Himmel in diesem Moment, über dem Rad deines Geburtshoroskops.',
+    progressedIntro: 'Der äußere Ring ist dein Horoskop, progressiv bis heute weitergerechnet. Ein Tag nach der Geburt steht für ein Lebensjahr.',
+    returnIntro: 'Der äußere Ring ist der Himmel deines letzten Solarhoroskops, des Moments, in dem die Sonne an ihre Position bei deiner Geburt zurückkam.',
+    tightestNow: 'Engste Kontakte:',
+    noContacts: 'Gerade keine engen Kontakte innerhalb dieses Orbis.',
+    transitsLink: 'Unter /transits/ kannst du diesen Himmel durch die Zeit bewegen.',
+    returnInstant: 'Zeitpunkt der Wiederkehr',
+    localTime: 'deine Zeit',
+    noTimeNote: 'Es werden Referenzpositionen gezeigt. Ohne Geburtszeit lassen wir die Häuser und den Aszendenten weg.',
+    noPlaceNote: 'Ohne Geburtsort zeigt das Solarhoroskop nur die Planeten, ohne Häuser.',
+    progressedAngles: 'Progressive Häuser setzen eine Konvention voraus, die wir nicht übernommen haben, deshalb rücken hier nur die Planeten vor.',
+    trustLine: 'Jeder dieser Himmel wird auf diesem Gerät berechnet.',
+    loading: 'Wird berechnet…',
   },
 } as const satisfies Record<Locale, LensChrome>;
 

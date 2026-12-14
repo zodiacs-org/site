@@ -8,7 +8,7 @@
  * note as a label, so no language has to decline it or give it an article.
  * Dates are the locale's long form.
  */
-import type { CatalogLocale } from '../lib/i18n';
+import type { LookupLocale } from '../lib/i18n';
 
 export interface BirthCalendarCopy {
   readonly legend: string;
@@ -113,4 +113,19 @@ const ru: BirthCalendarCopy = {
   gregorianError: 'Такой даты нет в григорианском календаре.',
 };
 
-export const BIRTH_CALENDAR_COPY: Record<CatalogLocale, BirthCalendarCopy> = { en, es, pt, fr, it, ru };
+// Staged German (ZOD-519): held preview pages only.
+const de: BirthCalendarCopy = {
+  legend: 'Kalender',
+  gregorian: 'Gregorianisch (neuer Stil)',
+  julian: 'Julianisch (alter Stil)',
+  format: 'JJJJ-MM-TT',
+  oldStyleNote: '{country}: Vor dem {date} wurden Daten meist nach dem julianischen Kalender (alter Stil) angegeben. Wenn dieses Datum aus einer Urkunde jener Zeit stammt, wähle „Julianisch“.',
+  newStyleNote: '{country}: Ab dem {date} wurden Daten meist nach dem gregorianischen Kalender (neuer Stil) angegeben. Wenn dieses Datum aus einer Urkunde jener Zeit stammt, wähle „Gregorianisch“.',
+  otherCalendarNote: '{country}: Vor dem {date} wurden Daten meist nach einem anderen Kalender angegeben, den dieses Formular nicht umrechnet. Gib das gregorianische Datum ein.',
+  converted: '{julian} (alter Stil), {gregorian} (neuer Stil)',
+  formatError: 'Gib das Datum als Jahr, Monat und Tag ein, zum Beispiel 1917-10-25.',
+  julianError: 'Dieses Datum gibt es im julianischen Kalender nicht.',
+  gregorianError: 'Dieses Datum gibt es im gregorianischen Kalender nicht.',
+};
+
+export const BIRTH_CALENDAR_COPY: Record<LookupLocale, BirthCalendarCopy> = { en, es, pt, fr, it, ru, de };

@@ -39,6 +39,10 @@ function buildFamilies() {
   ['sign-guide', new RegExp(`^/(?:${SIGNS})/$`)],
   ['rising-profile', new RegExp(`^/rising-sign/(?:${SIGNS})/$`)],
   ['compatibility-pair', new RegExp(`^/compatibility/(?:${SIGNS})-(?:${SIGNS})/$`)],
+  // The birth chart calculator, already published in es, pt, fr, it and ru
+  // from src/pages; the record holds the staged locale that joins it
+  // (German, ZOD-519), which is built only under the preview flag.
+  ['birth-chart', /^\/birth-chart\/$/],
   ];
 }
 
@@ -190,6 +194,7 @@ export const EXPANSION_ROUTES = [
   { families: ['zodiac-dates'], pattern: '/learn/zodiac-dates/', file: 'zodiac-dates' },
   { families: ['rising-profile'], pattern: '/rising-sign/[sign]/', file: 'rising-profile' },
   { families: ['compatibility-pair'], pattern: '/compatibility/[pair]/', file: 'compatibility-pair' },
+  { families: ['birth-chart'], pattern: '/birth-chart/', file: 'birth-chart' },
 ];
 
 export function localeExpansionRoutes(state = currentState()) {

@@ -1,7 +1,8 @@
 import type { Aspect, HouseSystem } from '../../lib/engine/types';
 import type { ReadingPathPlacement } from './ReadingPath';
 import type { EntityRef, SignSlug } from '../../lib/scene/types';
-import { SIGNS, signForLongitude, signName } from '../../lib/signs';
+import { SIGNS, signForLongitude } from '../../lib/signs';
+import { signName } from '../../lib/sign-labels';
 import { natalAspectLine } from '../../lib/natal';
 import type { StepId } from '../../lib/learning-progress';
 

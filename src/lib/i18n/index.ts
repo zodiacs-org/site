@@ -40,9 +40,13 @@ export { LOCALE_META, localeHtmlLang } from './locale-meta';
 export {
   STAGED_CATALOG_LOCALES,
   isLookupLocale,
+  isShellLocale,
   isStagedCatalogLocale,
+  normalizeLookupLocale,
+  normalizeShellLocale,
   requireLookupLocale,
   type LookupLocale,
+  type ShellLocale,
   type StagedCatalogLocale,
 } from './staged';
 export { UI } from './ui/server';

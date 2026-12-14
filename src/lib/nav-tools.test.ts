@@ -207,9 +207,9 @@ describe('tools behind a launch switch', () => {
     }
   });
 
-  it('keeps all eight locale labels on every menu entry, switched or not', () => {
+  it('keeps all nine locale labels on every menu entry (staged German included), switched or not', () => {
     for (const entry of ALL_NAV_MORE) {
-      expect(Object.keys(entry.label).sort()).toEqual(['en', 'es', 'fr', 'it', 'pt', 'ru', 'zh-hans', 'zh-hant']);
+      expect(Object.keys(entry.label).sort()).toEqual(['de', 'en', 'es', 'fr', 'it', 'pt', 'ru', 'zh-hans', 'zh-hant']);
     }
   });
 

@@ -5,12 +5,13 @@
  * lunation comes from build-time sky data. The ephemeris never loads here.
  */
 import { useMemo } from 'preact/hooks';
-import { formatLongitude, signForLongitude, signName, signPrepositional } from '../lib/signs';
+import { signForLongitude, signPrepositional } from '../lib/signs';
+import { formatLongitude, signName } from '../lib/sign-labels';
 import { signInRu } from '../lib/sign-ru';
 import sky from '../data/sky.json';
 import daily from '../data/daily.json';
-import { normalizeCatalogLocale, t, tf, type CatalogLocale as Locale } from '../lib/i18n';
-import { planetLabel } from '../lib/i18n/astrology';
+import { normalizeLookupLocale, t, tf, type LookupLocale as Locale } from '../lib/i18n';
+import { planetLabel } from '../lib/i18n/astrology-labels';
 import { formatDate, formatShortDate } from '../lib/i18n/dates';
 import { withFrenchFirstDay } from '../lib/locale-format';
 
@@ -73,7 +74,7 @@ function TickerIcon({ kind }: { kind: IconKind }) {
 export default function SkyTicker({
   locale: rawLocale = 'en', discs = true, reserveLabels = false,
 }: { locale?: Locale; discs?: boolean; reserveLabels?: boolean }) {
-  const locale = normalizeCatalogLocale(rawLocale);
+  const locale = normalizeLookupLocale(rawLocale);
   const receiptDate = formatShortDate(locale, `${daily.date}T12:00:00.000Z`);
   const compactReceiptDate = withFrenchFirstDay(locale, formatDate(locale, `${daily.date}T12:00:00.000Z`, {
     weekday: 'long', month: 'short', day: 'numeric', timeZone: 'UTC',
@@ -101,10 +102,11 @@ export default function SkyTicker({
       ? { kind: 'retro', text: t(locale, 'skyMercuryRetrograde') }
       : { kind: 'direct', text: t(locale, 'skyMercuryDirect') });
     const others = active.filter((planet) => planet !== 'Mercury');
-    // English and Russian templates read naturally with a list of planets, so
-    // the rest of the retrograde planets share one item there. The other
-    // catalogs agree the adjective with one planet, so they keep one each.
-    if (others.length > 1 && (locale === 'en' || locale === 'ru')) {
+    // English, Russian and German templates read naturally with a list of
+    // planets ("Venus, Mars rückläufig"), so the rest of the retrograde planets
+    // share one item there. The other catalogs agree the adjective with one
+    // planet, so they keep one each.
+    if (others.length > 1 && (locale === 'en' || locale === 'ru' || locale === 'de')) {
       out.push({
         kind: 'retro',
         text: tf(locale, 'skyPlanetRetrograde', {

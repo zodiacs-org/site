@@ -1,4 +1,4 @@
-import type { CatalogLocale as Locale } from './i18n';
+import type { LookupLocale as Locale } from './i18n';
 
 export const A2HS_HINT_KEY = 'zodiacs.a2hs.v1';
 
@@ -45,6 +45,11 @@ const COPY = {
     ios: 'Чтобы сохранённые карты всегда были рядом, нажмите «Поделиться» → «На экран Домой». На iPhone и iPad ежедневные уведомления работают только в установленном сайте.',
     android: 'Чтобы сохранённые карты всегда были рядом, нажмите «Меню» → «Добавить на главный экран».',
     dismiss: 'Закрыть подсказку об установке на главный экран',
+  },
+  de: {
+    ios: 'Damit deine gespeicherten Horoskope griffbereit bleiben, tippe auf Teilen → Zum Home-Bildschirm. Auf iPhone und iPad funktionieren Himmelshinweise nur über die installierte Website.',
+    android: 'Damit deine gespeicherten Horoskope griffbereit bleiben, tippe auf Menü → Zum Startbildschirm hinzufügen.',
+    dismiss: 'Hinweis zum Startbildschirm schließen',
   },
 } as const satisfies Record<Locale, {
   ios: string;

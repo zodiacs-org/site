@@ -53,7 +53,7 @@ import {
   hreflangRouteFamily,
 } from './i18n-hreflang-policy.mjs';
 import { readEventsPublication } from './lib/events-publications.mjs';
-import { STAGED_CATALOG_ONLY_LOCALES, stagedLocaleHtmlLeaks } from './staged-catalog-locales.mjs';
+import { STAGED_CATALOG_ONLY_LOCALES, stagedLocaleHtmlLeaks, stagedPreviewPaths } from './staged-catalog-locales.mjs';
 import { verifyProfileAccessLoader } from './stamp-profile-access-loader.mjs';
 import { registryResearchWithheldProblems } from './registry-research-withheld.mjs';
 import { loadEnv } from 'vite';
@@ -806,6 +806,9 @@ if (await exists(webMcpPath)) {
   for (const file of await htmlFiles(root)) {
     const html = idCache.get(file) ?? await readFile(file, 'utf8');
     const path = `/${relative(root, file).split(sep).join('/').replace(/index\.html$/u, '')}`;
+    // A staged locale's held preview page (German birth chart, ZOD-519) is a
+    // review build only: it offers agents no tool until the page is released.
+    if (STAGED_CATALOG_ONLY_LOCALES.some(({ locale }) => path.startsWith(`/${locale}/`))) continue;
     const plain = path.replace(/^\/(?:es|pt|fr|it|ru)(?=\/)/u, '');
     const islands = [...new Set([...html.matchAll(/<astro-island[^>]*component-url="\/_astro\/([A-Za-z0-9_-]+?)\.[A-Za-z0-9_-]+\.js"/gu)]
       .map((match) => match[1]).filter((island) => Object.hasOwn(WEBMCP_ISLAND_TOOLS, island)))];
@@ -1791,10 +1794,23 @@ for (const absentLocale of ABSENT_LOCALES) {
   }
 }
 // Staged catalogs (German, R0): the catalog is registered for server lookup,
-// and nothing of the locale may be built: no directory, sitemap or search entry.
+// and nothing of the locale may be built: no directory, sitemap or search
+// entry. A preview build (PUBLIC_LOCALE_EXPANSION_PREVIEW) may build the
+// locale's held expansion pages, and only those (ZOD-519).
+const STAGED_PREVIEW = new Map(STAGED_CATALOG_ONLY_LOCALES.map(({ locale }) => [locale, new Set(stagedPreviewPaths(locale))]));
 for (const { locale: stagedLocale } of STAGED_CATALOG_ONLY_LOCALES) {
-  if (await exists(resolve(root, stagedLocale))) {
+  const previewPaths = STAGED_PREVIEW.get(stagedLocale);
+  if (!previewPaths.size && await exists(resolve(root, stagedLocale))) {
     fail(`i18n: staged-catalog /${stagedLocale}/ output directory exists`);
+  }
+  for (const file of files) {
+    const path = htmlFileToPath(relative(root, file).split(sep).join('/'));
+    if ((path === `/${stagedLocale}/` || path.startsWith(`/${stagedLocale}/`)) && !previewPaths.has(path)) {
+      fail(`i18n: staged-catalog page ${path} is built but is not a held preview page`);
+    }
+  }
+  for (const path of previewPaths) {
+    if (!(await exists(resolve(root, `.${path}index.html`)))) fail(`i18n: staged-catalog preview page ${path} is missing`);
   }
   const underStaged = (path) => path === `/${stagedLocale}/` || path.startsWith(`/${stagedLocale}/`);
   if ([...sitemapLocs].some(underStaged)) fail(`i18n: staged-catalog /${stagedLocale}/ URL leaked into sitemap.xml`);
@@ -1810,7 +1826,11 @@ for (const file of files) {
   const rel = relative(root, file);
   const pagePath = htmlFileToPath(rel.split(sep).join('/'));
   const hiddenChildPage = isHiddenChildPage(pagePath);
+  // A staged locale's held preview page offers the languages of its English
+  // page in the footer, so it is read as that page here (ZOD-519).
+  const stagedPreviewPage = [...STAGED_PREVIEW.values()].some((paths) => paths.has(pagePath));
   const russianRouteAvailable = expectedHreflangsForPath(pagePath).has('ru')
+    || (stagedPreviewPage && expectedHreflangsForPath(pagePath.replace(/^\/[a-z]{2}(?=\/)/u, '')).has('ru'))
     || LOCALIZED_404_PATHS.has(pagePath)
     || (hiddenChildPage && pagePath.startsWith('/ru/'));
   // A family the locale expansion builds in Russian (released, or held in a
@@ -1830,7 +1850,9 @@ for (const file of files) {
     fail(`${rel}: inactive Arabic hreflang leaked into HTML`);
   }
   for (const staged of STAGED_CATALOG_ONLY_LOCALES) {
-    for (const leak of stagedLocaleHtmlLeaks(html, staged)) fail(`${rel}: staged-catalog locale leaked: ${leak}`);
+    const previewPaths = STAGED_PREVIEW.get(staged.locale);
+    const options = previewPaths.has(pagePath) ? { previewPaths: [...previewPaths] } : {};
+    for (const leak of stagedLocaleHtmlLeaks(html, staged, options)) fail(`${rel}: staged-catalog locale leaked: ${leak}`);
   }
   if (!russianRouteAvailable
       && /<link\b[^>]*\brel=["']alternate["'][^>]*\bhreflang=["']ru["']|<link\b[^>]*\bhreflang=["']ru["'][^>]*\brel=["']alternate["']/.test(html)) {

@@ -1,7 +1,7 @@
 import { useState } from 'preact/hooks';
 import type { PositionsShareInput } from '../lib/share-positions';
 import type { TransitContact } from '../lib/engine/transit-scan';
-import type { CatalogLocale as Locale } from '../lib/i18n';
+import type { LookupLocale as Locale } from '../lib/i18n';
 
 /** Saved summaries carry body names as strings; the existing encoder remains
  * the runtime authority and rejects incomplete or non-canonical inputs. */
@@ -55,6 +55,13 @@ const COPY = {
     downloadNote: 'Файл — снимок точных дат, показанных здесь, созданный в вашем браузере. Время в файле взято из вашей точной карты, поэтому любой, с кем вы им поделитесь, или любой онлайн-календарь, в который вы его импортируете, сможет вычислить по нему время вашего рождения, а по контактам с Асцендентом или MC — и место рождения.',
     downloadNoteCalendarUnknown: 'Файл представляет собой снимок дат, показанных здесь, и создается в вашем браузере. Эти даты зависят от того, по какому календарю указана дата в вашей записи о рождении, а любой, с кем вы им поделитесь, или любой онлайн-календарь, в который вы его импортируете, все равно сможет вычислить по ним время вашего рождения, а по контактам с Асцендентом или MC и место рождения.',
     downloadNoteHostZoneDiffers: 'Файл представляет собой снимок дат, показанных здесь, и создается в вашем браузере. Время в файле рассчитано по указанному вами часу рождения со смещением устройства, данные часовых поясов которого расходились с нашей исторической таблицей вблизи вашей даты рождения. Контакты с натальной Луной, Асцендентом и MC исключены, но любой, с кем вы поделитесь файлом, или любой онлайн-календарь, в который вы его импортируете, все равно сможет вычислить время вашего рождения по остальным планетным контактам.',
+  },
+  // Staged German (ZOD-519): held preview pages only.
+  de: {
+    download: 'Diese Termine herunterladen (.ics)',
+    downloadNote: 'Die Datei ist eine Momentaufnahme der genauen Termine, die hier angezeigt werden, erstellt in deinem Browser. Die Uhrzeiten in der Datei stammen aus deinem genauen Horoskop. Jede Person, mit der du sie teilst, oder jeder Online-Kalender, in den du sie importierst, kann daraus deine Geburtszeit ermitteln, und aus den Zeiten zu deinem Aszendenten oder deiner Himmelsmitte deinen Geburtsort.',
+    downloadNoteCalendarUnknown: 'Die Datei ist eine Momentaufnahme der hier angezeigten Termine, erstellt in deinem Browser. Diese Termine hängen davon ab, nach welchem Kalender dein Geburtseintrag datiert ist, und jede Person, mit der du die Datei teilst, oder jeder Online-Kalender, in den du sie importierst, kann daraus trotzdem deine Geburtszeit ermitteln, und aus den Zeiten zu deinem Aszendenten oder deiner Himmelsmitte deinen Geburtsort.',
+    downloadNoteHostZoneDiffers: 'Die Datei ist eine Momentaufnahme der hier angezeigten Termine, erstellt in deinem Browser. Die Uhrzeiten in der Datei beruhen auf der Geburtszeit, die du angegeben hast, umgerechnet mit dem Zeitversatz eines Geräts, dessen Zeitzonendaten nahe deinem Geburtsdatum von unserer historischen Tabelle abwichen. Kontakte zu Mond, Aszendent und Himmelsmitte deines Geburtshoroskops sind weggelassen, aber jede Person, mit der du die Datei teilst, oder jeder Online-Kalender, in den du sie importierst, kann aus den übrigen Planetenkontakten trotzdem deine Geburtszeit ermitteln.',
   },
 } as const;
 

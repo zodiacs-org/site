@@ -3,7 +3,7 @@
  * (like PF_BOOK_COPY) rather than in the UI catalogs. Internal terms such as
  * capability, journal, admission or generation never appear here.
  */
-import type { CatalogLocale } from '../lib/i18n';
+import type { LookupLocale } from '../lib/i18n';
 
 export interface SavedRecordsCopy {
   readonly heading: string;
@@ -401,4 +401,61 @@ const ru: SavedRecordsCopy = {
   privacy: 'Запись содержит данные о рождении и данные карты. Скачанные файлы — точные копии; храните их в безопасном месте.',
 };
 
-export const SAVED_RECORDS_COPY: Record<CatalogLocale, SavedRecordsCopy> = { en, es, pt, fr, it, ru };
+// Staged German (ZOD-519): held preview pages only.
+const de: SavedRecordsCopy = {
+  ...en,
+  heading: 'Rechenprotokolle auf diesem Gerät',
+  intro: 'Jedes Protokoll ist die genaue Rechendatei eines Horoskops, das du behalten wolltest. Protokolle bleiben nur in diesem Browser; sie sind nie Teil der Kontosynchronisierung. Wenn du die Website-Daten in diesem Browser löschst, werden sie entfernt, und der Browser kann sie verwerfen, wenn der Speicher knapp wird. Lade herunter, was du dauerhaft behalten möchtest.',
+  keep: 'Diese Berechnung auf diesem Gerät behalten',
+  keeping: 'Wird aufbewahrt…',
+  kept: 'Auf diesem Gerät aufbewahrt.',
+  keptButton: 'Aufbewahrt',
+  keptLink: 'Du findest es unter Profil',
+  keepAgain: 'Diese Berechnung erneut behalten',
+  keepUnavailable: 'Rechenprotokolle sind in diesem Browser nicht verfügbar.',
+  keepLocked: 'Die Rechenprotokolle für das Konto dieses Browsers sind gesperrt. Melde dich an, um diese Berechnung zu behalten.',
+  keepReadOnly: 'Melde dich an, um neue Berechnungen zu behalten. Protokolle, die für dein Konto aufbewahrt werden, bleiben lesbar, solange du abgemeldet bist.',
+  keepFull: 'Hier sind bereits 40 Protokolle aufbewahrt, das Maximum. Entferne eines unter Profil, um ein weiteres zu behalten.',
+  keepUncertain: 'Das Protokoll wurde vielleicht aufbewahrt, vielleicht auch nicht. Sieh unter Profil nach, bevor du es erneut behältst; nichts wird automatisch wiederholt.',
+  keepFailed: 'Diese Berechnung konnte nicht aufbewahrt werden. Es wurde nichts gespeichert.',
+  keepChanged: 'Es wurde nichts gespeichert: Die hier verfügbaren Protokolle haben sich in einem anderen Tab oder mit deinem Anmeldestatus geändert. Behalte die Berechnung erneut, wenn du sie noch möchtest.',
+  keepPending: 'Protokolle auf diesem Gerät werden noch entfernt. Öffne zuerst Profil, um das abzuschließen.',
+  keepErasedNote: 'Die hier aufbewahrten Protokolle wurden zuvor entfernt. Wenn du diese Berechnung behältst, beginnt eine neue Liste.',
+  guestScope: 'Bleibt nur auf diesem Gerät. Gehört zu keinem Konto.',
+  accountScope: 'Bleibt nur auf diesem Gerät, aufbewahrt für dein angemeldetes Konto. Wird nicht mit dem Konto synchronisiert.',
+  retainedScope: 'Aufbewahrt für das Konto, von dem du dich abgemeldet hast. Auf diesem Gerät lesbar; melde dich an, um weitere zu behalten.',
+  empty: 'Hier sind noch keine Rechenprotokolle aufbewahrt.',
+  emptyErased: 'Die hier aufgeführten Protokolle wurden entfernt. Wenn du eine neue Berechnung behältst, beginnt eine neue Liste.',
+  emptyLink: 'Horoskop berechnen',
+  locked: 'Die Rechenprotokolle für das Konto dieses Browsers sind gesperrt. Melde dich an oder schließe unter Profil die Übergabe der Anmeldung ab, um sie zu sehen.',
+  unavailable: 'Rechenprotokolle sind in diesem Browser nicht verfügbar, deshalb wird nichts angezeigt. Deine gespeicherten Horoskope sind davon nicht betroffen.',
+  unsupported: 'Rechenprotokolle brauchen eine Funktion, die dieser Browser nicht bietet, oder der Protokollspeicher hier stammt aus einer Version, die diese Website nicht lesen kann. Es wurde nichts geändert oder entfernt.',
+  pending: 'Protokolle auf diesem Gerät sind zum Entfernen markiert, aber das Entfernen wurde nicht abgeschlossen.',
+  pendingRetry: 'Entfernen abschließen',
+  retainedNotice: 'Du bist abgemeldet. Diese Protokolle bleiben lesbar; melde dich an, um neue zu behalten.',
+  retiredNotice: 'Neue Berechnungen lassen sich hier derzeit nicht behalten. Früher aufbewahrte Protokolle sind weiterhin auf diesem Gerät: Du kannst sie unten herunterladen oder entfernen.',
+  hiddenGuest: (n) => n === 1 ? '1 Rechenprotokoll, das ohne Konto aufbewahrt wurde, bleibt ebenfalls auf diesem Gerät und ist ausgeblendet, solange du angemeldet bist. Wenn du dich abmeldest und dabei alle Zodiacs-Daten in diesem Browser löschst, wird es ebenfalls entfernt.' : `${n} Rechenprotokolle, die ohne Konto aufbewahrt wurden, bleiben ebenfalls auf diesem Gerät und sind ausgeblendet, solange du angemeldet bist. Wenn du dich abmeldest und dabei alle Zodiacs-Daten in diesem Browser löschst, werden sie ebenfalls entfernt.`,
+  useGuest: 'Dieses Gerät stattdessen als Gast nutzen',
+  useAccount: 'Protokolle des Kontos wieder anzeigen',
+  guestViewNotice: 'Angezeigt werden die Gastprotokolle auf diesem Gerät. Protokolle des Kontos, von dem du dich abgemeldet hast, bleiben ausgeblendet, bis du zurückwechselst.',
+  download: 'Herunterladen',
+  downloadFailed: 'Das Herunterladen konnte nicht starten. Versuche es noch einmal.',
+  remove: 'Entfernen',
+  removeConfirm: 'Dieses Protokoll von diesem Gerät entfernen?',
+  removeArmed: 'Entfernen bestätigen: Wähle die Schaltfläche noch einmal oder drücke Esc, um abzubrechen. Diese Bestätigung läuft von selbst ab.',
+  removeDone: 'Das Protokoll wurde entfernt.',
+  removeFailed: 'Das Protokoll konnte nicht entfernt werden. Aktualisiere die Liste und versuche es noch einmal.',
+  removeAll: 'Alle diese Protokolle entfernen',
+  removeAllConfirm: 'Jedes hier aufgeführte Protokoll entfernen? Das lässt sich nicht rückgängig machen.',
+  removeAllArmed: 'Entfernen aller hier aufgeführten Protokolle bestätigen: Wähle die Schaltfläche noch einmal oder drücke Esc, um abzubrechen. Diese Bestätigung läuft von selbst ab.',
+  removeAllDone: 'Alle aufgeführten Protokolle wurden entfernt.',
+  removeAllPending: 'Das Entfernen wurde eingereiht, aber nicht abgeschlossen. Die Protokolle bleiben gesperrt, bis es fertig ist; öffne Profil erneut, um es abzuschließen.',
+  removeAllFailed: 'Es wurde nichts entfernt. Versuche es noch einmal.',
+  staleRefresh: 'Dein Anmeldestatus hat sich geändert. Aktualisiere die Liste, um fortzufahren.',
+  unknownTime: 'Uhrzeit unbekannt',
+  savedOn: 'Aufbewahrt',
+  count: (n) => n === 1 ? '1 Protokoll' : `${n} Protokolle`,
+  privacy: 'Ein Protokoll enthält Geburts- und Horoskopdaten. Heruntergeladene Dateien sind genaue Kopien; gib sie nicht weiter.',
+};
+
+export const SAVED_RECORDS_COPY: Record<LookupLocale, SavedRecordsCopy> = { en, es, pt, fr, it, ru, de };

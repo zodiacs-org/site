@@ -7,7 +7,7 @@
  * holds only Gregorian dates, and a Julian 29 February 1900 is not one.
  */
 import { useEffect, useState } from 'preact/hooks';
-import { LOCALE_META, t, type CatalogLocale } from '../lib/i18n';
+import { LOCALE_META, t, type LookupLocale } from '../lib/i18n';
 import {
   adoptionNote,
   readBirthDate,
@@ -22,14 +22,14 @@ import { BIRTH_CALENDAR_COPY } from './birth-calendar-copy';
 import '../styles/birth-calendar.css';
 
 /** The first of the month where the locale writes it as an ordinal. */
-const FIRST_DAY: Partial<Record<CatalogLocale, string>> = { fr: '1er', it: '1º', pt: '1º' };
+const FIRST_DAY: Partial<Record<LookupLocale, string>> = { fr: '1er', it: '1º', pt: '1º' };
 
 /**
  * A YYYY-MM-DD date in the locale's long form, as written: month and day are
  * named from 2000, a leap year in both calendars, so an Old Style 29 February
  * 1900 keeps its day, and the year is put back as written.
  */
-export function longDate(locale: CatalogLocale, iso: string): string {
+export function longDate(locale: LookupLocale, iso: string): string {
   const [year, month, day] = iso.split('-').map(Number);
   return new Intl.DateTimeFormat(LOCALE_META[locale].intlLocale, {
     day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
@@ -40,7 +40,7 @@ export function longDate(locale: CatalogLocale, iso: string): string {
     .join('');
 }
 
-function countryName(locale: CatalogLocale, note: AdoptionNote): string {
+function countryName(locale: LookupLocale, note: AdoptionNote): string {
   try {
     return new Intl.DisplayNames(LOCALE_META[locale].intlLocale, { type: 'region' }).of(note.adoption.code)
       ?? note.adoption.country;
@@ -53,14 +53,14 @@ const fill = (template: string, values: Record<string, string>) =>
   template.replace(/\{(\w+)\}/g, (token, name: string) => values[name] ?? token);
 
 /** One line: the date as written with its calendar, and the Gregorian date the chart uses. */
-export function oldStyleLine(locale: CatalogLocale, julian: string, gregorian: string): string {
+export function oldStyleLine(locale: LookupLocale, julian: string, gregorian: string): string {
   return fill(BIRTH_CALENDAR_COPY[locale].converted, {
     julian: longDate(locale, julian),
     gregorian: longDate(locale, gregorian),
   });
 }
 
-export function adoptionNoteText(locale: CatalogLocale, note: AdoptionNote): string {
+export function adoptionNoteText(locale: LookupLocale, note: AdoptionNote): string {
   const copy = BIRTH_CALENDAR_COPY[locale];
   const template = note.kind === 'old-style' ? copy.oldStyleNote
     : note.kind === 'new-style' ? copy.newStyleNote
@@ -68,7 +68,7 @@ export function adoptionNoteText(locale: CatalogLocale, note: AdoptionNote): str
   return fill(template, { country: countryName(locale, note), date: longDate(locale, note.adoption.firstGregorian) });
 }
 
-export function birthDateProblemText(locale: CatalogLocale, problem: BirthDateProblem): string {
+export function birthDateProblemText(locale: LookupLocale, problem: BirthDateProblem): string {
   const copy = BIRTH_CALENDAR_COPY[locale];
   return problem === 'range' ? t(locale, 'birthDateRange')
     : problem === 'format' ? copy.formatError
@@ -83,7 +83,7 @@ export type ChartBirthDate = { date: string; oldStyle?: string; writtenJulianDat
  * note and the entered Julian YYYY-MM-DD when the date was converted, or the
  * message for the date field.
  */
-export function readChartBirthDate(locale: CatalogLocale, value: string, calendar: CalendarChoice): ChartBirthDate {
+export function readChartBirthDate(locale: LookupLocale, value: string, calendar: CalendarChoice): ChartBirthDate {
   const reading = readBirthDate(value, calendar);
   if ('problem' in reading) return { error: birthDateProblemText(locale, reading.problem) };
   return reading.oldStyle
@@ -92,7 +92,7 @@ export function readChartBirthDate(locale: CatalogLocale, value: string, calenda
 }
 
 interface Props {
-  locale: CatalogLocale;
+  locale: LookupLocale;
   /** The date input's id; the radio group and note are named from it. */
   id: string;
   date: string;

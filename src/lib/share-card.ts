@@ -12,20 +12,13 @@
 import { h, render } from 'preact';
 import Wheel from './wheel/Wheel';
 import TechnicalWheel from './wheel/TechnicalWheel';
-import {
-  degreeInSign,
-  SIGNS,
-  signBySlug,
-  signForLongitude,
-  signName,
-  type Element,
-  type Modality,
-} from './signs';
+import { degreeInSign, SIGNS, signBySlug, signForLongitude, type Element, type Modality } from './signs';
+import { signName } from './sign-labels';
 import type { Angles, AspectType, BodyName, BodyPosition, Chart } from './engine/types';
 import type { SolarReturnExportModel } from '../islands/solar-return/export-model';
 import { ASPECTS } from './engine/aspects';
 import { houseOf, wholeSignCusps } from './engine/houses';
-import type { CatalogLocale as Locale } from './i18n';
+import type { LookupLocale as Locale } from './i18n';
 import { shareCardFormat, shareCardText } from './share-card-copy';
 import { communicationRead } from './communication';
 import { approachRead } from './approach';

@@ -5,10 +5,11 @@
  * are rewritten to the page's sign names. The Wheel itself stays unchanged:
  * it rides in the calculator's browser chunk, which English pages load too.
  */
-import { SIGNS, signName } from '../../lib/signs';
-import type { CatalogLocale } from '../../lib/i18n/core';
+import { SIGNS } from '../../lib/signs';
+import { signName } from '../../lib/sign-labels';
+import type { LookupLocale } from '../../lib/i18n/staged';
 
-interface Props { locale: CatalogLocale }
+interface Props { locale: LookupLocale }
 
 const { locale } = Astro.props;
 const byName = new Map(SIGNS.map((sign) => [sign.name, signName(sign, locale)]));

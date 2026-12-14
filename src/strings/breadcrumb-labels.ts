@@ -14,8 +14,9 @@
  * translated tools hub links it by. English pages never read this module, so
  * their breadcrumbs keep their names.
  */
-import type { PageLocale } from '../lib/i18n/core';
-import { SIGN_SLUGS, signName } from '../lib/signs';
+import type { ShellLocale as PageLocale } from '../lib/i18n/staged';
+import { SIGN_SLUGS } from '../lib/signs';
+import { signName } from '../lib/sign-labels';
 import { sharingText } from '../lib/sharing/copy';
 import { returnText } from '../lib/return-visits/copy';
 import { seasonUi } from '../lib/seasons/copy';

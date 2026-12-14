@@ -2,7 +2,7 @@
  * Words for the 1080 by 1920 story cards (src/lib/big-three-story-card.ts and the birth-chart share dialog).
  * Kept apart from SHARE_CARD_COPY, whose keys feed the frozen translation handoff (scripts/build-i18n-additions.mjs).
  */
-import type { CatalogLocale as Locale } from './i18n';
+import type { LookupLocale as Locale } from './i18n';
 
 export const STORY_CARD_COPY = {
   en: {
@@ -52,6 +52,15 @@ export const STORY_CARD_COPY = {
     storyDownload: 'Скачать',
     storyNote: 'Изображение 1080 на 1920 для сторис. На нём только ваши знаки.',
     risingNeedsTime: 'Для асцендента нужно время рождения',
+  },
+  // Staged German (ZOD-519): held preview pages only.
+  de: {
+    storyTitle: 'Meine großen Drei',
+    storyAction: 'Story-Bild erstellen',
+    storyShare: 'Story teilen',
+    storyDownload: 'Herunterladen',
+    storyNote: 'Ein Bild mit 1080×1920 Pixeln für Storys. Es zeigt deine Zeichen und sonst nichts.',
+    risingNeedsTime: 'Aszendent: Geburtszeit nötig',
   },
 } as const satisfies Record<Locale, Record<string, string>>;
 

@@ -41,7 +41,8 @@ import {
   ALL_ASPECT_TYPES, entityId, parseEntityId,
   type ChartSceneModel, type EntityRef,
 } from '../lib/scene/types';
-import { formatLongitude, signBySlug, signForLongitude, signName, signPrepositional } from '../lib/signs';
+import { signBySlug, signForLongitude, signPrepositional } from '../lib/signs';
+import { formatLongitude, signName } from '../lib/sign-labels';
 import { signInRu } from '../lib/sign-ru';
 import { signIcon } from '../lib/sign-icon';
 import { prepareLocalTime, resolveLocalToUtc } from '../lib/time/localToUtc';
@@ -76,8 +77,12 @@ import type { TourVisual } from '../lib/scene/chapters';
 import { ENGINE_VERSION } from '../lib/engine/types';
 import type { Chart, HouseSystem } from '../lib/engine/types';
 import type { City } from '../lib/geo/search';
-import { CATALOG_LOCALES, RELEASED_LOCALES, localizePath, normalizeCatalogLocale, t, tp, type CatalogLocale as Locale, type ReleasedLocale } from '../lib/i18n';
-import { aspectLabel, moonPhaseLabel, planetLabel } from '../lib/i18n/astrology';
+import { CATALOG_LOCALES, RELEASED_LOCALES, localizePath, normalizeLookupLocale, t, tp, type LookupLocale as Locale, type ReleasedLocale } from '../lib/i18n';
+import { fixedDecimal, germanEnglishSeam, signGuideLinkLabel } from '../lib/locale-joins';
+
+/** Locales whose chart copy lives in this file; Russian reads its runtime. */
+type HostCopyLocale = Exclude<Locale, 'ru'>;
+import { aspectLabel, moonPhaseLabel, planetLabel } from '../lib/i18n/astrology-labels';
 import { russianRuntime } from '../lib/i18n/ru-runtime';
 import { useEngine } from '../lib/hooks/useEngine';
 import CalculationReload, { calculationError, calculationLoadMessage } from './CalculationReload';
@@ -185,19 +190,21 @@ type LensId = import('./explorer/lens/copy').LensId;
 type LensRingRenderer = (geo: import('../lib/wheel/Wheel').WheelGeometry) => import('preact').ComponentChildren;
 
 /** Rail labels stay host-local: they render before the lens module loads. */
-const LENS_LABELS: Record<ReleasedLocale, Record<'rail' | 'natal' | LensId, string>> = {
+const LENS_LABELS: Record<HostCopyLocale, Record<'rail' | 'natal' | LensId, string>> = {
   en: { rail: 'Chart through time', natal: 'Natal', sky: 'Sky now', progressed: 'Progressed', return: 'Solar return' },
   es: { rail: 'La carta en el tiempo', natal: 'Natal', sky: 'Cielo ahora', progressed: 'Progresada', return: 'Retorno solar' },
   pt: { rail: 'O mapa ao longo do tempo', natal: 'Natal', sky: 'Céu agora', progressed: 'Progredido', return: 'Retorno solar' },
   fr: { rail: 'Le thème au fil du temps', natal: 'Natal', sky: 'Ciel actuel', progressed: 'Progressé', return: 'Révolution solaire' },
   it: { rail: 'Il tema nel tempo', natal: 'Natale', sky: 'Cielo attuale', progressed: 'Progredito', return: 'Rivoluzione solare' },
+  de: { rail: 'Das Horoskop im Lauf der Zeit', natal: 'Radix', sky: 'Himmel jetzt', progressed: 'Progressiv', return: 'Solarhoroskop' },
 };
-const DETAIL_LABELS: Record<ReleasedLocale, { lead: string; placements: string; aspects: string }> = {
+const DETAIL_LABELS: Record<HostCopyLocale, { lead: string; placements: string; aspects: string }> = {
   en: { lead: 'See exact chart data: ', placements: ' placements · ', aspects: ' aspects' },
   es: { lead: 'Ver los datos exactos: ', placements: ' posiciones · ', aspects: ' aspectos' },
   pt: { lead: 'Ver os dados exatos: ', placements: ' posições · ', aspects: ' aspectos' },
   fr: { lead: 'Voir les données exactes\u00a0: ', placements: ' positions · ', aspects: ' aspects' },
   it: { lead: 'Vedi i dati esatti: ', placements: ' posizioni · ', aspects: ' aspetti' },
+  de: { lead: 'Genaue Horoskopdaten ansehen: ', placements: ' Positionen · ', aspects: ' Aspekte' },
 };
 const DETAIL_STORAGE_KEY = 'zodiacs.detail.v1';
 const CHART_BOOK_COPY = {
@@ -206,14 +213,16 @@ const CHART_BOOK_COPY = {
   pt: { label: 'De quem é este mapa?', save: 'Salvar', skip: 'Pular' },
   fr: { label: 'À qui appartient ce thème\u202f?', save: 'Enregistrer', skip: 'Passer' },
   it: { label: 'Di chi è questo tema?', save: 'Salva', skip: 'Salta' },
-} as const satisfies Record<ReleasedLocale, { label: string; save: string; skip: string }>;
+  de: { label: 'Wessen Horoskop ist das?', save: 'Speichern', skip: 'Überspringen' },
+} as const satisfies Record<HostCopyLocale, { label: string; save: string; skip: string }>;
 const PERSON_CHART_COPY = {
   en: (name: string) => `${name}'s chart: "you" below means ${name}.`,
   es: (name: string) => `La carta de ${name}: el "tú" de abajo se refiere a ${name}.`,
   pt: (name: string) => `O mapa de ${name}: o "você" abaixo se refere a ${name}.`,
   fr: (name: string) => `Le thème de ${name}\u00a0: le «\u00a0tu\u00a0» ci-dessous désigne ${name}.`,
   it: (name: string) => `Il tema di ${name}: il «tu» qui sotto si riferisce a ${name}.`,
-} satisfies Record<ReleasedLocale, (name: string) => string>;
+  de: (name: string) => `Das Horoskop von ${name}: „du“ meint unten ${name}.`,
+} satisfies Record<HostCopyLocale, (name: string) => string>;
 const OTHER_SUBJECT_COPY = {
   en: {
     unnamed: 'You’re reading someone else’s chart. “You” below means the person whose birth details you entered.',
@@ -250,7 +259,14 @@ const OTHER_SUBJECT_COPY = {
     submit: 'Aggiorna il suo tema',
     privacy: 'Privato per impostazione predefinita. I suoi dati di nascita restano in questo browser.',
   },
-} as const satisfies Record<ReleasedLocale, {
+  de: {
+    unnamed: 'Du liest das Horoskop einer anderen Person. „Du“ meint unten die Person, deren Geburtsdaten du eingegeben hast.',
+    named: (name: string) => `Du liest das Horoskop von ${name}. „Du“ meint unten ${name}.`,
+    heading: (name: string | null) => name ? `Geburtshoroskop von ${name}` : 'Geburtshoroskop einer anderen Person',
+    submit: 'Horoskop aktualisieren',
+    privacy: 'Standardmäßig privat. Die Geburtsdaten dieser Person bleiben in diesem Browser.',
+  },
+} as const satisfies Record<HostCopyLocale, {
   unnamed: string;
   named: (name: string) => string;
   heading: (name: string | null) => string;
@@ -270,6 +286,11 @@ const AUTO_NAME_REFERENCE = {
   en: 'Reference', es: 'Referencia', pt: 'Referência',
   fr: 'Référence', it: 'Riferimento', ru: 'Ориентир',
 } as const;
+
+/** German names the Sun first, then the sign: "Sonne im Zeichen Löwe" (held preview, ZOD-519). */
+function germanSunAutoName(sign: string): string {
+  return `Sonne im Zeichen ${sign}`;
+}
 
 function russianNameTemplate(template: string, name: string): string {
   return template.replaceAll('{name}', name);
@@ -324,9 +345,9 @@ function initialField(selector: string): HTMLInputElement | HTMLSelectElement | 
 }
 
 export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels, toggleBelowTime }: Props) {
-  const locale = normalizeCatalogLocale(rawLocale);
+  const locale = normalizeLookupLocale(rawLocale);
   const russianCopy = locale === 'ru' ? russianRuntime() : null;
-  const releasedLocale: ReleasedLocale | null = locale === 'ru' ? null : locale;
+  const releasedLocale: HostCopyLocale | null = locale === 'ru' ? null : locale;
   const lensLabels = russianCopy?.chart.lens ?? LENS_LABELS[releasedLocale!];
   const detailLabels = russianCopy?.chart.detail ?? DETAIL_LABELS[releasedLocale!];
   const wheelActionCopy = russianCopy?.chart.wheelActions ?? {
@@ -356,6 +377,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     ? russianNameTemplate(russianCopy.chart.personChartTemplate, name)
     : PERSON_CHART_COPY[releasedLocale!](name);
   const showsEnglishInterpretation = locale === 'en';
+  // German has no sign guides yet: its links to them say so (COPY-DECK.md §7).
+  const germanSeam = germanEnglishSeam(locale);
+  const signGuideSeamAttrs = (slug: string) => (germanSeam && localizePath(locale, `/${slug}/`) === `/${slug}/`
+    ? { hreflang: 'en', title: germanSeam.title }
+    : {});
+  const signGuideSeamSuffix = (slug: string) => (germanSeam && localizePath(locale, `/${slug}/`) === `/${slug}/` ? germanSeam.suffix : '');
   const loadEngine = useEngine();
   // The server form is visible before idle hydration. Adopt anything already
   // entered instead of replacing it with the empty server defaults.
@@ -844,7 +871,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   }, [saved]);
 
   function loadPushOptIn(): void {
-    if (!WEB_PUSH_ENABLED || locale === 'ru') return;
+    if (!WEB_PUSH_ENABLED || locale === 'ru' || locale === 'de') return;
     void import('./PushOptIn').then(setPushOptIn, () => {});
   }
 
@@ -1802,7 +1829,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       clearPostChartContext();
       track('result_rendered', { mode });
       track('chart_computed', { mode, source });
-      if (locale !== 'ru') void import('./PwaInstallPrompt').then(setPwaInstallModule, () => {});
+      if (locale !== 'ru' && locale !== 'de') void import('./PwaInstallPrompt').then(setPwaInstallModule, () => {});
       setPwaComputationCount((count) => count + 1);
       window.dispatchEvent(new CustomEvent('zodiacs:chart-computed', {
         detail: {
@@ -2107,6 +2134,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   // chart settles it (ring-front.ts), the rule every image made for one
   // person follows; otherwise it keeps the brand's ring, Libra in front.
   const ringSign = chart && RingTurn ? RingTurn.ringFront(chart.bodies, chart.input.timeKnown) : null;
+  // A German page recognizes German automatic names too; nothing else changes.
   const autoNameLocales = locale === 'ru' ? CATALOG_LOCALES : RELEASED_LOCALES;
   const autoNames = autoNameLocales.flatMap((candidate) => {
     if (!sunSign) return [''];
@@ -2126,8 +2154,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   // Keep legacy automatic names recognizable without rewriting stored names.
   const referenceName = `${t(locale, 'referenceChartName')} · ${computedInput?.date ?? date}`;
   autoNames.push(...autoNameLocales.map(candidate => `${AUTO_NAME_REFERENCE[candidate]} · ${computedInput?.date ?? date}`));
+  // On the German preview page its own automatic names count too.
+  if (locale === 'de' && sunSign) autoNames.push(`${germanSunAutoName(signName(sunSign, locale))} · ${computedInput?.date ?? date}`, referenceName);
   const autoName = computedInput?.timeKnown === false ? referenceName : sunSign
-    ? `${locale === 'ru' ? russianCopy!.chart.autoNameSunTemplate.replace('в {sign}', signInRu(sunSign)) : `${signName(sunSign, locale)} ${AUTO_NAME_SUN[locale]}`} · ${computedInput?.date ?? date}`
+    ? `${locale === 'ru' ? russianCopy!.chart.autoNameSunTemplate.replace('в {sign}', signInRu(sunSign)) : locale === 'de' ? germanSunAutoName(signName(sunSign, locale)) : `${signName(sunSign, locale)} ${AUTO_NAME_SUN[locale]}`} · ${computedInput?.date ?? date}`
     : '';
   const isAutoName = (name: string | null) => name !== null && autoNames.includes(name);
   const personName = linkName && !isAutoName(linkName)
@@ -2772,9 +2802,16 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                       <span class="three-card__sign">{moonLabel(chart, locale)}</span>
                       <p class="three-card__read">{t(locale, 'needsBirthTime')}</p>
                       {moonCandidates(chart).map((slug) => (
+                        locale === 'de' ? (
+                          // German (held preview): its own link wording and the English-seam cue.
+                          <a class="three-card__more" key={slug} href={localizePath(locale, `/${slug}/`)} {...signGuideSeamAttrs(slug)}>
+                            {signGuideLinkLabel(locale, signName(signBySlug(slug), locale))}{signGuideSeamSuffix(slug)} →
+                          </a>
+                        ) : (
                         <a class="three-card__more" key={slug} href={localizePath(locale, `/${slug}/`)}>
                           {t(locale, 'read')} {signName(signBySlug(slug), locale)} →
                         </a>
+                        )
                       ))}
                     </div>
                   </div>
@@ -2817,7 +2854,18 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                     </span>
                     {!signOnly && <span class="mono three-card__deg">{formatLongitude(lon, locale)}</span>}
                     {showsEnglishInterpretation && readBigThree && <p class="three-card__read">{readBigThree(kind, s.slug)}</p>}
+                    {locale === 'de' ? (
+                      // German (held preview): its own link wording and the English-seam cue; the longer
+                      // link wraps clear of the Sun card's ring (42px at 20px from the corner).
+                      <a
+                        class="three-card__more"
+                        href={localizePath(locale, `/${s.slug}/`)}
+                        {...signGuideSeamAttrs(s.slug)}
+                        style={kind === 'sun' && mode === 'full' ? 'max-width:calc(100% - 52px)' : undefined}
+                      >{signGuideLinkLabel(locale, signName(s, locale))}{signGuideSeamSuffix(s.slug)} →</a>
+                    ) : (
                     <a class="three-card__more" href={localizePath(locale, `/${s.slug}/`)}>{t(locale, 'read')} {signName(s, locale)} →</a>
+                    )}
                     {kind === 'sun' && mode === 'full' && RingTurn && (
                       <RingTurn.default key={resultCount} front={ringSign} width={42} class="three-card__ring" after=".calc__result" />
                     )}
@@ -2862,7 +2910,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
               <div class="evidence-disclosure__body">
                 <p class="calc__receipt mono" data-chart-receipt>
                   {chart.input.utc.toISOString().replace('T', ' · ').slice(0, 21)} UTC
-                  {city ? ` · ${city.lat.toFixed(2)}°, ${city.lon.toFixed(2)}°` : ''}
+                  {city ? ` · ${fixedDecimal(locale, city.lat, 2)}°, ${fixedDecimal(locale, city.lon, 2)}°` : ''}
                   {chart.houses ? <HouseSystemReceipt locale={locale} system={chart.houses.system} /> : ''}
                   {' · '}{t(locale, 'engine')}{chart.engineVersion}
                 </p>
@@ -3451,7 +3499,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
               >×</button>
             </div>
           )}
-          {PushOptIn && locale !== 'ru' && <PushOptIn locale={locale} />}
+          {PushOptIn && locale !== 'ru' && locale !== 'de' && <PushOptIn locale={locale} />}
 
           {mode === 'full' && scene && (
             <details
@@ -3470,7 +3518,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
               <div class="calc__detail-body">
                 <p class="calc__receipt mono" data-depth="advanced" data-chart-receipt>
                   {chart.input.utc.toISOString().replace('T', ' · ').slice(0, 21)} UTC
-                  {city ? ` · ${city.lat.toFixed(2)}°, ${city.lon.toFixed(2)}°` : ''}
+                  {city ? ` · ${fixedDecimal(locale, city.lat, 2)}°, ${fixedDecimal(locale, city.lon, 2)}°` : ''}
                   {chart.houses ? <HouseSystemReceipt locale={locale} system={chart.houses.system} /> : ''}
                   {' · '}{t(locale, 'engine')}{chart.engineVersion}
                 </p>
@@ -3527,7 +3575,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                           && selection.a === a.a && selection.b === a.b && selection.type === a.type;
                         const line = (
                           <>
-                            <PlanetGlyph body={a.a} size={13} class="calc__pg" /> {planetLabel(locale, a.a)} <AspectGlyph type={a.type} size={13} class="calc__pg" /> {aspectLabel(locale, a.type)} <PlanetGlyph body={a.b} size={13} class="calc__pg" /> {planetLabel(locale, a.b)} · {t(locale, 'orb')} {a.orb.toFixed(1)}° · {t(locale, a.applying ? 'applying' : 'separating')}
+                            <PlanetGlyph body={a.a} size={13} class="calc__pg" /> {planetLabel(locale, a.a)} <AspectGlyph type={a.type} size={13} class="calc__pg" /> {aspectLabel(locale, a.type)} <PlanetGlyph body={a.b} size={13} class="calc__pg" /> {planetLabel(locale, a.b)} · {t(locale, 'orb')} {fixedDecimal(locale, a.orb, 1)}° · {t(locale, a.applying ? 'applying' : 'separating')}
                           </>
                         );
                         return (
@@ -3603,7 +3651,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         />
       )}
 
-      {PwaInstallPrompt && locale !== 'ru' && (
+      {PwaInstallPrompt && locale !== 'ru' && locale !== 'de' && (
         <PwaInstallPrompt locale={locale} computationCount={pwaComputationCount} />
       )}
     </div>

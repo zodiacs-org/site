@@ -1,5 +1,5 @@
-import { isPageLocale, type Locale, type PageLocale } from './core';
-import type { StagedCatalogLocale } from './staged';
+import type { Locale, PageLocale } from './core';
+import { isShellLocale, type StagedCatalogLocale } from './staged';
 
 export interface EnglishOnlyCue {
   /** Visible text appended after a label, in parentheses. */
@@ -25,14 +25,14 @@ export const ENGLISH_ONLY_COPY: Record<Exclude<PageLocale, 'en'> | StagedCatalog
   ru: { suffix: ' (пока по-английски)', aria: 'Материал пока доступен по-английски', badge: 'EN' },
   'zh-hans': { suffix: '（英文）', aria: '这一页目前只有英文版', badge: '英' },
   'zh-hant': { suffix: '（英文）', aria: '這一頁目前只有英文版', badge: '英' },
-  // Staged (R0): German renders no page yet, so englishOnlyCue() below keeps
-  // answering undefined for it until a route policy adds `de` to PageLocale.
+  // Staged: German renders only its held preview pages (the birth chart
+  // pilot, ZOD-519), which carry this cue on every English destination.
   // States the present fact only: never "bald", "demnächst" or "vorerst".
   de: { suffix: ' (derzeit nur auf Englisch)', aria: 'Inhalt derzeit nur auf Englisch', badge: 'EN' },
 };
 
 /** Cue for the locale, or undefined when none applies (English, staged AR). */
 export function englishOnlyCue(locale: Locale): EnglishOnlyCue | undefined {
-  if (locale === 'en' || !isPageLocale(locale)) return undefined;
+  if (locale === 'en' || !isShellLocale(locale)) return undefined;
   return ENGLISH_ONLY_COPY[locale];
 }

@@ -347,6 +347,14 @@
         "reviewedAt": null,
         "holdReason": "On hold since 2026-12-01 (docs/visibility/RELEASE-PLAN.md, Russian)."
       }
+    },
+    "de": {
+      "birth-chart": {
+        "released": false,
+        "reviewer": null,
+        "reviewedAt": null,
+        "holdReason": "Held for review (ZOD-519): the German pilot builds only under PUBLIC_LOCALE_EXPANSION_PREVIEW=de. Its strings are AI drafted and wait for a native reader, and PR #1436's three German trust and confidence wordings wait for Dias."
+      }
     }
   }
 }

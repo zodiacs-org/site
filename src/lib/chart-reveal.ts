@@ -15,7 +15,8 @@
  * from `natalAspectLine`, the reading's own.
  */
 import type { Aspect, Chart } from './engine/types';
-import { formatLongitude, signForLongitude } from './signs';
+import { signForLongitude } from './signs';
+import { formatLongitude } from './sign-labels';
 import { settledSignIndex } from './profile/settled-signs';
 import { moonAspectsUnsettled, moonCandidates, moonDegreeUnsettled } from './moon-certainty';
 import { natalAspectLine, topAspects } from './natal';

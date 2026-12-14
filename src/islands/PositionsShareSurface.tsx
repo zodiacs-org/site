@@ -4,8 +4,8 @@ import AspectGlyph from '../components/AspectGlyph';
 import PlanetGlyph from '../components/PlanetGlyph';
 import { trackAnalytics } from '../lib/analytics';
 import type { Chart } from '../lib/engine/types';
-import { t, type CatalogLocale as Locale } from '../lib/i18n';
-import { aspectLabel, planetLabel } from '../lib/i18n/astrology';
+import { t, type LookupLocale as Locale } from '../lib/i18n';
+import { aspectLabel, planetLabel } from '../lib/i18n/astrology-labels';
 import { natalAspectLine } from '../lib/natal';
 import {
   decodePositionsLink,
@@ -18,7 +18,8 @@ import {
   type PreparedChartCard,
 } from '../lib/share-card';
 import { ensurePastelZodiacIconEmbedding } from '../lib/share-card-pastel-icons';
-import { degreeInSign, formatLongitude } from '../lib/signs';
+import { degreeInSign } from '../lib/signs';
+import { formatLongitude } from '../lib/sign-labels';
 import { moonIsUncertain } from '../lib/moon-certainty';
 import { positionsReading } from '../lib/share-positions-reading';
 import Wheel from '../lib/wheel/Wheel';
@@ -218,6 +219,39 @@ const SHARE_COPY = {
     risingCardTitle: 'Карточка асцендента',
     moonCardAction: 'Поделиться знаком Луны',
     risingCardAction: 'Поделиться асцендентом',
+  },
+  // Staged German (ZOD-519): held preview pages only.
+  de: {
+    shareOptionsTitle: 'Dieses Horoskop teilen',
+    closeShare: 'Optionen zum Teilen schließen',
+    hideBirthDetails: 'Geburtsdaten ausblenden',
+    sheetTitleLabel: 'Name oder Titel auf dem Bild (optional)',
+    sheetTitleHint: 'Steht nur auf dem Bild. Bleibt auf diesem Gerät und ist nicht im Link enthalten.',
+    copyPositionsLink: 'Link nur mit Positionen kopieren',
+    positionsShareNote: 'Der Link hat keine Felder für Namen, Geburtsdatum, Geburtszeit oder Geburtsort. Seine Positionen verraten trotzdem dein Geburtsdatum und deine Geburtszeit, auf die Minute genau. Außerdem grenzen sie deinen Geburtsort auf ein Gebiet ein, das in Äquatornähe etwa 110 km breit und Hunderte Kilometer lang ist und zu den Polen hin kleiner wird; nahe dem nördlichen Polarkreis kann es ein Streifen sein, der von Nord nach Süd weniger als einen Kilometer misst.',
+    positionsShareNoteNoTime: 'Der Link hat keine Felder für Namen, Geburtsdatum, Geburtszeit oder Geburtsort. Ohne Geburtszeit enthält er den Himmel um 12:00 Uhr UTC am Tag deiner Geburt, nicht um 12 Uhr mittags an deinem Geburtsort. Er verrät also dein Geburtsdatum, aber nichts über deinen Geburtsort. Jede Position darin kann von deinem Horoskop abweichen: der Mond um mehrere Grad, die anderen Planeten um weniger, und an einem Tag, an dem ein Planet das Zeichen wechselt, auch sein Zeichen.',
+    positionsOnlyTitle: 'Geteilte Positionen eines Horoskops',
+    positionsOnlyNotice: 'Nur Positionen, ohne Felder für Namen, Datum, Uhrzeit oder Ort.',
+    positionsOnlyPrivacy: 'Die genauen Positionen verraten trotzdem Geburtsdatum und Geburtszeit. Außerdem grenzen sie den Geburtsort auf ein Gebiet ein, das in Äquatornähe etwa 110 km breit und Hunderte Kilometer lang ist und zu den Polen hin kleiner wird; nahe dem nördlichen Polarkreis kann es ein Streifen sein, der von Nord nach Süd weniger als einen Kilometer misst. Ein Link, den eine frühere Version der Website für eine Geburt vor Einführung der Zonenzeit erstellt hat, kann ihn auf Streifen von etwa 3 km Breite eingrenzen.',
+    positionsOnlyPrivacyNoTime: 'Die Positionen verraten trotzdem das Geburtsdatum. Ohne Geburtszeit gelten sie für einen Referenzzeitpunkt an diesem Tag. Ein Link, den eine frühere Version der Website erstellt hat, kann stattdessen 12 Uhr mittags am Geburtsort enthalten. Das verrät dessen Zeitzone oder, vor Einführung der Zonenzeit, dessen Längengrad.',
+    reconstructedHouses: 'Die Häuser sind als Ganzzeichen-Häuser aus dem geteilten Aszendenten rekonstruiert. Die ursprüngliche Häuserberechnung lässt sich allein aus den Positionen nicht wiederherstellen.',
+    sharedAspects: 'Hauptaspekte',
+    positionsLinkInvalid: 'Dieser Link nur mit Positionen ist ungültig oder unvollständig.',
+    shareLinkAmbiguous: 'Dieser Link enthält zwei Horoskopformate, deshalb wurde keines davon geöffnet.',
+    positionsShareUnavailable: 'Für dieses Horoskop ließ sich kein Link nur mit Positionen erstellen.',
+    preparingImage: 'Bild wird vorbereitet…',
+    shareThisImage: 'Dieses Bild teilen',
+    moreWaysToShare: 'Weitere Möglichkeiten zum Teilen',
+    chartImagePrivacy: 'Das Bild zeigt die Positionen des Horoskops und die Berechnungseinstellungen, ohne Namen, Geburtsdatum, Geburtszeit, Geburtsort, Koordinaten oder Link zum Horoskop. Seine Positionen verraten trotzdem Geburtsdatum und Geburtszeit. Aszendent und Himmelsmitte zeigt es nur auf ganze Grad genau, und die Placidus-Häuser lässt es weg. Den Geburtsort grenzt es also nicht stärker ein als der Link.',
+    chartImagePrivacyNoTime: 'Das Bild zeigt die Positionen des Horoskops und die Berechnungseinstellungen, ohne Namen, Geburtsdatum, Geburtsort, Koordinaten oder Link zum Horoskop. Ohne Geburtszeit liest diese Seite den Himmel um 12 Uhr mittags an deinem Geburtsort, aber das Bild zeigt wie der Link den Himmel um 12:00 Uhr UTC am Tag deiner Geburt. Es verrät also dein Geburtsdatum, aber nichts über deinen Geburtsort. Jede Position kann leicht von deinem Horoskop abweichen, und an einem Tag, an dem ein Planet das Zeichen wechselt, auch sein Zeichen.',
+    chartImagePrivacyDetails: 'Dieses Bild enthält das Geburtsdatum und, falls bekannt, die örtliche Geburtszeit, dazu Ort, Koordinaten, Zeitzone und UTC-Zeitpunkt. Einen Namen oder Link zum Horoskop enthält es nicht.',
+    chartImagePrivacyNamed: 'Das Bild zeigt die Positionen des Horoskops, die Berechnungseinstellungen und den Namen, den du eingegeben hast, ohne Geburtsdatum, Geburtszeit, Geburtsort, Koordinaten oder Link zum Horoskop. Seine Positionen verraten trotzdem Geburtsdatum und Geburtszeit. Aszendent und Himmelsmitte zeigt es nur auf ganze Grad genau, und die Placidus-Häuser lässt es weg. Den Geburtsort grenzt es also nicht stärker ein als der Link.',
+    chartImagePrivacyNoTimeNamed: 'Das Bild zeigt die Positionen des Horoskops, die Berechnungseinstellungen und den Namen, den du eingegeben hast, ohne Geburtsdatum, Geburtsort, Koordinaten oder Link zum Horoskop. Ohne Geburtszeit liest diese Seite den Himmel um 12 Uhr mittags an deinem Geburtsort, aber das Bild zeigt wie der Link den Himmel um 12:00 Uhr UTC am Tag deiner Geburt. Es verrät also dein Geburtsdatum, aber nichts über deinen Geburtsort. Jede Position kann leicht von deinem Horoskop abweichen, und an einem Tag, an dem ein Planet das Zeichen wechselt, auch sein Zeichen.',
+    chartImagePrivacyDetailsNamed: 'Dieses Bild enthält den Namen, den du eingegeben hast, das Geburtsdatum und, falls bekannt, die örtliche Geburtszeit, dazu Ort, Koordinaten, Zeitzone und UTC-Zeitpunkt. Einen Link zum Horoskop enthält es nicht.',
+    moonCardTitle: 'Mondzeichen-Karte',
+    risingCardTitle: 'Aszendenten-Karte',
+    moonCardAction: 'Mein Mondzeichen teilen',
+    risingCardAction: 'Meinen Aszendenten teilen',
   },
 } as const;
 

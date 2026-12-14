@@ -3,14 +3,8 @@ import type { Aspect, BodyName, Chart } from './engine/types';
 import type { Locale } from './i18n';
 import { natalAspectLine } from './natal';
 import { moonAspectsUnsettled, moonCandidates, moonIsUncertain, moonLabel, type MoonAspectPresentation } from './moon-certainty';
-import {
-  elementLabel,
-  modalityLabel,
-  signForLongitude,
-  signName,
-  type Element,
-  type Modality,
-} from './signs';
+import { signForLongitude, type Element, type Modality } from './signs';
+import { elementLabel, modalityLabel, signName } from './sign-labels';
 
 export type ChartSignatureKind =
   | 'dignity'

@@ -1,4 +1,12 @@
-import { isCatalogLocale, type CatalogLocale, type Locale } from './core.js';
+import {
+  DEFAULT_LOCALE,
+  isCatalogLocale,
+  isPageLocale,
+  normalizeKnownLocale,
+  type CatalogLocale,
+  type Locale,
+  type PageLocale,
+} from './core.js';
 
 /**
  * Staged locales, kept out of core.ts on purpose: core.ts is bundled into the
@@ -40,4 +48,34 @@ export function requireLookupLocale(locale: Locale): LookupLocale {
     throw new Error(`Locale ${locale} has no complete UI catalog`);
   }
   return locale;
+}
+
+/**
+ * Locales that can wear the shared navigation and footer: every PageLocale
+ * plus the staged catalogs, so a held preview page (the German birth chart
+ * pilot, ZOD-519) renders in its own language. Whether any such page is built
+ * is decided by src/lib/locale-expansion/policy.mjs, never by this type; no
+ * route list, sitemap or hreflang policy iterates it. Kept here rather than in
+ * core.ts's PageLocale for the reason at the top of this file.
+ */
+export type ShellLocale = PageLocale | StagedCatalogLocale;
+
+export function isShellLocale(locale: string): locale is ShellLocale {
+  return isPageLocale(locale) || isStagedCatalogLocale(locale);
+}
+
+/** Resolve the locale a page's shared chrome renders in, staged catalogs included. */
+export function normalizeShellLocale(locale: string | undefined | null): ShellLocale {
+  const normalized = normalizeKnownLocale(locale);
+  return isShellLocale(normalized) ? normalized : DEFAULT_LOCALE;
+}
+
+/**
+ * Resolve a complete catalog for client islands, staged catalogs included.
+ * Used only where a page passes the locale explicitly; a staged catalog's
+ * islands hydrate only on a held preview page.
+ */
+export function normalizeLookupLocale(locale: string | undefined | null): LookupLocale {
+  const normalized = normalizeKnownLocale(locale);
+  return isLookupLocale(normalized) ? normalized : DEFAULT_LOCALE;
 }

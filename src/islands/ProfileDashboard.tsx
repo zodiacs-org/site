@@ -33,8 +33,10 @@ import {
   type YearScanCache,
 } from '../lib/year-ahead';
 import { signBySlug, signForLongitude } from '../lib/signs';
-import { localizePath, normalizeCatalogLocale, t, type CatalogLocale as Locale } from '../lib/i18n';
-import { aspectLabel, moonPhaseLabel, planetLabel } from '../lib/i18n/astrology';
+import { localizePath, normalizeLookupLocale, t, type LookupLocale as Locale } from '../lib/i18n';
+// "Radix-Mond" and decimal commas on German pages (COPY-DECK.md section 10).
+import { fixedDecimal, natalPointLabel as natalLabel } from '../lib/locale-joins';
+import { aspectLabel, moonPhaseLabel, planetLabel } from '../lib/i18n/astrology-labels';
 import daily from '../data/daily.json';
 import { profileAccessAllowed } from '../lib/account-v2/profile-access-reader';
 import { countFunnel } from '../lib/funnel/count';
@@ -67,7 +69,7 @@ const readYearCache = (): YearCacheFile => {
 };
 
 export default function ProfileDashboard({ locale: rawLocale = 'en' }: Props) {
-  const locale = normalizeCatalogLocale(rawLocale);
+  const locale = normalizeLookupLocale(rawLocale);
   const loadEngine = useEngine();
   const { profile, ready } = useProfile();
   const charts = useMemo(
@@ -92,7 +94,7 @@ export default function ProfileDashboard({ locale: rawLocale = 'en' }: Props) {
   const yearError = currentYear?.error ?? null;
   const natalPointLabel = (body: string) => locale === 'ru'
     ? `${body === 'Moon' || body === 'Venus' ? 'натальная' : 'натальный'} ${planetLabel(locale, body)}`
-    : `${t(locale, 'natal')} ${planetLabel(locale, body)}`;
+    : natalLabel(locale, body);
 
   // Year scan: cache first; compute (lazy engine) only on a miss or after
   // two weeks, so repeat visits stay ephemeris-free.
@@ -295,7 +297,7 @@ export default function ProfileDashboard({ locale: rawLocale = 'en' }: Props) {
                 {today.hits.map((a) => (
                   <li class="mono evidence-disclosure__receipt" key={`${a.a}-${a.b}-${a.type}`}>
                     <PlanetGlyph body={a.a} hue={SKY_HUE[a.a]} size={13} class="rcpt-glyph" />
-                    <span>{planetLabel(locale, a.a)} {aspectLabel(locale, a.type)} {natalPointLabel(a.b)} · {t(locale, 'orb')} {a.orb.toFixed(1)}°</span>
+                    <span>{planetLabel(locale, a.a)} {aspectLabel(locale, a.type)} {natalPointLabel(a.b)} · {t(locale, 'orb')} {fixedDecimal(locale, a.orb, 1)}°</span>
                   </li>
                 ))}
               </ul>
