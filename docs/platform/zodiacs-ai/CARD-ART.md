@@ -1,17 +1,11 @@
 # Card art
 
-The assistant cards' own artwork, beside the site's twelve sign panels
-(`public/assets/sign-art/`). Each piece is kept as a 720px master,
-`public/assets/card-art/<name>-720.webp`. The sky calendar, milestones and
-twins pieces also have 1200px masters made from their original Higgsfield
-portrait files. `node scripts/build-card-art.mjs`
-makes the small variants the panels inline and the JPEGs the share images
-read. The rules for using art on cards are in `DESIGN.md` ("Assistant
-Cards", Artwork).
+For current artwork use the photographs and chart wheels below or the
+site's twelve Vespro sign panels. See the artwork section of DESIGN.md.
 
 ## The cards' own pieces since 0.7.0: photographs and chart wheels
 
-Dias chose these on 1 December 2026 in place of the brass pieces below. Each
+Dias chose these on 1 December 2026 to replace the retired illustrations. Each
 is one dark picture with no daylight twin, in
 `public/assets/card-art/photo/<key>-1200.webp`, with a share copy in
 `public/assets/card-art/share/photo-<key>-1200.jpg`.
@@ -63,7 +57,39 @@ before reusing a name.
 The first round of options for these cards, fifteen brass paintings, was
 rejected by the owner and is not used anywhere.
 
-## The twelve sign paintings (2026-12-09)
+## Vespro sign panels and link previews, 14 December 2026
+
+The twelve panels come from the approved film's studio layers. Aries, Taurus,
+Gemini and Leo use Loggia. The other eight use Volta. The C++ compositor
+keeps the beaded pastel symbol and figure together, even when the wall
+moves independently in a phone card. The active homepages request muted
+inline playback after the poster paints and the frame is visible. Reduced
+motion, constrained data and a saved pause leave the sources detached.
+
+To reproduce the stills, unpack the private Vespro panels studio archive.
+Compile panels.cpp with C++20 and the CoreGraphics, CoreFoundation, ImageIO
+and Accelerate frameworks on macOS. Run the executable beside input/.
+Selection.tsv lists the final studio layers and pairs.txt preserves the
+left-to-right order from pairArtLeftToRight. The resulting masters/
+contains a 1800 by 1200 panel for each slug, a shallower phone composition
+and its two layers, 78 upright diptychs and a wide band for Today and Learn.
+Use these commands from the site checkout with the master directory as DIR.
+
+    node scripts/build-vespro-panels.mjs "$DIR"
+    node scripts/build-sign-art-avif.mjs
+    npm run data:og -- --only-home-art-card
+    npm run data:og -- --only-localized-home-art-cards
+    npm run data:og -- --only-vespro-guides
+    npm run data:og -- --only-v10-art-cards
+    npm run data:og -- --only-pair-art-cards --sign-art-cache "$DIR"
+    npm run data:og:verify
+
+V10 contains the sign, horoscope and pair cards. Localized guides and
+homepage previews use dated v8 names. Earlier preview URLs keep their own
+files. The clock-based builders and sources below document the previous
+edition. Do not use them to refresh the current sign art.
+
+## The twelve sign paintings (2026-12-09, archived)
 
 The site's sign paintings (`public/assets/sign-art/`) and the closer cut the
 phone cards show (`public/assets/sign-card/`, still and in two layers) are put together by
@@ -312,81 +338,24 @@ with no raised rims, each carrying its symbol; planets in the outer ring;
 arrow hands like the earlier hero; aged bronze, never gold. The film must not
 change the picture.
 
-Since 2026-12-10 the homepage's share card and the four localized homepage
-cards (`og/v8/home-20261210.jpg` and `og/v8/{es,fr,it,pt}/home-20261210.jpg`:
-the v6 poster across its whole width at three quarters, nudged 54 px right
-and fading in from the void at its left edge, under the hero's scrim, the
-discs that come within 12 px of a card's words dimmed where they sit and a
-deeper shade behind the words), /today/'s backdrop (the v6 poster on
-wide screens, with a deeper shade beside the wheel, and its whole frame at
-720 x 405, `zodiacs-hero-poster-small-v6.avif`, on phones) and /learn/'s
-closing panel (the v6 JPEG) show the v6 picture. The crops of the earlier
-poster (`src/lib/hero-crops.ts`, also the homepage's three pillar pictures)
-and the other cards drawn by `scripts/build-og-void.mjs` still use the
-earlier poster, `public/assets/hero/zodiacs-hero-poster.jpg`, which stays
-published with the earlier films and every earlier poster, v5 included, as do
-the 2026-12-07 share card and the localized `home.jpg` cards cut from it.
+The homepage and its localized share cards use the v6 clock poster
+(`og/v8/home-20261210.jpg` and `og/v8/{es,fr,it,pt}/home-20261210.jpg`).
+The homepage guide covers use the Vespro sign panels. Today uses Earth at
+sunrise. The closing panels on Home and Learn use chart wheels.
 
-## The brass pieces (until 0.6.9), published and no longer used
+## Retired October 2026 cards
 
-| Piece | Used on |
-|---|---|
-| `wedding-hero` | Wedding and anniversary cards and their share images |
-| `sky-calendar-hero` | The sky calendar card, the occasions panel's empty state, share images with no Sun sign |
-| `milestones-hero` | The life milestones card |
-| `twins-hero` | The chart twins card |
-| `chinese-<animal>` | The Chinese zodiac share card and its story: the site's own twelve animal pieces (`public/assets/art/chinese-zodiac/<animal>-1920.webp`), kept 16:9 as `card-art/share/chinese-<animal>-1600.jpg` with the share images' dimming (`node scripts/build-card-art.mjs --chinese-zodiac`). No new art: the renderer draws each piece around where its animal stands (`CHINESE_FOCUS` in `src/server/result-preview.ts`) |
+The illustrated brass set was removed on December 14. Do not restore or
+reuse its sources or variants. The eight image URLs in the archived chat
+runtime resolve to the current photographs and chart wheels through
+`vercel.json`. Already shared, dated preview cards keep their original URLs.
 
-Every prompt ends with the same style line, so new pieces match: painterly,
-dimmed, one warm spotlight, brass clockwork dials, pastel accents, a frontal
-slightly elevated camera, no people and no text.
-
-- **wedding-hero:** An ornate brass clockwork astrolabe dial with interlocking rings, a spotlit bouquet of pale white flowers and two gold wedding rings resting on it, golden-hour glow, peach and lavender accents. Painterly oil-painting style, dimmed overall to about 36 percent brightness with a single warm spotlight on the focal object, ornate antique brass clockwork dials, soft pastel accents, deep shadowed vignette, frontal slightly elevated camera angle, no people, no text, no letters, no numbers.
-- **sky-calendar-hero** (since 2026-10-18, Sky dial): an antique astronomical dial, pastel stones round its rim, a pearl crescent Moon and a pearl disc on its hand. Higgsfield job b2c33f1a-7ae7-40bc-bc6e-89fef52d4d52, daylight twin afaafecf-99ab-4932-9de4-209e03c814e8.
-- **milestones-hero** (since 2026-10-18, Hourglass): an hourglass of pastel pearl sand in a brass frame, circled by Saturn's engraved gold ring, a few gold stars. Higgsfield job 38c52cdd-b6cb-4de4-824d-887cd91e1643, daylight twin a9e18d38-6b42-4d17-9c16-d14b89508c20.
-- **twins-hero** (since 2026-10-18, Twin cameos): two pearl cameo portraits facing each other in ornate gold frames, joined by a small gold star, on dark velvet scattered with gold stars. The one piece with faces, owner-approved. Higgsfield job c849e054-932c-4f0e-a427-731940cfa9f0, daylight twin 4ed01c9b-8289-468b-b2a1-7217b150099f.
-
-The owner replaced the earlier sky calendar, milestones and twins pieces on
-2026-10-18, choosing each from three new options generated in Higgsfield as
-portrait pieces for the share moments review (their prompts were not kept;
-the job ids above find them in the Higgsfield history). Their 720px masters
-are 3:2 crops around the subject. The earlier pieces' prompts were:
-
-The three portrait originals and their daylight twins are 1536x2736. To
-rebuild their 1200x800 masters, download each job above into a local folder
-as `<key>-source.png` or `<key>-light-source.png`, then run
-`node scripts/build-card-art.mjs --hires-masters <folder>`. The builder uses
-the chosen crop for each piece. Run `node scripts/build-card-art.mjs` next to
-regenerate their 1200px share JPEGs. The original PNGs are not published.
-
-- earlier **sky-calendar-hero:** A brass clockwork orrery with small pastel planets on curved arms above a dark dusk horizon, a spotlit crescent moon, faint stars, a ring of twelve tiny pastel dots on its base. Painterly oil-painting style, dimmed overall to about 36 percent brightness with a single warm spotlight on the focal object, ornate antique brass clockwork dials, soft pastel accents, deep shadowed vignette, frontal slightly elevated camera angle, no people, no text, no letters, no numbers.
-- earlier **milestones-hero:** A spiral of nested brass gears receding into depth like the passing of years, a single spotlit lavender gear at the centre, mint and peach glints. Painterly oil-painting style, dimmed overall to about 36 percent brightness with a single warm spotlight on the focal object, ornate antique brass clockwork dials, soft pastel accents, deep shadowed vignette, frontal slightly elevated camera angle, no people, no text, no letters, no numbers.
-- earlier **twins-hero:** Two identical small antique brass clockwork dials side by side on a dark velvet surface under one shared warm spotlight, their hands aligned at the same angle, pastel mint and lilac enamel inlays. Painterly oil-painting style, dimmed overall to about 36 percent brightness, deep shadowed vignette, frontal slightly elevated camera angle, no people, no text, no letters, no numbers.
+The Chinese zodiac cards are a separate set. Rebuild their JPEGs with
+`node scripts/build-card-art.mjs --chinese-zodiac`.
 
 ## Daylight twins
 
-Every piece, the twelve sign panels included, has a daylight twin for the
-light host theme, kept as `public/assets/card-art/<key>-light-720.webp`. Each
-twin was generated from its dark piece as the reference image (1536x1024),
-with this prompt, so the pair matches:
-
-> Repaint the attached reference image as its daylight twin. Keep exactly the
-> same subject, figure, composition, framing, camera angle, scale and
-> spotlight position, so the two read as a matched pair. Change only the
-> palette and lighting: a bright daylight scene on warm parchment and cream
-> with soft gold light and gentle warm shadows instead of the night sky and
-> darkness. Keep any pastel zodiac sign icon colours the same. Painterly,
-> refined, soft. No people, no text, no letters, no border, no frame. The
-> edges of the image should be calm and low detail so it can fade into a
-> cream card.
-
-The Libra twin was made a second time with "Keep the woman figure holding
-the scales exactly as in the reference" added, to keep its sign's figure.
-`node scripts/build-card-art.mjs --masters <dir>` turns the source PNGs into
-the 720px masters.
-
-That was how the twelve sign twins were made until 2026-12-09. Since then
-they are put together the way the paintings are, so each matches its new
+The twelve sign twins are put together the way the paintings are, so each matches its new
 painting: one daylight clock face with each sign's band of discs and its
 figure laid on it. The clock face was generated once on Higgsfield (model
 `nano_banana_3`, 4k, PNG, thinking level high, job
@@ -422,3 +391,38 @@ scripts/build-card-art.mjs` for the panel AVIFs and the share JPEGs. The
 twins keep their names, so the panels' bytes do not change; the files carry
 no long cache rule, so a cached copy is checked again on its next load, the
 same as the dark paintings they pair with.
+
+## Archived Vespro homepage film, December 2026
+
+The v7 film combines the original Zodiacs pastel icons and painted sign
+figures with beaded rings and seven existing generated cutouts. The C++
+render reposes the Taurus painting, animates each figure and composites
+the backgrounds. Loggia appears behind Aries, Taurus, Gemini and Leo.
+The other signs use Volta.
+
+The frescoes are public-domain works. The following links identify the
+reproductions in the studio source register, including their individual
+credit and licence records. The numbers refer to plates in the private
+project. The compositions crop, mirror and recolour those plates.
+The supplied reference for plate 120 has no separate photo licence
+record in the project.
+
+### Michelangelo · Sistine Chapel
+
+- 4 · [The Creation of the Sun and the Moon, Michelangelo (1508-1512)](https://commons.wikimedia.org/wiki/File:The_Creation_of_the_Sun_and_the_Moon%2C_Michelangelo_%281508-1512%29.jpg)
+- 5 · [Michelangelo, Separation of the Earth from the Waters 00](https://commons.wikimedia.org/wiki/File:Michelangelo%2C_Separation_of_the_Earth_from_the_Waters_00.jpg)
+- 7 · [Adam na restauratie](https://commons.wikimedia.org/wiki/File:Adam_na_restauratie.jpg)
+- 9 · [Michelangelo, Creation of Eve 00](https://commons.wikimedia.org/wiki/File:Michelangelo%2C_Creation_of_Eve_00.jpg)
+- 16 · [Даниил](https://commons.wikimedia.org/wiki/File:%D0%94%D0%B0%D0%BD%D0%B8%D0%B8%D0%BB.jpg)
+- 17 · [Joel (Michelangelo)](https://commons.wikimedia.org/wiki/File:Joel_%28Michelangelo%29.jpg)
+- 20 · [Ezekiel](https://commons.wikimedia.org/wiki/File:Ezekiel.jpg)
+- 23 · [CumaeanSibylByMichelangelo](https://commons.wikimedia.org/wiki/File:CumaeanSibylByMichelangelo.jpg)
+- 26 · [DelphicSibylByMichelangelo](https://commons.wikimedia.org/wiki/File:DelphicSibylByMichelangelo.jpg)
+- 27 · [LibyanSibyl SistineChapel](https://commons.wikimedia.org/wiki/File:LibyanSibyl_SistineChapel.jpg)
+- 120 · The Last Judgment, from the reference supplied for the project.
+
+### Raphael Rooms
+
+- 99 · [Raphael - Ceiling of the Selling Room](https://commons.wikimedia.org/wiki/File:Raphael_-_Ceiling_of_the_Selling_Room.jpg)
+- 100 · [Raphael - Ceiling of the Room of Eliodorus](https://commons.wikimedia.org/wiki/File:Raphael_-_Ceiling_of_the_Room_of_Eliodorus.jpg)
+- 101 · [Perugino - Ceiling of the Room of Fire in the Borgo](https://commons.wikimedia.org/wiki/File:Perugino_-_Ceiling_of_the_Room_of_Fire_in_the_Borgo.jpg)

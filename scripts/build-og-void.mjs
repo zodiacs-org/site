@@ -35,8 +35,8 @@
  *   npm run data:og -- --only-thesis-art-card # the thesis art card alone (v8, JPEG)
  *   npm run data:og -- --only-art-page-cards # the single page art cards alone (v8/tool, JPEG)
  *   npm run data:og -- --only-art-page-cards=chatgpt # named single page art cards alone, so the published ones keep their bytes
- *   npm run data:og -- --only-pair-art-cards --sign-art-cache <dir> # the 78 sign pair art cards alone (v9/pair, JPEG), from build-sign-art's --cache pieces
- *   npm run data:og -- --only-v9-art-cards # the English sign guide and horoscope cards and the es and pt horoscope cards on the 2026-12-09 sign paintings alone (v9, JPEG)
+ *   npm run data:og -- --only-pair-art-cards --sign-art-cache <dir> # the 78 sign pair art cards alone (v10/pair, JPEG), from the Vespro masters
+ *   npm run data:og -- --only-v10-art-cards # the English sign guide and horoscope cards and the es and pt horoscope cards on the Vespro paintings alone (v10, JPEG)
  *   npm run data:og -- --only-birthday-art-cards # the 29 cusp birthday art cards alone (v8/birthday, JPEG)
  *   npm run data:og -- --only-chinese-zodiac-art-cards # the 12 Chinese zodiac animal art cards alone (v8/learn/chinese-zodiac, JPEG)
  *   npm run data:og -- --only-localized-art-cards   # the same cards in Spanish, French, Italian and Portuguese, with the Russian chart twins card
@@ -64,7 +64,7 @@ import {
   fileSha256, peopleIdentityReviewOptions, peopleFactReviewOptions, productionOgHashes, reviewedPeople, reviewedFactPeople,
 } from './people-identity-og-review.mjs';
 import { readEventsPublication } from './lib/events-publications.mjs';
-import { checkSignArtCache, composePairArt } from './lib/pair-art-card.mjs';
+import { checkSignArtCache, composePairArt } from './lib/vespro-pair.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Parse before any output directory or browser is created. Review mode never
@@ -79,14 +79,12 @@ const OUT = peopleIdentityReview?.output ?? resolve(root, 'public/assets/og/v2')
 const HOMEPAGE_CARD = 'share-pastel-wheel-20261019.png';
 // Terminal's card with the lockup; /assets/og/v6/terminal.png stays published.
 const TERMINAL_CARD = '/assets/og/v7/terminal.png';
-// The pieces the sign pair cards are put together from (scripts/lib/pair-art-card.mjs):
-// the folder `node scripts/build-sign-art.mjs --masters <dir> --cache <dir>`
-// keeps, with plate-<sign>.png and cut-<sign>.png, which is never committed.
+// The private C++ master directory holds the 78 upright diptychs under pair/.
 // Without it no run draws the pair cards, and the published ones stay as they are.
 const signArtCacheAt = process.argv.indexOf('--sign-art-cache');
 const SIGN_ART_CACHE = signArtCacheAt > 0 ? process.argv[signArtCacheAt + 1] : null;
 if (signArtCacheAt > 0 && (!SIGN_ART_CACHE || SIGN_ART_CACHE.startsWith('--'))) {
-  throw new Error('--sign-art-cache needs a folder: the one build-sign-art.mjs keeps with --cache');
+  throw new Error('--sign-art-cache needs a folder: the private Vespro master directory');
 }
 
 // Import-free, test-pinned projection of the canonical sign table. The live
@@ -996,7 +994,7 @@ function fitArtPageCard() {
 const ENGLISH_ART_CARD_FILES = () => [...ART_CARDS, ...REPLACED_ART_PAGE_CARDS, REPLACED_CHART_TWINS_ART_CARD, ...REPLACED_HOME_ART_CARDS, ...REPLACED_SIGN_PAINTING_ART_CARDS];
 /** Every file the localized art cards' ceiling counts, the same way. */
 const LOCALIZED_ART_CARD_FILES = () => [...LOCALIZED_ART_CARDS, ...REPLACED_LOCALIZED_HOME_ART_CARDS, ...REPLACED_LOCALIZED_CHART_TWINS_ART_CARDS, ...REPLACED_LOCALIZED_SIGN_PAINTING_ART_CARDS];
-/** Every file the v9 folder's ceiling counts: the cards on the 2026-12-09 sign paintings, English and localized. */
+/** Every file the v10 folder's ceiling counts: the cards on the Vespro paintings, English and localized. */
 const SIGN_PAINTING_ART_CARD_FILES = () => [...SIGN_PAINTING_ART_CARDS];
 /** Fails the run when the files a ceiling counts weigh more than it. */
 async function holdToCeiling(label, paths, ceiling) {
@@ -1028,10 +1026,10 @@ const ART_PAGE_FAMILIES = {
     flag: '--only-pair-art-cards',
     label: 'sign pair',
     cards: () => PAIR_SLUGS.map((slug) => [pairArtCard(slug), () => pairArtPageCard(slug)]),
-    // Each picture is put together from build-sign-art's cache (--sign-art-cache), not read from a painting.
+    // Each picture comes from the C++ master folder (--sign-art-cache), not read from a painting.
     paintings: () => [],
     quality: ART_PAGE_CARD_QUALITY.pair,
-    // In v9/pair under a ceiling of their own; the cards on the earlier sign
+    // In v10/pair under a ceiling of their own; the cards on the earlier sign
     // paintings stay published in v8/pair, under its ceiling, and are never redrawn.
     ceiling: () => [PAIR_ART_CARDS, SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES],
   },
@@ -1076,7 +1074,7 @@ function onNewPaintings(family, label) {
 async function renderArtPageFamily(name, only = null) {
   if (name === 'pair' && !onNewPaintings('pair', 'sign pair art cards')) return { count: 0, written: 0 };
   if (name === 'pair' && !SIGN_ART_CACHE) {
-    console.log('  sign pair art cards: kept as published (drawing them needs --sign-art-cache <dir>, the folder build-sign-art.mjs keeps with --cache)');
+    console.log('  sign pair art cards: kept as published (drawing them needs --sign-art-cache <dir>, the C++ Vespro master folder)');
     return { count: 0, written: 0 };
   }
   if (name === 'pair') await checkSignArtCache(SIGN_ART_CACHE);
@@ -1854,7 +1852,7 @@ if (process.argv.includes('--only-terminal-card')) {
 // sign and horoscope cards stay published for links already shared. The v2
 // manifest is rewritten for its fallback line only. The large disc is the
 // 400px tier of the canonical icons, drawn at ART_CARD_DISC. Since 2026-12-09
-// the sign guide and horoscope cards on the new sign paintings are in v9
+// the sign guide and horoscope cards on the new sign paintings are in v10
 // (SIGN_PAINTING_ART_CARDS), and these runs draw them there.
 if (process.argv.includes('--only-localized-art-cards')) {
   // The localized cards only: the English art cards are published and stay as they are.
@@ -1884,7 +1882,7 @@ if (process.argv.includes('--only-localized-art-cards')) {
     written += bytes.length;
   }
   await holdToCeiling('localized art cards', LOCALIZED_ART_CARD_FILES(), LOCALIZED_ART_CARDS_MAX_TOTAL_BYTES);
-  await holdToCeiling('v9 art cards', SIGN_PAINTING_ART_CARD_FILES(), SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES);
+  await holdToCeiling('v10 art cards', SIGN_PAINTING_ART_CARD_FILES(), SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES);
   await browser.close();
   console.log(`Done: ${cards.length} localized art cards, ${(written / 1024).toFixed(0)}KB.`);
   process.exit(0);
@@ -1974,7 +1972,7 @@ if (process.argv.includes('--only-home-art-card')) {
 }
 
 // The Spanish, French, Italian and Portuguese homepage cards, alone, so the
-// other published localized cards keep their bytes. Drawn on the v6 poster
+// other published localized cards keep their bytes. Drawn on the v6 hero poster
 // under dated names (homeArtCard); the cards on the earlier poster stay
 // published under their plain names (REPLACED_LOCALIZED_HOME_ART_CARDS).
 // --only-localized-art-cards draws them with the rest.
@@ -2065,13 +2063,32 @@ if (process.argv.includes('--only-localized-chart-twins-cards')) {
   process.exit(0);
 }
 
-// The cards on the sign paintings of 2026-12-09 in the v9 folder alone
+// The cards on the sign paintings of 2026-12-09 in the v10 folder alone
 // (SIGN_PAINTING_ART_CARDS): the English sign guide and horoscope cards and the
 // Spanish and Portuguese horoscope cards. The v8 cards they replaced keep their
 // bytes, and so does every other card. --only-art-cards draws the English ones
 // with the rest, --only-localized-art-cards the Spanish and Portuguese ones.
-if (process.argv.includes('--only-v9-art-cards')) {
-  console.log('Rendering the v9 art cards, on the 2026-12-09 sign paintings…');
+if (process.argv.includes('--only-vespro-guides')) {
+  for (const s of SIGNS) {
+    ART.signs[s.slug] = await b64(`public/assets/sign-art/${s.slug}-1200.webp`, 'image/webp');
+    ART.icons[s.slug] = await b64(`public/assets/zodiac-icons/400/${s.slug}.webp`, 'image/webp');
+  }
+  for (const locale of ART_CARD_LOCALES) {
+    for (const sign of SIGNS) {
+      const path = signArtCard(sign.slug, locale);
+      const raw = await capture(localizedSignCard(sign, locale), fitArtNames);
+      const bytes = await sharp(raw).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+      if (bytes.length > ART_CARD_MAX_BYTES) throw new Error(path + ' exceeds budget');
+      await writeFile(resolve(root, 'public' + path), bytes);
+    }
+  }
+  await browser.close();
+  await holdToCeiling('Localized art cards', LOCALIZED_ART_CARD_FILES(), LOCALIZED_ART_CARDS_MAX_TOTAL_BYTES);
+  process.exit(0);
+}
+
+if (process.argv.includes('--only-v10-art-cards')) {
+  console.log('Rendering the v10 art cards, on the Vespro paintings…');
   for (const s of SIGNS) {
     ART.signs[s.slug] = await b64(`public/assets/sign-art/${s.slug}-1200.webp`, 'image/webp');
     ART.icons[s.slug] = await b64(`public/assets/zodiac-icons/400/${s.slug}.webp`, 'image/webp');
@@ -2081,7 +2098,7 @@ if (process.argv.includes('--only-v9-art-cards')) {
     ...SIGNS.flatMap((s) => HOROSCOPE_OG_SURFACES.map((surface) => [horoscopeArtCard(s.slug, surface.key), artHoroscopeCard(s, surface)])),
     ...HOROSCOPE_ART_CARD_LOCALES.flatMap((locale) => SIGNS.map((s) => [localizedHoroscopeArtCard(s.slug, locale), localizedHoroscopeCard(s, locale)])),
   ].filter(([path]) => SIGN_PAINTING_ART_CARDS.includes(path));
-  if (cards.length !== SIGN_PAINTING_ART_CARDS.length) throw new Error(`--only-v9-art-cards: ${cards.length} cards drawn for the ${SIGN_PAINTING_ART_CARDS.length} the folder holds`);
+  if (cards.length !== SIGN_PAINTING_ART_CARDS.length) throw new Error(`--only-v10-art-cards: ${cards.length} cards drawn for the ${SIGN_PAINTING_ART_CARDS.length} the folder holds`);
   let written = 0;
   for (const [path, html] of cards) {
     const raw = await capture(html, fitArtNames);
@@ -2092,9 +2109,9 @@ if (process.argv.includes('--only-v9-art-cards')) {
     await writeFile(output, bytes);
     written += bytes.length;
   }
-  await holdToCeiling('v9 art cards', SIGN_PAINTING_ART_CARD_FILES(), SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES);
+  await holdToCeiling('v10 art cards', SIGN_PAINTING_ART_CARD_FILES(), SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES);
   await browser.close();
-  console.log(`Done: ${cards.length} v9 art cards, ${(written / 1024).toFixed(0)}KB.`);
+  console.log(`Done: ${cards.length} v10 art cards, ${(written / 1024).toFixed(0)}KB.`);
   process.exit(0);
 }
 
@@ -2128,7 +2145,7 @@ if (process.argv.includes('--only-art-cards')) {
   }
   let pageCards = 0;
   for (const name of Object.keys(ART_PAGE_FAMILIES)) pageCards += (await renderArtPageFamily(name)).count;
-  await holdToCeiling('v9 art cards', SIGN_PAINTING_ART_CARD_FILES(), SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES);
+  await holdToCeiling('v10 art cards', SIGN_PAINTING_ART_CARD_FILES(), SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES);
   await browser.close();
   await writeEnglishManifest();
   console.log(`Done: ${cards.length} art cards, ${(written / 1024).toFixed(0)}KB, and ${pageCards} art page cards.`);

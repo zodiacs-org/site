@@ -7,7 +7,7 @@ import { artPageCard, artPageCardAlt } from '../../../lib/og-art-cards.mjs';
 
 const listing = 'https://chatgpt.com/plugins/plugin_asdk_app_6ad073182c5c8191ac05ef000b65058c';
 const server = 'https://zodiacs.org/mcp';
-const assetRoot = '/assets/ai/showcase/20261208/';
+const assetRoot = '/assets/ai/showcase/20261211/';
 type Picture = { file: string; width: number; height: number };
 type Capture = Picture & { name: string; preview?: Picture; hero?: Picture };
 // The full card, or its crop for the page: the art, discs, title and answer, shown whole.
@@ -18,22 +18,22 @@ const image = (name: string, variant?: 'preview' | 'hero') => {
   return { src: assetRoot + picture.file, width: picture.width, height: picture.height };
 };
 const hero = image('sky-fact-mercury', 'hero');
-const heroCaption = 'A real Zodiacs card, as ChatGPT shows it. Checked at 14:00 UTC on 8 December 2026.';
+const heroCaption = 'A real Zodiacs card, as ChatGPT shows it. Checked at 14:00 UTC on 11 December 2026.';
 const heroLinkLabel = 'View the full card';
-const heroAlt = 'A Zodiacs sky fact card answering “Is Mercury retrograde right now?”: Mercury’s cratered horizon under the loop of its retrograde, a Sagittarius disc, the answer “No, Mercury is moving direct” for Tuesday, 8 December 2026 at 14:00 UTC, the line “Mercury is moving direct in Sagittarius, at 3.4°.” and when its next retrograde begins.';
+const heroAlt = 'A Zodiacs sky fact card answering “Is Mercury retrograde right now?”: Mercury’s cratered horizon under the loop of its retrograde, a Sagittarius disc, the answer “No, Mercury is moving direct” for Friday, 11 December 2026 at 14:00 UTC, the line “Its next retrograde begins at 17:36 UTC on 9 February 2027, in Pisces.” and what is coming up in the sky: Jupiter turns retrograde in Leo on Sunday 13 December at 00:57 UTC.';
 // Each card's hue is a sign it pictures; the Year Ahead Score takes Saturn's sign, as its slow planets drive it.
 const examples = [
-  { id: 'sky-fact', hue: 'sagittarius', category: 'Sky fact check', title: 'Is Mercury retrograde? A yes or no with a time on it.', description: 'One line for the minute you ask, with the planet’s sign and degree, and the date it next turns. The card’s fold names the engine, the ephemeris and a receipt.', prompt: 'Is Mercury retrograde right now? I’m in New York.', promptId: 'prompt-mercury', copyLabel: 'Copy the sky fact prompt', alt: 'The Zodiacs sky fact card for Mercury, checked at 14:00 UTC on 8 December 2026: Mercury is moving direct in Sagittarius, at 3.4°, and its next retrograde begins at 17:36 UTC on 9 February 2027, in Pisces.', image: hero, full: image('sky-fact-mercury') },
+  { id: 'sky-fact', hue: 'sagittarius', category: 'Sky fact check', title: 'Is Mercury retrograde? A yes or no with a time on it.', description: 'A yes or no for the minute you ask and the date it next turns, with the planet’s sign and degree one tap away. The card’s fold names the engine, the ephemeris and a receipt.', prompt: 'Is Mercury retrograde right now? I’m in New York.', promptId: 'prompt-mercury', copyLabel: 'Copy the sky fact prompt', alt: 'The Zodiacs sky fact card for Mercury, checked at 14:00 UTC on 11 December 2026: Mercury is moving direct, and its next retrograde begins at 17:36 UTC on 9 February 2027, in Pisces. Coming up in the sky, Jupiter turns retrograde in Leo at 00:57 UTC on Sunday 13 December.', image: hero, full: image('sky-fact-mercury') },
   { id: 'twins', hue: 'taurus', category: 'Chart twins', title: 'Famous people who share your Sun or Moon.', description: 'A birth date finds the Sun twins among the people Zodiacs publishes. A birth time and time zone add the Moon. Each one on the card links to that person’s chart.', prompt: 'Use Zodiacs to find famous people who share my Sun or Moon sign. I was born 3 May 1990 at 8:30 in Madrid, Spain.', promptId: 'prompt-twins', copyLabel: 'Copy the chart twins prompt', alt: 'A Zodiacs chart twins card for a made-up birth on 3 May 1990: two linked chart wheels, Taurus and Leo discs, “Taurus Sun, Leo Moon” and “14 famous people share your Sun or Moon”, with Audrey Hepburn sharing the Sun.', image: image('chart-twins', 'preview'), full: image('chart-twins') },
-  { id: 'compare', hue: 'leo', category: 'Two charts compared', title: 'Two charts, read together.', description: 'For two adults: the closest contacts between the charts, what astrology reads into each, a score out of 100 and a Reading confidence label that says how specific the details were.', prompt: 'Use Zodiacs to compare our charts, with our first names on the card. I’m Lucía, born 14 May 1994 at 9:15 in Seville, Spain. Mateo was born 4 August 1991, time unknown.', promptId: 'prompt-compare', copyLabel: 'Copy the two charts prompt', alt: 'A Zodiacs comparison card for Lucía and Mateo, a made-up example: Taurus and Leo artwork facing each other, their two discs, 59 out of 100 in the score ring, “A good match, with some work to do” and Reading confidence 60%.', image: image('comparison', 'preview'), full: image('comparison') },
-  { id: 'year', hue: 'capricorn', category: 'Year Ahead Score', title: 'Your year ahead, out of 10.', description: 'A number for the twelve months from today, the best and the hardest months, and the slow transits that move it, each dated. Astrology’s reading of a year, not a forecast of events.', prompt: 'Use Zodiacs for my Year Ahead Score out of 10. I was born 3 May 1990 at 8:30 in Madrid, Spain.', promptId: 'prompt-year', copyLabel: 'Copy the year ahead prompt', alt: 'A Zodiacs Year Ahead Score card, a made-up example: a Taurus year ahead from 8 December 2026 to 7 December 2027, 5.1 out of 10 in a ring, “A balanced year”, Reading confidence 70% and the line “Lean into September 2027 and pace yourself through November 2027.”', image: image('year-score', 'preview'), full: image('year-score') },
+  { id: 'compare', hue: 'leo', category: 'Two charts compared', title: 'Two friends, and one question to ask each other.', description: 'Say friend, family or colleague and the reading stays on communication: how the two of you tend to interact, a communication score and one question to ask each other. Two adults who ask as partners get the overall score out of 100, attraction and long-term stability. Each comparison carries a Reading confidence label that says how specific the details were.', prompt: 'Use Zodiacs to compare my chart with my friend Mateo’s and find something to talk about. I’m Lucía, born 14 May 1994 at 9:15 in Seville, Spain. Mateo was born 4 August 1991, time unknown.', promptId: 'prompt-compare', copyLabel: 'Copy the two charts prompt', alt: 'A Zodiacs comparison card for Lucía and Mateo as friends, a made-up example: Taurus and Leo artwork facing each other, their two discs, “Communication 55 out of 100”, Reading confidence 60%, the line “Taurus and Leo: quick and careful, and the closest link between them is Lucía’s Venus sextile Mateo’s Jupiter, within a degree.” and the question to ask each other, “When one of you wants to move fast, what does the other need first?”', image: image('comparison', 'preview'), full: image('comparison') },
+  { id: 'year', hue: 'capricorn', category: 'Year Ahead Score', title: 'Your year ahead, out of 10.', description: 'A number for the twelve months from today, the best and the hardest months, and the slow transits that move it, each dated. Astrology’s reading of a year, not a forecast of events.', prompt: 'Use Zodiacs for my Year Ahead Score out of 10. I was born 3 May 1990 at 8:30 in Madrid, Spain.', promptId: 'prompt-year', copyLabel: 'Copy the year ahead prompt', alt: 'A Zodiacs Year Ahead Score card, a made-up example: a Taurus year ahead from 11 December 2026 to 10 December 2027, 5.1 out of 10 in a ring, “A balanced year”, Reading confidence 70% and the line “Lean into September 2027 and pace yourself through November 2027.”', image: image('year-score', 'preview'), full: image('year-score') },
 ];
 // The listing's three starter prompts, as plugins/zodiacs-sky/plugin.json declares them.
 const starters = ['Is Mercury retrograde right now?', 'Which famous people share my Sun or Moon sign?', 'Can my friend and I compare our charts and find something to talk about?'];
 const contrast = [
   { question: 'Is Mercury retrograde right now?', general: 'May summarize recent articles or give a rough date range.', zodiacs: 'Exact yes or no for the minute you ask, Mercury’s sign and degree, and the exact minute its next retrograde begins. The fold names the engine, ephemeris, and a receipt.' },
   { question: 'What is my Moon sign? I don’t know my birth time.', general: 'Can give one sign without checking whether the Moon changed signs that day.', zodiacs: 'Checks the full calendar day. If the Moon changed signs, it names both signs, says birth time decides, and reads only what the date supports.' },
-  { question: 'Are we compatible?', general: 'General sign-to-sign advice.', zodiacs: 'For two adults, a score out of 100 from the closest contacts between both charts, what astrology reads into each, and a Reading confidence label showing how specific the details were.' },
+  { question: 'Are we compatible?', general: 'General sign-to-sign advice.', zodiacs: 'For friends, family or colleagues: how the two tend to interact, a communication score and one question to ask each other. For two adults comparing as partners: a score out of 100 from the closest contacts between both charts, with attraction and long-term stability. Each comes with a Reading confidence label showing how specific the details were.' },
 ];
 const faq = [
   { q: 'Is Zodiacs in ChatGPT now?', a: 'Yes. OpenAI approved the Zodiacs app and it is published in ChatGPT’s directory, by Zodiacs LLC. Open the listing from this page and add it.' },
@@ -90,7 +90,7 @@ const jsonLd = [
     </section>
 
     <section class="cg-examples kwrap ksection" id="ask" aria-labelledby="ask-title">
-      <div class="cg-section-head"><div><p class="kicker">Ask it something you can check</p><h2 id="ask-title">Four cards,<br /> and the words that made them.</h2></div><p>These are captures of the real Zodiacs panels at version 0.7.3. Names and birth details are made up, and the sky is the sky of the day each was captured. Your card uses the details and the moment you give.</p></div>
+      <div class="cg-section-head"><div><p class="kicker">Ask it something you can check</p><h2 id="ask-title">Four cards,<br /> and the words that made them.</h2></div><p>These are captures of the real Zodiacs panels at version 0.7.5. Names and birth details are made up, and the sky is the sky of the day each was captured. Your card uses the details and the moment you give.</p></div>
       <div class="cg-examples__grid">
         {examples.map((example) => (
           <article class="cg-example" data-hue={example.hue} aria-labelledby={`${example.id}-title`}>
@@ -156,6 +156,7 @@ const jsonLd = [
       <dl class="cg-faq">
         {faq.map(({ q, a }) => <div><dt>{q}</dt><dd>{a}</dd></div>)}
       </dl>
+      <p class="cg-faq__more"><a class="textlink" href="/support/#chatgpt">Read more answers on the support page <span class="arr" aria-hidden="true">→</span></a></p>
     </section>
 
     <nav class="cg-section cg-more kwrap" aria-label="More ways to use Zodiacs">
@@ -264,6 +265,7 @@ const jsonLd = [
   .cg-faq > div { border-top: 1px solid var(--hair-2); padding: 20px 0; }
   .cg-faq dt { font-size: 1.0625rem; font-weight: 500; }
   .cg-faq dd { margin: 8px 0 0; color: var(--ink-2); font-size: .9375rem; line-height: 1.75; max-width: 70ch; }
+  .cg-faq__more { border-top: 1px solid var(--hair-2); padding-top: 20px; margin: 0; }
   .cg-more { padding-bottom: 72px; }
   .cg-more a { color: var(--ink-1); text-underline-offset: 4px; }
   #ask, #connect { scroll-margin-top: 110px; }

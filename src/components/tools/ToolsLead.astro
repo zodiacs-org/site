@@ -5,6 +5,7 @@
  * short reassurance line. Every string comes from the page, so each locale
  * passes only copy it already has. The art is the page's first picture.
  */
+import ActionArrow from '../ActionArrow';
 import ArtFrame from '../ArtFrame.astro';
 import ToolIcon from '../ToolIcon.astro';
 import { HERO_CROP_SIZE, heroCropAlt, heroCropSrc, heroCropSrcset } from '../../lib/hero-crops';
@@ -65,7 +66,7 @@ const {
       {needs.map((need) => <li>{need}</li>)}
     </ul>
     <div class="btn-row">
-      <a class="btn btn--primary btn--lg" href={href}>{cta} <span class="orb" aria-hidden="true">↗</span></a>
+      <a class="btn btn--primary btn--lg" href={href}>{cta} <ActionArrow /></a>
     </div>
     {reassure && <p class="reassure">{reassure}</p>}
   </div>
@@ -128,5 +129,13 @@ const {
     .tools-lead__needs .tools-lead__needs-k { width: 100%; padding: 0; }
     .tools-lead .btn-row { margin-top: 20px; }
     .tools-lead .btn { width: 100%; }
+  }
+  /* Leave room for the lead action above the fixed phone navigation. */
+  @media (max-width: 480px) {
+    .tools-lead :global(.tools-lead__art) { aspect-ratio: 3 / 1; }
+    .tools-lead .h-2 { margin-top: 8px; }
+    .tools-lead__text { margin-top: 6px; }
+    .tools-lead__needs { margin-top: 12px; }
+    .tools-lead .btn-row { margin-top: 16px; }
   }
 </style>

@@ -446,6 +446,10 @@ async function drive(BASE, browser) {
   const emptyCls = await measuredCls(empty);
   check('empty Today hydration has exactly zero CLS', emptyCls === 0, String(emptyCls));
   check('no-chart state is honest', await empty.getByText('No saved chart on this device.').isVisible());
+  check(
+    'a first visit with no sign shows no visit count',
+    await empty.locator('.today-streak').evaluate((node) => node.hasAttribute('data-ready') && getComputedStyle(node).visibility === 'hidden'),
+  );
   check('no-chart state renders all twelve sign notes', await empty.locator('#today-sun-sign-reading [data-today-sun-sign]').count() === 12);
   check(
     'sign picker uses all twelve pastel icon assets',
@@ -597,9 +601,10 @@ async function drive(BASE, browser) {
   if (OUT) await fallbackMobile.screenshot({ path: `${OUT}/today-empty-375.png`, fullPage: true });
   await fallbackMobile.close();
 
-  // A phone that remembers a sign opens on that sign's reading: the card, on
-  // its painting, starts on the first screen with the start of its reading
-  // above the tab bar, and nothing moves while the page loads.
+  // A phone that remembers a sign opens on that sign's reading, as three
+  // cards in a row (Today in three cards, owner-approved 2026-12-10): the
+  // first card, on its painting, starts on the first screen with the start of
+  // its lead line above the tab bar, and nothing moves while the page loads.
   const returningPhone = await newTodayPage(browser, {
     viewport: { width: 390, height: 664 },
     deviceScaleFactor: 2,
@@ -615,9 +620,9 @@ async function drive(BASE, browser) {
   ));
   const returningPhoneCls = await measuredCls(returningPhone);
   const returningPhoneState = await returningPhone.evaluate(() => {
-    const card = document.querySelector('#today-sun-sign-reading [data-today-sun-sign="leo"]');
+    const card = document.querySelector('.today-cards__row[data-sign="leo"] .today-cards__card');
     const rect = card.getBoundingClientRect();
-    const reading = card.querySelector('.today-sign-reading__line');
+    const reading = card.querySelector('.today-cards__lead');
     return {
       scrollY,
       top: rect.top,
@@ -627,9 +632,14 @@ async function drive(BASE, browser) {
       firstScreenBottom: document.querySelector('[data-mobile-dock]')?.getBoundingClientRect().top ?? innerHeight,
       art: getComputedStyle(card, '::before').backgroundImage,
       figure: getComputedStyle(card, '::after').backgroundImage,
-      line: card.querySelector('.today-sign-reading__line')?.textContent?.trim().length ?? 0,
+      line: reading.textContent?.trim().length ?? 0,
       page: document.documentElement.scrollWidth,
       viewport: innerWidth,
+      rows: [...document.querySelectorAll('.today-cards__row')]
+        .filter((row) => getComputedStyle(row).display !== 'none')
+        .map((row) => [row.getAttribute('data-sign'), row.querySelectorAll('.today-cards__card').length]),
+      note: getComputedStyle(document.querySelector('#today-sun-sign-reading')).display,
+      streak: getComputedStyle(document.querySelector('.today-streak')).visibility,
     };
   });
   check('390px stored Sun sign loads with exactly zero CLS', returningPhoneCls === 0, String(returningPhoneCls));
@@ -659,6 +669,13 @@ async function drive(BASE, browser) {
     returningPhoneState.page <= returningPhoneState.viewport,
     `${returningPhoneState.page}/${returningPhoneState.viewport}`,
   );
+  check(
+    '390px stored Sun sign shows its own three cards and ending in place of its note, with no visit count',
+    JSON.stringify(returningPhoneState.rows) === JSON.stringify([['leo', 4]])
+      && returningPhoneState.note === 'none'
+      && returningPhoneState.streak === 'hidden',
+    JSON.stringify(returningPhoneState),
+  );
   if (OUT) await returningPhone.screenshot({ path: `${OUT}/today-stored-sign-390.png` });
   // The dial is at rest at the top of the page and has turned well round
   // after the first 170px of scrolling; with reduced motion the card keeps
@@ -667,7 +684,7 @@ async function drive(BASE, browser) {
     await returningPhone.evaluate((top) => window.scrollTo(0, top), y);
     await returningPhone.waitForTimeout(150);
     return returningPhone.evaluate(() => {
-      const card = document.querySelector('#today-sun-sign-reading [data-today-sun-sign="leo"]');
+      const card = document.querySelector('.today-cards__row[data-sign="leo"] .today-cards__card');
       const rotate = getComputedStyle(card, '::before').rotate;
       return rotate === 'none' ? 0 : Number.parseFloat(rotate);
     });
@@ -688,7 +705,7 @@ async function drive(BASE, browser) {
   const dialWithLede = async (style) => {
     const top = await returningPhone.evaluate((value) => {
       document.querySelector('.today-hero__lede').style.cssText = value;
-      return document.querySelector('#today-sun-sign-reading [data-today-sun-sign="leo"]').getBoundingClientRect().top + scrollY;
+      return document.querySelector('.today-cards__row[data-sign="leo"] .today-cards__card').getBoundingClientRect().top + scrollY;
     }, style);
     return { top, rest: await dialTurn(0) };
   };
@@ -704,7 +721,7 @@ async function drive(BASE, browser) {
   );
   await returningPhone.emulateMedia({ reducedMotion: 'reduce' });
   const stillArt = await returningPhone.evaluate(() => {
-    const card = document.querySelector('#today-sun-sign-reading [data-today-sun-sign="leo"]');
+    const card = document.querySelector('.today-cards__row[data-sign="leo"] .today-cards__card');
     return { art: getComputedStyle(card, '::before').backgroundImage, figure: getComputedStyle(card, '::after').backgroundImage };
   });
   check(
@@ -713,6 +730,447 @@ async function drive(BASE, browser) {
     JSON.stringify(stillArt),
   );
   await returningPhone.close();
+
+  // Next and Done move the row one card at a time; the ending card counts
+  // the reader's local date as read, once, in this browser only, and fills
+  // its ring. Nothing on the page moves on the way.
+  const cardsPhone = await newTodayPage(browser, {
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+    timezoneId: 'America/New_York',
+  });
+  await observeLayoutShifts(cardsPhone);
+  const otherSignArt = [];
+  cardsPhone.on('request', (request) => {
+    const match = /\/assets\/sign-card\/([a-z]+)-/u.exec(new URL(request.url()).pathname);
+    if (match && match[1] !== 'leo') otherSignArt.push(match[0]);
+  });
+  await cardsPhone.addInitScript(() => {
+    localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
+  });
+  await cardsPhone.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  const cardIndex = () => cardsPhone.evaluate(() => {
+    const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+    const left = row.getBoundingClientRect().left;
+    return [...row.children].findIndex((card) => Math.abs(card.getBoundingClientRect().left - left - 20) < 4);
+  });
+  const go = async (expected) => {
+    await cardsPhone.locator(`.today-cards__row[data-sign="leo"] > :nth-child(${expected}) .today-cards__go`).click();
+    await cardsPhone.waitForFunction((index) => {
+      const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+      const card = row.children[index];
+      return Math.abs(card.getBoundingClientRect().left - row.getBoundingClientRect().left - 20) < 2;
+    }, expected);
+  };
+  const before = await cardsPhone.evaluate(() => localStorage.getItem('zodiacs.today.v1'));
+  const startCard = await cardIndex();
+  await go(1);
+  await go(2);
+  // The ending card's edge shows beside the third card; that is not a read.
+  const edgeOnly = await cardsPhone.evaluate(() => new Promise((resolve) => {
+    requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
+      const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+      const end = row.querySelector('.today-cards__end').getBoundingClientRect();
+      const box = row.getBoundingClientRect();
+      resolve({
+        edge: Math.max(0, Math.min(end.right, box.right) - Math.max(end.left, box.left)),
+        record: localStorage.getItem('zodiacs.today.v1'),
+      });
+    }, 300)));
+  }));
+  const doneLabel = await cardsPhone.locator('.today-cards__row[data-sign="leo"] > :nth-child(3) .today-cards__go').innerText();
+  await go(3);
+  await cardsPhone.waitForFunction(() => JSON.parse(localStorage.getItem('zodiacs.today.v1') || '{}').readLocalDays?.length === 1);
+  const ending = await cardsPhone.evaluate(() => {
+    const end = document.querySelector('.today-cards__row[data-sign="leo"] .today-cards__end');
+    const local = new Intl.DateTimeFormat('en-CA', { year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
+    return {
+      local,
+      record: JSON.parse(localStorage.getItem('zodiacs.today.v1')),
+      read: end.querySelectorAll('.today-lunation__rings > i.r').length,
+      rings: end.querySelectorAll('.today-lunation__rings > i:not(.o)').length,
+      count: end.querySelector('[data-today-read-count]').textContent,
+      next: end.querySelector('[data-today-next-sky]')?.textContent ?? '',
+      focused: document.activeElement === end,
+    };
+  });
+  const cardsCls = await measuredCls(cardsPhone);
+  check('390px cards open on the first card', startCard === 0, String(startCard));
+  check('the third card ends with Done', doneLabel.startsWith('Done'), doneLabel);
+  check(
+    'the ending card\'s edge beside the third card records no read',
+    edgeOnly.edge > 0 && !(edgeOnly.record ?? '').includes('readLocalDays'),
+    JSON.stringify(edgeOnly),
+  );
+  check(
+    'the ending card records the local date read, once, as a date beside the visit count',
+    ending.record.readLocalDays.length === 1 && ending.record.readLocalDays[0] === ending.local
+      && Number.isInteger(ending.record.count) && Object.keys(ending.record).sort().join() === 'count,lastOpenedUtcDay,readLocalDays,version'
+      && (before === null || !before.includes('readLocalDays')),
+    JSON.stringify(ending),
+  );
+  check(
+    'the ending card fills one ring of this Moon and says so',
+    ending.read === 1 && ending.rings >= 29 && ending.count.startsWith('1 day read this Moon.') && ending.focused,
+    JSON.stringify(ending),
+  );
+  check('the next event is on the reader\'s clock', /, your time\.$/u.test(ending.next) && !/\btoday\b/iu.test(ending.next), ending.next);
+  check('Next and Done move nothing on the page', cardsCls === 0, String(cardsCls));
+  check('only the stored sign\'s pictures are fetched', otherSignArt.length === 0, JSON.stringify(otherSignArt));
+  await cardsPhone.reload({ waitUntil: 'networkidle' });
+  const returned = await cardsPhone.evaluate(() => ({
+    read: document.querySelectorAll('.today-cards__row[data-sign="leo"] .today-lunation__rings > i.r').length,
+    count: document.querySelector('.today-cards__row[data-sign="leo"] [data-today-read-count]').textContent,
+  }));
+  check('a return the same day keeps the one ring', returned.read === 1 && returned.count.startsWith('1 day read'), JSON.stringify(returned));
+  await cardsPhone.close();
+
+  // On a short phone (360 by 640) a whole card fits between the top bar and
+  // the tab bar once its row is at the top of the view: the painting gives up
+  // some height and the lines close up. The words are a fixed long day (the
+  // 2026-12-10 Libra reading, a three-line lead over a five-line reason) in
+  // all three cards, so the check holds the layout and not the day's text. It
+  // runs on the edition's own day and on the day after, when the page shows
+  // the edition in its dated words (from 00:00 UTC until the day's edition
+  // lands), whose lead runs a line longer. The clock is set for each, so the
+  // check does not depend on when it runs.
+  const editionDate = JSON.parse(await readFile(new URL('../src/data/daily-publication.json', import.meta.url), 'utf8')).date;
+  const editionLabel = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', year: 'numeric', timeZone: 'UTC' }).format(new Date(`${editionDate}T12:00:00Z`));
+  const nextDay = new Date(Date.parse(`${editionDate}T12:00:00Z`) + 86_400_000).toISOString().slice(0, 10);
+  for (const [state, now, lead] of [
+    ['current', `${editionDate}T12:00:00Z`, 'Today, protect the conditions that make home and private life workable.'],
+    ['dated', `${nextDay}T06:00:00Z`, `For the ${editionLabel} edition, protect the conditions that make home and private life workable.`],
+  ]) {
+    const shortPhone = await newTodayPage(browser, {
+      viewport: { width: 360, height: 640 },
+      isMobile: true,
+      hasTouch: true,
+    });
+    await shortPhone.clock.install({ time: new Date(now) });
+    await observeLayoutShifts(shortPhone);
+    await shortPhone.addInitScript(() => {
+      localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
+    });
+    await shortPhone.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+    const shortPhoneCls = await measuredCls(shortPhone);
+    const shortCard = await shortPhone.evaluate((text) => {
+      const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+      for (const card of row.querySelectorAll('.today-cards__card:not(.today-cards__end)')) {
+        const lead = card.querySelector('.today-cards__lead');
+        lead.textContent = text;
+        let rest = card.querySelector('.today-cards__rest');
+        if (!rest) {
+          rest = Object.assign(document.createElement('p'), { className: 'today-cards__rest' });
+          lead.after(rest);
+        }
+        rest.textContent = 'For Libra, balance comes from a clear choice, not from extending every negotiation. The new moon puts home, family, and your private life on the day’s agenda.';
+      }
+      const topBar = document.querySelector('.nav-wrap').getBoundingClientRect().bottom;
+      window.scrollTo({ top: row.getBoundingClientRect().top + scrollY - topBar, behavior: 'instant' });
+      const card = row.querySelector('.today-cards__card');
+      const box = (selector) => card.querySelector(selector).getBoundingClientRect();
+      return {
+        state: document.documentElement.getAttribute('data-edition-state'),
+        topBar,
+        tabBar: document.querySelector('[data-mobile-dock]').getBoundingClientRect().top,
+        card: card.getBoundingClientRect().top,
+        art: Number.parseFloat(getComputedStyle(card).gridTemplateRows),
+        width: card.getBoundingClientRect().width,
+        lead: [box('.today-cards__lead').top, box('.today-cards__lead').bottom],
+        rest: [box('.today-cards__rest').top, box('.today-cards__rest').bottom],
+        next: [box('.today-cards__go').top, box('.today-cards__go').bottom],
+      };
+    }, lead);
+    check(`360x640 ${state} edition: stored Sun sign loads with exactly zero CLS`, shortPhoneCls === 0 && shortCard.state === state, `${shortPhoneCls} ${shortCard.state}`);
+    check(
+      `360x640 ${state} edition: with the row at the top, card 1's lead, its reason and Next all sit between the top bar and the tab bar`,
+      shortCard.card >= shortCard.topBar
+        && [shortCard.lead, shortCard.rest, shortCard.next].every(([top, bottom]) => top >= shortCard.topBar && bottom <= shortCard.tabBar),
+      JSON.stringify(shortCard),
+    );
+    check(
+      `360x640 ${state} edition: the shorter painting stays inside the clock face's window`,
+      shortCard.art >= 0.25 * shortCard.width && shortCard.art <= 0.65 * shortCard.width && shortCard.art < 128,
+      JSON.stringify(shortCard),
+    );
+    await shortPhone.close();
+  }
+
+  // The cards' events run from the start of the edition's day, so a reader
+  // who opens it before noon UTC sees an event due that morning as next.
+  // Every ingress, station and lunation (eclipse days aside) of that day is
+  // in the cards' data (the page prints the planets' times from NASA JPL
+  // Horizons, seconds from the catalog's, so they match within two minutes),
+  // and with the clock at 00:30 UTC the ending card's line names the first
+  // event after that moment.
+  const dayStart = Date.parse(`${editionDate}T00:00:00Z`);
+  const morningAt = dayStart + 30 * 60_000;
+  const transits = JSON.parse(await readFile(new URL(`../src/data/transits-${editionDate.slice(0, 7)}.json`, import.meta.url), 'utf8'));
+  const eclipseDays = new Set(JSON.parse(await readFile(new URL('../src/data/eclipses.json', import.meta.url), 'utf8')).eclipses.map((eclipse) => eclipse.peak.slice(0, 10)));
+  const dayEvents = [...transits.ingresses, ...transits.stations, ...transits.lunations.filter((lunation) => !eclipseDays.has(lunation.at.slice(0, 10)))]
+    .map((event) => event.at)
+    .filter((at) => at.slice(0, 10) === editionDate && Date.parse(at) > dayStart);
+  const morning = await newTodayPage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await morning.clock.install({ time: new Date(morningAt) });
+  await morning.addInitScript(() => {
+    localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
+  });
+  await morning.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  const morningCards = await morning.evaluate(() => ({
+    events: JSON.parse(document.getElementById('today-cards-data').textContent).events,
+    next: document.querySelector('.today-cards__row[data-sign="leo"] [data-today-next-sky]')?.textContent ?? '',
+  }));
+  const firstAfterMorning = morningCards.events.find((event) => Date.parse(event.at) > morningAt);
+  check(
+    'the cards\' events start at the beginning of the edition\'s day, its morning included',
+    dayEvents.every((at) => morningCards.events.some((event) => Math.abs(Date.parse(event.at) - Date.parse(at)) < 120_000))
+      && morningCards.events.every((event) => Date.parse(event.at) > dayStart),
+    JSON.stringify({ dayEvents, first: morningCards.events[0] }),
+  );
+  check(
+    'before noon UTC the ending card names the next event on the reader\'s clock',
+    !firstAfterMorning || (morningCards.next.startsWith(firstAfterMorning.text) && /, your time\.$/u.test(morningCards.next)),
+    JSON.stringify({ next: morningCards.next, expected: firstAfterMorning }),
+  );
+  await morning.close();
+
+  // Send today's card (owner-approved 2026-12-10): the ending card's button
+  // opens a sheet whose script and picture are fetched on the tap, never with
+  // the page. The sheet is a real dialog: focus goes in, Escape closes it and
+  // focus comes back to the button. A sign circle switches the picture and
+  // what Send sends; Send hands the phone's share sheet the picture file and
+  // the link, which carries a sign and a date and nothing else.
+  const sendPhone = await newTodayPage(browser, {
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+  });
+  await observeLayoutShifts(sendPhone);
+  const sendRequests = [];
+  sendPhone.on('request', (request) => {
+    const { pathname, search } = new URL(request.url());
+    if (pathname === '/api/og/horoscope-story' || /\/send-card\.[^/]*\.js$/u.test(pathname)) sendRequests.push(`${pathname}${search}`);
+  });
+  const storyFixture = await readFile(new URL('../public/assets/og/v8/home-20261210.jpg', import.meta.url));
+  await sendPhone.route('**/api/og/horoscope-story?*', (route) => route.fulfill({ status: 200, contentType: 'image/jpeg', body: storyFixture }));
+  await sendPhone.addInitScript(() => {
+    localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
+    // A stand-in for the phone's own share sheet, which headless Chromium lacks.
+    globalThis.__zdxShared = [];
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: (data) => Array.isArray(data?.files) });
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async (data) => {
+        globalThis.__zdxShared.push({ ...data, files: (data.files ?? []).map((file) => ({ name: file.name, type: file.type, size: file.size })) });
+      },
+    });
+  });
+  await sendPhone.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  // From 00:00 UTC until the day's edition lands, the page shows the day
+  // before's edition in its dated words (EditionFreshnessGuard).
+  const sendEdition = await sendPhone.evaluate(() => ({
+    date: document.querySelector('[data-daily-date]')?.getAttribute('data-daily-date'),
+    dated: document.documentElement.getAttribute('data-edition-state') === 'dated',
+    label: JSON.parse(document.getElementById('today-cards-data').textContent).send?.label,
+  }));
+  const sendDate = sendEdition.date;
+  const sendTitle = sendEdition.dated ? 'Send this card' : 'Send today’s card';
+  const sendLine = (name) => (sendEdition.dated
+    ? `A picture of the ${name} reading for ${sendEdition.label}. It shows a sign and a date, nothing about you.`
+    : `A picture of today’s ${name} reading. It shows a sign and a date, nothing about you.`);
+  const beforeTap = [...sendRequests];
+  const sendButton = sendPhone.locator('.today-cards__row[data-sign="leo"] [data-today-send]');
+  await sendPhone.evaluate(() => {
+    const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+    row.scrollTo({ left: row.scrollWidth, behavior: 'instant' });
+  });
+  const sendLabel = (await sendButton.innerText()).trim();
+  await sendButton.click();
+  await sendPhone.waitForSelector('dialog.send-sheet[open] .send-sheet__picture img[data-ready]');
+  const opened = await sendPhone.evaluate(() => {
+    const sheet = document.querySelector('dialog.send-sheet');
+    return {
+      modal: sheet.matches(':modal'),
+      focusInside: sheet.contains(document.activeElement),
+      focused: document.activeElement?.textContent?.trim(),
+      title: sheet.querySelector('#send-sheet-title').textContent,
+      labelled: sheet.getAttribute('aria-labelledby'),
+      line: sheet.querySelector('#send-sheet-line').textContent,
+      pressed: [...sheet.querySelectorAll('.send-sheet__sign[aria-pressed="true"]')].map((button) => button.dataset.sign),
+      signs: sheet.querySelectorAll('.send-sheet__sign').length,
+      alt: sheet.querySelector('.send-sheet__picture img').alt,
+      animation: getComputedStyle(sheet).animationName,
+      scrollX: window.scrollX,
+    };
+  });
+  check('Send today\'s card fetches neither its script nor a picture with the page', beforeTap.length === 0, JSON.stringify(beforeTap));
+  check('the ending card offers Send today\'s card', sendLabel.startsWith(sendTitle), sendLabel);
+  check(
+    'Send today\'s card opens a modal dialog on the reader\'s sign, with focus inside',
+    opened.modal && opened.focusInside && opened.focused === 'Send' && opened.title === sendTitle && opened.labelled === 'send-sheet-title'
+      && opened.line === sendLine('Leo')
+      && JSON.stringify(opened.pressed) === '["leo"]' && opened.signs === 12 && opened.alt.startsWith('The Leo picture'),
+    JSON.stringify(opened),
+  );
+  check('the sheet slides up only when motion is welcome', opened.animation === 'send-sheet-in', opened.animation);
+  check(
+    'the picture is the day\'s story picture for the sign, fetched on the tap',
+    sendRequests.some((path) => /\/send-card\.[^/]*\.js$/u.test(path)) && sendRequests.includes(`/api/og/horoscope-story?s=leo&d=${sendDate}`),
+    JSON.stringify(sendRequests),
+  );
+  await sendPhone.locator('.send-sheet__sign[data-sign="aries"]').click();
+  await sendPhone.waitForFunction(() => document.querySelector('.send-sheet__picture img[data-ready]') && document.querySelector('#send-sheet-line').textContent.includes('Aries'));
+  await sendPhone.locator('[data-send-go]').click();
+  await sendPhone.waitForFunction(() => globalThis.__zdxShared.length === 1);
+  const shared = await sendPhone.evaluate(() => ({
+    data: globalThis.__zdxShared[0],
+    pressed: [...document.querySelectorAll('.send-sheet__sign[aria-pressed="true"]')].map((button) => button.dataset.sign),
+  }));
+  const sentLink = /(https?:\/\/\S+)$/u.exec(shared.data.text ?? '')?.[1] ?? '';
+  check(
+    'a sign circle switches the picture and what Send sends',
+    JSON.stringify(shared.pressed) === '["aries"]' && sendRequests.includes(`/api/og/horoscope-story?s=aries&d=${sendDate}`),
+    JSON.stringify({ shared, sendRequests }),
+  );
+  check(
+    'Send hands the share sheet the picture file and a link that carries a sign and a date and nothing else',
+    shared.data.files.length === 1 && shared.data.files[0].name === 'zodiacs-aries-horoscope-story.jpg' && shared.data.files[0].type === 'image/jpeg'
+      && shared.data.text.startsWith('Aries, ') && sentLink === `${BASE}/share/horoscope/?s=aries&d=${sendDate}`
+      && JSON.stringify([...new URL(sentLink).searchParams.keys()]) === '["s","d"]',
+    JSON.stringify(shared),
+  );
+  await sendPhone.keyboard.press('Escape');
+  await sendPhone.waitForFunction(() => !document.querySelector('dialog.send-sheet[open]'));
+  const closed = await sendPhone.evaluate(() => ({
+    focus: document.activeElement?.matches('[data-today-send]') && document.activeElement.closest('.today-cards__row')?.dataset.sign,
+    record: localStorage.getItem('zodiacs:today-sun-sign:v1'),
+  }));
+  const sendCls = await measuredCls(sendPhone);
+  check('Escape closes the sheet and focus returns to its button', closed.focus === 'leo' && closed.record === 'leo', JSON.stringify(closed));
+  check('sending a card moves nothing on the page', sendCls === 0, String(sendCls));
+  await sendPhone.emulateMedia({ reducedMotion: 'reduce' });
+  await sendButton.click();
+  await sendPhone.waitForSelector('dialog.send-sheet[open]');
+  const stillSheet = await sendPhone.evaluate(() => getComputedStyle(document.querySelector('dialog.send-sheet')).animationName);
+  check('with reduced motion the sheet appears without sliding', stillSheet === 'none', stillSheet);
+  await sendPhone.locator('[data-send-close]').click();
+  await sendPhone.waitForFunction(() => !document.querySelector('dialog.send-sheet[open]'));
+  await sendPhone.close();
+
+  // A picture still on its way. Send tapped before it arrives shares the link
+  // at once, from the tap itself, rather than waiting for the download (Safari
+  // on iPhone refuses a share once a wait has used up the tap). A sheet closed
+  // and opened again on the same sign during that download shows the new
+  // opening's picture with Save ready and no error once the first one lands.
+  const slowPhone = await newTodayPage(browser, { viewport: { width: 390, height: 844 }, hasTouch: true });
+  let slowFirst = true;
+  await slowPhone.route('**/api/og/horoscope-story?*', async (route) => {
+    const wait = slowFirst ? 1500 : 300;
+    slowFirst = false;
+    await new Promise((resolve) => setTimeout(resolve, wait));
+    await route.fulfill({ status: 200, contentType: 'image/jpeg', body: storyFixture }).catch(() => {});
+  });
+  await slowPhone.addInitScript(() => {
+    localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
+    globalThis.__zdxShared = [];
+    Object.defineProperty(navigator, 'canShare', { configurable: true, value: (data) => Array.isArray(data?.files) });
+    Object.defineProperty(navigator, 'share', {
+      configurable: true,
+      value: async (data) => {
+        globalThis.__zdxShared.push({
+          url: data.url,
+          files: (data.files ?? []).length,
+          pictureShown: Boolean(document.querySelector('.send-sheet__picture img[data-ready]')),
+        });
+      },
+    });
+  });
+  await slowPhone.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  const slowButton = slowPhone.locator('.today-cards__row[data-sign="leo"] [data-today-send]');
+  await slowPhone.evaluate(() => {
+    const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+    row.scrollTo({ left: row.scrollWidth, behavior: 'instant' });
+  });
+  await slowButton.click();
+  await slowPhone.waitForSelector('dialog.send-sheet[open]');
+  await slowPhone.locator('[data-send-go]').click();
+  await slowPhone.waitForFunction(() => globalThis.__zdxShared.length === 1);
+  const early = await slowPhone.evaluate(() => globalThis.__zdxShared[0]);
+  check(
+    'Send tapped before the picture arrives shares the link at once',
+    early.files === 0 && !early.pictureShown && early.url === `${BASE}/share/horoscope/?s=leo&d=${sendDate}`,
+    JSON.stringify(early),
+  );
+  await slowPhone.keyboard.press('Escape');
+  await slowPhone.waitForFunction(() => !document.querySelector('dialog.send-sheet[open]'));
+  await slowButton.click();
+  await slowPhone.waitForSelector('dialog.send-sheet[open] .send-sheet__picture img[data-ready]');
+  await slowPhone.waitForTimeout(1800);
+  const reopened = await slowPhone.evaluate(() => ({
+    ready: Boolean(document.querySelector('.send-sheet__picture img[data-ready]')),
+    status: document.querySelector('.send-sheet__status')?.textContent ?? '',
+    saveDisabled: document.querySelector('[data-send-save]')?.disabled,
+  }));
+  check(
+    'a sheet opened again while its first picture was downloading shows the picture with Save ready',
+    reopened.ready && reopened.status === '' && reopened.saveDisabled === false,
+    JSON.stringify(reopened),
+  );
+  await slowPhone.close();
+
+  // A friend's tap under "And yours?" on a shared card's page opens Today on
+  // that sign: it becomes the sign picked here, and the address keeps none of it.
+  const friendPhone = await newTodayPage(browser, {
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    hasTouch: true,
+  });
+  await observeLayoutShifts(friendPhone);
+  await friendPhone.goto(`${BASE}/today/?sun=aries`, { waitUntil: 'networkidle' });
+  const friendCls = await measuredCls(friendPhone);
+  const friend = await friendPhone.evaluate(() => ({
+    address: location.pathname + location.search,
+    chosen: localStorage.getItem('zodiacs:today-sun-sign:v1'),
+    rows: [...document.querySelectorAll('.today-cards__row')].filter((row) => getComputedStyle(row).display !== 'none').map((row) => row.dataset.sign),
+  }));
+  check('a sign from a shared card\'s page opens Today on it, remembered, with exactly zero CLS', friendCls === 0 && friend.chosen === 'aries' && friend.address === '/today/' && friend.rows.join() === 'aries', JSON.stringify({ friendCls, friend }));
+  await friendPhone.goto(`${BASE}/today/?sun=ophiuchus`, { waitUntil: 'networkidle' });
+  const notASign = await friendPhone.evaluate(() => ({ address: location.pathname + location.search, chosen: localStorage.getItem('zodiacs:today-sun-sign:v1') }));
+  check('anything but a sign in that link is dropped and changes nothing', notASign.address === '/today/' && notASign.chosen === 'aries', JSON.stringify(notASign));
+  await friendPhone.close();
+
+  // A response can pause anywhere in the brief, and a browser can paint
+  // there. Which sign's cards show is decided before the parser reaches
+  // them, so each paint shows them where they stay.
+  const cardsProxy = await startStreamedPreview(BASE, (path, html) => {
+    if (path !== '/today/') return [];
+    const row = html.indexOf('<div class="today-cards__row" data-sign="leo"');
+    const nextRow = html.indexOf('<div class="today-cards__row" data-sign="virgo"', row);
+    const link = html.indexOf('<a class="today-cards__all"', nextRow);
+    const brief = html.indexOf('</astro-island>', link) + '</astro-island>'.length;
+    assert.ok(row > 0 && nextRow > row && link > nextRow && brief > link);
+    return [row, html.indexOf('</article>', row), nextRow, link, brief];
+  }, 400);
+  try {
+    const streamedCards = await newTodayPage(browser, {
+      viewport: { width: 390, height: 844 },
+      deviceScaleFactor: 2,
+      hasTouch: true,
+    });
+    await observeLayoutShifts(streamedCards);
+    await streamedCards.addInitScript(() => {
+      localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
+    });
+    await streamedCards.goto(`${cardsProxy.origin}/today/`, { waitUntil: 'networkidle' });
+    const streamedCls = await measuredCls(streamedCards);
+    const shown = await streamedCards.evaluate(() => [...document.querySelectorAll('.today-cards__row')]
+      .filter((row) => row.checkVisibility()).map((row) => row.dataset.sign));
+    check('390px stored Sun sign: a streamed response shows the cards with exactly zero CLS', streamedCls === 0 && shown.join() === 'leo', JSON.stringify({ streamedCls, shown }));
+    await streamedCards.close();
+  } finally {
+    await cardsProxy.close();
+  }
 
   // Sign guide hand-off: a visitor who has only read a sign's guide finds
   // Today open on that sign, with nothing moving, and the guide never becomes
@@ -730,9 +1188,9 @@ async function drive(BASE, browser) {
   ));
   const guideReaderCls = await measuredCls(guideReader);
   const guideReaderState = await guideReader.evaluate(() => {
-    const card = document.querySelector('#today-sun-sign-reading [data-today-sun-sign="virgo"]');
+    const card = document.querySelector('.today-cards__row[data-sign="virgo"] .today-cards__card');
     const rect = card.getBoundingClientRect();
-    const reading = card.querySelector('.today-sign-reading__line');
+    const reading = card.querySelector('.today-cards__lead');
     return {
       top: rect.top,
       bottom: rect.bottom,

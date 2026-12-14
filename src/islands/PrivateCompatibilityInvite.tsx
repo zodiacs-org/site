@@ -3,7 +3,8 @@ import { localizePath, type CatalogLocale } from '../lib/i18n';
 import { useEngine } from '../lib/hooks/useEngine';
 import { loadModule } from '../lib/module-load';
 import { calculateEntry, emptyEntry, entryRefusalMessage } from '../lib/sharing/chart-entry';
-import { birthDateRefusal, birthDateRefusalLang, birthDateRefusalText } from '../lib/birth-date-policy';
+import { birthDateRefusal, birthDateRefusalLang, birthDateRefusalText, birthDateUnder18 } from '../lib/birth-date-policy';
+import { UNDER_18_INVITER } from '../lib/invite/recipient';
 import { calendarInPlay } from './BirthFields';
 import { sharingText as s } from '../lib/sharing/copy';
 import SharingBirthForm from './SharingBirthForm';
@@ -27,15 +28,19 @@ export default function PrivateCompatibilityInvite({ locale = 'en' }: { locale?:
     // A birth date under 13 or still to come makes no invitation; nothing loads for it.
     // calculateEntry checks a Julian entry again once it is Gregorian.
     const refusal = calendarInPlay(entry.date, entry.calendar) ? null : birthDateRefusal(entry.date);
-    if (refusal) {
+    // Under 18 makes no invitation either: whoever opens it reads it as partners unless they choose otherwise.
+    const minor = !refusal && !calendarInPlay(entry.date, entry.calendar) && birthDateUnder18(entry.date);
+    if (refusal || minor) {
       setBusy(false); setResult(null); setCopyStatus('');
-      setError(birthDateRefusalText(refusal));
+      setError(refusal ? birthDateRefusalText(refusal) : UNDER_18_INVITER);
       return;
     }
     setBusy(true); setError(''); setResult(null); setCopyStatus('');
     try {
       const [mod, invite, trust] = await Promise.all([engine(), loadModule(() => import('../lib/sharing/private-invite')), loadModule(() => import('./ChartTrust'))]);
       const computed = await calculateEntry(entry, mod, locale);
+      // An Old Style entry is checked once it is Gregorian.
+      if (birthDateUnder18(computed.date)) { if (run === generation.current) setError(UNDER_18_INVITER); return; }
       const chart = computed.chart;
       const token = await invite.privateInviteToken({ bodies: chart.bodies, angles: chart.angles, houseSystem: chart.input.houseSystem, engineVersion: chart.engineVersion }, chart.input.timeKnown ? { utc: chart.input.utc } : { birthDate: computed.date });
       if (run === generation.current) setResult({ chart, token, trust });
@@ -53,7 +58,8 @@ export default function PrivateCompatibilityInvite({ locale = 'en' }: { locale?:
       <SharingBirthForm locale={locale} entry={entry} warm={engine} onChange={(next) => { generation.current++; setEntry((current) => ({ ...current, ...next })); setResult(null); setBusy(false); setError(''); setCopyStatus(''); }} />
       <button class="btn btn--primary" disabled={busy} data-private-invite-create><span>{s(locale, busy ? 'computing' : 'inviteCreate')}</span><span class="orb">↗</span></button>
       <p class="sharing-note">{s(locale, 'privacy')}</p>
-      {error && <p role="alert" class="field__error" lang={birthDateRefusalLang(error)}>{error}</p>}<CalculationReload error={error} locale={locale} />
+      {error && <p role="alert" class="field__error" lang={error === UNDER_18_INVITER && locale !== 'en' ? 'en' : birthDateRefusalLang(error)} data-invite-minor={error === UNDER_18_INVITER ? '' : undefined}>{error}</p>}<CalculationReload error={error} locale={locale} />
+      {error === UNDER_18_INVITER && <a href={localizePath(locale, '/compatibility/')}>{s(locale, 'backCompatibility')} →</a>}
     </form>
     {result && <section class="sharing-result" data-private-invite-result>
       <result.trust.ResultOpening locale={locale} /><result.trust.CheckOurMath utc={result.chart.input.utc} basis={result.chart.input.timeKnown ? 'birth' : 'reference'} locale={locale} />

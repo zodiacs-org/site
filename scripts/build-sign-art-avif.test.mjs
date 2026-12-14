@@ -12,7 +12,7 @@ describe('sign-art AVIF copies', () => {
   it('names the widths the generator writes', () => {
     expect([...SIGN_ART_AVIF_WIDTHS]).toEqual(AVIF_WIDTHS);
     expect(signArtAvifSrcset('leo')).toBe(
-      '/assets/sign-art/leo-720.avif 720w, /assets/sign-art/leo-960.avif 960w, /assets/sign-art/leo-1200.avif 1200w',
+      '/assets/sign-art/leo-720.avif?v=vespro 720w, /assets/sign-art/leo-960.avif?v=vespro 960w, /assets/sign-art/leo-1200.avif?v=vespro 1200w',
     );
   });
 

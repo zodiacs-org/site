@@ -4,7 +4,8 @@ import { resolve } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 
-// The homepage hero film, v6 (the film of 2026-12-09 with the Cancer circle's
+// Vespro v7 is built with scripts/build-vespro.mjs from the approved C++ render.
+// The active homepage hero film, v6 (the film of 2026-12-09 with the Cancer circle's
 // glyph laid level), and its posters, written by scripts/build-hero-film.mjs
 // (see CLAUDE.md, "Generated vs source").
 const root = resolve(import.meta.dirname, '..');
@@ -13,6 +14,11 @@ const read = (path) => readFileSync(resolve(root, path), 'utf8');
 
 /** Each poster with its size and a byte budget near the poster it replaces. */
 const POSTERS = [
+  ['zodiacs-hero-poster-v7.avif', 1296, 1080, 'av1', 60 * 1024],
+  ['zodiacs-hero-poster-mobile-v7.avif', 1296, 1080, 'av1', 68 * 1024],
+  ['zodiacs-hero-poster-mobile-narrow-v7.avif', 1296, 1080, 'av1', 50 * 1024],
+  ['zodiacs-hero-poster-ru-v7.avif', 1152, 960, 'av1', 48 * 1024],
+  ['zodiacs-hero-poster-ru-mobile-v7.avif', 768, 640, 'av1', 33 * 1024],
   ['zodiacs-hero-poster-v6.avif', 1600, 900, 'av1', 60 * 1024],
   ['zodiacs-hero-poster-mobile-v6.avif', 1440, 1080, 'av1', 68 * 1024],
   ['zodiacs-hero-poster-mobile-narrow-v6.avif', 970, 1080, 'av1', 50 * 1024],
@@ -24,10 +30,12 @@ const POSTERS = [
   ['zodiacs-hero-poster-small-v6.avif', 720, 405, 'av1', 20 * 1024],
 ];
 
-/** The two films: the sample entry they carry and a byte budget near the earlier film's. */
+/** The two releases: the sample entry they carry and a byte budget near the earlier film's. */
 const FILMS = [
-  ['zodiacs-hero-v6.mp4', 'avc1', 2.6 * 1024 * 1024],
-  ['zodiacs-hero-v6-av1.mp4', 'av01', 1.7 * 1024 * 1024],
+  ['zodiacs-hero-v7.mp4', 'avc1', 2.6 * 1024 * 1024, 960, 800, 83.3],
+  ['zodiacs-hero-v7-av1.mp4', 'av01', 1.7 * 1024 * 1024, 960, 800, 83.3],
+  ['zodiacs-hero-v6.mp4', 'avc1', 2.6 * 1024 * 1024, 1920, 1080, 10],
+  ['zodiacs-hero-v6-av1.mp4', 'av01', 1.7 * 1024 * 1024, 1920, 1080, 10],
 ];
 
 /** The earlier hero files stay published, byte for byte, for every page and card that still uses them. */
@@ -64,7 +72,7 @@ function boxes(bytes) {
   return out;
 }
 
-describe('homepage hero film v6', () => {
+describe('homepage hero films v6 and v7', () => {
   it('publishes every poster at its size, within its budget', async () => {
     for (const [name, width, height, compression, budget] of POSTERS) {
       const file = resolve(dir, name);
@@ -85,27 +93,29 @@ describe('homepage hero film v6', () => {
     expect(sum / narrow.length).toBeLessThan(4);
   });
 
-  it('publishes both films, 1920 x 1080, 10 s, ready to stream, within budget', () => {
-    for (const [name, entry, budget] of FILMS) {
+  it('publishes each film at its full duration and size, ready to stream, within budget', () => {
+    for (const [name, entry, budget, width, height, duration] of FILMS) {
       const bytes = readFileSync(resolve(dir, name));
       expect(bytes.length, name).toBeLessThanOrEqual(budget);
       const top = boxes(bytes);
+      expect(top).toContain('moov');
       expect(top.indexOf('moov'), `${name} moov before mdat`).toBeLessThan(top.indexOf('mdat'));
       // The sample entry in stsd; 'avc1' also appears among ftyp's brands.
       const sample = bytes.indexOf(entry, bytes.indexOf('stsd', 0, 'latin1'), 'latin1');
       expect(sample, `${name} ${entry}`).toBeGreaterThan(0);
-      expect([bytes.readUInt16BE(sample + 28), bytes.readUInt16BE(sample + 30)], name).toEqual([1920, 1080]);
+      expect([bytes.readUInt16BE(sample + 28), bytes.readUInt16BE(sample + 30)], name).toEqual([width, height]);
       const mvhd = bytes.indexOf('mvhd', 0, 'latin1');
       const seconds = bytes.readUInt32BE(mvhd + 20) / bytes.readUInt32BE(mvhd + 16);
-      expect(seconds, name).toBeCloseTo(10, 1);
+      expect(seconds, name).toBeCloseTo(duration, 1);
     }
   });
 
-  it('is the hero of every homepage', () => {
+  it('shows the zodiac clock on every homepage', () => {
     for (const path of ['src/pages/index.astro', 'src/components/localized/LocalizedHome.astro', 'src/components/localized/RuHomeHero.astro']) {
       const source = read(path);
       expect(source, path).toContain('data-src="/assets/hero/zodiacs-hero-v6-av1.mp4"');
       expect(source, path).toContain('data-src="/assets/hero/zodiacs-hero-v6.mp4"');
+      expect(source, path).not.toContain('-v7.mp4');
       expect(source, path).not.toMatch(/\/assets\/hero\/zodiacs-hero(?:-v5)?(?:-av1)?\.mp4/u);
       expect(source, path).not.toMatch(/\/assets\/hero\/zodiacs-hero-poster(?:-mobile(?:-narrow)?-v4|-ru(?:-mobile)?)?\.avif/u);
       expect(source, path).not.toMatch(/\/assets\/hero\/zodiacs-hero-poster(?:-mobile(?:-narrow)?|-ru(?:-mobile)?)?-v5\.(?:avif|jpg)/u);
@@ -114,29 +124,41 @@ describe('homepage hero film v6', () => {
     for (const name of ['zodiacs-hero-poster-v6', 'zodiacs-hero-poster-mobile-v6', 'zodiacs-hero-poster-mobile-narrow-v6', 'zodiacs-hero-poster-ru-v6', 'zodiacs-hero-poster-ru-mobile-v6']) {
       expect(head).toContain(`/assets/hero/${name}.avif`);
     }
-    // The closing panels and the heads show the v6 posters too.
+    // Keep the retired posters out of preload hints and translated copy.
     for (const path of ['src/components/localized/LocalizedHomeHead.astro', 'src/components/localized/home-copy.ts']) {
-      expect(read(path), path).not.toMatch(/\/assets\/hero\/zodiacs-hero[-a-z]*-v5[-a-z0-9]*\.(?:mp4|avif|jpg)/u);
+      expect(read(path), path).not.toMatch(/\/assets\/hero\/zodiacs-hero[-a-z]*-v[57][-a-z0-9]*\.(?:mp4|avif|jpg)/u);
     }
   });
 
-  it('is the picture behind /today/ and at the close of /learn/', () => {
-    // The earlier poster and its phone cut, by name, with no version after them.
-    const earlier = /\/assets\/hero\/zodiacs-hero-poster(?:-mobile)?\.(?:avif|jpg)/u;
+  it('matches the sunrise on Today to the preload for each viewport', () => {
     for (const path of ['src/pages/today/index.astro', 'src/components/localized/LocalizedToday.astro']) {
       const source = read(path);
-      expect(source, path).toContain("url('/assets/hero/zodiacs-hero-poster-v6.avif') 50% 18% / cover");
-      expect(source, path).toContain("background-image: url('/assets/hero/zodiacs-hero-poster-small-v6.avif');");
-      expect(source, path).toContain('href="/assets/hero/zodiacs-hero-poster-small-v6.avif" media="(max-width: 760px)"');
-      expect(source, path).toContain('href="/assets/hero/zodiacs-hero-poster-v6.avif" media="(min-width: 761px)"');
-      // Beside the wheel the desktop shade is deeper on the v6 picture, so the
-      // wheel stays the brightest thing; the text's side keeps its stops.
-      expect(source, path).toContain('rgba(6, 7, 9, 0.9) 42%, rgba(6, 7, 9, 0.76) 64%, rgba(6, 7, 9, 0.7) 100%)');
-      expect(source, path).not.toMatch(earlier);
+      for (const [width, media] of [[720, 'max-width: 760px'], [1200, 'min-width: 761px']]) {
+        const image = `/assets/art/today-sunrise-${width}.webp`;
+        expect(source, path).toContain(`url('${image}')`);
+        expect(source, path).toContain(`type="image/webp" href="${image}" media="(${media})"`);
+      }
+      expect(source, path).not.toContain('/assets/hero/');
     }
-    const learn = read('src/pages/learn/index.astro');
-    expect(learn).toContain('src="/assets/hero/zodiacs-hero-poster-v6.jpg"');
-    expect(learn).not.toMatch(earlier);
+    expect(read('src/pages/today/index.astro')).toContain('.today-hero__wheel { display: none; }');
+  });
+
+  it('uses chart art at the chart invitations and specific artwork for each home card', () => {
+    const art = read('src/components/art/PillarArt.astro');
+    expect(art).toContain("['pisces', 'leo', 'libra']");
+    expect(art).toContain("artSrc('tools-armillary')");
+    expect(art).toContain('/assets/art/hero/group-charts-wheels-band-780.avif');
+    expect(art).toContain('signArtSrc(slug, 720)');
+    expect(art).toContain('signName(slug, locale)');
+    expect(read('src/components/localized/LocalizedHome.astro')).toContain('<PillarArt kind="learn" locale={locale} />');
+    expect(read('src/pages/learn/index.astro')).toContain('/assets/art/hero/chart-of-the-day-wheel-wide-960.avif');
+    for (const path of ['src/pages/index.astro', 'src/components/localized/LocalizedHome.astro']) {
+      const source = read(path);
+      expect(source, path).toContain('birth-chart-closing-wheel');
+      for (const kind of ['learn', 'calculate', 'keep']) {
+        expect(source, path).toContain(`<PillarArt kind="${kind}"`);
+      }
+    }
   });
 
   it('leaves the earlier hero files published', () => {

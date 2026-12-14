@@ -75,6 +75,12 @@ html[data-local-chrome-typography][lang='en'] {
   transition: opacity 420ms ease;
 }
 .hero__video.is-playing { opacity: 1; }
+/* Retire the opening still once the movie covers it. */
+.hero__frame:has(.hero__video.is-playing) .hero__poster {
+  visibility: hidden;
+  transition: visibility 0s 420ms;
+  animation-play-state: paused;
+}
 
 .hero-motion { position: absolute; z-index: 5; right: 20px; bottom: 20px; display: grid; place-items: center; width: 44px; min-height: 44px; padding: 0; border: 1px solid rgba(238,241,247,.28); border-radius: 50%; background: rgba(10,12,17,.5); color: var(--ink-1); cursor: pointer; }
 @media (max-width: 760px) { .hero-motion { top: calc(76px + env(safe-area-inset-top)); right: 16px; bottom: auto; } }
@@ -216,7 +222,7 @@ html[data-local-chrome-typography][lang='en'] {
   /* Phones: the earlier framing of the hero art, centred on the sign band. */
   .hero__poster { object-position: center 42%; }
   .hero__scrim {
-    background: linear-gradient(180deg, rgba(6, 7, 9, 0.58) 0%, rgba(6, 7, 9, 0.34) 30%, rgba(6, 7, 9, 0.22) 56%, rgba(6, 7, 9, 0.70) 88%, rgba(6, 7, 9, 0.88) 100%);
+    background: linear-gradient(180deg, rgba(6, 7, 9, 0.58) 0%, rgba(6, 7, 9, 0.25) 24%, rgba(6, 7, 9, 0.62) 46%, rgba(6, 7, 9, 0.78) 76%, rgba(6, 7, 9, 0.88) 100%);
   }
   .hero__content { padding: calc(clamp(96px, 15svh, 120px) + env(safe-area-inset-top)) 20px 26px; }
   .hero__title { font-size: clamp(2.6rem, 13vw, 3.3rem); }

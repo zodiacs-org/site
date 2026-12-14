@@ -103,6 +103,14 @@ export interface MonthSpread {
   mechanics: string[];
 }
 
+export interface AlmanacPace {
+  index: number;
+  name: string;
+  score: number;
+  character: MonthCharacter;
+  quiet: boolean;
+}
+
 export interface AlmanacMonth {
   index: number;
   key: string;
@@ -125,8 +133,14 @@ export interface AlmanacEdition {
   signs: PersonalYear['signs'];
   highlights: { key: string; title: string; when: string; body: string }[];
   allYear: { key: string; body: string; line: string }[];
-  /** Each month's pace, only once the full year is unlocked. */
-  pace: { index: number; name: string; score: number; character: MonthCharacter }[] | null;
+  /**
+   * Every month's pace, in either edition: the Year Ahead Score works out all
+   * twelve on this device (and /year-score/ shows them free), so the cover, the
+   * ribbon and the cover card draw the year's whole shape. A month's spread
+   * (its turning points, days and question) stays with the months that are
+   * open. `quiet` is a month no slow planet touches.
+   */
+  pace: AlmanacPace[];
   months: AlmanacMonth[];
   zone: string;
   /** The moments of the open months, as Your 2027 sky's calendar writes them, for the calendar file. */
@@ -138,6 +152,13 @@ export interface AlmanacEdition {
 /** How many reset days a month names, at most. */
 export const RESET_DAY_COUNT = 3;
 const FOCUS_DAY_COUNT = 3;
+/**
+ * The good day finder's word for a day with cautions (GOOD_DAY_VERDICTS.mixed
+ * in src/lib/good-days/find.ts, held equal by yearbook.test.ts; copied so the
+ * composer never loads the finder). A focus day says nothing beside its date
+ * but this: under "Focus days" a good or strong day needs no label.
+ */
+export const FOCUS_DAY_CAUTION = 'A mixed day';
 
 /** The month of an instant on the reader's clock, or null outside the edition year. */
 function localMonth(at: string, zone: string): { date: string; month: number } | null {
@@ -223,7 +244,7 @@ function focusAndReset(result: GoodDaysResult, guard: (text: string) => string):
   const focus = [...result.best.slice(0, FOCUS_DAY_COUNT)].sort((a, b) => a.date.localeCompare(b.date)).map((day) => ({
     date: day.date,
     when: weekdayName(day.date),
-    verdict: day.verdict,
+    verdict: day.verdict === FOCUS_DAY_CAUTION ? day.verdict : null,
     reason: guard(day.reason),
   }));
   const reset = [...result.avoid]
@@ -317,12 +338,10 @@ export function composeAlmanac(input: AlmanacInput): AlmanacEdition {
       body: moment.body,
     })),
     allYear: personal.allYear.map((moment) => ({ key: moment.id, body: moment.body, line: guard(moment.line) })),
-    pace: unlocked
-      ? score.months.map((month) => {
-        const index = Number(month.month.slice(5, 7)) - 1;
-        return { index, name: MONTH_NAMES[index], score: month.score, character: monthCharacter(month.score) };
-      })
-      : null,
+    pace: MONTH_INDEXES.flatMap((index) => {
+      const month = score.months.find((entry) => entry.month === monthKey(index));
+      return month ? [{ index, name: MONTH_NAMES[index], score: month.score, character: monthCharacter(month.score), quiet: month.lead === null }] : [];
+    }),
     months,
     zone,
     calendar: openMoments(personal.moments, general, zone, isOpen, guard),

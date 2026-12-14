@@ -7,7 +7,8 @@ import type { InvitePublicPayload } from '../../lib/invite/types';
 import { rememberInviteLink } from '../../lib/invite/local-links';
 import { signIcon } from '../../lib/sign-icon';
 import { accountSyncV2Enabled } from '../../lib/account-v2/feature-flags';
-import { birthDateRefusal, birthDateRefusalLang, birthDateRefusalText } from '../../lib/birth-date-policy';
+import { birthDateRefusal, birthDateRefusalLang, birthDateRefusalText, birthDateUnder18 } from '../../lib/birth-date-policy';
+import { UNDER_18_INVITER } from '../../lib/invite/recipient';
 import { INVITER_CONSENT_VERSION } from '../../lib/invite/consent';
 
 const INVITE_SIGNUP_UI = import.meta.env.PUBLIC_INVITE_SIGNUP_ENABLED === '1';
@@ -283,14 +284,16 @@ export function InvitePanel({ enabled, visible, charts }: InvitePanelProps) {
 
   if (!enabled || !visible || account === 'loading') return null;
 
-  // A saved chart whose birth date is under 13 or still to come makes no invitation.
+  // A saved chart whose birth date is under 13 or still to come makes no invitation, and nor does one under 18
+  // (UNDER_18_INVITER): the person who opens it reads it as partners unless they choose otherwise.
   const selectedChart = syncedCharts.find((chart) => chart.id === selected) ?? null;
   const selectedRefusal = selectedChart ? birthDateRefusal(selectedChart.birth.date) : null;
+  const selectedMinor = selectedChart !== null && !selectedRefusal && birthDateUnder18(selectedChart.birth.date);
 
   async function createInvite() {
     if (!session || !selected || !consent || requestRef.current) return;
     const chosen = charts.find((chart) => chart.id === selected);
-    if (!chosen || birthDateRefusal(chosen.birth.date)) return;
+    if (!chosen || birthDateRefusal(chosen.birth.date) || birthDateUnder18(chosen.birth.date)) return;
     const accessGeneration = profileAccessGeneration.current;
     requestRef.current = true;
     setCreateState('creating');
@@ -431,6 +434,8 @@ export function InvitePanel({ enabled, visible, charts }: InvitePanelProps) {
 
   const stateMessage = selectedRefusal
     ? birthDateRefusalText(selectedRefusal)
+    : selectedMinor
+    ? UNDER_18_INVITER
     : createState === 'error'
     ? COPY.invError
     : createState === 'throttled'
@@ -480,7 +485,7 @@ export function InvitePanel({ enabled, visible, charts }: InvitePanelProps) {
           <button
             type="button"
             class="btn btn--primary"
-            disabled={!selected || !consent || createState === 'creating' || selectedRefusal !== null}
+            disabled={!selected || !consent || createState === 'creating' || selectedRefusal !== null || selectedMinor}
             onClick={createInvite}
           >
             <span>{createState === 'creating' ? COPY.invCreating : COPY.invCreate}</span>

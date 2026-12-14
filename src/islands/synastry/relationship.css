@@ -40,6 +40,8 @@
 .rwheel__panel { display: grid; gap: 16px; }
 
 .rcomm { margin-top: 6px; }
+/* Friends, family or colleagues, and anyone under 18 (NotPartnersRead): the opening sits above the views. */
+.rwheel > :is([data-minor-reading], [data-interaction-read]) { margin: 0 0 18px; }
 .rcomm__title { margin: 0; font-size: var(--text-lg); }
 .rcomm__receipt { margin: 0; overflow-wrap: anywhere; }
 
