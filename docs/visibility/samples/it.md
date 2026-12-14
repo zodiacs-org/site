@@ -216,7 +216,7 @@ La Luna nuova del 9 dicembre 2026 è esatta alle 00:51 UTC, con il Sole e la Lun
 
 In Sagittario la Luna nuova mette al centro il senso delle cose, i viaggi e le convinzioni. Come primo passo, scegli un argomento che vuoi capire meglio e cerca un libro o un corso che ne parli.
 
-Annota quello che decidi e riprendilo alla Luna piena successiva, a metà strada.
+Annota quello che decidi e riprendilo alla Luna piena successiva, mezzo mese dopo.
 
 **Che cosa cambia per ogni segno**
 

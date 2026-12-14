@@ -102,7 +102,7 @@ export const it: LunationCopy = {
     ]
     : [
       `In ${sign(f.sign)} la Luna nuova mette al centro ${SIGN_TOPIC[f.sign]}. ${FIRST_STEP[f.sign]}`,
-      'Annota quello che decidi e riprendilo alla Luna piena successiva, a metà strada.',
+      'Annota quello che decidi e riprendilo alla Luna piena successiva, mezzo mese dopo.',
     ]),
   signNotesHeading: 'Che cosa cambia per ogni segno',
   signNotesIntro: 'Se si conta dal tuo segno solare (case solari a segno intero), questa Luna cade in un’area diversa per ogni segno.',

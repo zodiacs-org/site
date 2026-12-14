@@ -43,7 +43,7 @@ const SIGN_TOPIC: Record<string, string> = {
   leo: 'a expressão pessoal, o orgulho e a alegria',
   virgo: 'a ordem, o trabalho bem feito e os detalhes',
   libra: 'os acordos, o senso de justiça e a convivência',
-  scorpio: 'a confiança, o que é dividido e o que se transforma',
+  scorpio: 'a confiança, o que é compartilhado e o que se transforma',
   sagittarius: 'o sentido das coisas, as viagens e as crenças',
   capricorn: 'a responsabilidade, as metas e o tempo',
   aquarius: 'a amizade, os grupos e as ideias novas',
