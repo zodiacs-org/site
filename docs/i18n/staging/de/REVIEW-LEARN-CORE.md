@@ -9,11 +9,11 @@ Scope: the 27 core Learn articles (10 planets, 12 houses, 5 aspects), written in
 Method: each article was written natively in German from its English twin (same
 facts, same sections, same links, new sentences), then edited by a second pass that
 read every file beside its English source. Both passes were AI passes. **This is not
-a native human review.** The staging checklist (`CHECKLIST.md`) still asks for a
-native speaker before anything is released.
+a native human review.** A native speaker still has to read
+these before anything is released.
 
 Verdict: **natively written and ready for a native read.** Register is `du`
-throughout, terminology follows `COPY-DECK.md` and `glossary.json` (Geburtshoroskop,
+throughout, terminology is proposed here and awaits native review (Geburtshoroskop,
 Aszendent, Häuserspitze, Orbis, Domizil, Exil, Erhöhung, Fall, Konjunktion, Sextil,
 Quadrat, Trigon, Opposition, Saturnwiederkehr, rückläufig), and jokes were found again
 in German rather than carried over.
@@ -37,7 +37,7 @@ in German rather than carried over.
 | Frontmatter keys | same as the English twin plus `locale: de` and `draft: true`; `kind`, `planet`, `house`, `aspect` and `angle` values unchanged |
 | FAQ entries | same count and order as the English twin (4 for planets, 3 for houses and aspects) |
 | Internal links | every English link appears with `/de` in front, same slug and anchor; no other link; checked by script |
-| German banned-term patterns (invest*, Aktie, Börse, Wette, Lotto, Glücksspiel, garant*, Krypto*, Blockchain, Token, Markt*, diagnos*, *krankheit, heil*, Therapie) and the English-leftover pattern, from `glossary.json` | no hits |
+| German banned-term patterns (invest*, Aktie, Börse, Wette, Lotto, Glücksspiel, garant*, Krypto*, Blockchain, Token, Markt*, diagnos*, *krankheit, heil*, Therapie) and the English-leftover pattern | no hits |
 | Watch list (Schicksal, vorherbestimmt, "mit Sicherheit", versprochen, kosmische Energie, Schwingung, manifestieren, Seelenverwandter, Zwillingsflamme, spekulieren) | none |
 | "Sternzeichen" first for Krebs, Jungfrau, Waage | link text and first mention carry it; Krebs never beside health words, Jungfrau never near sexuality or minors, Waage never near body weight |
 | Gender | neutral wording ("Menschen", "wer", "Kolleginnen und Kollegen" only where a person noun is needed); no star, colon or underscore |
@@ -108,12 +108,12 @@ in German rather than carried over.
   sentence on that page.
 - The Venus FAQ names the Fall in "Sternzeichen Jungfrau" in one plain dignity sentence.
   It sits away from the love wording. Sensitivity reviewer: please glance at it.
-- "Widder gegenüber Sternzeichen Waage" (opposition) follows the deck rule that
+- "Widder gegenüber Sternzeichen Waage" (opposition) follows the proposed rule that
   Waage is always "Sternzeichen Waage" at its link and first mention, and reads a
   little heavy.
 - "Saturn-Return" appears once, in parentheses, on the Saturn page ("auch Saturn-Return
-  genannt"), as `COPY-DECK.md` allows; everywhere else it is Saturnwiederkehr.
-- Planet and sign names carry the deck's choices (Merkur, Neptun, im Löwen, in den
+  genannt"), as a one-time mention; everywhere else it is Saturnwiederkehr.
+- Planet and sign names carry the choices proposed here (Merkur, Neptun, im Löwen, in den
   Zwillingen); the rest is idiom and rhythm only a native ear will settle.
 
 ## Corrections the English sources would profit from
