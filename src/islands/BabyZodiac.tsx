@@ -12,6 +12,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { signForLongitude, signName, signPrepositional, type Sign } from '../lib/signs';
 import { signInRu } from '../lib/sign-ru';
 import { birthdaySlug } from '../lib/birthdays';
+import { moonSignsByDay, type MoonDaySpan } from '../lib/moon-week';
 import { localizePath, normalizeCatalogLocale, t, type CatalogLocale as Locale } from '../lib/i18n';
 import { intlLocale } from '../lib/i18n/dates';
 import { planetLabel } from '../lib/i18n/astrology';
@@ -21,13 +22,11 @@ import sky from '../data/sky.json';
 
 interface Props { locale?: Locale }
 
-interface MoonSpan { fromISO: string; toISO: string; sign: Sign }
-
 interface Reading {
   dueISO: string;
   computedUtc: Date;
   sun: { kind: 'single'; sign: Sign; nearEdge: Sign | null } | { kind: 'split'; a: Sign; b: Sign };
-  moonSpans: MoonSpan[];
+  moonSpans: MoonDaySpan[];
   retro: string[];
   birthdayHref: string;
 }
@@ -85,18 +84,10 @@ export default function BabyZodiac({ locale: rawLocale = 'en' }: Props) {
         sun = { kind: 'single', sign: s0, nearEdge };
       }
 
-      // Moon: noon sign for due-3 … due+3, compressed into spans.
-      const spans: MoonSpan[] = [];
-      for (let d = -3; d <= 3; d += 1) {
-        const at = new Date(noon.getTime() + d * DAY);
-        const sign = signForLongitude(bodyLongitude('Moon', at));
-        const last = spans[spans.length - 1];
-        if (last && last.sign.slug === sign.slug) {
-          last.toISO = at.toISOString();
-        } else {
-          spans.push({ fromISO: at.toISOString(), toISO: at.toISOString(), sign });
-        }
-      }
+      // Moon: every sign it is in from 00:00 UTC on due-3 to the end of due+3, each with the days it is in
+      // (a day it changes sign belongs to both signs).
+      const weekStart = new Date(dayStart.getTime() - 3 * DAY).toISOString().slice(0, 10);
+      const spans = moonSignsByDay(weekStart, 7, (at) => bodyLongitude('Moon', at));
 
       // Retrogrades active on the due date, from the committed windows.
       const retro = (sky.retrogrades as { planet: string; from: string; to: string | null }[])
@@ -197,9 +188,9 @@ export default function BabyZodiac({ locale: rawLocale = 'en' }: Props) {
             <p>{t(locale, 'babyMoonBody')}</p>
             <ul class="baby-spans">
               {reading.moonSpans.map((s) => (
-                <li key={s.fromISO}>
+                <li key={s.sign.slug}>
                   <span class="baby-receipt">
-                    {s.toISO !== s.fromISO ? rangeWords(locale, fmtDay(s.fromISO, locale), fmtDay(s.toISO, locale)) : fmtDay(s.fromISO, locale)}
+                    {s.toDay !== s.fromDay ? rangeWords(locale, fmtDay(s.fromDay, locale), fmtDay(s.toDay, locale)) : fmtDay(s.fromDay, locale)}
                   </span>
                   <span>{locale === 'ru' ? `${t(locale, 'moonIn').replace(/(^| )в$/u, '')} ${signInRu(s.sign)}`.trimStart() : `${t(locale, 'moonIn')} ${signName(s.sign, locale)}`}</span>
                 </li>

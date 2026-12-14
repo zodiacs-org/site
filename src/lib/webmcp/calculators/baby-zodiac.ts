@@ -1,13 +1,15 @@
 /**
  * /baby-zodiac/'s reading for a due date, as BabyZodiac computes it (baby-zodiac.test.ts runs the island's code beside
  * this): the Sun's sign at noon UTC, or both signs when the Sun changes sign that day, with a near-edge neighbour;
- * the Moon's noon sign from three days before to three days after, as spans; and the planets retrograde at noon,
- * from the committed retrograde windows, which cover a stated span only.
+ * every sign the Moon is in from 00:00 UTC three days before to the end of three days after, each with the first and
+ * last UTC day it is in (src/lib/moon-week.ts); and the planets retrograde at noon, from the committed retrograde
+ * windows, which cover a stated span only.
  */
 import sky from '../../../data/sky.json';
 import { bodyLongitude } from '../../engine/full';
 import { signForLongitude } from '../../signs';
 import { birthdaySlug } from '../../birthdays';
+import { moonSignsByDay } from '../../moon-week';
 import { ENGINE, pageUrl } from './format';
 
 const DAY = 86400_000;
@@ -27,14 +29,9 @@ export function babyZodiacResult(due: string) {
     sun = { changesSignThatDay: false, signs: [s0.name], nearEdge: nearEdge?.name ?? null };
   }
 
-  const moonSpans: { from: string; to: string; sign: string }[] = [];
-  for (let d = -3; d <= 3; d += 1) {
-    const at = new Date(noon.getTime() + d * DAY);
-    const sign = signForLongitude(bodyLongitude('Moon', at)).name;
-    const last = moonSpans[moonSpans.length - 1];
-    if (last && last.sign === sign) last.to = at.toISOString();
-    else moonSpans.push({ from: at.toISOString(), to: at.toISOString(), sign });
-  }
+  const weekStart = new Date(dayStart.getTime() - 3 * DAY).toISOString().slice(0, 10);
+  const moonSpans = moonSignsByDay(weekStart, 7, (at) => bodyLongitude('Moon', at))
+    .map(({ fromDay, toDay, sign }) => ({ from: fromDay, to: toDay, sign: sign.name }));
 
   // The page lists retrograde planets from sky.json's windows; outside their span it can say nothing either way.
   const covered = noon >= new Date(sky.from) && noon < new Date(sky.to);

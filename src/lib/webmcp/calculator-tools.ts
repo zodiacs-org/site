@@ -250,8 +250,9 @@ export const CALCULATOR_TOOLS: readonly CalculatorToolDescriptor[] = Object.free
     path: '/baby-zodiac/',
     title: 'Baby zodiac',
     description: 'A due date\'s likely signs, as this page reads them: the Sun\'s sign (both, if it changes sign that '
-      + 'day), the Moon\'s noon sign from three days before to three days after, and the planets retrograde that day '
-      + 'while the site\'s retrograde table covers it. ' + CALCULATED,
+      + 'day), every sign the Moon is in from the start of three days before to the end of three days after, with the '
+      + 'UTC days each is in, and the planets retrograde that day while the site\'s retrograde table covers it. '
+      + CALCULATED,
     inputSchema: object({
       dueDate: {
         type: 'string',
