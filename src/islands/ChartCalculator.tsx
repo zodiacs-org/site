@@ -137,7 +137,7 @@ type ChartSignature = import('../lib/chart-signature').ChartSignature;
 type ShareSurfaceModule = typeof import('./PositionsShareSurface');
 type ShareDialogModule = typeof import('./ChartShareDialog');
 type ChartActionDockModule = typeof import('./ChartActionDock');
-const loadWheel = createModuleLoader(() => import('../lib/wheel/Wheel'));
+const loadWheel = createModuleLoader(() => import('../lib/wheel/LocalizedWheel'));
 // The Sun card's lockup ring and the sign it turns to (ring-front.ts): small
 // and optional, so a failed download only leaves the card without its ring.
 const loadRingTurn = createModuleLoader(() => import('./RingTurn'));
@@ -2894,6 +2894,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                         data-spotlight-phase={spotlight?.phase}
                       >
                         <Wheel
+                          locale={locale}
                           bodies={chart.bodies.filter((b) => b.body !== 'South Node')}
                           asc={asc}
                           mc={chart.angles?.mc ?? null}
