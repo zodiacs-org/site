@@ -13,6 +13,10 @@
  * import/export lines. Link and image text is prose and is checked.
  *
  * Line numbers are the file's own: every removed span keeps its line breaks.
+ *
+ * The FAQ in the frontmatter (`faq[].q`, `faq[].a`) is reader-visible, so
+ * `frenchFaqProblems` checks those strings by the same rules. The rest of the
+ * frontmatter is not read.
  */
 
 export const NNBSP = ' ';
@@ -71,7 +75,10 @@ function describe(char) {
  * An empty list is a clean file.
  */
 export function frenchTypographyProblems(source) {
-  const text = proseOf(source);
+  return scanProse(proseOf(source));
+}
+
+function scanProse(text) {
   const problems = [];
   let line = 1;
   let lineStart = 0;
@@ -126,6 +133,56 @@ export function frenchTypographyProblems(source) {
   return problems;
 }
 
+/**
+ * The `faq` entries of a source's frontmatter as `{ index, field, text }`.
+ * Reads the shape the Learn pages are written in (a list of `q` and `a`
+ * strings in double or single quotes) and throws on anything else, so a page
+ * written another way cannot slip past the check unread.
+ */
+export function faqStrings(source) {
+  const match = /^---[ \t]*\n([\s\S]*?)\n---[ \t]*(?:\n|$)/u.exec(source.replace(/\r\n?/gu, '\n'));
+  if (!match) return [];
+  const lines = match[1].split('\n');
+  const start = lines.findIndex((line) => /^faq:[ \t]*$/u.test(line));
+  if (start === -1) return [];
+  const entries = [];
+  let index = -1;
+  for (let at = start + 1; at < lines.length; at += 1) {
+    const line = lines[at];
+    if (line.trim() === '') continue;
+    // The next top-level key ends the list.
+    if (/^\S/u.test(line) && !line.startsWith('- ')) break;
+    const field = /^(\s*)(- )?(q|a):[ \t]*(.*?)[ \t]*$/u.exec(line);
+    if (!field) throw new Error(`faq line ${at + 1} of the frontmatter is not a "q:" or "a:" string: ${line}`);
+    if (field[2]) index += 1;
+    if (index < 0) throw new Error(`faq line ${at + 1} of the frontmatter starts without a "- " entry: ${line}`);
+    entries.push({ index, field: field[3], text: unquote(field[4], at + 1) });
+  }
+  return entries;
+}
+
+function unquote(value, lineNumber) {
+  if (/^"(?:[^"\\]|\\.)*"$/u.test(value)) {
+    try {
+      return JSON.parse(value);
+    } catch {
+      throw new Error(`faq line ${lineNumber} of the frontmatter has an escape this check does not read: ${value}`);
+    }
+  }
+  if (/^'(?:[^']|'')*'$/u.test(value)) return value.slice(1, -1).replaceAll("''", "'");
+  throw new Error(`faq line ${lineNumber} of the frontmatter is not a quoted string: ${value}`);
+}
+
+/**
+ * Violations in the frontmatter FAQ, by the same rules as the body:
+ * `{ where: 'faq[2].a', column, rule, mark, found, context }`.
+ */
+export function frenchFaqProblems(source) {
+  return faqStrings(source).flatMap(({ index, field, text }) => scanProse(proseOf(text))
+    .map(({ line: _line, ...problem }) => ({ where: `faq[${index}].${field}`, ...problem })));
+}
+
 export function formatFrenchTypographyProblem(file, problem) {
-  return `${file}:${problem.line}:${problem.column} ${problem.rule} "${problem.mark}" has ${problem.found}: …${problem.context}…`;
+  const place = problem.where ? `${problem.where}:${problem.column}` : `${problem.line}:${problem.column}`;
+  return `${file}:${place} ${problem.rule} "${problem.mark}" has ${problem.found}: …${problem.context}…`;
 }
