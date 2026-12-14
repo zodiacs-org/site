@@ -486,7 +486,24 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     <SkyTicker />
     <div class="home-sky__actions">
       <a class="textlink home-sky__link" href="/today/">Today’s sky <span class="arr" aria-hidden="true">→</span></a>
-      <MoonComparison sun={null} guest client:media="(max-width:760px)" />
+      <MoonComparison sun={null} guest client:visible />
+      <script is:inline>
+        // A fast first tap can arrive while the comparison is still downloading.
+        (() => {
+          const island = document.currentScript.parentElement.querySelector('astro-island[ssr]');
+          if (!island) return;
+          const button = island.querySelector('.moon-compare');
+          const remember = () => button.setAttribute('aria-busy', 'true');
+          button.addEventListener('click', remember, { once: true });
+          island.addEventListener('astro:hydrate', () => {
+            button.removeEventListener('click', remember);
+            if (!button.hasAttribute('aria-busy')) return;
+            button.removeAttribute('aria-busy');
+            const ready = island.querySelector('.moon-compare');
+            if (ready?.getClientRects().length && !document.hidden) ready.click();
+          }, { once: true });
+        })();
+      </script>
     </div>
   </section>
 
