@@ -130,7 +130,7 @@ just over half). At 2,3 days a calendar day contains a sign change about 44
 percent of the time, so every Turkish page now says one of two things:
 
 - where the English gave the share of birthdays on a switch day, where the hour
-  decides: "doğum günlerinin yaklaşık yarısı" (about half);
+  decides: "doğum günlerinin yarıya yakını" (close to half);
 - where the English said the date alone settles the Moon sign: "yarıdan biraz
   fazlası" (a bit more than half).
 
@@ -214,7 +214,8 @@ have to loosen the scanner first; this batch does not.
 
 ## Questions for a native Turkish reader
 
-1. "yerleşim" for "placement" throughout (not "konum"). Does it read heavy?
+1. (Settled for this batch.) "yerleşim" for "placement" throughout, not "konum".
+   Kept by decision of 2026-12-14 as the standard word for the language.
 2. Person nouns: "Koç Güneşi", "Boğa Ay'ı", "Akrep Güneşi" (Sun and Moon pages)
    versus "Koç burcundaki Güneş". Both appear; which should be the house form?
 3. Title pattern "Güneş Koç burcunda: ..." (the `burcunda` form in every title,
@@ -225,8 +226,8 @@ have to loosen the scanner first; this batch does not.
 5. Idiom swaps: Mercury in Leo "simitçi" for the taco place, Mercury in Pisces
    "Karadeniz'de bir hafta kalsa eve oranın şivesiyle döner", Moon in Cancer
    "iyisiyle de, zaman zaman fazla sulu haliyle de". Charming or off key?
-6. Mercury in Capricorn title "yönetici özeti" is the business term "executive
-   summary" while `yönetici` elsewhere means the ruling planet.
+6. (Settled in the revision below.) Mercury in Capricorn title "yönetici özeti"
+   collided with `yönetici` as the ruling planet; it is now "kısa ve öz".
 7. Sun in Libra "su terazisi" (spirit level) as an echo of the sign name; Moon
    in Libra and Mars in Libra play on the same word.
 8. Mars: "dürtü" for drive, "yan yan" for the Cancer crab walk, weekday
@@ -292,6 +293,61 @@ which is normal for an agglutinative language.
 | `mars-in-capricorn.mdx` | Mars Oğlak burcunda: takvime bağlı hırs | 39 | 149 | 362 / 421 |
 | `mars-in-aquarius.mdx` | Mars Kova burcunda: emir almayan dürtü | 38 | 150 | 367 / 474 |
 | `mars-in-pisces.mdx` | Mars Balık burcunda: dalga dalga gelen dürtü | 44 | 152 | 395 / 490 |
+
+## Revision after the independent review, 2026-12-14
+
+The independent review of the first head (87a088e5) returned NEEDS FIXES. All
+three blocking sections and the non-blocking polish are fixed in the next
+commit. No claim, figure or structure changed; this is a line edit.
+
+**Meaning reversals (7).**
+
+| File | Was | Now |
+|---|---|---|
+| `mars-in-capricorn` | "son tarihi geçen" (missed the deadline), rest garbled | "işi son tarihten önce teslim eden", and the founder's overnight success has "dokuz yıllık bir tablo" behind it |
+| `sun-in-sagittarius` | "yok eder" (destroys) | "çekip gider" (then gone) |
+| `mercury-in-capricorn` | "Yalnızca yeni duygular değil, yeni olgular ister" | "Yeni duygular değil, yeni olgular ister" |
+| `moon-in-sagittarius` | "büyütür" (exaggerates) | "Onlara daha geniş bir çerçeveden bakar" (widens the frame) |
+| `mercury-in-leo` | "üretir" (fabricates) | "sahneler" (stages) |
+| `mercury-in-pisces` | "çözer" (solves) | "eritir" (dissolves) |
+| `mars-in-aquarius` | "bu battı" (this failed) | "bu canımı yaktı" (that stung) |
+
+**Grammar.** `kasteder`, `on bininci`, `yurt dışında`, `hak edilene` (now "emek
+verilmiş olana", with "karşılıksız gelen" for the unearned), `hepsini`; Sun in
+Capricorn "gecesiyle", "kırk yaşında" and "on dört yaşında", and "sormadan çok
+önceden beri"; `doğrudanlaşır` became "çabuk açık sözlü olur"; the person
+switches in Sun in Gemini (line 10) and Sun in Pisces (lines 10 and 26) now
+stay in the third person inside each sentence. Mars in Capricorn also lost the
+calque "eyleme dönük madde" ("yapılacaklar listesine çevrilemeyen duygular").
+
+**Words that embarrassed or collided.** Moon in Cancer "fazla sulu" (cheeky)
+became "fazla gözü yaşlı". "İşte," read as the particle in Mercury in Aries,
+Gemini and Cancer and in the Virgo heading; all four are "İş yerinde". Mercury
+in Capricorn title: "kısa ve öz".
+
+**Calques smoothed.** "sıfıra döndürülmüş mutfak" (Moon in Virgo), "Dürüstçe
+ölçeklenmiştir" (Moon in Leo), "silahsızlandırıcıdır" (Mercury in Cancer),
+"makbuzlarla" (Mercury in Scorpio, now "kanıtıyla"), "anlar çözünürlüğünde"
+(Sun in Scorpio), "dedikodu davanın altındadır" and "sabit burcun küçük yazısı"
+(Mars in Aquarius, both paragraphs rewritten), "baraj bırakır" (Mars in
+Pisces), "özelde" (Mars in Leo, now "kimse görmeden"), "raliler" (Mars in
+Gemini), "teslimat" (Mars in Sagittarius and Mercury in Aries). Mercury in
+Aquarius, the "learns" answer, was rewritten in full.
+
+**Consistency.**
+
+- Moon pages: the share of birthdays where the hour decides is "yarıya
+  yakını" everywhere, so Moon in Taurus no longer holds "yarıdan biraz
+  fazlası" and "yaklaşık yarısı" in one answer. The share where the date alone
+  settles it stays "yarıdan biraz fazlası".
+- Weekdays are lowercase and take no apostrophe ("salıyı", "cumaya",
+  "pazartesi günü").
+- One form of the state noun, "hâl" with a circumflex ("hâli", "hâlinde"), and
+  "resmî" and "gayriresmî", as TDK has them. "hikâye" and "şikâyet" already did.
+- "yerleşim" stays as the word for placement across this batch.
+
+The gates were run again after the revision; see the pull request for the
+results.
 
 ## Ideas for Dias (not built)
 
