@@ -12,6 +12,7 @@ import {
   DEVELOPER_PAGES, SKY_DATA_FOLDERS, developerExpectations, developerStructuredDataErrors, servesUrlIn, skyDataFiles,
 } from './developer-structured-data-checks.mjs';
 import { readEventsPublication } from './lib/events-publications.mjs';
+import { breadcrumbCanonicalErrors } from './breadcrumb-canonical-checks.mjs';
 
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const dist = resolve(repo, 'dist');
@@ -44,6 +45,10 @@ const developerExpected = developerExpectations({
 });
 let documentCount = 0;
 let nodeCount = 0;
+// Every built page's declared canonical, by built path, and every breadcrumb
+// item, checked against each other once all pages are read (ZOD-497).
+const canonicalOfBuiltPath = new Map();
+const breadcrumbItems = [];
 
 async function htmlFiles(directory) {
   const entries = await readdir(directory, { withFileTypes: true });
@@ -235,13 +240,14 @@ function validateApplication(node, label) {
 for (const file of await htmlFiles(dist)) {
   const html = await readFile(file, 'utf8');
   const label = relative(dist, file).split(sep).join('/');
-  if (attr(html, 'name', 'robots')) continue;
   const builtPath = label === 'index.html'
     ? '/'
     : label.endsWith('/index.html')
       ? `/${label.slice(0, -'index.html'.length)}`
       : `/${label}`;
   const canonicals = canonicalHrefs(html);
+  if (canonicals.length === 1 && canonicals[0]) canonicalOfBuiltPath.set(builtPath, canonicals[0]);
+  if (attr(html, 'name', 'robots')) continue;
   if (canonicals.length !== 1) {
     failures.push(`${label}: indexable page needs exactly one canonical URL (found ${canonicals.length})`);
   }
@@ -274,6 +280,11 @@ for (const file of await htmlFiles(dist)) {
     const breadcrumb = nodes.find((node) => hasType(node, 'BreadcrumbList'));
     if (!breadcrumb) failures.push(`${label}: indexable page is missing BreadcrumbList`);
     else validateBreadcrumb(breadcrumb, label, pathname);
+  }
+  for (const list of nodes.filter((node) => hasType(node, 'BreadcrumbList'))) {
+    (Array.isArray(list.itemListElement) ? list.itemListElement : []).forEach((item, index) => {
+      breadcrumbItems.push({ label, position: index + 1, target: item?.item ?? item?.url });
+    });
   }
 
   if (pathname === '/') {
@@ -383,6 +394,7 @@ for (const path of Object.keys(DEVELOPER_PAGES)) {
   if (!seenDeveloper.has(path)) failures.push(`${path}: developer page missing from indexable output`);
 }
 failures.push(...editorialSitemapErrors(await readFile(resolve(dist, 'sitemap.xml'), 'utf8')));
+failures.push(...breadcrumbCanonicalErrors(breadcrumbItems, canonicalOfBuiltPath, SITE_ORIGIN));
 
 if (failures.length) {
   console.error(`validate-schema: ${failures.length} failure(s)`);

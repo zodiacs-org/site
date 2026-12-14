@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOCALIZED_PATHS, availableLocalesForPath } from '../lib/i18n';
+import { LOCALE_PATH_PREFIX, LOCALIZED_PATHS, availableLocalesForPath } from '../lib/i18n';
 import { SIGNS, SIGN_SLUGS, signName } from '../lib/signs';
 import { EXPANSION_FAMILY_IDS as FAMILY_IDS, expansionState, familyForPath as familyOf } from '../lib/locale-expansion/policy.mjs';
 import { horoscopeModule } from '../lib/locale-expansion/horoscope/modules';
@@ -11,7 +11,7 @@ import { CHINESE_ZODIAC_ANIMALS } from '../data/chinese-zodiac';
 import learnTranslations from '../data/learn-translations.json';
 import { expansionFamilyPaths, hreflangRouteFamily } from '../../scripts/i18n-hreflang-policy.mjs';
 import { BREADCRUMB_LABELS, breadcrumbLabel } from './seo.en.mjs';
-import { breadcrumbLabelForLocale } from './seo';
+import { automaticBreadcrumbItems, breadcrumbLabelForLocale } from './seo';
 import { LOCAL_BREADCRUMB_KEYS, localBreadcrumbLabel } from './breadcrumb-labels';
 
 /**
@@ -191,5 +191,65 @@ describe('breadcrumb names on translated pages (ZOD-495)', () => {
       expect(localBreadcrumbLabel(segment, 'en')).toBeUndefined();
       expect(breadcrumbLabelForLocale(segment, 'en')).toBe(breadcrumbLabel(segment));
     }
+  });
+});
+
+/** The languages whose pages SEO.astro gives a trail, Russian included. */
+type Localized = Translated | 'ru';
+const LOCALIZED: readonly Localized[] = [...TRANSLATED, 'ru'];
+const SITE = 'https://zodiacs.org';
+
+describe('breadcrumb item URLs (ZOD-497)', () => {
+  it('points every step of a translated page\'s trail at the canonical URL of the page it names', () => {
+    // Every canonical on the site ends in a slash (/es/, /es/tools/). The
+    // trail runs from the language home down to the page, one step per
+    // path segment, each step the canonical of the page at that depth.
+    const problems: string[] = [];
+    const pagesByLocale: Partial<Record<Localized, number>> = {};
+    for (const path of ['/', ...PUBLISHED_UNIVERSE]) {
+      for (const locale of availableLocalesForPath(path) ?? []) {
+        if (!(LOCALIZED as readonly string[]).includes(locale)) continue;
+        const prefix = LOCALE_PATH_PREFIX[locale as Localized];
+        const pagePath = `${prefix}${path}`;
+        const segments = segmentsOf(path);
+        const expected = path === '/'
+          ? [`${SITE}/`, `${SITE}${prefix}/`]
+          : [`${SITE}${prefix}/`, ...segments.map((_, depth) => `${SITE}${prefix}/${segments.slice(0, depth + 1).join('/')}/`)];
+        const actual = automaticBreadcrumbItems(pagePath, locale as Localized).map(({ item }) => item);
+        if (JSON.stringify(actual) !== JSON.stringify(expected)) problems.push(`${pagePath}: ${actual.join(' > ')}`);
+        if (actual.at(-1) !== `${SITE}${pagePath}`) problems.push(`${pagePath}: the last step is not the page itself`);
+        pagesByLocale[locale as Localized] = (pagesByLocale[locale as Localized] ?? 0) + 1;
+      }
+    }
+    for (const locale of LOCALIZED) expect(pagesByLocale[locale], locale).toBeGreaterThan(10);
+    expect(problems).toEqual([]);
+  });
+
+  it('gives each language home its slash', () => {
+    for (const locale of LOCALIZED) {
+      const prefix = LOCALE_PATH_PREFIX[locale];
+      expect(automaticBreadcrumbItems(`${prefix}/tools/`, locale)[0], locale).toEqual({
+        '@type': 'ListItem', position: 1, name: 'Zodiacs.org', item: `${SITE}${prefix}/`,
+      });
+      expect(automaticBreadcrumbItems(`${prefix}/`, locale).map(({ item }) => item), locale)
+        .toEqual([`${SITE}/`, `${SITE}${prefix}/`]);
+    }
+    expect(automaticBreadcrumbItems('/es/sky-calendar/', 'es')).toEqual([
+      { '@type': 'ListItem', position: 1, name: 'Zodiacs.org', item: 'https://zodiacs.org/es/' },
+      { '@type': 'ListItem', position: 2, name: 'Suscríbete al cielo', item: 'https://zodiacs.org/es/sky-calendar/' },
+    ]);
+  });
+
+  it('leaves English trails as they were', () => {
+    expect(automaticBreadcrumbItems('/horoscopes/taurus/love/', 'en').map(({ position, item }) => [position, item])).toEqual([
+      [1, 'https://zodiacs.org/'],
+      [2, 'https://zodiacs.org/horoscopes/'],
+      [3, 'https://zodiacs.org/horoscopes/taurus/'],
+      [4, 'https://zodiacs.org/horoscopes/taurus/love/'],
+    ]);
+    expect(automaticBreadcrumbItems('/tools/', 'en')).toEqual([
+      { '@type': 'ListItem', position: 1, name: 'Zodiacs.org', item: 'https://zodiacs.org/' },
+      { '@type': 'ListItem', position: 2, name: breadcrumbLabel('tools'), item: 'https://zodiacs.org/tools/' },
+    ]);
   });
 });
