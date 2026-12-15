@@ -1,3 +1,4 @@
+import { pairOrbits } from '../src/lib/pair-orbits.mjs';
 import { describe, expect, it } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -100,14 +101,16 @@ describe('the sign pair picture plan (2026-12-10)', () => {
     expect(PAIR_SLUGS.filter((slug) => pairArtPlan(slug).figures[0] !== slug.split('-')[0])).toEqual(swapped);
   });
 
-  it('names the figures in the alt text in the order they stand, left to right, for all 78 pairs', () => {
+  it('describes every current illustration in zodiac order, showing a shared sign just once', () => {
     const name = (slug) => OG_SIGNS.find((sign) => sign.slug === slug).name;
     for (const slug of PAIR_SLUGS) {
       const plan = pairArtPlan(slug);
       const { alt } = pairArtCardCopy(slug);
-      expect(alt, slug).toContain('Two fresco panels show the ' + name(plan.figures[0]) + ' ');
-      expect(alt, slug).toContain(' and the ' + name(plan.figures[1]) + ' ');
-      expect(alt, slug).toMatch(/with their pastel symbols\.$/u);
+      const { discs, svg } = pairOrbits(...plan.figures);
+      expect(discs.map(d => d.slug)).toEqual([...new Set(plan.figures)]);
+      expect(svg).not.toContain('sign-art');
+      const names = discs.map(d => name(d.slug));
+      expect(alt, slug).toContain(names.length === 1 ? 'A single ' + names[0] + ' symbol' : names.join(' and ') + ' symbols.');
     }
   });
 
@@ -137,9 +140,8 @@ describe('the sign pair picture plan (2026-12-10)', () => {
     expect(PAIR_ART_CARD_SHADE[2]).toBe('linear-gradient(180deg, rgba(6, 7, 9, 0.15) 0%, rgba(6, 7, 9, 0) 20%)');
     expect(PAIR_ART_CARD_SHADE).toEqual(ART_PAGE_CARD_SHADE.map((layer, i) => (i === 2 ? layer.replace('rgba(6, 7, 9, 0.48)', 'rgba(6, 7, 9, 0.15)') : layer)));
     const og = readFileSync(new URL('./build-og-void.mjs', import.meta.url), 'utf8');
-    const calls = og.match(/shadeLayer\([^)]*\)/gu);
-    expect(calls.filter((call) => call !== 'shadeLayer()')).toEqual(['shadeLayer([], PAIR_ART_CARD_SHADE)']);
-    expect(og.match(/function pairArtLayer\(png\) \{[\s\S]*?\n\}/u)?.[0]).toContain('shadeLayer([], PAIR_ART_CARD_SHADE)');
+    expect(og).not.toContain('shadeLayer([], PAIR_ART_CARD_SHADE)');
+    expect(og).toContain('pairOrbits(left, right)');
   });
 
   it('stands the figures above where the picture fades out over the footer row', () => {
@@ -161,12 +163,14 @@ describe('the sign pair picture plan (2026-12-10)', () => {
   });
 });
 
-describe('the published fresco pairs', () => {
+describe('the published orbit previews and archived pairs', () => {
   it('shows a distinct new preview for every pairing, with the original link intact', async () => {
     for (const slug of PAIR_SLUGS) {
-      const current = readFileSync(new URL('../public/assets/og/v10/pair/' + slug + '.jpg', import.meta.url));
+      const current = readFileSync(new URL('../public/assets/og/v11/pair/' + slug + '.jpg', import.meta.url));
       const original = readFileSync(new URL('../public/assets/og/v9/pair/' + slug + '.jpg', import.meta.url));
-      expect(current.equals(original), slug).toBe(false);
+      const previous = readFileSync(new URL('../public/assets/og/v10/pair/' + slug + '.jpg', import.meta.url));
+      expect(previous.equals(original), slug).toBe(false);
+      expect(current.equals(previous), slug).toBe(false);
       const meta = await sharp(current).metadata();
       expect([meta.width, meta.height, meta.format]).toEqual([1200, 630, 'jpeg']);
     }

@@ -19,6 +19,7 @@
 import Base from '../../layouts/Base.astro';
 import { isHeldPreview } from '../../lib/locale-expansion/policy.mjs';
 import ArtFrame from '../ArtFrame.astro';
+import { heroArtSrc, heroArtSrcset } from '../../lib/hero-art.mjs';
 import AskGuideLine from '../AskGuideLine.astro';
 import DailyWheelLegend from '../DailyWheelLegend.astro';
 import DailyLocaleReading from '../DailyLocaleReading.astro';
@@ -321,7 +322,12 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
       <div class="tdl-lights">
         <article class="tdl-light" style={`--sign:${sunSign.hue}`}>
           <div class="tdl-light__art">
-            <ArtFrame sign={sun.sign} locale={locale} sizes="(min-width: 761px) 600px, calc(100vw - 40px)" focus="50% 40%" spot="48% 52%" />
+            <ArtFrame
+              src={heroArtSrc('sun-limb', 'band', 780, 'webp')}
+              srcset={heroArtSrcset('sun-limb', 'band', 'webp')}
+              sizes="(min-width: 761px) 600px, calc(100vw - 40px)"
+              width={780} height={390} alt="" spot="65% 50%"
+            />
             <span class="tdl-light__tag">{c.sunTag(degreeMinutes(sun.degree))}</span>
           </div>
           <div class="tdl-light__body">
@@ -332,7 +338,12 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
         </article>
         <article class="tdl-light" style={`--sign:${moonSign.hue}`}>
           <div class="tdl-light__art">
-            <ArtFrame sign={moon.sign} locale={locale} sizes="(min-width: 761px) 600px, calc(100vw - 40px)" focus="50% 40%" spot="52% 52%" />
+            <ArtFrame
+              src={heroArtSrc('moon-phases', 'band', 780, 'webp')}
+              srcset={heroArtSrcset('moon-phases', 'band', 'webp')}
+              sizes="(min-width: 761px) 600px, calc(100vw - 40px)"
+              width={780} height={390} alt="" spot="65% 50%"
+            />
             <span class="tdl-light__tag">{c.moonTag(degreeMinutes(moon.degree), illumination)}</span>
           </div>
           <div class="tdl-light__body">

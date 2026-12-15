@@ -11,15 +11,31 @@
  * the two halves match. Only the three panels that show these pieces load this sheet; the
  * horoscope panel does not.
  */
-.art-1 > .art-frame:has(> img[src*="/card-art/photo/"]) { -webkit-mask-image: none; mask-image: none; border-radius: 16px; }
-.keepsake > .art-1:has(img[src*="/card-art/photo/"]) { width: 100%; margin-inline: 0; }
+.art-1 > .art-frame:has(> :is(img[src*="/card-art/photo/"], img[src*="/art/hero/"])) { -webkit-mask-image: none; mask-image: none; border-radius: 16px; }
+.keepsake > .art-1:has(:is(img[src*="/card-art/photo/"], img[src*="/art/hero/"])) { width: 100%; margin-inline: 0; }
 @media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .art-1 > .art-frame:has(> img[src*="/card-art/photo/"]) { -webkit-mask-image: var(--art-mask); mask-image: var(--art-mask); border-radius: 0; }
+  :root:not([data-theme="light"]) .art-1 > .art-frame:has(> :is(img[src*="/card-art/photo/"], img[src*="/art/hero/"])) { -webkit-mask-image: var(--art-mask); mask-image: var(--art-mask); border-radius: 0; }
 }
-:root[data-theme="dark"] .art-1 > .art-frame:has(> img[src*="/card-art/photo/"]) { -webkit-mask-image: var(--art-mask); mask-image: var(--art-mask); border-radius: 0; }
+:root[data-theme="dark"] .art-1 > .art-frame:has(> :is(img[src*="/card-art/photo/"], img[src*="/art/hero/"])) { -webkit-mask-image: var(--art-mask); mask-image: var(--art-mask); border-radius: 0; }
 @media (max-width: 530px) and (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) .keepsake > .art-1:has(img[src*="/card-art/photo/"]) { width: calc(100% + 36px); margin-inline: -18px; }
+  :root:not([data-theme="light"]) .keepsake > .art-1:has(:is(img[src*="/card-art/photo/"], img[src*="/art/hero/"])) { width: calc(100% + 36px); margin-inline: -18px; }
 }
 @media (max-width: 530px) {
-  :root[data-theme="dark"] .keepsake > .art-1:has(img[src*="/card-art/photo/"]) { width: calc(100% + 36px); margin-inline: -18px; }
+  :root[data-theme="dark"] .keepsake > .art-1:has(:is(img[src*="/card-art/photo/"], img[src*="/art/hero/"])) { width: calc(100% + 36px); margin-inline: -18px; }
+}
+
+.keepsake .art-1 .art-frame:has(img[src*="/art/hero/"]) { aspect-ratio: 2 / 1; }
+/* Keep both wheels complete above the badges, including in a wide chat. */
+.keepsake .art-1 .art-frame:has(img[src*="/photo/chart-twins-"]) {
+  aspect-ratio: 2 / 1;
+  background: #030405;
+  --fade-t: 10%;
+  --fade-b: 22%;
+}
+.keepsake .art-1 img[src*="/photo/chart-twins-"] {
+  object-fit: contain;
+  padding-bottom: 22px;
+}
+@media (max-width: 530px) {
+  .keepsake .art-1 img[src*="/photo/chart-twins-"] { padding-bottom: 10px; }
 }

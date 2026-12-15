@@ -1,0 +1,64 @@
+/* A sign's own hue over its existing picture. Both layouts have an art row.
+   The three-part reader gets this treatment on the opening card alone. */
+@media (max-width: 760px) {
+  :is(.today-sign-reading[data-today-sun-sign="aries"], .today-cards__row[data-sign="aries"]) {
+    --sign-trace: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6' d='M16 27C16 15 13 4 8 5C2 6 4 14 7 14M16 27C16 15 19 4 24 5C30 6 28 14 25 14'/%3E%3C/svg%3E");
+  }
+  :is(.today-sign-reading[data-today-sun-sign="taurus"], .today-cards__row[data-sign="taurus"]) {
+    --sign-trace: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6' d='M7 18a9 9 0 1 0 18 0a9 9 0 1 0 -18 0M3 4C9 4 8 9 16 9S23 4 29 4'/%3E%3C/svg%3E");
+  }
+  :is(.today-sign-reading[data-today-sun-sign="gemini"], .today-cards__row[data-sign="gemini"]) {
+    --sign-trace: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6' d='M6 4Q16 9 26 4M6 28Q16 23 26 28M12 6V26M20 6V26'/%3E%3C/svg%3E");
+  }
+  :is(.today-sign-reading[data-today-sun-sign="cancer"], .today-cards__row[data-sign="cancer"]) {
+    --sign-trace: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6' d='M15 12a5 5 0 1 1 -10 0a5 5 0 1 1 10 0M6 9Q12 2 27 8M17 20a5 5 0 1 1 10 0a5 5 0 1 1 -10 0M26 23Q20 30 5 24'/%3E%3C/svg%3E");
+  }
+  :is(.today-sign-reading[data-today-sun-sign="leo"], .today-cards__row[data-sign="leo"]) {
+    --sign-trace: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6' d='M13 19a5 5 0 1 1 0 -.1C12 15 4 4 15 4C24 4 21 13 19 18C13 30 22 30 25 25'/%3E%3C/svg%3E");
+  }
+  :is(.today-sign-reading[data-today-sun-sign="virgo"], .today-cards__row[data-sign="virgo"]) {
+    --sign-trace: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6' d='M3 6Q7 2 7 9V22M7 9Q13 -1 13 9V22M13 9Q19 -1 19 9V17Q19 25 27 27M19 16C20 4 31 10 25 18Q22 23 15 27'/%3E%3C/svg%3E");
+  }
+  :is(.today-sign-reading[data-today-sun-sign="libra"], .today-cards__row[data-sign="libra"]) {
+    --sign-trace: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6' d='M3 25H29M3 19H12C1 2 31 2 20 19H29'/%3E%3C/svg%3E");
+  }
+  :is(.today-sign-reading[data-today-sun-sign="scorpio"], .today-cards__row[data-sign="scorpio"]) {
+    --sign-trace: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6' d='M3 7Q7 1 7 9V24M7 9Q13 -1 13 9V24M13 9Q19 -1 19 9V20Q19 25 28 23M24 20L29 23L25 27'/%3E%3C/svg%3E");
+  }
+  :is(.today-sign-reading[data-today-sun-sign="sagittarius"], .today-cards__row[data-sign="sagittarius"]) {
+    --sign-trace: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6' d='M5 27L26 6M15 6H26V17M6 15L17 26'/%3E%3C/svg%3E");
+  }
+  :is(.today-sign-reading[data-today-sun-sign="capricorn"], .today-cards__row[data-sign="capricorn"]) {
+    --sign-trace: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6' d='M3 10Q6 4 8 10L10 21L15 5L19 21C22 32 32 22 26 18Q22 15 18 22L13 28'/%3E%3C/svg%3E");
+  }
+  :is(.today-sign-reading[data-today-sun-sign="aquarius"], .today-cards__row[data-sign="aquarius"]) {
+    --sign-trace: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6' d='M3 14L9 8L12 14L18 8L21 14L27 8M3 24L9 18L12 24L18 18L21 24L27 18'/%3E%3C/svg%3E");
+  }
+  :is(.today-sign-reading[data-today-sun-sign="pisces"], .today-cards__row[data-sign="pisces"]) {
+    --sign-trace: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6' d='M6 4Q17 16 6 28M26 4Q15 16 26 28M5 16H27'/%3E%3C/svg%3E");
+  }
+  :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-reading--compact .today-sign-reading__icon::after,
+  .today-sign-reading:not(.today-sign-reading--compact) .today-sign-reading__icon::after,
+  .today-cards__row > .today-cards__card:first-child:not(.today-cards__end) .today-cards__who::after {
+    content: "";
+    /* The card’s own ::before and ::after paint the clock and figure. */
+    position: absolute;
+    left: 4px;
+    bottom: calc(100% + 10px);
+    pointer-events: none;
+    width: min(clamp(30px, 9vw, 42px), max(0px, calc(var(--art-h, 128px) - 76px)));
+    aspect-ratio: 1;
+    background-color: var(--sign);
+    mask: var(--sign-trace) center / contain no-repeat;
+  }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  .today-fallback--picked .today-sign-reading:not(.today-sign-reading--compact) .today-sign-reading__icon::after,
+  .today-cards__row > .today-cards__card:first-child:not(.today-cards__end) .today-cards__who::after {
+    animation: sign-trace-in 440ms cubic-bezier(.23,1,.32,1) both;
+  }
+}
+@keyframes sign-trace-in {
+  from { opacity: 0; transform: scale(.6); }
+  to { opacity: 1; transform: scale(1); }
+}
