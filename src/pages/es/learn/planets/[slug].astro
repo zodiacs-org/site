@@ -1,7 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import LocalizedLearnArticle from '../../../../components/learn/LocalizedLearnArticle.astro';
-import learnTranslations from '../../../../data/learn-translations.json';
+import { translatedLearnPaths } from '../../../../lib/learn-translations';
 
 export async function getStaticPaths() {
   const entries = await getCollection(
@@ -10,7 +10,7 @@ export async function getStaticPaths() {
   );
   // Every published translation is listed in learn-translations.json (which
   // drives hreflang, the sitemap and the fallback exclusions), and vice versa.
-  const listed = learnTranslations.es.filter((p) => p.startsWith('/learn/planets/'));
+  const listed = translatedLearnPaths('es', 'planets');
   const built = entries.map((e) => `/learn/planets/${e.id.split('/').pop()}/`);
   for (const p of listed) if (!built.includes(p)) throw new Error(`learn-translations.json lists ${p} but no published es file exists`);
   for (const p of built) if (!listed.includes(p)) throw new Error(`Published es file ${p} is missing from learn-translations.json`);

@@ -1,6 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import { LEARN_TRANSLATION_SECTIONS, learnHubSections, translatedLearnPaths } from '../../lib/learn-translations';
 import { currentHoroscopeMonth, utcMonth } from '../../lib/horoscope-month.mjs';
 import daily from '../../data/daily.json';
 
@@ -10,19 +11,21 @@ export async function getStaticPaths() {
   const latestMonth = currentHoroscopeMonth(horoscopes.map((h) => h.data.month), utcMonth(daily.date));
   const currentHoroscopes = horoscopes.filter((h) => h.data.month === latestMonth);
 
+  // Each Learn hub is translated once this language publishes the first article of its section
+  // (learnHubSections): src/pages/fr/learn/[section]/index.astro. Until then it stays here.
   const staticSlugs = [
     ['learn'],
-    ['learn', 'planets'],
-    ['learn', 'houses'],
-    ['learn', 'aspects'],
-    ['learn', 'placements'],
+    ...LEARN_TRANSLATION_SECTIONS.filter((section) => !learnHubSections('fr').includes(section)).map((section) => ['learn', section]),
     ['horoscopes'],
   ];
 
   const dynamicSlugs = [
     // Compatibility pairs are translated: src/pages/fr/compatibility/[pair]/index.astro.
     // Rising-sign profiles are translated: src/pages/fr/rising-sign/[sign].astro.
-    ...learn.filter((l) => l.data.kind !== 'rising').map((l) => ['learn', ...l.id.split('/')]),
+    // Translated Learn articles: src/pages/fr/learn/{planets,houses,placements,aspects}/[slug].astro.
+    ...learn
+      .filter((l) => l.data.kind !== 'rising' && !translatedLearnPaths('fr').includes(`/learn/${l.id}/`))
+      .map((l) => ['learn', ...l.id.split('/')]),
     ...currentHoroscopes.map((h) => ['horoscopes', h.data.sign]),
   ];
 

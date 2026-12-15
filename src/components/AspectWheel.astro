@@ -16,9 +16,11 @@ interface Props {
   fromSign?: number;
   size?: number;
   class?: string;
+  /** The diagram's accessible name; translated pages pass their own. Defaults to English. */
+  title?: string;
 }
 
-const { angle, fromSign = 0, size = 200, class: className } = Astro.props;
+const { angle, fromSign = 0, size = 200, class: className, title } = Astro.props;
 
 const CX = 100;
 const CY = 100;
@@ -71,9 +73,9 @@ const uid = `aw${Math.round(angle)}${fromSign}`;
 <figure class:list={['aspect-wheel', className]} style={`--size:${size}px;--hue-a:${signA.hue};--hue-b:${signB.hue};--chord:${fmt(chordLength)}`}>
   <svg viewBox="0 0 200 200" width={size} height={size} role="img" aria-labelledby={`${uid}-t`}>
     <title id={`${uid}-t`}>
-      {angle === 0
+      {title ?? (angle === 0
         ? `Two bodies in the same degree, a conjunction, 0 degrees apart.`
-        : `Two bodies ${angle} degrees apart on the zodiac wheel: ${signA.name} and ${signB.name}.`}
+        : `Two bodies ${angle} degrees apart on the zodiac wheel: ${signA.name} and ${signB.name}.`)}
     </title>
 
     <circle class="aw-ring" cx={CX} cy={CY} r={R_RING} />

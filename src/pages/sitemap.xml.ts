@@ -32,6 +32,7 @@ import {
 } from '../lib/seo-lastmod';
 import { dailyEditions } from '../lib/return-visits/chart-of-day';
 import { SIGNS } from '../lib/signs';
+import { learnHubLocales, learnTranslations } from '../lib/learn-translations';
 import { pairAngle } from '../lib/pair-angle';
 import birthdayFactsData from '../data/birthdays.json';
 import { BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT, birthdayDegreesChanged, birthdayPaintingDates } from '../lib/birthday-degrees';
@@ -1581,6 +1582,27 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
     const twinDate = placementTwinDates.get(/^\/es(\/learn\/placements\/(?:mercury|mars)-in-[a-z]+\/)$/u.exec(url.loc)?.[1] ?? '');
     if (url.lastmod && twinDate) url.lastmod = laterDate(url.lastmod, twinDate);
     if (/^\/es\/learn\/placements\/(?:sun|moon)-in-[a-z]+\/$/u.test(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-14');
+  }
+  // The translated Learn hubs went live (ZOD-515, the 2026-12-15 edition this change was built with), each in the
+  // languages that have published an article of its section (Spanish planets, houses and placements; no language
+  // has an aspects hub yet): every translated Learn article's hub crumb and "all" link now go to its language's
+  // hub, and a link to an article or hub not yet translated goes to the English page, tagged as English, in place
+  // of the "not translated yet" page. The pair pages whose angle plate points to the aspects hub (signs one or five
+  // apart) show that link in a language once its aspects hub is live (src/components/compat/PairAnglePlate.astro).
+  // The new hubs date themselves from src/lib/editorial-metadata.mjs. A hub that goes live later dates its pages
+  // in the change that lists its section's first article.
+  const LEARN_HUB_LINK_PAGES = new Set([
+    ...(Object.entries(learnTranslations) as [string, readonly string[]][])
+      .flatMap(([locale, paths]) => paths.map((path) => `/${locale}${path}`)),
+    ...pairs.flatMap((pair) => {
+      const [a, b] = pair.data.signs;
+      return pairAngle(a, b).learn.href === '/learn/aspects/'
+        ? learnHubLocales('aspects').map((locale) => `/${locale}/compatibility/${pair.id}/`)
+        : [];
+    }),
+  ]);
+  for (const url of localizedUrls) {
+    if (LEARN_HUB_LINK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-15');
   }
   // The baby and coming-of-age pages were hidden (src/data/hidden-child-pages.mjs): the occasions page no longer
   // offers those occasions or links the baby pages, the tools hub drops the baby zodiac card, and the Almanac no
