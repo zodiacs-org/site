@@ -39,7 +39,7 @@ it('keeps the retired readings URIs recorded, so neither can be reused for other
   expect(recorded['ui://zodiacs/readings-v1.html']).toMatch(/^[0-9a-f]{64}$/u);
   expect(recorded['ui://zodiacs/readings-v2.html']).toMatch(/^[0-9a-f]{64}$/u);
   // 0.7.2 moved the readings panel from readings-v9 to readings-v11, and 0.7.4 to readings-v13.
-  expect(entries.find((entry) => entry.name === 'readings')?.uri).toBe('ui://zodiacs/readings-v13.html');
+  expect(entries.find((entry) => entry.name === 'readings')?.uri).toBe('ui://zodiacs/readings-v15.html');
   expect(() => assertPanelFingerprints(entries.map((entry) => entry.name === 'readings' ? { ...entry, uri: 'ui://zodiacs/readings-v2.html' } : entry), recorded))
     .toThrow('Panel readings changed: give it a new URI in contracts.ts');
 });
@@ -56,7 +56,7 @@ it('gives the panel offered while the sky events switch is on its own URI, so th
   const readings = entries.find((entry) => entry.name === 'readings');
   const skyEvents = entries.find((entry) => entry.name === 'readings-sky-events');
   // 0.7.2 moved it from readings-v10 to readings-v12, and 0.7.4 to readings-v14, with the readings panel.
-  expect(skyEvents?.uri).toBe('ui://zodiacs/readings-v14.html');
+  expect(skyEvents?.uri).toBe('ui://zodiacs/readings-v16.html');
   for (const legacy of ['ui://zodiacs/readings-v3.html', 'ui://zodiacs/readings-v4.html', 'ui://zodiacs/readings-v5.html', 'ui://zodiacs/readings-v6.html', 'ui://zodiacs/readings-v7.html', 'ui://zodiacs/readings-v8.html', 'ui://zodiacs/readings-v9.html', 'ui://zodiacs/readings-v10.html', 'ui://zodiacs/readings-v11.html', 'ui://zodiacs/readings-v12.html']) expect(recorded[legacy]).toMatch(/^[0-9a-f]{64}$/u);
   expect(skyEvents?.sha256).not.toBe(readings?.sha256);
   expect(READINGS_SKY_EVENTS_HTML).toContain('The lunar nodes');

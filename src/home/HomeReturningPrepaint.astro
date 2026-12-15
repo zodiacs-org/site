@@ -1,6 +1,21 @@
 ---
 import { livingChartCaptureEnabled } from '../lib/living-chart/feature-flags';
+// Keep the English greeting's styles out of the shared localized island.
+import comparisonCss from '../islands/MoonComparison.css?inline';
+import daily from '../data/daily.json';
+import { computeBodies } from '../lib/engine/full';
+
+// Only the public noon positions leave the build. No ephemeris in the home bundle.
+const prior = computeBodies(new Date(Date.parse(daily.snapshotAt) - 86400000));
+const pair = {
+  date: daily.date,
+  from: prior.find(b => b.body === 'Moon')?.lon,
+  sky: [prior, daily.bodies].map(day => day.filter(p => p.body !== 'Moon').map(({ body, lon }) => ({ body, lon }))),
+  to: daily.bodies.find(body => body.body === 'Moon')?.lon,
+};
 ---
+<style is:inline set:html={comparisonCss}></style>
+<meta name="zodiacs-moon-pair" content={JSON.stringify(pair)} />
 <script is:inline define:vars={{ personalToday: livingChartCaptureEnabled() }}>
   function syncHomeGreeting(initial) {
     const root = document.documentElement;
