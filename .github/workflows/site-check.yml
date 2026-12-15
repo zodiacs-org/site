@@ -23,11 +23,63 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
+  # Publishing goes first. GitHub hands out runners in turn, and every job
+  # below takes one. From 00:00 UTC until the day's edition lands, main
+  # carries yesterday's, so the merge gate at the end of Build & Check keeps
+  # every ordinary pull request red whatever its other checks find; on
+  # 2026-12-15 eighteen such pull requests queued about 500 jobs ahead of the
+  # Daily Sky run and held the edition back until 03:20 UTC. This one short
+  # job reads main's edition as the run starts. If it is a day or more old
+  # and the hour is before 06:00 UTC, it fails, the other jobs stand aside
+  # (skipped), and Build & Check fails at once, so the required check stays
+  # red and nothing merges on a skipped job. From 06:00 UTC a late edition
+  # no longer holds checks back, so a fix can still be tested. Pushes,
+  # dispatched runs (publishing's own) and publish/ pull requests skip this
+  # job, and the jobs below run as before. If main cannot be read, it passes.
+  publishing-first:
+    name: Publishing goes first
+    if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'publish/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Today's edition is on main, or it is past 06:00 UTC
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if ! daily=$(gh api -H 'Accept: application/vnd.github.raw+json' "repos/$GITHUB_REPOSITORY/contents/src/data/daily.json?ref=main" 2>/dev/null); then
+            echo "Main's edition could not be read; this run's checks go ahead."
+            exit 0
+          fi
+          DAILY="$daily" node - <<'JS'
+          let edition = "";
+          try { edition = String(JSON.parse(process.env.DAILY).date ?? ""); } catch {}
+          const now = new Date();
+          const today = now.toISOString().slice(0, 10);
+          if (!/^\d{4}-\d{2}-\d{2}$/.test(edition) || edition >= today) {
+            console.log(`Main carries ${edition || "an unreadable edition"}; today is ${today} UTC. The checks go ahead.`);
+          } else if (now.getUTCHours() >= 6) {
+            console.log(`Main still carries ${edition}, but it is past 06:00 UTC, so the checks go ahead.`);
+          } else {
+            console.log(`::error title=Checks stood aside for today's edition::Today's edition, ${today} UTC, is not on main yet (main carries ${edition}), so this pull request's checks stood aside to leave GitHub's runners for it. Nothing in this pull request needs fixing. Once the edition has landed, merge main into the branch or re-run all failed jobs.`);
+            process.exitCode = 1;
+          }
+          JS
+
   build-check:
     name: Build & Check
+    needs: publishing-first
+    if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     timeout-minutes: 90
     steps:
+      # Fails at once when the job above stood the checks aside, so this
+      # required check is red, never skipped.
+      - name: Publishing goes first
+        if: needs.publishing-first.result == 'failure'
+        run: |
+          echo "::error title=Checks stood aside for today's edition::This run started before today's edition reached main. Nothing in this pull request needs fixing. Once the edition has landed, merge main into the branch or re-run all failed jobs."
+          exit 1
+
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
         with:
@@ -361,9 +413,11 @@ jobs:
       # can still go ahead on it. Skipped on pushes, on dispatched runs
       # (publishing dispatches this workflow on publish/ branches and on main)
       # and on publish/ pull requests, so publishing's runs end exactly as
-      # before; !cancelled() keeps it off a cancelled run.
+      # before; !cancelled() keeps it off a cancelled run, and the last term
+      # keeps it off a run whose checks stood aside for the edition (the
+      # job's first step has already said why it is red).
       - name: Today's edition is on main (merge gate)
-        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'publish/') && !cancelled()
+        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'publish/') && !cancelled() && needs.publishing-first.result != 'failure'
         timeout-minutes: 2
         run: |
           main_daily="$RUNNER_TEMP/main-daily.json"
@@ -389,6 +443,8 @@ jobs:
 
   legacy-drift:
     name: Legacy wing drift
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -472,6 +528,8 @@ jobs:
   # installed engine, so it runs offline and must give the committed bytes.
   swiss-output-removal:
     name: Swiss output removal and independent references
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -510,6 +568,8 @@ jobs:
 
   sky-watch-lifecycle:
     name: Sky Watch subscription lifecycle
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     services:
@@ -553,6 +613,8 @@ jobs:
 
   phase3-delivery-sql:
     name: Phase 3 delivery SQL
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -564,6 +626,8 @@ jobs:
 
   phase4-compat-invites-sql:
     name: Phase 4 compatibility invite SQL
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -575,6 +639,8 @@ jobs:
 
   phase6-assistant-sql:
     name: Phase 6 assistant quota SQL
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -586,6 +652,8 @@ jobs:
 
   account-sync-v2-sql:
     name: Account Sync v2 SQL
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -597,6 +665,8 @@ jobs:
 
   phase7-living-chart-sync-sql:
     name: Phase 7 Living Chart sync SQL
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -608,6 +678,8 @@ jobs:
 
   astrocartography-flag-on:
     name: Astrocartography (flag on)
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -646,6 +718,8 @@ jobs:
 
   vedic-signs-flag-on:
     name: Vedic signs (flag on)
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -684,6 +758,8 @@ jobs:
 
   retrogrades-for-you-flag-on:
     name: Retrogrades for you (flag on)
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -722,6 +798,8 @@ jobs:
 
   your-day-flag-on:
     name: Your day (flag on)
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
@@ -760,6 +838,8 @@ jobs:
 
   good-days-drive:
     name: Good day finder drive
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -793,6 +873,8 @@ jobs:
     # After build-check: check-source-authorship expects the authorship step
     # ahead of the workflow's first build. The flag is set in this job only.
     name: Tarot with its flag on
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -827,6 +909,8 @@ jobs:
 
   phase7-living-chart-drive:
     name: Phase 7 Living Chart drive
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -856,6 +940,8 @@ jobs:
 
   saved-records-lifecycle-drive:
     name: Saved calculation records lifecycle drive
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -908,6 +994,8 @@ jobs:
 
   saved-records-account-drive:
     name: Saved calculation records under the real account coordinator
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -943,6 +1031,8 @@ jobs:
 
   zodiac-games-sql:
     name: Zodiac Games SQL
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -954,6 +1044,8 @@ jobs:
 
   saved-pages-sql:
     name: Saved pages SQL
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -965,6 +1057,8 @@ jobs:
 
   phase4-sharing-drive:
     name: Phase 4 sharing drive
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -997,6 +1091,8 @@ jobs:
 
   phase3-post-chart-drive:
     name: Phase 3 post-chart drive
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -1020,6 +1116,8 @@ jobs:
 
   phase3-push-drive:
     name: Phase 3 push drive
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -1053,6 +1151,8 @@ jobs:
 
   phase3-pwa-drive:
     name: Phase 3 PWA drive
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     steps:
@@ -1083,6 +1183,8 @@ jobs:
     # postbuild gates (check-dist, report-bundles --fail with
     # budgets.natal-aspects.json).
     name: Natal aspect pairs
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -1135,6 +1237,8 @@ jobs:
     # the offline/error escapes. The holdings endpoint is mocked in-page, so
     # the RPC URLs only need to satisfy build-time validation.
     name: Registry Aura drive
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     env:
@@ -1178,6 +1282,8 @@ jobs:
   # changes. Build only: no browsers, no email, no Supabase.
   account-sync-v2-flags-build:
     name: Build with production's feature flags and account sync on
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     env:
@@ -1245,6 +1351,8 @@ jobs:
   # Supabase.
   production-flags-build:
     name: Build with production's feature flags
+    needs: publishing-first
+    if: ${{ !cancelled() && needs.publishing-first.result != 'failure' }}
     runs-on: ubuntu-latest
     # WebKit's Ubuntu dependencies used almost the previous 20-minute job
     # allowance before either browser drive started. Individual drive limits
