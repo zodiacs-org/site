@@ -15,6 +15,7 @@ function page() {
     setAttribute: (name: string, value: string) => attributes.set(name, value),
     hasAttribute: (name: string) => attributes.has(name),
     addEventListener: () => {},
+    closest: () => null,
     querySelectorAll: (selector: string) => (selector === '.today-cards__end' ? [end] : []),
   };
   const doc = {
