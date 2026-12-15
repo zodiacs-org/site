@@ -164,6 +164,14 @@ finder's English; `day-words.test.ts` runs every day of 2027 through it for
 two charts and fails on any sentence left unread. A reader under 18 gets each
 language's own softened wording (`minorRules`).
 
+**French punctuation.** The French words follow the site's rule for French
+(`scripts/lib/french-typography.mjs`): a narrow no-break space, written
+`\u202F` in `copy-fr.ts`, before `:` `;` `?` `!` and inside `« »`, so a mark
+never starts a line of its own on a phone or in the print edition's columns.
+`locales.test.ts` runs the site's own checker over them. The sentences the
+almanac repeats from Your 2027 sky keep that page's spacing, which is a plain
+space today; changing it there is a change to that page.
+
 **What stays on the English page.** The three lines under "Where the dates
 come from" are written in `src/pages/2027-yearbook/index.astro` itself (the
 template's `method-more` slot), because the claims ledger
