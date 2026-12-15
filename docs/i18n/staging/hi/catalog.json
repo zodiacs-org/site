@@ -1,0 +1,1814 @@
+{
+  "trustDueIntro": {
+    "en": "A due date offers a glimpse of the sky around your baby’s arrival, rather than a fixed birth chart.",
+    "hi": ""
+  },
+  "buyWithFomo": {
+    "en": "Buy with Fomo",
+    "hi": ""
+  },
+  "trustSkyReference": {
+    "en": "Reference UTC instant (no time was supplied)",
+    "hi": ""
+  },
+  "trustRecordInstant": {
+    "en": "Public record UTC instant",
+    "hi": ""
+  },
+  "trustAddressGuide": {
+    "en": "How to buy a Zodiac",
+    "hi": ""
+  },
+  "trustAddressIntro": {
+    "en": "Choose a sign below to check its official public address. Purchasing takes place in an independent service.",
+    "hi": ""
+  },
+  "trustQuestions": {
+    "en": "Common questions",
+    "hi": ""
+  },
+  "trustFreeQuestion": {
+    "en": "Is it free?",
+    "hi": ""
+  },
+  "trustFreeAnswer": {
+    "en": "Our astrology tools and guides are free, with no signup required. Zodiacs.org also operates Astrofolio, the Zodiac token collection.",
+    "hi": ""
+  },
+  "trustDisclosure": {
+    "en": "Read our disclosure",
+    "hi": ""
+  },
+  "trustAccuracyQuestion": {
+    "en": "How accurate are the charts?",
+    "hi": ""
+  },
+  "trustAccuracyAnswer": {
+    "en": "We test our planetary calculations against astronomical reference data. The precision of your chart also depends on the birth details you enter; astrology is an interpretive practice, not a scientifically validated prediction.",
+    "hi": ""
+  },
+  "trustMethodology": {
+    "en": "How we calculate charts",
+    "hi": ""
+  },
+  "trustMath": {
+    "en": "Check our math",
+    "hi": ""
+  },
+  "trustInstant": {
+    "en": "Computed UTC instant",
+    "hi": ""
+  },
+  "trustReference": {
+    "en": "Reference UTC instant (birth time unknown; no rising sign or houses)",
+    "hi": ""
+  },
+  "trustMissingInstant": {
+    "en": "The original UTC instant was not shared with these positions.",
+    "hi": ""
+  },
+  "trustReturnInstant": {
+    "en": "Return UTC instant",
+    "hi": ""
+  },
+  "trustApproxReturn": {
+    "en": "Approximate return UTC date, based on a reference birth time",
+    "hi": ""
+  },
+  "trustIntro": {
+    "en": "Your chart can help you reflect on your needs, strengths, and relationships.",
+    "hi": ""
+  },
+  "trustOtherIntro": {
+    "en": "This chart can help you reflect on this person’s needs, strengths, and relationships.",
+    "hi": ""
+  },
+  "trustPairIntro": {
+    "en": "Your differences can be a starting point for understanding each other.",
+    "hi": ""
+  },
+  "trustReturnIntro": {
+    "en": "Your return chart offers a moment to reflect on what you want to nurture next.",
+    "hi": ""
+  },
+  "trustSaturnIntro": {
+    "en": "Your Saturn return is a chance to reflect on the commitments you want to keep.",
+    "hi": ""
+  },
+  "trustGamesTitle": {
+    "en": "Zodiac Games",
+    "hi": ""
+  },
+  "trustGamesScore": {
+    "en": "Twelve zodiac teams compete for participation points: 100 for your first join, then 25 for one check-in per UTC week.",
+    "hi": ""
+  },
+  "trustGamesLink": {
+    "en": "See the standings",
+    "hi": ""
+  },
+  "trustGamesIndependent": {
+    "en": "Participation is free. Token ownership and prices do not affect the score.",
+    "hi": ""
+  },
+  "chartDepthOpen": {
+    "en": "See it in three dimensions",
+    "hi": ""
+  },
+  "chartDepthClose": {
+    "en": "Hide the third dimension",
+    "hi": ""
+  },
+  "calculationLoadError": {
+    "en": "The calculation files could not load. Check your connection and try again.",
+    "hi": ""
+  },
+  "calculationReload": {
+    "en": "Reload page",
+    "hi": ""
+  },
+  "calculationReloadWarning": {
+    "en": "Reloading clears unsaved entries.",
+    "hi": ""
+  },
+  "calculationRetry": {
+    "en": "Try again",
+    "hi": ""
+  },
+  "pfdYearError": {
+    "en": "We couldn’t finish your year-ahead reading. Try again.",
+    "hi": ""
+  },
+  "placeSearching": {
+    "en": "Searching places…",
+    "hi": ""
+  },
+  "chartWheelActions": {
+    "en": "Chart actions",
+    "hi": ""
+  },
+  "chartWheelGuide": {
+    "en": "Take the guided tour",
+    "hi": ""
+  },
+  "chartWheelReplay": {
+    "en": "Replay the tour",
+    "hi": ""
+  },
+  "chartWheelAnother": {
+    "en": "Read another chart",
+    "hi": ""
+  },
+  "chartWheelSignatureSelf": {
+    "en": "Your chart signature",
+    "hi": ""
+  },
+  "chartWheelSignatureOther": {
+    "en": "Their chart signature",
+    "hi": ""
+  },
+  "chartWheelCompareMine": {
+    "en": "Compare with mine",
+    "hi": ""
+  },
+  "chartWheelCompareAdd": {
+    "en": "Add my chart to compare",
+    "hi": ""
+  },
+  "chartWheelShareOther": {
+    "en": "Share this chart",
+    "hi": ""
+  },
+  "navPrimary": {
+    "en": "Primary",
+    "hi": ""
+  },
+  "navSigns": {
+    "en": "Signs",
+    "hi": ""
+  },
+  "navTools": {
+    "en": "Tools",
+    "hi": ""
+  },
+  "navLearn": {
+    "en": "Learn",
+    "hi": ""
+  },
+  "navHoroscopes": {
+    "en": "Horoscopes",
+    "hi": ""
+  },
+  "navCollect": {
+    "en": "Astrofolio",
+    "hi": ""
+  },
+  "navSavedCharts": {
+    "en": "Saved charts",
+    "hi": ""
+  },
+  "navMenu": {
+    "en": "Menu",
+    "hi": ""
+  },
+  "navSite": {
+    "en": "The site",
+    "hi": ""
+  },
+  "navTwelve": {
+    "en": "The twelve",
+    "hi": ""
+  },
+  "footerTag": {
+    "en": "Free astrology tools and sign guides, with charts calculated privately in your browser.",
+    "hi": ""
+  },
+  "footerStartHere": {
+    "en": "Learn astrology",
+    "hi": ""
+  },
+  "footerPlanets": {
+    "en": "The planets",
+    "hi": ""
+  },
+  "footerHouses": {
+    "en": "The houses",
+    "hi": ""
+  },
+  "footerZodiacDates": {
+    "en": "Zodiac dates",
+    "hi": ""
+  },
+  "footerGlossary": {
+    "en": "Glossary",
+    "hi": ""
+  },
+  "footerCompute": {
+    "en": "How charts are calculated",
+    "hi": ""
+  },
+  "footerRegistry": {
+    "en": "Registry",
+    "hi": ""
+  },
+  "footerThesis": {
+    "en": "Thesis",
+    "hi": ""
+  },
+  "footerArchive": {
+    "en": "Archive",
+    "hi": ""
+  },
+  "footerSdk": {
+    "en": "SDK",
+    "hi": ""
+  },
+  "footerCollectNote": {
+    "en": "Registry records, lookups, catalogue profiles, and the SDK are read-only. Astrofolio’s optional buying tool uses independent Jupiter and your own wallet; Zodiacs.org holds no keys or funds. Nothing here is financial advice.",
+    "hi": ""
+  },
+  "footerMethodology": {
+    "en": "Methodology",
+    "hi": ""
+  },
+  "footerAbout": {
+    "en": "About",
+    "hi": ""
+  },
+  "footerPrivacy": {
+    "en": "Privacy",
+    "hi": ""
+  },
+  "footerTerms": {
+    "en": "Terms",
+    "hi": ""
+  },
+  "footerPlaceData": {
+    "en": "Place data",
+    "hi": ""
+  },
+  "footerFonts": {
+    "en": "Fonts under",
+    "hi": ""
+  },
+  "skipContent": {
+    "en": "Skip to content",
+    "hi": ""
+  },
+  "open": {
+    "en": "Open",
+    "hi": ""
+  },
+  "birthChart": {
+    "en": "Birth chart",
+    "hi": ""
+  },
+  "compatibility": {
+    "en": "Compatibility",
+    "hi": ""
+  },
+  "moonSign": {
+    "en": "Moon sign",
+    "hi": ""
+  },
+  "risingSign": {
+    "en": "Rising sign",
+    "hi": ""
+  },
+  "moonPhase": {
+    "en": "Moon phase",
+    "hi": ""
+  },
+  "saturnReturn": {
+    "en": "Saturn return",
+    "hi": ""
+  },
+  "transits": {
+    "en": "Transits",
+    "hi": ""
+  },
+  "birthday": {
+    "en": "Birthday",
+    "hi": ""
+  },
+  "retrogrades": {
+    "en": "Retrogrades",
+    "hi": ""
+  },
+  "sun": {
+    "en": "Sun",
+    "hi": ""
+  },
+  "moon": {
+    "en": "Moon",
+    "hi": ""
+  },
+  "rising": {
+    "en": "Rising",
+    "hi": ""
+  },
+  "body": {
+    "en": "Body",
+    "hi": ""
+  },
+  "position": {
+    "en": "Position",
+    "hi": ""
+  },
+  "sign": {
+    "en": "Sign",
+    "hi": ""
+  },
+  "house": {
+    "en": "House",
+    "hi": ""
+  },
+  "chart": {
+    "en": "Chart",
+    "hi": ""
+  },
+  "date": {
+    "en": "Date",
+    "hi": ""
+  },
+  "time": {
+    "en": "Time",
+    "hi": ""
+  },
+  "place": {
+    "en": "Place",
+    "hi": ""
+  },
+  "motion": {
+    "en": "Motion",
+    "hi": ""
+  },
+  "optional": {
+    "en": "optional",
+    "hi": ""
+  },
+  "birthDate": {
+    "en": "Birth date",
+    "hi": ""
+  },
+  "birthTime": {
+    "en": "Birth time",
+    "hi": ""
+  },
+  "birthplace": {
+    "en": "Birthplace",
+    "hi": ""
+  },
+  "birthDateRequired": {
+    "en": "Enter your birth date.",
+    "hi": ""
+  },
+  "birthDateRange": {
+    "en": "Choose a birth date from 1800 through 2199.",
+    "hi": ""
+  },
+  "birthTimeRequired": {
+    "en": "Enter your birth time.",
+    "hi": ""
+  },
+  "houseSystem": {
+    "en": "House system",
+    "hi": ""
+  },
+  "wholeSignDefault": {
+    "en": "Whole sign (default)",
+    "hi": ""
+  },
+  "placidus": {
+    "en": "Placidus",
+    "hi": ""
+  },
+  "houseSystemHelp": {
+    "en": "How the chart divides into twelve areas of life. Whole sign gives each sign one house; Placidus varies house sizes by exact birth time and place. Planets stay put. Only house boundaries move.",
+    "hi": ""
+  },
+  "computing": {
+    "en": "Computing…",
+    "hi": ""
+  },
+  "checking": {
+    "en": "Checking…",
+    "hi": ""
+  },
+  "comparing": {
+    "en": "Comparing…",
+    "hi": ""
+  },
+  "save": {
+    "en": "Save",
+    "hi": ""
+  },
+  "rename": {
+    "en": "Rename",
+    "hi": ""
+  },
+  "remove": {
+    "en": "Remove",
+    "hi": ""
+  },
+  "getBirthChart": {
+    "en": "Get your free birth chart",
+    "hi": ""
+  },
+  "findMoonSign": {
+    "en": "Find your moon sign",
+    "hi": ""
+  },
+  "findRisingSign": {
+    "en": "Find your rising sign",
+    "hi": ""
+  },
+  "savedCharts": {
+    "en": "Saved charts",
+    "hi": ""
+  },
+  "profile": {
+    "en": "Your profile",
+    "hi": ""
+  },
+  "read": {
+    "en": "Read",
+    "hi": ""
+  },
+  "rightNow": {
+    "en": "Right now",
+    "hi": ""
+  },
+  "enterBirthDetails": {
+    "en": "Enter birth details…",
+    "hi": ""
+  },
+  "privacyDevice": {
+    "en": "Private by default. Your birth details stay in this browser.",
+    "hi": ""
+  },
+  "placePlaceholder": {
+    "en": "Start typing a city…",
+    "hi": ""
+  },
+  "placeChange": {
+    "en": "Change birthplace",
+    "hi": ""
+  },
+  "placePickHint": {
+    "en": "Pick your birthplace from the list.",
+    "hi": ""
+  },
+  "placeNoResults": {
+    "en": "Not listed? Choose the nearest town. A few km rarely changes the chart.",
+    "hi": ""
+  },
+  "placeError": {
+    "en": "Couldn't load the place index. Check your connection and try again.",
+    "hi": ""
+  },
+  "searchGeo": {
+    "en": "Enter the city or town where you were born. Place data: GeoNames (CC BY 4.0).",
+    "hi": ""
+  },
+  "chartError": {
+    "en": "Something went wrong computing the chart. Please try again.",
+    "hi": ""
+  },
+  "moonError": {
+    "en": "Something went wrong computing that moon. Please try again.",
+    "hi": ""
+  },
+  "localDateReferenceError": {
+    "en": "We couldn’t establish a calculation time within this local date. Check the date and place.",
+    "hi": ""
+  },
+  "returnError": {
+    "en": "Something went wrong computing the return. Please try again.",
+    "hi": ""
+  },
+  "transitError": {
+    "en": "Something went wrong computing the transits. Please try again.",
+    "hi": ""
+  },
+  "compareError": {
+    "en": "Something went wrong comparing the charts. Please try again.",
+    "hi": ""
+  },
+  "noBirthTime": {
+    "en": "I don't know it",
+    "hi": ""
+  },
+  "risingTimeHelp": {
+    "en": "Rising signs change every two hours. The clock matters here.",
+    "hi": ""
+  },
+  "chartTimeHelp": {
+    "en": "You can continue without a birth time. We cannot show your rising sign or houses, and your Moon sign may be uncertain.",
+    "hi": ""
+  },
+  "chartSavedDevice": {
+    "en": "Saved · on this device",
+    "hi": ""
+  },
+  "saveThisChart": {
+    "en": "Save this chart",
+    "hi": ""
+  },
+  "chartSavedStatus": {
+    "en": "Chart saved on this device.",
+    "hi": ""
+  },
+  "chartSaveFull": {
+    "en": "You can save up to 40 charts. Remove one first.",
+    "hi": ""
+  },
+  "profileSaveUnavailable": {
+    "en": "The save couldn't start. Please try again.",
+    "hi": ""
+  },
+  "chartSaveError": {
+    "en": "Couldn't save. Your browser may be blocking local storage.",
+    "hi": ""
+  },
+  "chartSavedMessage": {
+    "en": "Saved to your charts. Sign in here when you want them on every device.",
+    "hi": ""
+  },
+  "linkCopied": {
+    "en": "Link copied",
+    "hi": ""
+  },
+  "copyChartLink": {
+    "en": "Copy a link to this chart",
+    "hi": ""
+  },
+  "rendering": {
+    "en": "Rendering…",
+    "hi": ""
+  },
+  "cardSaved": {
+    "en": "Card saved",
+    "hi": ""
+  },
+  "saveChartCard": {
+    "en": "Save a chart card",
+    "hi": ""
+  },
+  "shareChart": {
+    "en": "Share your chart",
+    "hi": ""
+  },
+  "linkToChart": {
+    "en": "Link to this chart",
+    "hi": ""
+  },
+  "chartLinkCopied": {
+    "en": "Chart link copied to your clipboard.",
+    "hi": ""
+  },
+  "chartCardSaved": {
+    "en": "Chart card saved.",
+    "hi": ""
+  },
+  "cardError": {
+    "en": "Couldn't draw the card in this browser. The wheel above will screenshot just as well.",
+    "hi": ""
+  },
+  "shareNote": {
+    "en": "The link carries the birth details you entered. They are not sent to us, but anyone who has the link can open it, including anyone it is forwarded to. The card is a 1080×1350 image drawn on your device.",
+    "hi": ""
+  },
+  "needsBirthTime": {
+    "en": "Needs a birth time",
+    "hi": ""
+  },
+  "yourMoonSign": {
+    "en": "Your Moon sign",
+    "hi": ""
+  },
+  "yourRisingSign": {
+    "en": "Your Rising sign",
+    "hi": ""
+  },
+  "moonPhaseAtBirth": {
+    "en": "Moon phase at birth",
+    "hi": ""
+  },
+  "chartRuler": {
+    "en": "Chart ruler",
+    "hi": ""
+  },
+  "planetSteering": {
+    "en": "the planet steering your rising sign.",
+    "hi": ""
+  },
+  "aspectsFound": {
+    "en": "Aspects",
+    "hi": ""
+  },
+  "found": {
+    "en": "found",
+    "hi": ""
+  },
+  "applying": {
+    "en": "applying",
+    "hi": ""
+  },
+  "wholeSignHouses": {
+    "en": "Whole sign houses",
+    "hi": ""
+  },
+  "placidusHouses": {
+    "en": "Placidus houses",
+    "hi": ""
+  },
+  "engine": {
+    "en": "engine v",
+    "hi": ""
+  },
+  "readInOrder": {
+    "en": "Reading it in order",
+    "hi": ""
+  },
+  "readIntro": {
+    "en": "Top to bottom, the way an astrologer would take it in. The tables above are the data; this is what they say.",
+    "hi": ""
+  },
+  "readBigThree": {
+    "en": "Start with the big three",
+    "hi": ""
+  },
+  "readBigThreeBody": {
+    "en": "Sun, Moon, rising: the three cards at the top. Identity, instinct, entrance. Everything below refines them; nothing replaces them.",
+    "hi": ""
+  },
+  "readRooms": {
+    "en": "Planets, room by room",
+    "hi": ""
+  },
+  "readNoHouses": {
+    "en": "Without a birth time there are no houses, so each planet reads by sign alone. Add a time and this section gains its rooms.",
+    "hi": ""
+  },
+  "readAspects": {
+    "en": "The aspects doing the most work",
+    "hi": ""
+  },
+  "readWeather": {
+    "en": "The chart’s weather",
+    "hi": ""
+  },
+  "readIn": {
+    "en": "in",
+    "hi": ""
+  },
+  "today": {
+    "en": "today",
+    "hi": ""
+  },
+  "todayBySignTitle": {
+    "en": "The sky today, by sign",
+    "hi": ""
+  },
+  "todayBySignPrompt": {
+    "en": "Tap your Sun sign for a clear reading for today, no birth time needed.",
+    "hi": ""
+  },
+  "todaySolarNote": {
+    "en": "read from your sign’s solar houses",
+    "hi": ""
+  },
+  "whyThisReading": {
+    "en": "Why this reading",
+    "hi": ""
+  },
+  "todayHoroscopeLink": {
+    "en": "{sign} horoscope",
+    "hi": ""
+  },
+  "or": {
+    "en": "or",
+    "hi": ""
+  },
+  "chartSavedBeforeLink": {
+    "en": "Saved to your charts. Sign in",
+    "hi": ""
+  },
+  "chartSavedLink": {
+    "en": "here",
+    "hi": ""
+  },
+  "chartSavedAfterLink": {
+    "en": "when you want them on every device.",
+    "hi": ""
+  },
+  "signedInAs": {
+    "en": "Signed in as {email}",
+    "hi": ""
+  },
+  "removeChartConfirm": {
+    "en": "Remove \"{name}\" from this device?",
+    "hi": ""
+  },
+  "compareSavedHeading": {
+    "en": "Compare {a} & {b}",
+    "hi": ""
+  },
+  "compareSavedPitch": {
+    "en": "Two charts saved is a comparison waiting to happen: every cross-chart aspect, read honestly, computed on this device.",
+    "hi": ""
+  },
+  "saturnDateHelp": {
+    "en": "The date alone pins your return years. Time and place sharpen the dates by a few days, never the year.",
+    "hi": ""
+  },
+  "saturnReturnHeading": {
+    "en": "{ordinal} return",
+    "hi": ""
+  },
+  "skyMercuryRetrograde": {
+    "en": "Mercury retrograde",
+    "hi": ""
+  },
+  "skyMercuryDirect": {
+    "en": "Mercury direct",
+    "hi": ""
+  },
+  "skyPlanetRetrograde": {
+    "en": "{planet} retrograde",
+    "hi": ""
+  },
+  "skyFullMoon": {
+    "en": "Full moon",
+    "hi": ""
+  },
+  "skyNewMoon": {
+    "en": "New moon",
+    "hi": ""
+  },
+  "skyMoonOn": {
+    "en": "{event} · {date}",
+    "hi": ""
+  },
+  "skyAsOf": {
+    "en": "{date} · 12 UTC",
+    "hi": ""
+  },
+  "skyTickerAria": {
+    "en": "Sky positions for {date} at 12:00 UTC",
+    "hi": ""
+  },
+  "moonDiscAria": {
+    "en": "Moon, {percent}% illuminated",
+    "hi": ""
+  },
+  "pairingCta": {
+    "en": "Read the {a} and {b} pairing",
+    "hi": ""
+  },
+  "inviteWith": {
+    "en": "Invite someone to compare with {name}",
+    "hi": ""
+  },
+  "inviteNamedNote": {
+    "en": "The link carries {name}'s birth details and opens this page with that side filled in. Nothing is sent to us. Worth their okay if that isn't you.",
+    "hi": ""
+  },
+  "transitMiddayUtc": {
+    "en": "{date} · midday UTC",
+    "hi": ""
+  },
+  "planetReturn": {
+    "en": "{planet} return",
+    "hi": ""
+  },
+  "natalPlanet": {
+    "en": "Natal {planet}",
+    "hi": ""
+  },
+  "pfdToday": {
+    "en": "Today for this chart",
+    "hi": ""
+  },
+  "pfdComing": {
+    "en": "Coming up for this chart",
+    "hi": ""
+  },
+  "pfdYearAhead": {
+    "en": "The year ahead for this chart",
+    "hi": ""
+  },
+  "pfdYearBusy": {
+    "en": "Computing the year on your device, a few seconds…",
+    "hi": ""
+  },
+  "pfdYearNote": {
+    "en": "Computed from your saved chart: exact dates for the next twelve months.",
+    "hi": ""
+  },
+  "saveYearAheadNote": {
+    "en": "Save your chart to use it with Today and return without entering your birth details again.",
+    "hi": ""
+  },
+  "recordLabel": {
+    "en": "Collector’s wing",
+    "hi": ""
+  },
+  "recordOneOfTwelve": {
+    "en": "also exists as one of the Twelve, a canonical record in the registry.",
+    "hi": ""
+  },
+  "recordViewLink": {
+    "en": "View the record →",
+    "hi": ""
+  },
+  "recordChartSun": {
+    "en": "Your Sun is in {sign}.",
+    "hi": ""
+  },
+  "recordChartBody": {
+    "en": "{sign} is one of the Twelve, with its own artwork, history, and official Registry record.",
+    "hi": ""
+  },
+  "recordChartLink": {
+    "en": "Explore the {sign} Registry →",
+    "hi": ""
+  },
+  "babyDueDate": {
+    "en": "Due date",
+    "hi": ""
+  },
+  "babyCompute": {
+    "en": "Explore baby’s zodiac signs",
+    "hi": ""
+  },
+  "babyNeedDate": {
+    "en": "Enter a due date first.",
+    "hi": ""
+  },
+  "babyError": {
+    "en": "Something went wrong computing the sky. Please try again.",
+    "hi": ""
+  },
+  "babySunHead": {
+    "en": "Sun sign, near certain",
+    "hi": ""
+  },
+  "babySunSingle": {
+    "en": "A birth on this date gets the Sun in",
+    "hi": ""
+  },
+  "babySunNearEdge": {
+    "en": "The date sits close to the edge of the sign, so arriving more than a day early or late can tip into",
+    "hi": ""
+  },
+  "babySunNearEdgeTail": {
+    "en": "(the birth date decides).",
+    "hi": ""
+  },
+  "babySunSplitA": {
+    "en": "The Sun changes signs on this date: a birth comes out",
+    "hi": ""
+  },
+  "babySunSplitOr": {
+    "en": "or",
+    "hi": ""
+  },
+  "babySunSplitTail": {
+    "en": "depending on the hour. The exact birth moment decides.",
+    "hi": ""
+  },
+  "babyNoonNote": {
+    "en": "signs read at midday universal time",
+    "hi": ""
+  },
+  "babyMoonHead": {
+    "en": "Moon sign, one of a few",
+    "hi": ""
+  },
+  "babyMoonBody": {
+    "en": "The Moon changes signs every two or three days, so a due week usually spans two or three moon signs. Babies born the same week can carry different ones. The birth day and hour decide.",
+    "hi": ""
+  },
+  "babyRetroHead": {
+    "en": "Retrograde at birth",
+    "hi": ""
+  },
+  "babyRetroBody": {
+    "en": "these planets are in their retrograde stretch around the due date. In a birth chart a retrograde planet reads as more inward than usual, common and nothing to fix.",
+    "hi": ""
+  },
+  "babyRisingHead": {
+    "en": "Rising sign, unknowable until the minute",
+    "hi": ""
+  },
+  "babyRisingBody": {
+    "en": "The rising sign changes roughly every two hours, so no due date can predict it. It is the one placement that has to wait for the birth certificate.",
+    "hi": ""
+  },
+  "babyDateLink": {
+    "en": "Read this birthday in depth",
+    "hi": ""
+  },
+  "babyChartLink": {
+    "en": "After the birth: the full chart",
+    "hi": ""
+  },
+  "pfdChartPick": {
+    "en": "Chart",
+    "hi": ""
+  },
+  "pfdQuietSky": {
+    "en": "A quiet sky for this chart today, nothing within 3° of a natal point.",
+    "hi": ""
+  },
+  "pfdQuietAhead": {
+    "en": "Nothing major on this chart’s horizon in the computed window.",
+    "hi": ""
+  },
+  "pfdSaturnBusy": {
+    "en": "Computing Saturn windows on your device…",
+    "hi": ""
+  },
+  "pfdEmptyTitle": {
+    "en": "Your sky, once you save a chart",
+    "hi": ""
+  },
+  "pfdEmptyBody": {
+    "en": "Save a birth chart and this page opens each day with its transits, its houses, and what’s coming for it.",
+    "hi": ""
+  },
+  "pfdWindows": {
+    "en": "windows",
+    "hi": ""
+  },
+  "openChart": {
+    "en": "Open",
+    "hi": ""
+  },
+  "dignityDomicile": {
+    "en": "domicile",
+    "hi": ""
+  },
+  "dignityExaltation": {
+    "en": "exaltation",
+    "hi": ""
+  },
+  "dignityDetriment": {
+    "en": "detriment",
+    "hi": ""
+  },
+  "dignityFall": {
+    "en": "fall",
+    "hi": ""
+  },
+  "explorerHint": {
+    "en": "Tap any planet, sign, house, or aspect line to inspect it, or focus the wheel and use the arrow keys.",
+    "hi": ""
+  },
+  "explorerLabel": {
+    "en": "Interactive birth chart",
+    "hi": ""
+  },
+  "explorerSelectPart": {
+    "en": "Choose a chart part",
+    "hi": ""
+  },
+  "explorerNoSelection": {
+    "en": "No selection",
+    "hi": ""
+  },
+  "explorerAngles": {
+    "en": "Angles",
+    "hi": ""
+  },
+  "explorerControlsLoading": {
+    "en": "Loading chart readings and controls…",
+    "hi": ""
+  },
+  "explorerControlsError": {
+    "en": "Your chart is ready, but its readings and controls could not load. Check your connection and try again.",
+    "hi": ""
+  },
+  "explorerKeyHint": {
+    "en": "Left and right arrow keys move between placements; Enter opens the details panel.",
+    "hi": ""
+  },
+  "selectionCleared": {
+    "en": "Selection cleared.",
+    "hi": ""
+  },
+  "inspectorClose": {
+    "en": "Close details",
+    "hi": ""
+  },
+  "speed": {
+    "en": "Speed",
+    "hi": ""
+  },
+  "day": {
+    "en": "day",
+    "hi": ""
+  },
+  "dignity": {
+    "en": "Standing",
+    "hi": ""
+  },
+  "separating": {
+    "en": "separating",
+    "hi": ""
+  },
+  "dates": {
+    "en": "Dates",
+    "hi": ""
+  },
+  "element": {
+    "en": "Element",
+    "hi": ""
+  },
+  "ruler": {
+    "en": "Ruler",
+    "hi": ""
+  },
+  "inThisSign": {
+    "en": "In this sign",
+    "hi": ""
+  },
+  "inThisHouse": {
+    "en": "In this house",
+    "hi": ""
+  },
+  "cusp": {
+    "en": "Cusp",
+    "hi": ""
+  },
+  "span": {
+    "en": "Span",
+    "hi": ""
+  },
+  "emptyHouseNote": {
+    "en": "No planets here. An empty house isn't a blank. Its themes run through the planet that rules it.",
+    "hi": ""
+  },
+  "angleAscNote": {
+    "en": "The Ascendant, the degree rising on the eastern horizon at the birth moment. It anchors the whole wheel.",
+    "hi": ""
+  },
+  "angleDscNote": {
+    "en": "The Descendant, the degree setting in the west, opposite the Ascendant. The traditional doorway to partners.",
+    "hi": ""
+  },
+  "angleMcNote": {
+    "en": "The Midheaven, the degree culminating overhead at birth. Career, reputation, the visible life.",
+    "hi": ""
+  },
+  "angleIcNote": {
+    "en": "The IC, the lowest point of the wheel, opposite the Midheaven. Home, roots, the private life.",
+    "hi": ""
+  },
+  "layersLabel": {
+    "en": "Chart layers",
+    "hi": ""
+  },
+  "layerHouses": {
+    "en": "Houses",
+    "hi": ""
+  },
+  "editedBy": {
+    "en": "Published by",
+    "hi": ""
+  },
+  "tourStart": {
+    "en": "Take the tour",
+    "hi": ""
+  },
+  "firstReadingLabel": {
+    "en": "Understand your chart in 2 minutes",
+    "hi": ""
+  },
+  "firstReadingTitle": {
+    "en": "Start with your Sun, Moon, and rising sign",
+    "hi": ""
+  },
+  "firstReadingBody": {
+    "en": "Read what your placements mean, explore one pattern, then save your chart to use it with today’s reading.",
+    "hi": ""
+  },
+  "firstReadingResumeTitle": {
+    "en": "Your reading is waiting",
+    "hi": ""
+  },
+  "firstReadingResumeBody": {
+    "en": "Continue where you left off on this device.",
+    "hi": ""
+  },
+  "firstReadingStart": {
+    "en": "Read my chart",
+    "hi": ""
+  },
+  "firstReadingExplore": {
+    "en": "Explore on my own",
+    "hi": ""
+  },
+  "firstReadingResume": {
+    "en": "Continue my reading",
+    "hi": ""
+  },
+  "firstReadingStep": {
+    "en": "Step",
+    "hi": ""
+  },
+  "firstReadingFullTour": {
+    "en": "See how the chart works (advanced tour)",
+    "hi": ""
+  },
+  "firstReadingReplay": {
+    "en": "Replay my chart story",
+    "hi": ""
+  },
+  "chartActionsMore": {
+    "en": "More ways to use this chart",
+    "hi": ""
+  },
+  "chartReceiptDownload": {
+    "en": "Download calculation receipt (.json)",
+    "hi": ""
+  },
+  "chartReceiptPrivacy": {
+    "en": "This file contains sensitive birth details and chart data. Keep it private.",
+    "hi": ""
+  },
+  "chartReceiptError": {
+    "en": "The file could not be downloaded. Please try again.",
+    "hi": ""
+  },
+  "chartReceiptUnavailable": {
+    "en": "A calculation receipt is not available for this chart.",
+    "hi": ""
+  },
+  "seeTodaySky": {
+    "en": "Open my daily reading",
+    "hi": ""
+  },
+  "contextHelpCue": {
+    "en": "Dotted terms can be tapped for a plain-English explanation.",
+    "hi": ""
+  },
+  "editorialHow": {
+    "en": "editorial standards",
+    "hi": ""
+  },
+  "dstGapNotice": {
+    "en": "That clock time was skipped when the clocks jumped forward, so it never quite existed. We shifted forward across the gap, the standard convention.",
+    "hi": ""
+  },
+  "dstFoldNotice": {
+    "en": "Clocks repeated that hour where you were born; we used the earlier pass. If you know it was the later one, your chart barely changes. The Moon moves about half a degree an hour.",
+    "hi": ""
+  },
+  "lmtNotice": {
+    "en": "Born before standardized time zones. We used local mean time for that era, the same convention professional software uses.",
+    "hi": ""
+  },
+  "polarNotice": {
+    "en": "Placidus houses aren't defined that close to the pole, so this chart uses whole sign houses instead.",
+    "hi": ""
+  },
+  "referenceChartName": {
+    "en": "Reference",
+    "hi": ""
+  },
+  "unknownTimeSunReference": {
+    "en": "Birth time is unknown. These are reference-moment positions; the Sun sign has not been verified across the whole birth date.",
+    "hi": ""
+  },
+  "noTimeNotice": {
+    "en": "Without a birth time, we show reference positions and omit the rising sign, angles, and houses.",
+    "hi": ""
+  },
+  "moonUnverifiedNotice": {
+    "en": "The Moon’s possible signs across this birth date are unverified. Add a birth time for a result at that moment.",
+    "hi": ""
+  },
+  "moonAmbiguousNotice": {
+    "en": "The Moon also changed signs that day. Reading both neighbors is fair until you find the time.",
+    "hi": ""
+  },
+  "fromLinkNotice": {
+    "en": "Opened from a shared link. The birth details came in the link itself, and the chart was computed on your device just now.",
+    "hi": ""
+  },
+  "howWeCompute": {
+    "en": "How we compute",
+    "hi": ""
+  },
+  "welcomeBack": {
+    "en": "Welcome back.",
+    "hi": ""
+  },
+  "savedChartAria": {
+    "en": "Your saved chart",
+    "hi": ""
+  },
+  "todayAgainstChart": {
+    "en": "Today against your chart",
+    "hi": ""
+  },
+  "yourCharts": {
+    "en": "Your charts",
+    "hi": ""
+  },
+  "recommendedNext": {
+    "en": "Recommended next",
+    "hi": ""
+  },
+  "todayForName": {
+    "en": "See what today means for {name}",
+    "hi": ""
+  },
+  "savedChartTodayBody": {
+    "en": "Read today’s sky alongside your saved chart. Save an observation if something stands out, then revisit it in your timeline.",
+    "hi": ""
+  },
+  "openSavedChart": {
+    "en": "Open saved chart",
+    "hi": ""
+  },
+  "moonReadingSky": {
+    "en": "Reading the sky…",
+    "hi": ""
+  },
+  "illuminated": {
+    "en": "illuminated",
+    "hi": ""
+  },
+  "moonIn": {
+    "en": "Moon in",
+    "hi": ""
+  },
+  "findThatMoon": {
+    "en": "Find that moon",
+    "hi": ""
+  },
+  "dateHelp": {
+    "en": "A birthday, an anniversary, any date at all.",
+    "hi": ""
+  },
+  "placeHelpMoon": {
+    "en": "Converts your local date and time to universal time.",
+    "hi": ""
+  },
+  "referenceLocalCaption": {
+    "en": "Reference result for this local date. The Moon’s sign and phase may differ at other times that day. Add a birth time to calculate a specific moment.",
+    "hi": ""
+  },
+  "utcTimeCaption": {
+    "en": "The time is read as universal time. Add a birthplace to convert your local clock.",
+    "hi": ""
+  },
+  "referenceUtcCaption": {
+    "en": "Reference result for this UTC date. The Moon’s sign and phase may differ at other times that day. Add a time and place to calculate a local moment.",
+    "hi": ""
+  },
+  "moonPhaseAtReference": {
+    "en": "Moon phase at reference time",
+    "hi": ""
+  },
+  "birthChartForDate": {
+    "en": "Get the birth chart for this date",
+    "hi": ""
+  },
+  "natalSaturn": {
+    "en": "Your natal Saturn",
+    "hi": ""
+  },
+  "addBirthDetails": {
+    "en": "Add birth time and place (optional)",
+    "hi": ""
+  },
+  "findSaturnReturn": {
+    "en": "Find your Saturn return",
+    "hi": ""
+  },
+  "returnApprox": {
+    "en": "Dates computed from a noon reading. With a birth time and place they can shift by a few days either way.",
+    "hi": ""
+  },
+  "complete": {
+    "en": "Complete",
+    "hi": ""
+  },
+  "underwayNow": {
+    "en": "Underway now",
+    "hi": ""
+  },
+  "aheadOfYou": {
+    "en": "Ahead of you",
+    "hi": ""
+  },
+  "first": {
+    "en": "First",
+    "hi": ""
+  },
+  "second": {
+    "en": "Second",
+    "hi": ""
+  },
+  "third": {
+    "en": "Third",
+    "hi": ""
+  },
+  "fourth": {
+    "en": "Fourth",
+    "hi": ""
+  },
+  "aroundAge29": {
+    "en": "around age 29",
+    "hi": ""
+  },
+  "aroundAge58": {
+    "en": "around age 58",
+    "hi": ""
+  },
+  "aroundAge88": {
+    "en": "around age 88",
+    "hi": ""
+  },
+  "retrogradePass": {
+    "en": "retrograde pass",
+    "hi": ""
+  },
+  "threePasses": {
+    "en": "Three exact passes: Saturn crosses your degree, backs over it in retrograde, then seals it on the way out. The whole span is the return.",
+    "hi": ""
+  },
+  "seeSaturnChart": {
+    "en": "See Saturn in your birth chart",
+    "hi": ""
+  },
+  "whatSaturnMeans": {
+    "en": "What Saturn means",
+    "hi": ""
+  },
+  "yourChart": {
+    "en": "Your chart",
+    "hi": ""
+  },
+  "theSky": {
+    "en": "The sky",
+    "hi": ""
+  },
+  "transitRingLede": {
+    "en": "Draw your chart, then move a slider to watch the planets travel over it, forward or back, up to a year.",
+    "hi": ""
+  },
+  "checkTransits": {
+    "en": "Check your transits",
+    "hi": ""
+  },
+  "savedChartHelp": {
+    "en": "Charts you calculate and save appear here as one-tap choices, so the next check skips the typing.",
+    "hi": ""
+  },
+  "noTransitTimeNotice": {
+    "en": "No birth time on this chart, so its Moon is a midday estimate. It can sit up to six degrees off, and a transit to the Moon near the edge of its orb may come or go with the real time.",
+    "hi": ""
+  },
+  "skyAt": {
+    "en": "Sky at",
+    "hi": ""
+  },
+  "noTransitsWithin": {
+    "en": "No transits within",
+    "hi": ""
+  },
+  "activeTransitsWithin": {
+    "en": "active transits within",
+    "hi": ""
+  },
+  "activeTransitWithin": {
+    "en": "active transit within",
+    "hi": ""
+  },
+  "ofExact": {
+    "en": "of exact",
+    "hi": ""
+  },
+  "transitMoonOmitted": {
+    "en": "transiting Moon left out (it crosses the whole chart every month)",
+    "hi": ""
+  },
+  "quietSky": {
+    "en": "A quiet sky by the tight orb this page uses. Nothing pressing. Check back in a few days, or widen your reading to the month's events below.",
+    "hi": ""
+  },
+  "natal": {
+    "en": "Natal",
+    "hi": ""
+  },
+  "forYourChart": {
+    "en": "For your chart",
+    "hi": ""
+  },
+  "orb": {
+    "en": "orb",
+    "hi": ""
+  },
+  "openDailyBrief": {
+    "en": "Open my full daily brief",
+    "hi": ""
+  },
+  "allTransits": {
+    "en": "All your transits",
+    "hi": ""
+  },
+  "personA": {
+    "en": "Person A",
+    "hi": ""
+  },
+  "personB": {
+    "en": "Person B",
+    "hi": ""
+  },
+  "sharedChart": {
+    "en": "Shared chart",
+    "hi": ""
+  },
+  "sharedWithYou": {
+    "en": "shared with you",
+    "hi": ""
+  },
+  "removeSharedChart": {
+    "en": "Remove the shared chart",
+    "hi": ""
+  },
+  "sharedSideHelp": {
+    "en": "This side arrived in the link. Clear it to enter someone else.",
+    "hi": ""
+  },
+  "name": {
+    "en": "Name",
+    "hi": ""
+  },
+  "compareCharts": {
+    "en": "Compare the charts",
+    "hi": ""
+  },
+  "sameChart": {
+    "en": "That's the same chart twice. Pick two different ones to compare.",
+    "hi": ""
+  },
+  "compareSavedHelp": {
+    "en": "Charts you calculate and save appear here as one-tap choices, so the second comparison is faster than the first.",
+    "hi": ""
+  },
+  "compareNoTimeNotice": {
+    "en": "No birth time for",
+    "hi": ""
+  },
+  "moonMiddayEstimate": {
+    "en": "so that Moon is a midday estimate. It can sit up to six degrees off, and a Moon aspect near the edge of its orb may come or go with the real time.",
+    "hi": ""
+  },
+  "crossChartAspects": {
+    "en": "cross-chart aspects",
+    "hi": ""
+  },
+  "easeful": {
+    "en": "easeful",
+    "hi": ""
+  },
+  "charged": {
+    "en": "charged",
+    "hi": ""
+  },
+  "readPairing": {
+    "en": "Read the pairing",
+    "hi": ""
+  },
+  "inviteCompare": {
+    "en": "Invite someone to compare",
+    "hi": ""
+  },
+  "inviteLink": {
+    "en": "Invite link",
+    "hi": ""
+  },
+  "inviteNote": {
+    "en": "The link carries this person's birth details and opens this page with that side filled in. Nothing is sent to us. Worth their okay if that isn't you.",
+    "hi": ""
+  },
+  "inviteCopied": {
+    "en": "Invite link copied to your clipboard.",
+    "hi": ""
+  },
+  "syncOn": {
+    "en": "Chart sync is paused",
+    "hi": ""
+  },
+  "keepEveryDevice": {
+    "en": "Chart sync is paused",
+    "hi": ""
+  },
+  "signedIn": {
+    "en": "Signed in",
+    "hi": ""
+  },
+  "syncCopyOn": {
+    "en": "Your charts are still saved on this device. Nothing new is being sent to your account. You can still remove charts you synced before.",
+    "hi": ""
+  },
+  "syncCopyOff": {
+    "en": "Saved charts stay in this browser. Chart sync is paused for now.",
+    "hi": ""
+  },
+  "weeklyDigestTitle": {
+    "en": "Weekly sky email",
+    "hi": ""
+  },
+  "weeklyDigestCopy": {
+    "en": "One email a week: the sky against your saved charts. Unsubscribe any time.",
+    "hi": ""
+  },
+  "weeklyDigestAria": {
+    "en": "Weekly digest opt-in",
+    "hi": ""
+  },
+  "digestSaved": {
+    "en": "Digest preference saved.",
+    "hi": ""
+  },
+  "digestFailed": {
+    "en": "Couldn't update digest preference. Please try again.",
+    "hi": ""
+  },
+  "checkEmail": {
+    "en": "Check your email for a sign-in link.",
+    "hi": ""
+  },
+  "syncFailed": {
+    "en": "Sync failed. Please try again.",
+    "hi": ""
+  },
+  "syncing": {
+    "en": "Syncing…",
+    "hi": ""
+  },
+  "synced": {
+    "en": "Sync paused",
+    "hi": ""
+  },
+  "syncNow": {
+    "en": "Sync now",
+    "hi": ""
+  },
+  "signOut": {
+    "en": "Sign out",
+    "hi": ""
+  },
+  "emailSyncAria": {
+    "en": "Email for profile sync",
+    "hi": ""
+  },
+  "sending": {
+    "en": "Sending…",
+    "hi": ""
+  },
+  "sendSignIn": {
+    "en": "Send sign-in link",
+    "hi": ""
+  },
+  "nothingSaved": {
+    "en": "Nothing saved yet.",
+    "hi": ""
+  },
+  "emptyProfile": {
+    "en": "Charts you save will live here, on your device first. Run a chart and tap Save this chart to start your saved charts.",
+    "hi": ""
+  },
+  "saved": {
+    "en": "saved",
+    "hi": ""
+  },
+  "chartSingular": {
+    "en": "chart",
+    "hi": ""
+  },
+  "chartPlural": {
+    "en": "charts",
+    "hi": ""
+  },
+  "savedChartSingular": {
+    "en": "saved chart",
+    "hi": ""
+  },
+  "savedChartPlural": {
+    "en": "saved charts",
+    "hi": ""
+  },
+  "syncedWhenSignedIn": {
+    "en": "synced when signed in",
+    "hi": ""
+  },
+  "storedBrowser": {
+    "en": "stored in this browser",
+    "hi": ""
+  },
+  "chartName": {
+    "en": "Chart name",
+    "hi": ""
+  },
+  "timeUnknown": {
+    "en": "time unknown",
+    "hi": ""
+  },
+  "needsTime": {
+    "en": "needs a time",
+    "hi": ""
+  },
+  "compareThese": {
+    "en": "Compare these two charts",
+    "hi": ""
+  },
+  "addAnotherChart": {
+    "en": "Add another chart",
+    "hi": ""
+  },
+  "footerWidgets": {
+    "en": "Widgets",
+    "hi": ""
+  },
+  "footerDisclosure": {
+    "en": "Disclosure",
+    "hi": ""
+  },
+  "emailCaptureKicker": {
+    "en": "Free weekly forecast",
+    "hi": ""
+  },
+  "emailCaptureTitle": {
+    "en": "Your week ahead.",
+    "hi": ""
+  },
+  "emailCapturePersonalTitle": {
+    "en": "Your {sign} week ahead.",
+    "hi": ""
+  },
+  "emailCaptureCopy": {
+    "en": "A weekly forecast for your sign. Free, unsubscribe anytime.",
+    "hi": ""
+  },
+  "emailCaptureEmailLabel": {
+    "en": "Email address",
+    "hi": ""
+  },
+  "emailCaptureEmailPlaceholder": {
+    "en": "you@example.com",
+    "hi": ""
+  },
+  "emailCaptureSignLegend": {
+    "en": "Your sun sign (optional)",
+    "hi": ""
+  },
+  "emailCaptureNoSign": {
+    "en": "Skip the sign",
+    "hi": ""
+  },
+  "emailCaptureUsingSign": {
+    "en": "Using your Sun sign: {sign}",
+    "hi": ""
+  },
+  "emailCaptureChangeSign": {
+    "en": "Change",
+    "hi": ""
+  },
+  "emailCaptureSubmit": {
+    "en": "Send my week",
+    "hi": ""
+  },
+  "emailCaptureSubmitting": {
+    "en": "Joining…",
+    "hi": ""
+  },
+  "emailCaptureSuccess": {
+    "en": "Check your email to confirm your subscription.",
+    "hi": ""
+  },
+  "emailCaptureErrorTitle": {
+    "en": "Subscription unavailable",
+    "hi": ""
+  },
+  "emailCaptureError": {
+    "en": "Couldn't start the subscription. Please try again.",
+    "hi": ""
+  },
+  "emailCapturePrivacy": {
+    "en": "We store your email with your chosen sign only, never your birth data.",
+    "hi": ""
+  },
+  "emailCaptureHoneypot": {
+    "en": "Leave this field blank",
+    "hi": ""
+  },
+  "emailPendingTitle": {
+    "en": "Check your email.",
+    "hi": ""
+  },
+  "emailPendingBody": {
+    "en": "Use the confirmation link we sent before your weekly forecast begins.",
+    "hi": ""
+  },
+  "emailConfirmSubject": {
+    "en": "Confirm your Zodiacs.org weekly forecast",
+    "hi": ""
+  },
+  "emailConfirmMessage": {
+    "en": "Confirm that you want the free Zodiacs.org weekly forecast:",
+    "hi": ""
+  },
+  "emailConfirmIgnore": {
+    "en": "If you did not request this, ignore this email. Nothing will be subscribed.",
+    "hi": ""
+  },
+  "emailConfirmTitle": {
+    "en": "One last check.",
+    "hi": ""
+  },
+  "emailConfirmBody": {
+    "en": "Confirm this subscription to begin the free weekly forecast. Until then, no weekly subscription is active.",
+    "hi": ""
+  },
+  "emailConfirmAction": {
+    "en": "Confirm subscription",
+    "hi": ""
+  },
+  "emailConfirmedTitle": {
+    "en": "Subscription confirmed.",
+    "hi": ""
+  },
+  "emailConfirmedBody": {
+    "en": "Your free weekly forecast is on. Every message includes an unsubscribe link.",
+    "hi": ""
+  },
+  "emailConfirmInvalidTitle": {
+    "en": "This link is not valid.",
+    "hi": ""
+  },
+  "emailConfirmInvalidBody": {
+    "en": "The confirmation link is invalid or has expired. Return to Zodiacs.org to request another.",
+    "hi": ""
+  },
+  "emailReturnHome": {
+    "en": "Return to Zodiacs.org",
+    "hi": ""
+  },
+  "trustWalletNotice": {
+    "en": "Zodiacs.org does not connect wallets, request signatures, or submit transactions. Public address lookups use an address you paste. Purchase links open independent services with their own terms and risks.",
+    "hi": ""
+  },
+  "trustGuideNotice": {
+    "en": "Guide sends the questions you type, recent Guide messages, and enabled public page or sky context to our cloud service. It does not automatically attach your saved birth chart or personal chart placements. Avoid entering private birth details in Guide.",
+    "hi": ""
+  }
+}

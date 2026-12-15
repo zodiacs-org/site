@@ -1,0 +1,158 @@
+{
+  "locale": "hi",
+  "note": "Fill each target with the term readers in this language use, as an astrologer writing natively would. Leave none blank before any page is written.",
+  "signs": {
+    "aries": {
+      "en": "Aries",
+      "target": "",
+      "cases": "Fill grammatical cases if the language declines names (in, with, for)."
+    },
+    "taurus": {
+      "en": "Taurus",
+      "target": "",
+      "cases": "Fill grammatical cases if the language declines names (in, with, for)."
+    },
+    "gemini": {
+      "en": "Gemini",
+      "target": "",
+      "cases": "Fill grammatical cases if the language declines names (in, with, for)."
+    },
+    "cancer": {
+      "en": "Cancer",
+      "target": "",
+      "cases": "Fill grammatical cases if the language declines names (in, with, for)."
+    },
+    "leo": {
+      "en": "Leo",
+      "target": "",
+      "cases": "Fill grammatical cases if the language declines names (in, with, for)."
+    },
+    "virgo": {
+      "en": "Virgo",
+      "target": "",
+      "cases": "Fill grammatical cases if the language declines names (in, with, for)."
+    },
+    "libra": {
+      "en": "Libra",
+      "target": "",
+      "cases": "Fill grammatical cases if the language declines names (in, with, for)."
+    },
+    "scorpio": {
+      "en": "Scorpio",
+      "target": "",
+      "cases": "Fill grammatical cases if the language declines names (in, with, for)."
+    },
+    "sagittarius": {
+      "en": "Sagittarius",
+      "target": "",
+      "cases": "Fill grammatical cases if the language declines names (in, with, for)."
+    },
+    "capricorn": {
+      "en": "Capricorn",
+      "target": "",
+      "cases": "Fill grammatical cases if the language declines names (in, with, for)."
+    },
+    "aquarius": {
+      "en": "Aquarius",
+      "target": "",
+      "cases": "Fill grammatical cases if the language declines names (in, with, for)."
+    },
+    "pisces": {
+      "en": "Pisces",
+      "target": "",
+      "cases": "Fill grammatical cases if the language declines names (in, with, for)."
+    }
+  },
+  "planets": {
+    "Sun": "",
+    "Moon": "",
+    "Mercury": "",
+    "Venus": "",
+    "Mars": "",
+    "Jupiter": "",
+    "Saturn": "",
+    "Uranus": "",
+    "Neptune": "",
+    "Pluto": "",
+    "North Node": "",
+    "South Node": ""
+  },
+  "aspects": {
+    "conjunction": "",
+    "sextile": "",
+    "square": "",
+    "trine": "",
+    "opposition": ""
+  },
+  "moonPhases": {
+    "New Moon": "",
+    "Waxing Crescent": "",
+    "First Quarter": "",
+    "Waxing Gibbous": "",
+    "Full Moon": "",
+    "Waning Gibbous": "",
+    "Last Quarter": "",
+    "Waning Crescent": ""
+  },
+  "houses": {
+    "1": {
+      "ordinal": "",
+      "theme": ""
+    },
+    "2": {
+      "ordinal": "",
+      "theme": ""
+    },
+    "3": {
+      "ordinal": "",
+      "theme": ""
+    },
+    "4": {
+      "ordinal": "",
+      "theme": ""
+    },
+    "5": {
+      "ordinal": "",
+      "theme": ""
+    },
+    "6": {
+      "ordinal": "",
+      "theme": ""
+    },
+    "7": {
+      "ordinal": "",
+      "theme": ""
+    },
+    "8": {
+      "ordinal": "",
+      "theme": ""
+    },
+    "9": {
+      "ordinal": "",
+      "theme": ""
+    },
+    "10": {
+      "ordinal": "",
+      "theme": ""
+    },
+    "11": {
+      "ordinal": "",
+      "theme": ""
+    },
+    "12": {
+      "ordinal": "",
+      "theme": ""
+    }
+  },
+  "terms": {
+    "birth chart": "",
+    "rising sign": "",
+    "Sun sign": "",
+    "house": "",
+    "retrograde": "",
+    "eclipse": "",
+    "compatibility": "",
+    "horoscope": "",
+    "Reading confidence NN%": ""
+  }
+}
