@@ -20,6 +20,7 @@
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import Initial from '../components/Initial';
 import PlacementList, { chartPlacements } from '../components/PlacementList';
+import { visitReading } from '../lib/profile/visit-chart';
 import { useProfile } from '../lib/hooks/useProfile';
 import { useMe } from '../lib/hooks/useMe';
 import { explicitSelfChart } from '../lib/profile/read-store';
@@ -165,7 +166,8 @@ export default function ProfileIdentity({ accountBound = false }: { accountBound
   const surface = useProfileSurface(accountBound);
   const ready = profileReady && surface;
   const me = useMe();
-  const self = useMemo(() => (ready ? explicitSelfChart(profile.charts) : null), [ready, profile.charts]);
+  const visit = ready ? visitReading()?.chart : null;
+  const self = useMemo(() => visit ?? (ready ? explicitSelfChart(profile.charts) : null), [visit, ready, profile.charts]);
   const savedName = resolvedDisplayName(me, self?.name ?? null);
   const hue = self ? savedChartSunHue(self) : null;
   const [panel, setPanel] = useState<Panel>(null);
@@ -256,9 +258,11 @@ export default function ProfileIdentity({ accountBound = false }: { accountBound
           <a class={`btn ${inboxHoldsPrimary ? 'btn--ghost' : 'btn--primary'}`} href="/today/">
             <span>{t('en', 'openDailyBrief')}</span><span aria-hidden="true">↗</span>
           </a>
-          <a class="pf-quiet pf-me__share-action" href={bigThreeCardHref(self)} data-card-share-toggle>
+          {visit ? <a class="pf-quiet pf-me__share-action" href="/birth-chart/" data-visit-open>
+            Open my chart <span aria-hidden="true">↗</span>
+          </a> : <a class="pf-quiet pf-me__share-action" href={bigThreeCardHref(self)} data-card-share-toggle>
             <span>Send your card</span><span aria-hidden="true">↗</span>
-          </a>
+          </a>}
           </> : <a class="pf-quiet pf-me__share-action" href="/birth-chart/">Make a birth chart <span aria-hidden="true">↗</span></a>}
           <button class="pf-quiet" type="button" ref={editButton} onClick={() => { editFromPhoto.current = false; setPanel('edit'); }}>
             Edit profile

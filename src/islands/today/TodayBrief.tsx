@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { visitReading, forgetVisit } from '../../lib/profile/visit-chart';
 import { useProfile } from '../../lib/hooks/useProfile';
 import { explicitSelfChart } from '../../lib/profile/read-store';
 import { SIGNS, signForLongitude } from '../../lib/signs';
@@ -140,12 +141,14 @@ export default function TodayBrief({
     countFunnel('return_today_d2_d7');
   }, []);
 
+  const visit = ready ? visitReading()?.chart : null;
   const chart = useMemo(
     () => {
+      if (visit) return visit;
       if (!livingChartEnabled) return newestSavedChart(profile);
       return explicitSelfChart(profile.charts);
     },
-    [livingChartEnabled, profile],
+    [livingChartEnabled, profile, visit],
   );
   const needsTransits = ready && chart !== null;
   const hasWeatherWindow = Boolean(upcomingDays?.length);
@@ -217,7 +220,12 @@ export default function TodayBrief({
   // placeholder and the resolved reading; the page head decides whether the
   // quick-read Sun-sign preference differs and reveals that sentence by CSS,
   // so the head's height never changes at hydration.
-  const chartSourceLine = (
+  const chartSourceLine = visit ? (
+    <p class="today-reading__source" data-today-chart-source>
+      Using the chart you just made. <a href="/birth-chart/" data-visit-open>Open my chart</a>
+      {' · '}<button type="button" class="textlink" onClick={forgetVisit}>Clear</button>
+    </p>
+  ) : (
     <p class="today-reading__source" data-today-chart-source>
       {livingChartEnabled
         ? 'This is the birth chart marked as yours on this device.'
@@ -234,7 +242,7 @@ export default function TodayBrief({
     : null;
 
   useEffect(() => {
-    if (!livingChartEnabled || !ready) return;
+    if (visit || !livingChartEnabled || !ready) return;
     let live = true;
     if (chart) {
       void Promise.all([
@@ -279,7 +287,7 @@ export default function TodayBrief({
     [chart?.id],
   );
   const livingForecast = useMemo(() => {
-    if (!livingChartEnabled || !chart || !reading || !transitsModule || !snapshotFactory || !captureModule) return null;
+    if (visit || !livingChartEnabled || !chart || !reading || !transitsModule || !snapshotFactory || !captureModule) return null;
     const active = reading.contacts.length > 0;
     const lines = active
       ? reading.contacts.map((contact) => ({
@@ -314,7 +322,7 @@ export default function TodayBrief({
       lines,
     });
   }, [captureModule, chart, chartSunSign, editionDate, editionLabel, generatorVersion, livingChartEnabled, reading, snapshotCapturedAt, snapshotFactory, sunSignReadings, transitsModule]);
-  const reflectionPrompt = livingChartEnabled && personalized && captureModule
+  const reflectionPrompt = !visit && livingChartEnabled && personalized && captureModule
     ? captureModule.reflectionForContact(personalized.reading.contacts[0] ?? null)
     : null;
   const LivingMomentCapture = captureModule?.default;
@@ -350,8 +358,8 @@ export default function TodayBrief({
           <>
             <div class="today-returning-chart-placeholder today-reading" aria-label="Saved-chart fallback">
               <div class="today-reading__head">
-                <h3>For your saved chart</h3>
-                <p>A few themes from the {editionLabel} sky, compared with your saved birth chart.</p>
+                <h3>For your {visit ? '' : 'saved '}chart</h3>
+                <p>A few themes from the {editionLabel} sky, compared with your {visit ? '' : 'saved '}birth chart.</p>
                 {chartSourceLine}
               </div>
               <div class="today-reading__body today-reading__body--fallback">
@@ -436,18 +444,18 @@ export default function TodayBrief({
             class={`today-reading today-reading--resolved${personalized.reading.contacts.length > 0 ? ' today-reading--active' : ' today-reading--quiet'}`}
           >
             <div class="today-reading__head">
-              <h3 aria-label={`For ${personalized.chart.name || (livingChartEnabled ? 'your chart' : 'your latest chart')}`}>
+              <h3 aria-label={`For ${personalized.chart.name || (visit || livingChartEnabled ? 'your chart' : 'your latest chart')}`}>
                 <span>For</span>{' '}
                 <span
                   class="today-reading__chart-name"
                   title={personalized.chart.name || undefined}
                 >
-                  {personalized.chart.name || (livingChartEnabled ? 'your chart' : 'your latest chart')}
+                  {personalized.chart.name || (visit || livingChartEnabled ? 'your chart' : 'your latest chart')}
                 </span>
               </h3>
               <p>{personalized.chart.birth?.timeKnown !== true
                 ? REFERENCE_NOTICE
-                : <>A few themes from the {editionLabel} sky, compared with your saved birth chart.</>}</p>
+                : <>A few themes from the {editionLabel} sky, compared with your {visit ? '' : 'saved '}birth chart.</>}</p>
               {chartSourceLine}
             </div>
 
@@ -484,7 +492,7 @@ export default function TodayBrief({
                   ) : (
                     <div class="today-quiet__baseline">
                       <strong>What was checked</strong>
-                      <p>No major contact falls within 3° of the valid points in this saved chart.</p>
+                      <p>No major contact falls within 3° of the valid points in this {visit ? '' : 'saved '}chart.</p>
                     </div>
                   )}
                 </div>
@@ -495,7 +503,7 @@ export default function TodayBrief({
               ? <TodayWeather key={personalized.chart.id} weather={personalized.reading.weather} />
               : weatherPlaceholder)}
 
-            {livingChartEnabled && (
+            {!visit && livingChartEnabled && (
               <LivingReflection prompt={reflectionPrompt} />
             )}
 
@@ -506,7 +514,7 @@ export default function TodayBrief({
                 reflectionQuestionId={reflectionPrompt?.id ?? 'reflection:notice.v1'}
                 syncEnabled={livingChartSyncEnabled}
               />
-            ) : livingChartEnabled ? (
+            ) : !visit && livingChartEnabled ? (
               <div class="living-moment-slot" aria-hidden="true">
                 <div class="living-moment-slot__fallback">
                   <button class="btn btn--ghost living-moment-trigger">
@@ -519,7 +527,7 @@ export default function TodayBrief({
             ) : null}
 
             <p class="today-private">
-              {livingChartEnabled
+              {visit ? 'This chart is open for this visit. Save it on the Chart page to use it later.' : livingChartEnabled
                 ? livingChartSyncEnabled
                   ? 'Saved moments start on this device. You decide separately whether to sync them with your account.'
                   : 'Saved moments stay on this device now. Existing account sync and privacy controls remain available in Saved charts.'
@@ -529,7 +537,7 @@ export default function TodayBrief({
               <summary>How this was calculated</summary>
               <div class="today-method-details__body">
                 <p>
-                  We compare your {livingChartEnabled ? 'selected self chart' : 'latest saved chart'} with the day’s precomputed
+                  We compare your {visit ? 'birth chart' : livingChartEnabled ? 'selected self chart' : 'latest saved chart'} with the day’s precomputed
                   planet positions. Active contacts are major aspects within 3° of exact. The
                   positions use a noon-UTC snapshot for the date shown.
                 </p>

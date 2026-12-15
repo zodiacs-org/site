@@ -1,0 +1,176 @@
+/**
+ * An unsaved self reading belongs to this visit, never to the saved library.
+ * It lives in memory. Only when a normal link actually leaves this document
+ * do we pass a one-use envelope through this tab, like chart-handoff.ts.
+ * The receiver removes it before parsing. No URL, history state, local
+ * profile, sync, event payload or analytics entry contains the reading.
+ */
+// This asset is also loaded directly via ?url. Keep it dependency-free.
+const KEY = 'zodiacs.visit-chart.v1.';
+const PROFILE_KEY = 'zodiacs.profile.v1';
+const ACCOUNT_V2_LOCAL_OWNER_KEY = 'zodiacs.account-sync-v2.local-owner.v1';
+const ACCOUNT_V2_RETAINED_OWNER_KEY = 'zodiacs.account-sync-v2.retained-owner.v1';
+
+function profileAccessAllowed() {
+  try {
+    return !document.documentElement.hasAttribute('data-account-sync-v2')
+      || window.zodiacsProfileAccess?.canRead() === true;
+  } catch { return false; }
+}
+const MAX_TRANSIT_MS = 30000;
+// One bit of invalidation for a frozen previous page. Never a visitor id.
+const CLEARED = 'zodiacs.reading-cleared';
+const CHART_PATH = /\/birth-chart\/$/;
+function validVisit(value) {
+  const c = value?.chart;
+  const birth = c?.birth;
+  const place = birth?.place;
+  const summary = c?.summary;
+  return c?.relationship === 'self' && c.id === 'visit' && c.name === ''
+    && typeof birth?.date === 'string' && /^\d{4}-\d\d-\d\d$/.test(birth.date)
+    && (birth.timeKnown === false ? birth.time === null
+      : birth.timeKnown === true && typeof birth.time === 'string' && /^\d\d:\d\d$/.test(birth.time))
+    && !!place && typeof place.name === 'string' && typeof place.tz === 'string'
+    && Number.isFinite(place.lat) && Math.abs(place.lat) <= 90
+    && Number.isFinite(place.lon) && Math.abs(place.lon) <= 180
+    && (summary?.houseSystem === 'whole' || summary?.houseSystem === 'placidus')
+    && Array.isArray(summary.bodies) && summary.bodies.length > 0
+    && summary.bodies.every(b => typeof b?.body === 'string' && Number.isFinite(b.lon) && b.lon >= 0 && b.lon < 360)
+    && Array.isArray(summary.flags)
+    && (summary.angles === null || (birth.timeKnown && Number.isFinite(summary.angles?.asc) && Number.isFinite(summary.angles.mc)))
+    && (value.oldStyle === undefined || typeof value.oldStyle === 'string')
+    && (value.writtenJulianDate === undefined || typeof value.writtenJulianDate === 'string');
+}
+
+function sameOwner(data) {
+  try {
+    return data.owner === localStorage.getItem(ACCOUNT_V2_LOCAL_OWNER_KEY)
+      && data.retained === localStorage.getItem(ACCOUNT_V2_RETAINED_OWNER_KEY)
+      && ((!data.owner && !data.retained) || document.documentElement.hasAttribute('data-account-sync-v2'));
+  } catch { return false; }
+}
+
+function receive() {
+  try {
+    let raw;
+    let count = 0;
+    for (let i = sessionStorage.length - 1; i >= 0; i--) {
+      const key = sessionStorage.key(i);
+      if (!key?.startsWith(KEY)) continue;
+      raw = sessionStorage.getItem(key);
+      sessionStorage.removeItem(key);
+      count++;
+    }
+    if (count !== 1 || !raw || window.performance?.getEntriesByType?.('navigation')[0]?.type === 'reload') return null;
+    if (raw.length > 16384) return null;
+    const data = JSON.parse(raw);
+    const age = Date.now() - data.at;
+    if (data.path !== location.pathname || !(age >= 0 && age < MAX_TRANSIT_MS)
+      || !sameOwner(data) || typeof data.resume !== 'boolean'
+      || (data.visit !== null && !validVisit(data.visit))) return null;
+    return data;
+  } catch { return null; }
+}
+
+let active = null;
+let admitted = false;
+let installed = false;
+
+/** Only the ordinary Chart navigation may automatically resume a result. */
+export function resumeChart() {
+  return active?.resume === true;
+}
+
+export function visitReading() {
+  if (!active?.visit || !profileAccessAllowed() || !sameOwner(active)) return null;
+  return active.visit;
+}
+
+function syncHint() {
+  document.documentElement.toggleAttribute('data-visit-chart', !!visitReading());
+  window.dispatchEvent(new Event('zodiacs:visit-chart'));
+}
+
+export function forgetVisit() {
+  if (!active) return;
+  try { sessionStorage.setItem(CLEARED, '1'); } catch {}
+  active = null;
+  admitted = false;
+  syncHint();
+}
+
+export function rememberVisit(visit) {
+  forgetVisit();
+  if (!profileAccessAllowed() || !validVisit(visit)) return;
+  try {
+    sessionStorage.removeItem(CLEARED);
+    admitted = true;
+    active = {
+      visit, path: location.pathname, resume: false, at: Date.now(),
+      owner: localStorage.getItem(ACCOUNT_V2_LOCAL_OWNER_KEY),
+      retained: localStorage.getItem(ACCOUNT_V2_RETAINED_OWNER_KEY),
+    };
+    syncHint();
+  } catch { active = null; }
+}
+
+/** Ordinary, same-tab consumer links only. Never intercept the browser's navigation. */
+export function installVisitNavigation() {
+  if (installed) return;
+  installed = true;
+  active = receive();
+  // This guarded view stays separate from saved-chart and account APIs.
+  window.zodiacsVisit = Object.freeze({ read: visitReading, clear: forgetVisit });
+  let next = null;
+  const sync = () => {
+    if (!active) return;
+    if (!sameOwner(active) || (admitted && !profileAccessAllowed())) return forgetVisit();
+    admitted = profileAccessAllowed();
+    syncHint();
+  };
+  window.addEventListener('zodiacs:profile-access', sync);
+  window.addEventListener('storage', event => {
+    if (!event.key || event.key === PROFILE_KEY || event.key === ACCOUNT_V2_LOCAL_OWNER_KEY
+      || event.key === ACCOUNT_V2_RETAINED_OWNER_KEY) forgetVisit();
+  });
+  window.addEventListener('click', event => {
+    next = null;
+    if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
+    const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
+    if (!link || typeof link.href !== 'string' || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
+    const url = new URL(link.href);
+    if (url.origin !== location.origin || !url.pathname.endsWith('/') || url.search
+      || (url.hash && (url.pathname === location.pathname || url.hash.includes('=')))
+      || /^\/(?:api|registry|terminal|astrofolio|sdk|developers|precision-preview)\//.test(url.pathname)) return;
+    const resume = CHART_PATH.test(url.pathname) && !url.hash
+      && (!!active?.visit || !!link.closest('[data-mobile-dock], [data-nav], [data-visit-open], .mobile-menu'));
+    if (resume || active?.visit) next = { path: url.pathname, resume, at: Date.now() };
+  });
+  window.addEventListener('pagehide', () => {
+    const destination = next;
+    next = null;
+    if (!destination || Date.now() - destination.at >= MAX_TRANSIT_MS) return;
+    const visit = visitReading();
+    if (!visit && !destination.resume) return;
+    try {
+      const data = {
+        ...destination, visit, at: Date.now(),
+        owner: localStorage.getItem(ACCOUNT_V2_LOCAL_OWNER_KEY),
+        retained: localStorage.getItem(ACCOUNT_V2_RETAINED_OWNER_KEY),
+      };
+      sessionStorage.setItem(KEY + crypto.randomUUID(), JSON.stringify(data));
+    } catch { /* A denied handoff must never block a link or fall back to a URL. */ }
+  });
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted || !active) return;
+    try {
+      if (active.visit && sessionStorage.getItem(CLEARED)) {
+        forgetVisit();
+        if (CHART_PATH.test(location.pathname)) location.reload();
+        return;
+      }
+    } catch { return forgetVisit(); }
+    sync();
+  });
+  sync();
+}

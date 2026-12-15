@@ -228,6 +228,11 @@ const EXACT_CALLS: Record<string, { call: string; why: string }[]> = {
  * Each is matched by the expression's text.
  */
 const OPAQUE_LOADS: Record<string, { expression: string; loads: string[]; why: string }[]> = {
+  'src/components/VisitNavigation.astro': [{
+    expression: 'visitUrl',
+    loads: ['src/lib/profile/visit-navigation.js'],
+    why: 'the URL of visit-navigation.js from the local ?url asset in the frontmatter',
+  }],
   'src/components/EmailCaptureEnhancement.astro': [{
     expression: 'enhancementUrl',
     loads: ['src/lib/email/capture-enhancement.js'],

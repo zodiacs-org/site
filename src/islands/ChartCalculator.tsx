@@ -82,6 +82,7 @@ import { russianRuntime } from '../lib/i18n/ru-runtime';
 import { useEngine } from '../lib/hooks/useEngine';
 import CalculationReload, { calculationError, calculationLoadMessage } from './CalculationReload';
 import { useProfileAccessGeneration } from '../lib/hooks/useProfileAccessGeneration';
+import { forgetVisit, rememberVisit, resumeChart, visitReading, installVisitNavigation } from '../lib/profile/visit-navigation.js';
 import { profileAccessAllowed } from '../lib/account-v2/profile-access-reader';
 import { learningInputIdentity } from '../lib/learning-input-identity';
 import { useAccountSaveModule } from './account-save-loader';
@@ -435,6 +436,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const [computedInput, setComputedInput] = useState<RunInput | null>(null);
   const [profileRevision, setProfileRevision] = useState(0);
   const [card, setCard] = useState<'idle' | 'busy' | 'saved' | 'error'>('idle');
+  const [resumed, setResumed] = useState(false);
   const [fromLink, setFromLink] = useState(false);
   const [linkName, setLinkName] = useState<string | null>(null);
   const [subjectMode, setSubjectMode] = useState<SubjectMode>('self');
@@ -502,6 +504,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     clearPostChartContext();
     shareRuntimeRef.current.primary = undefined;
     setChart(null);
+    setResumed(false);
     setTimeUpdate(null);
     setEditingDetails(false);
     setEngine2Notices([]);
@@ -840,6 +843,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   }, [chart]);
   // Set only after saveChart kept the chart in this browser's storage.
   useEffect(() => {
+    if (resumed && primaryProfileChartIdRef.current) return;
     if (countsFunnel && saved === 'saved') countFunnel('chart_saved_local');
   }, [saved]);
 
@@ -1253,6 +1257,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   // reduced, read-only view. Never choose between two conflicting formats.
   useEffect(() => {
     if (mode !== 'full') return;
+    installVisitNavigation();
     const hash = window.location.hash;
     const params = new URLSearchParams(hash.slice(1));
     const nextSubjectMode = subjectModeFromHash(hash);
@@ -1430,15 +1435,21 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       return;
     }
 
-    if (params.has('profileChartId')) {
-      const profileChartId = profileChartIdFromHash(hash);
+    // An explicit shared, saved or dated link always wins. Direct visits and
+    // reloads still open a blank form. The Chart tab resumes only this reader.
+    const resumeSelf = !hash && !window.location.search && resumeChart();
+    if (params.has('profileChartId') || resumeSelf) {
+      let selectedId: string | null = null;
+      if (params.has('profileChartId')) {
+        selectedId = profileChartIdFromHash(hash);
+        clearFragment();
+        if (!selectedId || params.size !== 1) {
+          setError(t(locale, 'chartError'));
+          return;
+        }
+      }
       const handoffId = profileHandoffIdRef.current + 1;
       profileHandoffIdRef.current = handoffId;
-      clearFragment();
-      if (!profileChartId || params.size !== 1) {
-        setError(t(locale, 'chartError'));
-        return;
-      }
       let active = true;
       let resolving = false;
       const handoffIsCurrent = () => active && handoffId === profileHandoffIdRef.current;
@@ -1447,14 +1458,22 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         if (!handoffIsCurrent() || resolving || !profileAccessAllowed()) return;
         resolving = true;
         const accessGeneration = profileAccessGeneration.current;
-        void import('../lib/profile/profile-chart-handoff').then(({ loadProfileChartRunInput }) => {
+        void import('../lib/profile/profile-chart-handoff').then(({ loadProfileChartRunInput, loadSelfChartId }) => {
           resolving = false;
           if (!handoffIsCurrent() || !profileAccessAllowed()) return;
           if (accessGeneration !== profileAccessGeneration.current) {
             queueMicrotask(resolveCurrentProfileChart);
             return;
           }
-          const input = loadProfileChartRunInput(profileChartId);
+          const visit = resumeSelf ? visitReading() : null;
+          const profileChartId = resumeSelf && !visit ? loadSelfChartId() : selectedId;
+          const birth = visit?.chart.birth;
+          const input: RunInput | null = visit && birth?.place ? {
+            date: birth.date, time: birth.time ?? '', timeKnown: birth.timeKnown,
+            city: { ...birth.place, pop: 0 }, subjectMode: 'self',
+            houseSystem: visit.chart.summary.houseSystem,
+            oldStyle: visit.oldStyle, writtenJulianDate: visit.writtenJulianDate,
+          } : profileChartId ? loadProfileChartRunInput(profileChartId) : null;
           if (!input) {
             active = false;
             window.removeEventListener('zodiacs:profile-access', onProfileAccess);
@@ -1466,10 +1485,15 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           primaryProfileOriginRef.current = true;
           primaryProfileChartIdRef.current = profileChartId;
           mineProfileOriginRef.current = false;
-          setDate(input.date);
-          setCalendar('gregorian');
-          setStoredDate(input.date);
-          setSavedCalendarContext({
+          if (input.writtenJulianDate) {
+            setDate(input.writtenJulianDate);
+            setCalendar('julian');
+          } else {
+            setDate(input.date);
+            setCalendar('gregorian');
+          }
+          if (!visit) setStoredDate(input.date);
+          setSavedCalendarContext(visit ? null : {
             date: input.date,
             tz: linkCity.tz,
             calendar: 'gregorian',
@@ -1483,7 +1507,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           setFromLink(true);
           setLinkName(input.name ?? null);
           setPositionsOnly(null);
-          void runChart(input, false);
+          void runChart(input, false, 'fresh', null, resumeSelf);
         }).catch(() => {
           resolving = false;
           if (handoffIsCurrent() && accessGeneration === profileAccessGeneration.current) {
@@ -1581,6 +1605,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     focusAfterCompute: boolean,
     source: ChartComputedSource = 'fresh',
     comparison: { moonWasUncertain: boolean } | null = null,
+    resuming = false,
   ) {
     advanceInputRevision();
     clearResult();
@@ -1749,6 +1774,34 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       setResultCount((count) => count + 1);
       setChart(result);
       setOnMeanTime(resolved.localMeanTime !== undefined);
+      setResumed(resuming);
+      if (resuming && primaryProfileChartIdRef.current) setSaved('saved');
+      // Only a successful, deliberate full calculation for oneself becomes
+      // the visit reading. Shared receivers, imports and saved people cannot
+      // replace it. Returning through the dock is not another calculation.
+      if (mode === 'full' && focusAfterCompute && source === 'fresh'
+        && input.subjectMode === 'self' && !input.name && !input.fromSavedChart
+        && (!requiresProfileAccess || visitReading())) {
+        const { name, admin1, country, lat, lon, tz } = input.city;
+        const now = new Date().toISOString();
+        rememberVisit({
+          oldStyle: input.oldStyle, writtenJulianDate: input.writtenJulianDate,
+          chart: {
+            id: 'visit', name: '', relationship: 'self', createdAt: now, updatedAt: now,
+            birth: {
+              date: input.date, time: input.timeKnown ? input.time : null, timeKnown: input.timeKnown,
+              place: { name, admin1, country, lat, lon, tz },
+            },
+            summary: {
+              engineVersion: ENGINE_VERSION, utcISO: result.input.utc.toISOString(),
+              houseSystem: input.houseSystem,
+              bodies: result.bodies.map(({ body, lon, retrograde }) => ({ body, lon, retrograde })),
+              angles: result.angles && input.timeKnown ? { asc: result.angles.asc, mc: result.angles.mc } : null,
+              flags: result.flags, calendarChecked: true,
+            },
+          },
+        });
+      }
       setEngine2Notices(nextEngine2Notices);
       if (portable) {
         const captured: ChartReceiptExport = {
@@ -1800,10 +1853,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       const contextId = chartContextIdRef.current + 1;
       chartContextIdRef.current = contextId;
       clearPostChartContext();
-      track('result_rendered', { mode });
-      track('chart_computed', { mode, source });
-      if (locale !== 'ru') void import('./PwaInstallPrompt').then(setPwaInstallModule, () => {});
-      setPwaComputationCount((count) => count + 1);
+      if (!resuming) {
+        track('result_rendered', { mode });
+        track('chart_computed', { mode, source });
+        if (locale !== 'ru') void import('./PwaInstallPrompt').then(setPwaInstallModule, () => {});
+        setPwaComputationCount((count) => count + 1);
+      }
       window.dispatchEvent(new CustomEvent('zodiacs:chart-computed', {
         detail: {
           mode,
@@ -2345,6 +2400,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       if (!saveUiIsCurrent()) return;
       setSaved(status === 'updated' ? 'saved' : status);
       if (status === 'saved' || status === 'updated') {
+        if (subjectMode === 'self') forgetVisit();
         track('chart_saved', { source: saveOriginRef.current });
         track('chart_name_set', { via });
         const match = findMatchingChart(identity);
@@ -2725,7 +2781,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
               {moonAmbiguous && ` ${t(locale, moonNoticeKey(chart) ?? 'moonUnverifiedNotice')}`}
             </p>
           )}
-          {fromLink && (
+          {fromLink && !resumed && (
             <p class="notice" role="status">
               {t(locale, 'fromLinkNotice')}
             </p>

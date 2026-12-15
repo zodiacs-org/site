@@ -61,6 +61,11 @@ function harness() {
     requestAnimationFrame: (callback: () => void) => { frames.push(callback); },
     console: { error: () => {} }, t: () => 'Generic error', calculationError: () => 'Generic calculation error',
     profileAccessAllowed: () => context.allowed,
+    installVisitNavigation: () => {},
+    resumeChart: () => false,
+    visitReading: () => context.visit ?? null,
+    rememberVisit: (reading: unknown) => { context.visit = reading; },
+    forgetVisit: () => { context.visit = null; },
     clearPostChartContext: () => { context.postContext = null; },
     publishPostChartContext: (value: unknown) => { context.postContext = value; },
     requestChartControls: () => {}, resetLens: () => {}, exitTour: () => {},
@@ -114,6 +119,22 @@ function expectEmpty(context: Record<string, any>) {
 }
 
 describe('ChartCalculator result ownership', () => {
+  it('carries only a reader’s own successful full form, never imports, friends or a partial chart', async () => {
+    const { context } = harness();
+    const mine = { ...input(), subjectMode: 'self' };
+    await context.runChart(mine, true);
+    const own = context.visit;
+    expect(own.chart.birth.date).toBe(mine.date);
+    expect(own.chart.name).toBe('');
+    expect(own.chart.relationship).toBe('self');
+    await context.runChart({ ...input('1991-06-15'), subjectMode: 'other' }, true);
+    await context.runChart({ ...mine, date: '1992-06-15' }, false, 'shared_details');
+    await context.runChart({ ...mine, date: '1993-06-15' }, false);
+    context.mode = 'moon';
+    await context.runChart({ ...mine, date: '1994-06-15' }, true);
+    expect(context.visit).toBe(own);
+  });
+
   it.each(['engine', 'receipt'])('rejects late completion after an edit during the %s loader', async (boundary) => {
     const h = harness(), pending = deferred();
     if (boundary === 'engine') h.context.loadEngine = () => pending.promise;

@@ -1,0 +1,21 @@
+---
+import visitUrl from '../lib/profile/visit-navigation.js?url';
+---
+
+<!-- The full birth calculator installs its own receiver before reading a
+     handoff. Elsewhere load only for a personal visit or a saved profile.
+     Only key names are inspected. The account guard admits all data reads. -->
+<script is:inline define:vars={{ visitUrl }}>
+  if (!location.pathname.endsWith('/birth-chart/')) {
+    try {
+      let needed = false;
+      for (let i = 0; i < sessionStorage.length; i++) {
+        if (sessionStorage.key(i)?.startsWith('zodiacs.visit-chart.v1.')) { needed = true; break; }
+      }
+      for (let i = 0; !needed && i < localStorage.length; i++) {
+        if (localStorage.key(i) === 'zodiacs.profile.v1') needed = true;
+      }
+      if (needed) import(visitUrl).then(module => module.installVisitNavigation()).catch(() => {});
+    } catch {}
+  }
+</script>
