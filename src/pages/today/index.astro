@@ -6,6 +6,8 @@ import ArtFrame from '../../components/ArtFrame.astro';
 import { heroArtSrc, heroArtSrcset } from '../../lib/hero-art.mjs';
 import DailyWheelLegend from '../../components/DailyWheelLegend.astro';
 import EditionText from '../../components/EditionText.astro';
+import '../../styles/today-sign-trace.css';
+import '../../styles/today-reading-reason.css';
 import EvidenceDisclosure from '../../components/EvidenceDisclosure.astro';
 import AskGuideLine from '../../components/AskGuideLine.astro';
 import GuideQuickPrompts from '../../components/GuideQuickPrompts.astro';
@@ -1908,7 +1910,7 @@ const monthDay = (iso: string) => ({
     .today-fallback[data-today-picked] .today-cards { display: grid; gap: 4px; min-width: 0; }
     :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-cards { grid-row: 1; }
     .today-fallback--picked .today-cards { order: 1; }
-    :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-fallback:not([data-today-picked]) > .today-fallback__result,
+    :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-fallback > .today-fallback__result,
     .today-fallback[data-today-picked] > .today-fallback__result { display: none; }
     :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-streak[data-ready] { visibility: hidden; }
     .today-cards__row {
