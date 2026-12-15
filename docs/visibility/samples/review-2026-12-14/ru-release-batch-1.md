@@ -71,5 +71,14 @@ Because the navigation file is one of the sources the Phase 1 screenshot receipt
 ## Gate
 
 - `npx vitest run src/lib/locale-expansion src/data/ru-guides.test.ts src/strings` and the hreflang and i18n tests pass; the pinned counts moved only where Russian joined (released batches, 20 injected routes, the sign guides' and today's alternates).
-- One-time Phase 1 allowance for `src/lib/i18n/index.test.ts`, pinned to main `a8b0845ba6fa3b2e6c83c412a3f5538cc64d3a46` (the tip when this branch last merged main; `.github/phase1-scope-allowance.json` holds the same SHA).
+- One-time Phase 1 allowance for `src/lib/i18n/index.test.ts`, pinned to main `f191a5014e729757b191aa98cac36806b6c578d0` (the tip when this branch last merged main, 2026-12-15; `.github/phase1-scope-allowance.json` holds the same SHA).
 - After merge and deploy: check one live page from the batch for `index`, self-canonical, reciprocal hreflang and its sitemap entry, and log the batch in the merge log issue (#879).
+
+## Second review's fixes (2026-12-15)
+
+The wave 2 review (ZOD-542, on `b05020e4`) asked for two changes, both made after merging main `f191a501`:
+
+- **Sitemap dates.** `/ru/tools/` and `/ru/birth-chart/` changed (their Today links now open `/ru/today/` with a plain label, and the tools hub describes that row) but kept 2026-12-11. They, `/ru/`, the twelve released guides and `/ru/learn/zodiac-dates/` now take 2026-12-15, the edition this was built with (`RU_RELEASE_BATCH_1_PAGES` in `src/pages/sitemap.xml.ts`).
+- **Visible English-only cue on `/ru/today/`.** The shared Today component gave links to English pages `hreflang="en"` and a tooltip, but no visible words. Every such link now also prints the locale's cue after its label («(пока по-английски)», from `src/lib/i18n/english-only.ts`): «Все гороскопы», the twelve «{Знак}: гороскоп на сегодня», «Все даты ретроградности» and the «Затмения» card. Links that open a translated page print nothing extra, so the Spanish, Portuguese, French and Italian Today pages keep their words.
+
+Not changed: the month abbreviations on `/ru/today/` («с 22 ноя по 21 дек» beside «24 дек.») come from date formatting shared with the Russian pages already live, so evening them out would re-date those pages too. It is left for a separate change.
