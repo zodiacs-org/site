@@ -121,6 +121,9 @@ async function drive(base, width, height, reducedMotion) {
     await page.waitForURL(base + '/');
     await page.locator('.wb-chart [data-visit-open]').waitFor();
     assert.equal(await page.locator('.hero__ctas a:visible').count(), 2);
+    // The first visit's sign choice (ZOD-470) is for someone with no chart yet.
+    assert.equal(await page.locator('.hero__signs a').count(), 12);
+    assert.equal(await page.locator('.hero__signs a:visible').count(), 0);
     await check('home');
     // Exercise an ordinary same-tab link beyond the four dock items. A
     // synthetic link keeps this independent of editorial homepage ordering.
