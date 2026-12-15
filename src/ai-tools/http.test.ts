@@ -318,7 +318,7 @@ describe('stateless MCP HTTP boundary', () => {
   });
   it('lists and reads the readings panel only while coverage is on, inline and without a sidebar launch', async () => {
     const resources = async () => (await readMessage(await post(rpc('resources/list')))).result.resources.map((resource: { uri: string }) => resource.uri);
-    expect(READINGS_URI).toBe('ui://zodiacs/readings-v13.html');
+    expect(READINGS_URI).toBe('ui://zodiacs/readings-v15.html');
     occasionsSwitch = '1';
     try {
       expect(await resources()).not.toContain(READINGS_URI);

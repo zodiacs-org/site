@@ -10,6 +10,7 @@ import SignIcon from '../components/SignIcon.astro';
 import ToolIcon from '../components/ToolIcon.astro';
 import SkyTicker from '../islands/SkyTicker';
 import DemoChart from '../islands/DemoChart';
+import MoonComparison from '../islands/MoonComparison';
 import WelcomeBack from '../islands/WelcomeBack';
 import HomeReturningPrepaint from '../home/HomeReturningPrepaint.astro';
 import glassMaps from '../data/glass-maps.json';
@@ -484,7 +485,27 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     <!-- The committed sky receipt has no client interactions or live-clock
          state. Its complete server-rendered markup needs no hydration. -->
     <SkyTicker />
-    <a class="textlink home-sky__link" href="/today/">Today’s sky <span class="arr" aria-hidden="true">→</span></a>
+    <div class="home-sky__actions">
+      <a class="textlink home-sky__link" href="/today/">Today’s sky <span class="arr" aria-hidden="true">→</span></a>
+      <MoonComparison sun={null} guest client:visible />
+      <script is:inline>
+        // A fast first tap can arrive while the comparison is still downloading.
+        (() => {
+          const island = document.currentScript.parentElement.querySelector('astro-island[ssr]');
+          if (!island) return;
+          const button = island.querySelector('.moon-compare');
+          const remember = () => button.setAttribute('aria-busy', 'true');
+          button.addEventListener('click', remember, { once: true });
+          island.addEventListener('astro:hydrate', () => {
+            button.removeEventListener('click', remember);
+            if (!button.hasAttribute('aria-busy')) return;
+            button.removeAttribute('aria-busy');
+            const ready = island.querySelector('.moon-compare');
+            if (ready?.getClientRects().length && !document.hidden) ready.click();
+          }, { once: true });
+        })();
+      </script>
+    </div>
   </section>
 
   <!-- 03 · The quickest need first: pick your Sun sign for today's reading.
