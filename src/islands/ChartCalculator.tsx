@@ -2910,6 +2910,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                             spotlight,
                           }}
                         />
+                        {locale === 'en' && subjectMode === 'self' && chart.input.timeKnown
+                          && lens === 'natal' && !selection && !tourOpen && !depthOpen && chartActionDockModule && (
+                            <chartActionDockModule.WheelTools scene={scene} />
+                          )}
                         {spotlight && selection && entityId(selection) === spotlight.id && (
                           <div
                             key={spotlight.run}
