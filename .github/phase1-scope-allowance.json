@@ -1,7 +1,7 @@
 {
   "version": 1,
   "id": "learn-i18n-hubs-2026-12-14",
-  "baseCommit": "abbac98403da7ec9e451b70ebf5b3d2b486c7410",
+  "baseCommit": "2485a6de9b95d9fe0d0d87fb4f5ab5d97e6cd23b",
   "protectedPaths": [
     "src/lib/i18n/index.ts",
     "src/pages/es/[...slug].astro",
