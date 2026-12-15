@@ -1,0 +1,21 @@
+---
+// German pair articles (src/content/pairs-i18n/de/), held (ZOD-540).
+//
+// German is a staged catalog (STAGED_CATALOG_LOCALES in src/lib/i18n/staged.ts):
+// the shared sign helpers and the pair panel's wording in compat-i18n.ts do
+// not speak it yet, so LocalizedPairPage cannot render a German page, and
+// pairsLocalized leaves de/ out (src/content.config.ts). Every German article
+// is a draft. The release that adds German to PairLocale and to the locale
+// expansion's publication record replaces this file with the Russian entry's
+// shape (getCollection('pairsLocalized'), then <LocalizedPairPage />).
+//
+// Until then this entry is never injected (no German family is enabled), and
+// if it were, it would build no path. It loads no article on purpose: the 78
+// files are held to ALL_PAIRS, locale de and draft: true by
+// src/content/pairs-i18n/de-pairs.test.ts.
+export function getStaticPaths() {
+  return [];
+}
+
+throw new Error('German pair pages are held until German joins the localized pair page (ZOD-540).');
+---
