@@ -1136,6 +1136,23 @@ async function drive(BASE, browser) {
           && bothClosed[0] === false && bothClosed[1] === false && bothClosed[2] !== 'none',
         JSON.stringify({ reasonOpen, sinceOpen, bothClosed, focused: [reason.focused, since.focused, closing.focused] }),
       );
+      // A quick switch can precede either queued toggle event. In a browser
+      // with native details grouping the most recent action wins immediately.
+      const quickSwitch = await firstCard.evaluate((card) => {
+        const why = card.querySelector('.card-why');
+        const since = card.querySelector('.card-since');
+        const states = [];
+        for (const panel of [since, why, since, since]) {
+          panel.querySelector('summary').click();
+          states.push([why.open, since.open]);
+        }
+        return states;
+      });
+      check(
+        `${size}: rapid switches keep only the last explanation open, then close it`,
+        JSON.stringify(quickSwitch) === '[[false,true],[true,false],[false,true],[false,false]]',
+        JSON.stringify(quickSwitch),
+      );
       sincePhone.off('request', onRequest);
       check(
         `${size}: the comparison stores nothing and sends nothing`,
