@@ -6,11 +6,11 @@
     "script": "tests/phase1-acceptance-drive.mjs",
     "contractVersion": 4
   },
-  "capturedAt": "2026-12-15T04:35:02.327Z",
-  "browser": "Chromium 158.0.8127.107",
+  "capturedAt": "2026-12-15T09:56:38.152Z",
+  "browser": "Chromium 158.0.8127.88",
   "dailyDate": "2026-12-15",
   "publicationCanonicalSha256": "3a63004708daa39bf08b328423f2fef123b5428e3f71b7cfc7669bad117f2bd9",
-  "templateSourceSha256": "10cbd5e2a751f0a6a0b88b560c821e93cedb5f788eeff8c63ea179c98bd12be9",
+  "templateSourceSha256": "35c77983281873433fcf780b184b9dc291f6c69bcfdbf2ac316b4f6fb4d9d62e",
   "renderPayloadSha256": {
     "daily": "b70a3b2a9e17985bf270dd52a607dcc8f7b74bb68d1d435d5191e8fa3cb92f35",
     "dailyPublication": "a8d98581de26862d133486241f1d2fce94e98469ce081f4aa1898c30b6ef8376",
@@ -19,8 +19,8 @@
   },
   "buildReceipt": {
     "schema": "zodiacs.phase1-build-receipt.v1",
-    "builtAt": "2026-12-15T04:34:14.917Z",
-    "templateSourceSha256": "10cbd5e2a751f0a6a0b88b560c821e93cedb5f788eeff8c63ea179c98bd12be9",
+    "builtAt": "2026-12-15T09:56:01.868Z",
+    "templateSourceSha256": "35c77983281873433fcf780b184b9dc291f6c69bcfdbf2ac316b4f6fb4d9d62e",
     "dailyDate": "2026-12-15",
     "publicationCanonicalSha256": "3a63004708daa39bf08b328423f2fef123b5428e3f71b7cfc7669bad117f2bd9",
     "renderPayloadSha256": {
@@ -41,13 +41,13 @@
       "screenshot": {
         "file": "today-360.png",
         "width": 360,
-        "height": 9761,
-        "sha256": "01f622367fc74df5ffb6907e34dee3b1897c00a4406a059c5429164a6d58f68b"
+        "height": 9806,
+        "sha256": "dfec7e688f943a2e493d758bde5e217c35321ae14f7a116f6d67790eb6adba88"
       },
       "layout": {
         "clientWidth": 360,
         "scrollWidth": 360,
-        "scrollHeight": 9761,
+        "scrollHeight": 9806,
         "contentLength": 7808,
         "overlay": false,
         "guideLauncher": true
@@ -89,14 +89,14 @@
       "screenshot": {
         "file": "horoscopes-hub-360.png",
         "width": 360,
-        "height": 3691,
-        "sha256": "36e3f34df58a36fc5f163ee17d8198ba7f2eea2473ba4b5fd9ebd881c53995a5"
+        "height": 3741,
+        "sha256": "6121eb24b9432a21d57824c8381c265585714551819c58a914708c9fadcdd29d"
       },
       "layout": {
         "clientWidth": 360,
         "scrollWidth": 360,
-        "scrollHeight": 3691,
-        "contentLength": 3964,
+        "scrollHeight": 3741,
+        "contentLength": 4020,
         "overlay": false,
         "guideLauncher": true
       },
@@ -113,14 +113,14 @@
       "screenshot": {
         "file": "horoscopes-hub-1280.png",
         "width": 1280,
-        "height": 3274,
-        "sha256": "7f0d3425f5d4766fe69a3e8d5e661218b1c9d28e8f6fed2c7284bad67aa51b3f"
+        "height": 3324,
+        "sha256": "59ccd18d77296c95f57d5a1c572b46c9f55ec558901efe00f8e680e6d7a26172"
       },
       "layout": {
         "clientWidth": 1280,
         "scrollWidth": 1280,
-        "scrollHeight": 3274,
-        "contentLength": 4650,
+        "scrollHeight": 3324,
+        "contentLength": 4706,
         "overlay": false,
         "guideLauncher": true
       },
