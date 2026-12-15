@@ -6,8 +6,26 @@
  * got back the space before its count of combinations on December 1.
  * No reliable first-publication receipt is available for these pages.
  */
+import learnTranslations from '../data/learn-translations.json' with { type: 'json' };
+
 const animals = ['rat', 'ox', 'tiger', 'rabbit', 'dragon', 'snake', 'horse', 'goat', 'monkey', 'rooster', 'dog', 'pig'];
 const locales = ['en', 'es', 'pt', 'fr', 'it'];
+const learnHubSections = ['planets', 'houses', 'placements', 'aspects'];
+/**
+ * The translated Learn index (ZOD-527) and hubs (ZOD-515). The index goes live in a language with its first
+ * published Learn article, and each hub with the first published article of its own section
+ * (src/data/learn-translations.json); until then the language has no page there to date.
+ * Record each live page's first-publication date here, by language and page ('index' or the hub's section), in
+ * the change that lists its first article: src/lib/learn-hubs.test.ts fails while a live page has none.
+ */
+export const LEARN_HUB_FIRST_PUBLISHED = Object.freeze({
+  es: Object.freeze({ index: '2026-12-15', planets: '2026-12-15', houses: '2026-12-15', placements: '2026-12-15' }),
+});
+const liveLearnHubs = locales.filter((locale) => locale !== 'en').flatMap((locale) => {
+  const paths = learnTranslations[locale] ?? [];
+  const sections = learnHubSections.filter((section) => paths.some((path) => path.startsWith(`/learn/${section}/`)));
+  return (sections.length ? ['index', ...sections] : []).map((page) => [locale, page]);
+});
 export const EDITORIAL_METADATA = Object.freeze(Object.fromEntries([
   ...[
     // The cover's painting gave way to the labelled chart wheel on 2026-11-30, and
@@ -18,6 +36,12 @@ export const EDITORIAL_METADATA = Object.freeze(Object.fromEntries([
     ['/learn/aspects/', '2026-10-25'],
     ['/learn/placements/', '2026-12-01'],
   ].map(([path, modified]) => [path, Object.freeze({ type: 'CollectionPage', modified })]),
+  // The translated Learn index (ZOD-527) and hubs (ZOD-515), each in the languages that have published an
+  // article (the index) or an article of its section (a hub).
+  ...liveLearnHubs.map(([locale, section]) => [
+    `/${locale}/learn/${section === 'index' ? '' : `${section}/`}`,
+    Object.freeze({ type: 'CollectionPage', modified: LEARN_HUB_FIRST_PUBLISHED[locale]?.[section] ?? '2026-12-15' }),
+  ]),
   ...locales.flatMap((locale) => ['', ...animals.map((animal) => `${animal}/`)].map((suffix) => [
     `${locale === 'en' ? '' : `/${locale}`}/learn/chinese-zodiac/${suffix}`,
     Object.freeze({ type: 'Article', modified: '2026-10-16' }),

@@ -1,22 +1,29 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
+import { LEARN_TRANSLATION_SECTIONS, learnHubLocales, learnHubSections, translatedLearnPaths } from '../../lib/learn-translations';
 
 export async function getStaticPaths() {
   const learn = await getCollection('learn', ({ data }) => !data.draft);
 
+  // The Learn index is translated once this language publishes its first article (learnHubLocales), and each
+  // Learn hub once it publishes the first article of its section (learnHubSections):
+  // src/pages/pt/learn/[...index].astro and src/pages/pt/learn/[section]/index.astro. Until then they stay here.
+  const learnPages = [
+    ...(learnHubLocales().includes('pt') ? [] : [['learn']]),
+    ...LEARN_TRANSLATION_SECTIONS.filter((section) => !learnHubSections('pt').includes(section)).map((section) => ['learn', section]),
+  ];
   const staticSlugs = [
-    ['learn'],
-    ['learn', 'planets'],
-    ['learn', 'houses'],
-    ['learn', 'aspects'],
-    ['learn', 'placements'],
+    ...learnPages,
   ];
 
   const dynamicSlugs = [
     // Compatibility pairs are translated: src/pages/pt/compatibility/[pair]/index.astro.
     // Rising-sign profiles are translated: src/pages/pt/rising-sign/[sign].astro.
-    ...learn.filter((l) => l.data.kind !== 'rising').map((l) => ['learn', ...l.id.split('/')]),
+    // Translated Learn articles: src/pages/pt/learn/{planets,houses,placements,aspects}/[slug].astro.
+    ...learn
+      .filter((l) => l.data.kind !== 'rising' && !translatedLearnPaths('pt').includes(`/learn/${l.id}/`))
+      .map((l) => ['learn', ...l.id.split('/')]),
   ];
 
   return [...staticSlugs, ...dynamicSlugs].map((slug) => ({ params: { slug: slug.join('/') } }));

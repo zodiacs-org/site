@@ -1,0 +1,14 @@
+---
+// The four Learn hubs in this language: words in src/lib/learn-hubs.ts, rows from src/data/learn-translations.json.
+// Each goes live with the first published article of its own section (learnHubSections); until then
+// src/pages/pt/[...slug].astro answers its address.
+import LocalizedLearnHub from '../../../../components/learn/LocalizedLearnHub.astro';
+import { learnHubSections, type LearnTranslationSection } from '../../../../lib/learn-translations';
+
+export function getStaticPaths() {
+  return learnHubSections('pt').map((section) => ({ params: { section } }));
+}
+
+const section = Astro.params.section as LearnTranslationSection;
+---
+<LocalizedLearnHub locale="pt" section={section} />
