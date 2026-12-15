@@ -1495,9 +1495,9 @@ async function drive(BASE, browser) {
   );
 
   // A thumb that flicks the dial, catches it while it spins and turns it on.
-  // The first turn is reported at rest while the finger is down again; the
-  // second one must still choose the sign it rests on. The pauses differ so
-  // that some of them catch the dial still moving.
+  // The pauses differ so that some catch the dial still moving. How many do
+  // depends on the machine's speed, so this asks only that every turn ends
+  // on the right sign; the check after it fixes the order of the events.
   await dialPhone.evaluate(() => {
     const dial = document.querySelector('.today-sign-picker__grid');
     window.scrollTo({ top: dial.getBoundingClientRect().top + scrollY - innerHeight * 0.6, behavior: 'instant' });
@@ -1542,8 +1542,44 @@ async function drive(BASE, browser) {
   const caught = await dialPhone.evaluate(() => globalThis.__zdxCaught);
   check(
     'a spinning dial that is caught and turned on chooses the sign it comes to rest on',
-    caught >= 3 && spins.every((spin) => spin.right),
+    spins.every((spin) => spin.right),
     JSON.stringify({ caught, spins }),
+  );
+  // The same catch with nothing left to timing: the finger goes down, the
+  // first turn is reported at rest while it is still down, it lifts, and the
+  // second turn comes to rest. Each step waits for the browser's own event.
+  const order = await dialPhone.evaluate(async () => {
+    const dial = document.querySelector('.today-sign-picker__grid');
+    const stops = [...dial.querySelectorAll('.today-sign')];
+    const finger = new Touch({ identifier: 1, target: dial, clientX: 195, clientY: 400 });
+    const touch = (type, touches) => dial.dispatchEvent(new TouchEvent(type, { bubbles: true, touches, targetTouches: touches, changedTouches: [finger] }));
+    const turnTo = (stop) => new Promise((resolve, reject) => {
+      const late = setTimeout(() => reject(new Error('the dial never came to rest')), 10_000);
+      dial.addEventListener('scrollend', () => { clearTimeout(late); resolve(); }, { once: true });
+      dial.scrollTo({ left: stop.offsetLeft - dial.offsetLeft - (dial.clientWidth - stop.offsetWidth) / 2, behavior: 'instant' });
+    });
+    const painted = () => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); });
+    const chosen = () => dial.querySelector('[aria-current="true"]')?.getAttribute('href').replace('#today-sun-sign-', '');
+    const at = stops.findIndex((stop) => stop.getAttribute('aria-current') === 'true');
+    const [first, second] = at < 6 ? [at + 2, at + 4] : [at - 2, at - 4];
+    const name = (index) => stops[index].getAttribute('href').replace('#today-sun-sign-', '');
+    touch('touchstart', [finger]);
+    await turnTo(stops[first]);
+    await painted();
+    const whileDown = chosen();
+    touch('touchend', []);
+    await turnTo(stops[second]);
+    await painted();
+    const afterLift = chosen();
+    // With the finger up and the turn at rest, scrolling by itself picks nothing.
+    await turnTo(stops[first]);
+    await painted();
+    return { first: name(first), whileDown, second: name(second), afterLift, byItself: chosen() };
+  });
+  check(
+    'a turn that began before the last one was at rest still chooses its sign, and scrolling by itself never does',
+    order.whileDown === order.first && order.afterLift === order.second && order.byItself === order.second,
+    JSON.stringify(order),
   );
   check('catching the dial moves nothing on screen', await measuredCls(dialPhone) === 0);
   await dialPhone.locator('.today-sign[href="#today-sun-sign-aquarius"]').tap();
