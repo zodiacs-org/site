@@ -111,34 +111,34 @@ const LEAD_PHRASE: Record<SlowPlanet, Record<DriverTone, string>> = {
 
 const REFLECTION: Record<ScorePoint | 'none', Record<DriverTone, string>> = {
   Sun: {
-    support: 'Que signerais-tu de ton nom ce mois-ci si tu faisais confiance au moment ?',
-    mixed: 'Où un petit pas te servirait-il mieux qu’un grand ?',
-    pressure: 'Quel est l’engagement qui mérite ton effort régulier, et qu’est-ce qui peut attendre ?',
+    support: 'Que signerais-tu de ton nom ce mois-ci si tu faisais confiance au moment\u202F?',
+    mixed: 'Où un petit pas te servirait-il mieux qu’un grand\u202F?',
+    pressure: 'Quel est l’engagement qui mérite ton effort régulier, et qu’est-ce qui peut attendre\u202F?',
   },
   Moon: {
-    support: 'Qu’est-ce qui rend la maison facile à vivre en ce moment, et comment en garder davantage ?',
-    mixed: 'À quoi ressemble une bonne soirée à la maison ce mois-ci ?',
-    pressure: 'Où as-tu besoin de plus de repos, et qu’est-ce qui lui ferait de la place ?',
+    support: 'Qu’est-ce qui rend la maison facile à vivre en ce moment, et comment en garder davantage\u202F?',
+    mixed: 'À quoi ressemble une bonne soirée à la maison ce mois-ci\u202F?',
+    pressure: 'Où as-tu besoin de plus de repos, et qu’est-ce qui lui ferait de la place\u202F?',
   },
   Mercury: {
-    support: 'Quelle conversation ou quel projet est prêt à avancer ?',
-    mixed: 'Quel projet a besoin d’une conversation de plus avant d’avancer ?',
-    pressure: 'Qu’est-ce qui mérite une seconde lecture avant d’être envoyé ?',
+    support: 'Quelle conversation ou quel projet est prêt à avancer\u202F?',
+    mixed: 'Quel projet a besoin d’une conversation de plus avant d’avancer\u202F?',
+    pressure: 'Qu’est-ce qui mérite une seconde lecture avant d’être envoyé\u202F?',
   },
   Venus: {
-    support: 'À qui ou à quoi veux-tu donner plus de ton temps ?',
-    mixed: 'Qu’est-ce qui te fait plaisir et que tu remets à plus tard ?',
-    pressure: 'À quoi tiens-tu assez pour le protéger quand le temps manque ?',
+    support: 'À qui ou à quoi veux-tu donner plus de ton temps\u202F?',
+    mixed: 'Qu’est-ce qui te fait plaisir et que tu remets à plus tard\u202F?',
+    pressure: 'À quoi tiens-tu assez pour le protéger quand le temps manque\u202F?',
   },
   Mars: {
-    support: 'Où ton énergie fera-t-elle le plus de bien ce mois-ci ?',
-    mixed: 'Où un rythme régulier vaut-il mieux qu’un sprint ?',
-    pressure: 'Où peux-tu doser ton effort plutôt que forcer ?',
+    support: 'Où ton énergie fera-t-elle le plus de bien ce mois-ci\u202F?',
+    mixed: 'Où un rythme régulier vaut-il mieux qu’un sprint\u202F?',
+    pressure: 'Où peux-tu doser ton effort plutôt que forcer\u202F?',
   },
   none: {
-    support: 'Quelle petite habitude rendrait ce mois plus stable ?',
-    mixed: 'Qu’est-ce qui mérite un début ce mois-ci, et qu’est-ce qui mérite une fin ?',
-    pressure: 'Que pourrais-tu poser ce mois-ci pour faire de la place ?',
+    support: 'Quelle petite habitude rendrait ce mois plus stable\u202F?',
+    mixed: 'Qu’est-ce qui mérite un début ce mois-ci, et qu’est-ce qui mérite une fin\u202F?',
+    pressure: 'Que pourrais-tu poser ce mois-ci pour faire de la place\u202F?',
   },
 };
 
@@ -204,7 +204,7 @@ const AROUND_ECLIPSE = 'la tradition tient les débuts importants à l’écart 
 const afterBut = (text: string) => (/^(?:Mercure|Vénus|Mars|Jupiter|Saturne)(?!\p{L})/u.test(text) ? text : lower(text));
 
 const DAYS: DayTemplates = {
-  quietest: 'Aucun contact fort dans un sens ni dans l’autre ; c’est le jour le plus calme de cette période.',
+  quietest: 'Aucun contact fort dans un sens ni dans l’autre\u202F; c’est le jour le plus calme de cette période.',
   supports: (clauses) => (clauses.length === 1 ? `${cap(clauses[0])}.` : `${cap(clauses[0])}, et ${clauses[1]}.`),
   but: (caution) => `Mais ${afterBut(caution)}`,
   waxing: (lit) => `une Lune croissante (éclairée à ${lit} %)`,
@@ -216,39 +216,39 @@ const DAYS: DayTemplates = {
     return `la Lune${held ? ` ${held},` : ''} en accord avec ton Soleil en ${S(sun)}`;
   },
   natal: (planet, aspect, point) => `${P(planet)} ${ASPECT_VERB[aspect]} ${yourNatal(point)}`,
-  dark: 'La Lune est sombre, autour de la nouvelle Lune : la tradition attend le premier croissant avant de commencer quelque chose.',
-  waning: (lit) => `La Lune est décroissante (éclairée à ${lit} %) : la tradition la réserve à ce qui se termine plutôt qu’à ce qui commence.`,
+  dark: 'La Lune est sombre, autour de la nouvelle Lune\u202F: la tradition attend le premier croissant avant de commencer quelque chose.',
+  waning: (lit) => `La Lune est décroissante (éclairée à ${lit} %)\u202F: la tradition la réserve à ce qui se termine plutôt qu’à ce qui commence.`,
   moonSigns: (parts, rated, tail) => {
     const why = (good: boolean) => (good ? WHY_GOOD : WHY_POOR);
-    const words = tail ? `, ${why(rated[0].good)}` : ` : ${rated.map((entry) => `${signIs(entry.sign)} ${why(entry.good)}`).join(', et ')}`;
+    const words = tail ? `, ${why(rated[0].good)}` : `\u202F: ${rated.map((entry) => `${signIs(entry.sign)} ${why(entry.good)}`).join(', et ')}`;
     return `La Lune est en ${course(parts)}${words}.`;
   },
-  eclipseToday: (found) => `${cap(eclipse(found))} a lieu aujourd’hui : la tradition tient les débuts importants à l’écart des éclipses.`,
+  eclipseToday: (found) => `${cap(eclipse(found))} a lieu aujourd’hui\u202F: la tradition tient les débuts importants à l’écart des éclipses.`,
   eclipseNear: (found, gap, away) => (away
-    ? `${cap(eclipse(found))} a lieu ${gap === 1 ? 'demain' : `dans ${gap} jours`} : ${AROUND_ECLIPSE}.`
-    : `${cap(eclipse(found))} a eu lieu ${gap === 1 ? 'hier' : `il y a ${gap} jours`} : ${AROUND_ECLIPSE}.`),
-  station: (planet, turns) => `${P(planet)} s’immobilise aujourd’hui et ${turns === 'retrograde' ? 'devient rétrograde' : `redevient ${direct(planet)}`} : la tradition tient les débuts importants à l’écart d’un jour de station.`,
+    ? `${cap(eclipse(found))} a lieu ${gap === 1 ? 'demain' : `dans ${gap} jours`}\u202F: ${AROUND_ECLIPSE}.`
+    : `${cap(eclipse(found))} a eu lieu ${gap === 1 ? 'hier' : `il y a ${gap} jours`}\u202F: ${AROUND_ECLIPSE}.`),
+  station: (planet, turns) => `${P(planet)} s’immobilise aujourd’hui et ${turns === 'retrograde' ? 'devient rétrograde' : `redevient ${direct(planet)}`}\u202F: la tradition tient les débuts importants à l’écart d’un jour de station.`,
   retrograde: {
     Mercury: 'Mercure est rétrograde, ce que la tradition lit comme des retards et des hésitations dans les projets, les messages et les papiers.',
     Venus: 'Vénus est rétrograde, la mise en garde traditionnelle de l’astrologie contre les nouveaux engagements du cœur.',
     Mars: 'Mars est rétrograde, ce que la tradition lit comme un temps de retenue pour les gestes décisifs.',
   },
   voidMost: (from, to) => `La Lune est vide de course presque toute la journée (${fromHour(from)} ${toHour(to)}), quand la tradition dit que ce qui commence part à la dérive.`,
-  voidPart: (from, to) => `La Lune est vide de course ${fromHour(from)} ${toHour(to)} ; la tradition commencerait en dehors de ces heures.`,
+  voidPart: (from, to) => `La Lune est vide de course ${fromHour(from)} ${toHour(to)}\u202F; la tradition commencerait en dehors de ces heures.`,
   moonHard: (aspect, body, at) => `La Lune ${toBody(aspect, body)} ${atHour(at)}, un contact que la tradition lit comme une friction.`,
   outOfStep: (moon, sun) => {
     const span = when(moon);
-    return `La Lune est en ${S(moon.sign)}${span ? ` ${span}` : ''}, au carré ou à l’opposé de ton Soleil en ${S(sun)} par signe : un jour que la tradition lit comme un peu en décalage avec toi.`;
+    return `La Lune est en ${S(moon.sign)}${span ? ` ${span}` : ''}, au carré ou à l’opposé de ton Soleil en ${S(sun)} par signe\u202F: un jour que la tradition lit comme un peu en décalage avec toi.`;
   },
   natalPressure: (planet, aspect, point, exact) => `${P(planet)} ${ASPECT_VERB[aspect]} ${yourNatal(point)} aujourd’hui${exact ? ` (exact à ${exact})` : ''}, un contact que la tradition lit comme une pression dans ton propre thème.`,
   nothing: 'Rien de particulier ne plaide en sa faveur.',
   retrogradePeriod: (planet, from, before, to, after) => `${P(planet)} est rétrograde du ${longDay(from)}${before ? ' (déjà en cours avant cette période)' : ''} au ${longDay(to)}${after ? ' (encore en cours après cette période)' : ''}.`,
-  eclipsePeriod: (found, date) => `${Y.eclipseTitle(found.type, found.kind)} en ${S(found.sign)} le ${longDay(date)} : la tradition garde ce jour, la veille et le lendemain libres de tout début.`,
+  eclipsePeriod: (found, date) => `${Y.eclipseTitle(found.type, found.kind)} en ${S(found.sign)} le ${longDay(date)}\u202F: la tradition garde ce jour, la veille et le lendemain libres de tout début.`,
   messages: {
-    'no-time': 'Aucune heure de naissance n’a été donnée : la Lune natale est donc laissée de côté dans la lecture personnelle.',
-    'sun-changed': 'Le Soleil a changé de signe le jour de la naissance : sans heure de naissance, la lecture personnelle laisse donc ton signe solaire de côté.',
-    'untimed-dropped': 'Aucune heure de naissance n’a été donnée : les contacts de Vénus, Mars, Jupiter et Saturne ne sont donc comptés que les rares jours où une date de naissance suffit à les dater ; la plupart, souvent tous, sont laissés de côté.',
-    'none-clear': 'Aucun jour de cette période ne se lit comme clairement bon pour cela ; voici les meilleurs qu’elle offre. Une période plus large peut contenir de meilleurs jours.',
+    'no-time': 'Aucune heure de naissance n’a été donnée\u202F: la Lune natale est donc laissée de côté dans la lecture personnelle.',
+    'sun-changed': 'Le Soleil a changé de signe le jour de la naissance\u202F: sans heure de naissance, la lecture personnelle laisse donc ton signe solaire de côté.',
+    'untimed-dropped': 'Aucune heure de naissance n’a été donnée\u202F: les contacts de Vénus, Mars, Jupiter et Saturne ne sont donc comptés que les rares jours où une date de naissance suffit à les dater\u202F; la plupart, souvent tous, sont laissés de côté.',
+    'none-clear': 'Aucun jour de cette période ne se lit comme clairement bon pour cela\u202F; voici les meilleurs qu’elle offre. Une période plus large peut contenir de meilleurs jours.',
     'all-avoid': 'Tous les jours de cette période tombent sur un jour que la tradition éviterait. Une période plus large peut contenir de meilleurs jours.',
     'others-avoid': 'Tous les autres jours de cette période tombent sur un jour que la tradition éviterait.',
     utc: 'Les jours et les heures sont en UTC, car aucun fuseau horaire n’a été donné.',
@@ -262,23 +262,23 @@ const DAYS: DayTemplates = {
 // ── The reading's own sentences ──────────────────────────────────────────
 
 function characterSentence(month: string, character: MonthCharacter, quiet = false): string {
-  if (quiet) return `${month} est calme du côté des planètes lentes : aucune ne touche ton Soleil, ta Lune, Mercure, Vénus ni Mars.`;
-  if (character === 'focus') return `${month} penche en ta faveur : le climat des planètes lentes aide plus qu’il ne pèse.`;
-  if (character === 'reset') return `${month} demande un rythme plus lent : le climat des planètes lentes pèse plus qu’il n’aide.`;
-  return `${month} est un mois équilibré : les planètes lentes n’aident ni ne pèsent longtemps.`;
+  if (quiet) return `${month} est calme du côté des planètes lentes\u202F: aucune ne touche ton Soleil, ta Lune, Mercure, Vénus ni Mars.`;
+  if (character === 'focus') return `${month} penche en ta faveur\u202F: le climat des planètes lentes aide plus qu’il ne pèse.`;
+  if (character === 'reset') return `${month} demande un rythme plus lent\u202F: le climat des planètes lentes pèse plus qu’il n’aide.`;
+  return `${month} est un mois équilibré\u202F: les planètes lentes n’aident ni ne pèsent longtemps.`;
 }
 
 function leadSentence(lead: AlmanacLead | null): string {
   if (!lead) return '';
   const verb = LEAD_VERB[lead.tone][lead.aspect] ?? 'rencontre';
-  return `${P(lead.planet)} ${verb} ${POINT_WORDS[lead.point]} : ${LEAD_PHRASE[lead.planet][lead.tone]}.`;
+  return `${P(lead.planet)} ${verb} ${POINT_WORDS[lead.point]}\u202F: ${LEAD_PHRASE[lead.planet][lead.tone]}.`;
 }
 
 function daysSentence(focus: readonly string[], reset: readonly string[]): string {
   const clear = focus.length === 1
     ? `Ton jour le plus clair pour commencer quelque chose est ${daysPhrase(focus)}`
     : `Tes jours les plus clairs pour commencer quelque chose sont ${daysPhrase(focus)}`;
-  if (focus.length && reset.length) return `${clear} ; garde ${daysPhrase(reset)} pour relire et te reposer.`;
+  if (focus.length && reset.length) return `${clear}\u202F; garde ${daysPhrase(reset)} pour relire et te reposer.`;
   if (focus.length) return `${clear}.`;
   if (reset.length) return `Garde ${daysPhrase(reset)} pour relire et te reposer.`;
   return '';
@@ -289,21 +289,21 @@ function reflection(lead: { point: ScorePoint; tone: DriverTone } | null, charac
 }
 
 const FORECAST_FAQ = {
-  q: 'Est-ce une prévision d’événements ?',
-  a: 'Non. Il lit l’année à la manière de l’astrologie, qui s’intéresse au bon moment : quels jours la tradition compte comme bons pour commencer quelque chose, et quelles semaines elle juge meilleures pour ralentir. Il n’annonce jamais un événement précis, et le concret passe d’abord.',
+  q: 'Est-ce une prévision d’événements\u202F?',
+  a: 'Non. Il lit l’année à la manière de l’astrologie, qui s’intéresse au bon moment\u202F: quels jours la tradition compte comme bons pour commencer quelque chose, et quelles semaines elle juge meilleures pour ralentir. Il n’annonce jamais un événement précis, et le concret passe d’abord.',
 };
 
 const WORDS: AlmanacWords = {
-  pageTitle: 'Ton almanach 2027 : ton calendrier personnel de l’année',
-  pageDescription: 'Ton almanach 2027, à partir de ton thème astral : les jours porteurs, les tournants et les jours de pause de janvier, avec un fichier de calendrier et une édition à imprimer, calculés dans ton navigateur.',
+  pageTitle: 'Ton almanach 2027\u202F: ton calendrier personnel de l’année',
+  pageDescription: 'Ton almanach 2027, à partir de ton thème astral\u202F: les jours porteurs, les tournants et les jours de pause de janvier, avec un fichier de calendrier et une édition à imprimer, calculés dans ton navigateur.',
   kicker: 'L’almanach 2027',
   heroTitle: 'Ton almanach 2027',
-  heroLede: 'Un calendrier personnel pour janvier 2027 : les jours pour commencer quelque chose, les tournants qui touchent ton thème et les jours pour ralentir et faire le point. Il se lit dans ton propre thème astral et se calcule dans ton navigateur, pour ton application de calendrier ou pour le papier.',
+  heroLede: 'Un calendrier personnel pour janvier 2027\u202F: les jours pour commencer quelque chose, les tournants qui touchent ton thème et les jours pour ralentir et faire le point. Il se lit dans ton propre thème astral et se calcule dans ton navigateur, pour ton application de calendrier ou pour le papier.',
   heroCta: 'Ton janvier 2027, gratuit et calculé dans ton navigateur',
   noscript: 'L’almanach se calcule dans la page et a besoin de JavaScript. Les douze chapitres ci-dessous fonctionnent sans.',
 
   // ── Whose year ───────────────────────────────────────────────────────
-  chooserTitle: 'L’année de qui ?',
+  chooserTitle: 'L’année de qui\u202F?',
   chooserSaved: 'Thème enregistré',
   savedLede: (name) => (name ? `Avec ton thème enregistré, ${name}.` : 'Choisis un de tes thèmes enregistrés.'),
   enterOther: 'Saisir d’autres données de naissance',
@@ -333,21 +333,21 @@ const WORDS: AlmanacWords = {
     open: 'Les planètes lentes aident ton thème pendant presque tout 2027. La tradition voit dans une telle année un bon moment pour commencer et pour construire.',
     supportive: 'En 2027, le climat des planètes lentes aide ton thème plus qu’il ne pèse sur lui. Une bonne année pour bâtir sur ce qui fonctionne déjà.',
     balanced: 'En 2027, le soutien et la pression arrivent à parts à peu près égales, chacun prenant le dessus certains mois.',
-    pressure: 'En 2027, les planètes lentes demandent à ton thème plus qu’elles ne lui donnent. L’astrologie y lit une année de patience et de persévérance : un travail régulier, des projets simples et du repos pris au sérieux.',
-    'heavy-pressure': 'En 2027, les planètes lentes pèsent fort sur ton thème. La tradition y lit une année exigeante : garde des engagements clairs et laisse le travail patient faire son œuvre.',
+    pressure: 'En 2027, les planètes lentes demandent à ton thème plus qu’elles ne lui donnent. L’astrologie y lit une année de patience et de persévérance\u202F: un travail régulier, des projets simples et du repos pris au sérieux.',
+    'heavy-pressure': 'En 2027, les planètes lentes pèsent fort sur ton thème. La tradition y lit une année exigeante\u202F: garde des engagements clairs et laisse le travail patient faire son œuvre.',
   } as Record<ScoreTier['key'], string>,
-  yearScoreNote: 'Noté de 0 à 10 ; 5 correspond à une année ordinaire.',
+  yearScoreNote: 'Noté de 0 à 10\u202F; 5 correspond à une année ordinaire.',
   coverBasis: (confidence, timeKnown) => `Lu à partir des contacts des planètes lentes avec ton Soleil, ${timeKnown ? 'ta Lune, ' : ''}Mercure, Vénus et Mars tout au long de 2027. ${Y.confidence(confidence)}.`,
   unknownTime: Y.unknownTime,
   briefTitle: 'L’année en bref',
   allYearTitle: 'Toute l’année',
   paceTitle: 'Le rythme mois par mois',
-  paceLede: 'Chaque mois de 0 à 10. Au-dessus de 6,5, le ciel aide plus qu’il ne pèse ; en dessous de 3,5, il pèse plus qu’il n’aide.',
-  paceLedeJanuary: 'Chaque mois de 0 à 10, 5 correspondant à un mois ordinaire, avec les éclipses et les rétrogradations de Mercure de 2027. La page de janvier est plus bas ; choisis un autre mois pour voir les dates que tout le monde y partage.',
+  paceLede: 'Chaque mois de 0 à 10. Au-dessus de 6,5, le ciel aide plus qu’il ne pèse\u202F; en dessous de 3,5, il pèse plus qu’il n’aide.',
+  paceLedeJanuary: 'Chaque mois de 0 à 10, 5 correspondant à un mois ordinaire, avec les éclipses et les rétrogradations de Mercure de 2027. La page de janvier est plus bas\u202F; choisis un autre mois pour voir les dates que tout le monde y partage.',
   ribbonLabel: 'Le rythme mois par mois de 2027, avec les éclipses de l’année et les rétrogradations de Mercure',
   ribbonMonths: 'Les mois de 2027',
-  ribbonMonth: (name, score, character) => `${name} : rythme ${score} sur 10, ${character}`,
-  ribbonShared: (name) => `${name} : les dates que tout le monde partage`,
+  ribbonMonth: (name, score, character) => `${name}\u202F: rythme ${score} sur 10, ${character}`,
+  ribbonShared: (name) => `${name}\u202F: les dates que tout le monde partage`,
   ribbonKey: {
     focus: 'Mois porteur',
     even: 'Mois équilibré',
@@ -378,14 +378,14 @@ const WORDS: AlmanacWords = {
     ? 'Le fichier de calendrier et l’édition à imprimer seront prêts une fois les jours de chaque mois calculés.'
     : 'Le fichier de calendrier et l’édition à imprimer seront prêts une fois les jours de janvier calculés.'),
   printNote: (full) => (full
-    ? 'L’édition à imprimer est pensée pour du papier blanc : la couverture, puis chaque mois sur sa propre page.'
-    : 'L’édition à imprimer est pensée pour du papier blanc : la couverture, puis janvier sur sa propre page, puis les dates que partage le reste de l’année.'),
+    ? 'L’édition à imprimer est pensée pour du papier blanc\u202F: la couverture, puis chaque mois sur sa propre page.'
+    : 'L’édition à imprimer est pensée pour du papier blanc\u202F: la couverture, puis janvier sur sa propre page, puis les dates que partage le reste de l’année.'),
   fileNote: 'Ni le fichier de calendrier ni l’édition à imprimer ne contiennent de date, d’heure ou de lieu de naissance, et la dédicace n’est imprimée que si tu en écris une.',
 
   // ── The cover card to share ──────────────────────────────────────────
   shareTitle: 'Partage la couverture de ton 2027',
   shareLede: 'Une carte avec ton score de 2027, l’emblème de ton ciel et tes signes, prête à publier ou à envoyer. Elle ne montre ni nom, ni dédicace, ni données de naissance.',
-  shareText: (score, tier) => `Mon almanach 2027 : ${score} sur 10, ${tier}`,
+  shareText: (score, tier) => `Mon almanach 2027\u202F: ${score} sur 10, ${tier}`,
   shareImageKicker: 'Almanach 2027',
   shareImageTitle: 'Mon 2027',
   shareBasis: (confidence) => `Planètes lentes en 2027 · ${confidence}`,
@@ -399,22 +399,22 @@ const WORDS: AlmanacWords = {
   sharedTag: 'Ciel partagé',
   focusTitle: 'Jours porteurs',
   focusLede: 'Les jours les plus clairs pour commencer quelque chose ou le faire avancer, selon les règles traditionnelles du choix d’un jour.',
-  focusEmpty: 'Aucun jour de ce mois ne se lit comme clairement bon pour un début ; la tradition attendrait un meilleur moment.',
+  focusEmpty: 'Aucun jour de ce mois ne se lit comme clairement bon pour un début\u202F; la tradition attendrait un meilleur moment.',
   resetTitle: 'Jours de pause',
   resetLede: 'Des jours que la tradition garde libres de tout nouveau départ. Bons pour relire, se reposer et terminer.',
   resetEmpty: 'Aucun jour de ce mois ne ressort comme un jour à garder libre.',
   daysPending: 'Calcul des jours de ce mois…',
-  fillingMonth: (name, done) => `${name} en cours de calcul : ${done} mois prêts sur 12.`,
+  fillingMonth: (name, done) => `${name} en cours de calcul\u202F: ${done} mois prêts sur 12.`,
   daysFailed: 'Les jours porteurs et les jours de pause de ce mois n’ont pas pu être calculés. Le reste du mois tient toujours.',
   reflectionTitle: 'Une question pour le mois',
   mechanicsTitle: (name) => `Le ciel derrière ${lower(name)}`,
   underWay: Y.underWay,
-  sharedTitle: (body, label) => `${P(body)} : ${label}`,
+  sharedTitle: (body, label) => `${P(body)}\u202F: ${label}`,
   runningHead: 'Ton almanach 2027',
 
   // ── The Meridian Plate ───────────────────────────────────────────────
   plateMonths: 'Les douze mois de 2027',
-  plateRest: (eclipses, loops) => `2027 sur un seul disque : les douze saisons, ${eclipses === 1 ? 'l’éclipse' : `les ${number(eclipses)} éclipses`}, ${loops === 1 ? 'la rétrogradation' : `les ${number(loops)} rétrogradations`} de Mercure et les planètes lentes. Choisis un mois.`,
+  plateRest: (eclipses, loops) => `2027 sur un seul disque\u202F: les douze saisons, ${eclipses === 1 ? 'l’éclipse' : `les ${number(eclipses)} éclipses`}, ${loops === 1 ? 'la rétrogradation' : `les ${number(loops)} rétrogradations`} de Mercure et les planètes lentes. Choisis un mois.`,
 
   // ── The example January in the hero ──────────────────────────────────
   specimenChip: 'Un exemple',
@@ -425,24 +425,24 @@ const WORDS: AlmanacWords = {
   // ── The rest of the year ─────────────────────────────────────────────
   appendixTitle: 'Le reste de 2027',
   appendixLede: 'Les dates que tout le monde partage de février à décembre, à ton heure locale.',
-  chaptersLede: 'Ton janvier contient ton rythme, les tournants qui touchent ton thème, tes jours porteurs et tes jours de pause, et une question pour le mois. Sous chaque mois se trouvent les dates que tout le monde partage, par jour UTC ; dans ton almanach, elles passent à ton heure locale.',
-  chapterOpen: 'Le tien : ouvre-le plus haut',
+  chaptersLede: 'Ton janvier contient ton rythme, les tournants qui touchent ton thème, tes jours porteurs et tes jours de pause, et une question pour le mois. Sous chaque mois se trouvent les dates que tout le monde partage, par jour UTC\u202F; dans ton almanach, elles passent à ton heure locale.',
+  chapterOpen: 'Le tien\u202F: ouvre-le plus haut',
   chapterQuiet: 'Un mois calme dans le ciel partagé.',
 
   // ── The page's questions ─────────────────────────────────────────────
   faq: [
     {
-      q: 'Que contient ton janvier 2027 ?',
-      a: 'Ton janvier en entier : le rythme du mois, les tournants qui touchent ton thème, trois jours porteurs, les jours de pause, une question pour le mois, un fichier de calendrier et une édition à imprimer.',
+      q: 'Que contient ton janvier 2027\u202F?',
+      a: 'Ton janvier en entier\u202F: le rythme du mois, les tournants qui touchent ton thème, trois jours porteurs, les jours de pause, une question pour le mois, un fichier de calendrier et une édition à imprimer.',
     },
     {
-      q: 'Mes données de naissance quittent-elles cet appareil ?',
+      q: 'Mes données de naissance quittent-elles cet appareil\u202F?',
       a: 'Non. Ton almanach est calculé sur cet appareil, à partir d’un thème enregistré dans ce navigateur ou des données que tu saisis. Tes données de naissance ne sont ni envoyées, ni conservées, ni mises dans un lien.',
     },
-    { q: 'Et si je ne connais pas mon heure de naissance ?', a: `Ouvre-le avec la date de naissance seule. ${Y.unknownTime}` },
+    { q: 'Et si je ne connais pas mon heure de naissance\u202F?', a: `Ouvre-le avec la date de naissance seule. ${Y.unknownTime}` },
     {
-      q: 'Puis-je l’imprimer ou l’ajouter à mon calendrier ?',
-      a: 'Oui. Imprime-le ou enregistre-le en PDF depuis ton navigateur. La mise en page est pensée pour du papier blanc : la couverture, puis janvier sur sa propre page, puis les dates que partage le reste de l’année. Le fichier de calendrier met dans ton application de calendrier le rythme de janvier, ses jours porteurs, ses jours de pause et ses tournants. Aucun des deux ne contient de date, d’heure ou de lieu de naissance.',
+      q: 'Puis-je l’imprimer ou l’ajouter à mon calendrier\u202F?',
+      a: 'Oui. Imprime-le ou enregistre-le en PDF depuis ton navigateur. La mise en page est pensée pour du papier blanc\u202F: la couverture, puis janvier sur sa propre page, puis les dates que partage le reste de l’année. Le fichier de calendrier met dans ton application de calendrier le rythme de janvier, ses jours porteurs, ses jours de pause et ses tournants. Aucun des deux ne contient de date, d’heure ou de lieu de naissance.',
     },
     FORECAST_FAQ,
   ],
@@ -453,21 +453,21 @@ const WORDS: AlmanacWords = {
 
   // ── The calendar file ────────────────────────────────────────────────
   calendarName: 'Zodiacs.org · Mon almanach 2027',
-  monthEvent: (name, score) => `${name} : rythme ${score} sur 10`,
+  monthEvent: (name, score) => `${name}\u202F: rythme ${score} sur 10`,
   focusEvent: 'Jour porteur',
   resetEvent: 'Jour de pause',
   calendarForecast: Y.calendarForecast,
-  calendarMore: (url) => `Plus : ${url}`,
+  calendarMore: (url) => `Plus\u202F: ${url}`,
 
   // ── The sky behind the month ─────────────────────────────────────────
-  mechanicsPace: (score, support, pressure) => `Rythme ${score} sur 10, d’après les contacts quotidiens des planètes lentes avec ton Soleil, ta Lune, Mercure, Vénus et Mars : soutien moyen ${decimal(support)}, pression moyenne ${decimal(pressure)}. Un mois ordinaire tourne autour de 5.`,
+  mechanicsPace: (score, support, pressure) => `Rythme ${score} sur 10, d’après les contacts quotidiens des planètes lentes avec ton Soleil, ta Lune, Mercure, Vénus et Mars\u202F: soutien moyen ${decimal(support)}, pression moyenne ${decimal(pressure)}. Un mois ordinaire tourne autour de 5.`,
   mechanicsLead: (title, span) => (span
-    ? `Contact le plus fort : ${title}, en orbe du ${span.from} au ${span.to}, au plus près le ${span.peak}.`
-    : `Contact le plus fort : ${title}.`),
+    ? `Contact le plus fort\u202F: ${title}, en orbe du ${span.from} au ${span.to}, au plus près le ${span.peak}.`
+    : `Contact le plus fort\u202F: ${title}.`),
   mechanicsNoLead: 'Aucune planète lente n’entre en orbe avec ton Soleil, ta Lune, Mercure, Vénus ou Mars ce mois-ci.',
   mechanicsPersonal: 'Ton thème ajoute le signe de la Lune comparé à ton signe solaire, et les contacts exacts de Vénus, Mars, Jupiter et Saturne avec ton Soleil et ta Vénus, et avec ta Lune quand l’heure de naissance est connue.',
   mechanicsZone: (zone) => `Les jours sont comptés à ton heure locale, dans le fuseau horaire ${zone}.`,
-  mechanicsTurns: 'Les planètes lentes restent proches pendant des semaines avant et après une date exacte : lis chaque tournant comme une saison avec un sommet.',
+  mechanicsTurns: 'Les planètes lentes restent proches pendant des semaines avant et après une date exacte\u202F: lis chaque tournant comme une saison avec un sommet.',
 
   // ── The language itself ──────────────────────────────────────────────
   locale: 'fr',
@@ -506,11 +506,11 @@ const WORDS: AlmanacWords = {
   characterInline: { focus: 'un mois porteur', balanced: 'un mois équilibré', reset: 'un mois de pause' } as Record<MonthCharacter, string>,
   confidence: (value) => Y.confidence(value),
   confidenceNote: Y.confidenceNote,
-  confidenceQuestion: 'Que veut dire la confiance de lecture ?',
+  confidenceQuestion: 'Que veut dire la confiance de lecture\u202F?',
 
   // ── The good day finder's sentences ──────────────────────────────────
   focusCaution: 'Un jour mitigé',
-  goodDaysNote: 'Jours lus selon les règles traditionnelles de l’astrologie électionnelle : la Lune, la Lune vide de course, les rétrogradations, les éclipses et les aspects de la Lune ce jour-là.',
+  goodDaysNote: 'Jours lus selon les règles traditionnelles de l’astrologie électionnelle\u202F: la Lune, la Lune vide de course, les rétrogradations, les éclipses et les aspects de la Lune ce jour-là.',
   ...dayLanguage(DAYS),
   days: DAYS,
   minorRules: [
@@ -542,7 +542,7 @@ const WORDS: AlmanacWords = {
   chaptersTitle: 'Les douze chapitres',
   methodTitle: 'Comment l’almanach est fait',
   methodIntro: [
-    'L’almanach lit, pour un seul thème, trois calculs que le site publie déjà : ',
+    'L’almanach lit, pour un seul thème, trois calculs que le site publie déjà\u202F: ',
     { to: 'year-score', text: 'le Score de l’année' },
     ' pour le rythme de chaque mois, ',
     { to: 'year-sky', text: 'Ton ciel de 2027' },
@@ -555,11 +555,11 @@ const WORDS: AlmanacWords = {
   methodMore: [
     'Les changements de signe et les stations rétrogrades du ciel partagé portent les mêmes heures que les pages d’événements du site.',
     'Tes propres dates, scores et jours sont calculés sur cet appareil par le moteur de thèmes du site, à partir des positions planétaires de ton thème.',
-    'Le rythme d’un mois vient des planètes lentes, de Jupiter à Pluton, quand elles rencontrent ton Soleil, ta Lune, Mercure, Vénus et Mars ; les jours porteurs et les jours de pause viennent de la phase et du signe de la Lune, de la Lune vide de course, des rétrogradations, des éclipses et des contacts de la Lune ce jour-là, auxquels s’ajoute ton propre thème.',
+    'Le rythme d’un mois vient des planètes lentes, de Jupiter à Pluton, quand elles rencontrent ton Soleil, ta Lune, Mercure, Vénus et Mars\u202F; les jours porteurs et les jours de pause viennent de la phase et du signe de la Lune, de la Lune vide de course, des rétrogradations, des éclipses et des contacts de la Lune ce jour-là, auxquels s’ajoute ton propre thème.',
   ],
   moreTitle: 'Plus sur 2027',
   moreLinks: {
-    yearSky: 'Ton ciel de 2027 : les grands moments de l’année pour ton thème',
+    yearSky: 'Ton ciel de 2027\u202F: les grands moments de l’année pour ton thème',
     yearScore: 'Le Score de l’année pour les douze prochains mois',
     goodDays: 'L’outil Bons jours',
     eclipses: 'Les éclipses de 2027',

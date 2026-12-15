@@ -1540,7 +1540,7 @@ describe('the checkout switch', () => {
     expect(book.indexOf('data-yearbook-tools')).toBeLessThan(book.indexOf('<AlmanacShare edition={edition} paces={paces} marks={sky} origin={origin} />'));
     expect(island).not.toMatch(/^import[^;]*cover-card/mu);
     expect(island).toContain("const loadCoverCard = createModuleLoader(() => import('../lib/yearbook/cover-card'));");
-    expect(island).toContain('prepare={async () => (await loadCoverCard()).prepareYearbookCoverCard(cover, marks, locale)}');
+    expect(island).toContain('prepare: async () => (await loadCoverCard()).prepareYearbookCoverCard(cover, marks, locale),');
     const css = strip(readFileSync(resolve('src/styles/yearbook.css'), 'utf8'));
     const print = css.slice(css.indexOf('@media print {'));
     expect(print).toContain('.yb-tools, .yb-share, .yb-filling { display: none !important; }');

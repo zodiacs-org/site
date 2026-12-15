@@ -16,6 +16,7 @@ import { h } from 'preact';
 import { render as renderHtml } from 'preact-render-to-string';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createLocalTimeModule } from '../../../api/_compute/local-time.mjs';
+import { frenchTypographyProblems } from '../../../scripts/lib/french-typography.mjs';
 import { useBrowserEphemeris } from '../../../tests/helpers/browser-ephemeris';
 import { readingConfidenceText } from '../../ai-tools/reading-confidence';
 import eclipsesData from '../../data/eclipses.json';
@@ -495,6 +496,22 @@ describe('the almanac as its page draws it', () => {
       expect(line, line).not.toMatch(SELLING_ANY);
       expect(line, line).not.toMatch(SELLING[locale]);
     }
+  });
+
+  it('keeps the site’s French typography: a narrow no-break space before : ; ? ! and inside « »', () => {
+    // The house rule for French prose (scripts/lib/french-typography.mjs). It keeps a question mark or a colon
+    // from starting a line of its own, on a phone and in the print edition's columns.
+    const W = almanacWords('fr');
+    // Your 2027 sky's own sentences, which the almanac repeats word for word, are that page's to space.
+    const shared = stringsIn(yearSkyWords('fr')).filter((line) => line.length > 24).sort((a, b) => b.length - a.length);
+    const own = (line: string) => shared.reduce((rest, sentence) => rest.replaceAll(sentence, ''), line);
+    const spread = editions.get('fr')!.months[0].spread!;
+    const days = spread.days as Exclude<typeof spread.days, string>;
+    const lines = [...stringsIn(W), ...spoken(W), ...[...days.focus, ...days.reset].flatMap((day) => [day.when, day.verdict ?? '', day.reason])].map(own).filter(Boolean);
+    expect(lines.length).toBeGreaterThan(400);
+    expect(lines.filter((line) => / [:;?!]/u.test(line)).length).toBeGreaterThan(60);
+    const problems = lines.flatMap((line) => frenchTypographyProblems(line).map((problem: { rule: string; mark: string }) => `${problem.rule} ${problem.mark} in: ${line}`));
+    expect(problems).toEqual([]);
   });
 
   it('adds nothing to the script files every page of the site shares: no almanac view uses a Preact context', () => {
