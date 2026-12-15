@@ -374,10 +374,18 @@ function bootSignDial(doc, win, cards, reduced) {
   const first = remembered ? /** @type {HTMLElement | null} */ (dial.querySelector(`.today-sign[href="#today-sun-sign-${remembered}"]`)) : null;
   if (first && isDial()) dial.scrollLeft = restOf(first);
 
-  // Only a turn that a hand began can pick a sign.
+  // Only a turn that a hand began can pick a sign. A second flick can land
+  // before the first turn is reported at rest, so a finger that is down when
+  // the dial settles has already begun the next turn.
   let armed = false;
+  let held = false;
   ['pointerdown', 'touchstart', 'wheel'].forEach((type) => {
     dial.addEventListener(type, () => { armed = true; }, { passive: true });
+  });
+  ['touchstart', 'touchend', 'touchcancel'].forEach((type) => {
+    dial.addEventListener(type, (event) => {
+      held = /** @type {TouchEvent} */ (event).touches.length > 0;
+    }, { passive: true });
   });
 
   /** Where the dial and the cards stood just before a turn changed the sign. */
@@ -385,7 +393,7 @@ function bootSignDial(doc, win, cards, reduced) {
 
   onSettle(dial, win, () => {
     if (!armed || !isDial()) return;
-    armed = false;
+    armed = held;
     const all = stops();
     const stop = all[nearestIndex(all.map(restOf), dial.scrollLeft)];
     if (!stop || stop.getAttribute('aria-current') === 'true') return;
@@ -451,7 +459,8 @@ function bootSignDial(doc, win, cards, reduced) {
 
 /**
  * The browser side: Next and Done, the rings, the count and the next event
- * on the reader's clock. Runs once, after the page is parsed. Every text it
+ * on the reader's clock. Runs once, after the page is parsed, and once more
+ * for each time the brief builds the section again. Every text it
  * writes has its room kept in the server's markup (the count and the next
  * event each over a hidden copy of the longest they can be, the rings and
  * dates in boxes that only colour and transforms change), so nothing on
@@ -469,6 +478,21 @@ export function bootTodayCards(doc, win) {
   } catch {
     return;
   }
+
+  // Clearing a chart that was open for this visit only builds this section
+  // again from the same markup (src/islands/today/TodayBrief.tsx), without
+  // the listeners the first one was given here. The new one starts the same
+  // way, so its cards and its dial answer at once.
+  const brief = wrap.closest('astro-island');
+  if (brief && 'MutationObserver' in win) {
+    const rebuilt = new win.MutationObserver(() => {
+      if (wrap.isConnected || !doc.querySelector('[data-today-cards]')) return;
+      rebuilt.disconnect();
+      bootTodayCards(doc, win);
+    });
+    rebuilt.observe(brief, { childList: true, subtree: true });
+  }
+
   const storage = (() => {
     try { return win.localStorage; } catch { return null; }
   })();
