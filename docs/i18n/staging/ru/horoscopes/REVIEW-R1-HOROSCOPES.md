@@ -88,20 +88,24 @@ has 11 links.
    «ты». If they ship as written, the page chrome, the subscription form and
    the generated readings would mix registers on one page. One side has to
    move before R2.
-2. **Dashes.** The deck sets «спейсд em dash» as house style; the brief and
-   `AGENTS.md` ban em and en dashes. These drafts follow the ban. The deck's
-   own line needs updating when the ban becomes the Russian rule too.
+2. **Dashes.** The deck (`RU-COPY-DECK.md:11-12`) sets `spaced em dash ( — )`
+   as house style; the brief and `AGENTS.md` ban em and en dashes. These
+   drafts follow the ban. The deck's own line needs updating when the ban
+   becomes the Russian rule too. (This quotation is the one place in this
+   folder that carries the character, because it quotes the deck as written.)
 3. **Guide and subscription blocks.** The shells name them as components. Their
    Russian copy is the catalog's (in «вы»), and whether Guide runs on Russian
    pages is not decided here.
-4. **Title dates.** The live module puts the period in the title
-   («Лев: гороскоп на неделю 14 дек по 20 дек»). Shell titles omit it. If the
-   program adds it, the longest cases (Скорпион, weekly) need a length check
-   against 60.
+4. **Title dates.** The live module puts the period in the title through
+   `range()` (`ru.ts:113`), for example «Лев: гороскоп на неделю с 14 по 20
+   декабря». Shell titles omit it. With the shells' « | Zodiacs.org» suffix the
+   longest case, «Близнецы: гороскоп на неделю с 28 сентября по 4 октября |
+   Zodiacs.org», is 69 characters against the limit of 60, so the program
+   cannot simply append the period.
 
 ## Checks run
 
-Mechanical, over all 37 files (script kept outside the repository):
+Mechanical, over the hub and the 36 shells (script kept outside the repository; this review note itself carries one em dash, inside the deck quotation in question 2):
 
 - front matter has `draft: true` and `locale: 'ru'`
 - no em dash, en dash, figure dash, horizontal bar or minus sign, no spaced
