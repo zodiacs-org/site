@@ -607,7 +607,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     bindings: [
       { name: 'FIRST_VISIT_SCRIPT', exact: ["import FIRST_VISIT_SCRIPT from '../home/first-visit.mjs'"] },
     ],
-    reason: 'injects the reviewed DOM-only first-visit marker (ZOD-470) that reads two saved-sign keys and sets one attribute; it loads no module',
+    reason: 'injects the reviewed DOM-only first-visit marker (ZOD-470) that reads two saved-sign keys and the names of this tab\'s session keys, and sets one attribute; it loads no module',
   }],
   ["src/pages/occasions/index.astro", {
     exprs: ["<script slot=\"head\" is:inline set:html={SAVED_RESULT_FORWARD} />"],
