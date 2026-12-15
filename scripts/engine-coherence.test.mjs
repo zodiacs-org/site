@@ -365,6 +365,16 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'lazy-loads /assets/registry-token-chart.js and /assets/gallery.js on demand, renders static sign-rail placeholder HTML, and spreads the static REGISTRY_AURA_PATH (/registry/collection/) onto the cabinet link',
   }],
+  ["src/components/VisitNavigation.astro", {
+    exprs: ["import(visitUrl)"],
+    bindings: [
+      { name: 'visitUrl', exact: [
+        "import default from '../lib/profile/visit-navigation.js?url'",
+        'define-vars:{{ visitUrl }}',
+      ] },
+    ],
+    reason: 'loads the on-device visit handoff only on a personal navigation from the fixed local visit-navigation.js asset',
+  }],
   ["src/components/EmailCaptureEnhancement.astro", {
     exprs: ["import(enhancementUrl)"],
     bindings: [
