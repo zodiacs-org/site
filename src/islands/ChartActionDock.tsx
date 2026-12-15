@@ -1,3 +1,4 @@
+export { default as WheelTools } from './explorer/WheelTools';
 export { default as ChartContext } from './explorer/ChartContext';
 export { default as AspectPatternFeature } from './aspect-patterns/AspectPatternFeature';
 export { default as EntityPicker } from './explorer/EntityPicker';
