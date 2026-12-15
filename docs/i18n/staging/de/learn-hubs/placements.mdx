@@ -1,0 +1,59 @@
+---
+kind: hub
+hub: placements
+locale: de
+route: /de/learn/placements/
+english: /learn/placements/
+title: "Platzierungen: Jeder Planet in jedem Zeichen"
+description: "Alle 120 Planetenplatzierungen erklärt: wie sich jeder Planet in jedem Zeichen zeigt, mit berechneten Transitfenstern und klassischen Würden."
+heading: "Die Platzierungen"
+crumb: { label: "Lernen", href: /de/learn/ }
+published: 2026-12-14
+updated: 2026-12-14
+draft: true
+# `{count}` is the number of released placement pages (120 when all are out), filled in by the page.
+# The twelve signs in the order of the English chip rows. `text` is the visible chip text; the three signs that are also
+# everyday words carry "Sternzeichen" (Krebs, Jungfrau, Waage), the other nine stay bare. `inSign` completes
+# "{planet} {inSign}" for the accessible name of a chip ("Sonne im Widder", "Sonne im Sternzeichen Krebs").
+signs:
+  - { slug: aries, text: "Widder", inSign: "im Widder" }
+  - { slug: taurus, text: "Stier", inSign: "im Stier" }
+  - { slug: gemini, text: "Zwillinge", inSign: "in den Zwillingen" }
+  - { slug: cancer, text: "Sternzeichen Krebs", inSign: "im Sternzeichen Krebs" }
+  - { slug: leo, text: "Löwe", inSign: "im Löwen" }
+  - { slug: virgo, text: "Sternzeichen Jungfrau", inSign: "im Sternzeichen Jungfrau" }
+  - { slug: libra, text: "Sternzeichen Waage", inSign: "im Sternzeichen Waage" }
+  - { slug: scorpio, text: "Skorpion", inSign: "im Skorpion" }
+  - { slug: sagittarius, text: "Schütze", inSign: "im Schützen" }
+  - { slug: capricorn, text: "Steinbock", inSign: "im Steinbock" }
+  - { slug: aquarius, text: "Wassermann", inSign: "im Wassermann" }
+  - { slug: pisces, text: "Fische", inSign: "in den Fischen" }
+# One group per planet, in the order of the English page. `role` repeats the German role line of the planet hub.
+# Each chip links to /de/learn/placements/{planet}-in-{sign}/ (English slugs, as in the core articles).
+planets:
+  - { slug: sun, name: "Sonne", role: "Identität, Lebenskraft und die Richtung, in die sich das übrige Horoskop neigt.", href: /de/learn/planets/sun/ }
+  - { slug: moon, name: "Mond", role: "Bedürfnisse, Instinkte und wie du auftankst, wenn niemand zusieht.", href: /de/learn/planets/moon/ }
+  - { slug: mercury, name: "Merkur", role: "Wie du denkst, sprichst und Zusammenhänge herstellst.", href: /de/learn/planets/mercury/ }
+  - { slug: venus, name: "Venus", role: "Wozu du dich hingezogen fühlst, was dir wertvoll ist und wie du andere für dich einnimmst.", href: /de/learn/planets/venus/ }
+  - { slug: mars, name: "Mars", role: "Antrieb, Begehren und wofür du bereit bist zu kämpfen.", href: /de/learn/planets/mars/ }
+  - { slug: jupiter, name: "Jupiter", role: "Wachstum, Zuversicht und der Vertrauensvorschuss.", href: /de/learn/planets/jupiter/ }
+  - { slug: saturn, name: "Saturn", role: "Struktur, Grenzen und das, was man sich langsam verdient.", href: /de/learn/planets/saturn/ }
+  - { slug: uranus, name: "Uranus", role: "Umbruch, Unabhängigkeit und der plötzliche Ausstieg aus dem Drehbuch.", href: /de/learn/planets/uranus/ }
+  - { slug: neptune, name: "Neptun", role: "Fantasie, Sehnsucht und die Unschärfe, wo eine Grenze sein sollte.", href: /de/learn/planets/neptune/ }
+  - { slug: pluto, name: "Pluto", role: "Macht, Abschiede und der Wiederaufbau, der folgt.", href: /de/learn/planets/pluto/ }
+# Section headings every placement page uses, pinned here so the hub, the glossary and the placement drafts agree
+# (docs/i18n/staging/de/learn/placements/, ZOD-556 to ZOD-558). English: "How it shows up", "What it needs to feel alive",
+# "The growth edge".
+sectionHeadings: ["So zeigt es sich", "Was es zum Lebendigsein braucht", "Wo es wachsen kann"]
+jsonLd:
+  collectionName: "Platzierungen: jeder Planet in jedem Zeichen"
+  collectionDescription: "Was jeder Planet in jedem Tierkreiszeichen bedeutet: verständliche Leitfäden zu allen 120 Platzierungen, mit berechneten Transitfenstern und klassischen Würden."
+  # English: "{planet} through the signs"
+  itemListNames: ["Sonne durch die Zeichen", "Mond durch die Zeichen", "Merkur durch die Zeichen", "Venus durch die Zeichen", "Mars durch die Zeichen", "Jupiter durch die Zeichen", "Saturn durch die Zeichen", "Uranus durch die Zeichen", "Neptun durch die Zeichen", "Pluto durch die Zeichen"]
+image:
+  alt: "Platzierungen, jeder Planet in jedem Zeichen, Zodiacs.org"
+---
+
+Ein Horoskop besteht aus zehn [Planeten](/de/learn/glossary/#planet) in zwölf möglichen Verkleidungen: {count} Kombinationen, jede mit ihrer eigenen Art. Such unten deine heraus oder [berechne das ganze Horoskop](/de/birth-chart/) und lies jede Platzierung, die du tatsächlich hast.
+
+Jede Seite ist gleich aufgebaut, mit den drei Abschnitten „So zeigt es sich“, „Was es zum Lebendigsein braucht“ und „Wo es wachsen kann“.

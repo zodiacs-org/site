@@ -1,0 +1,42 @@
+---
+kind: hub
+hub: aspects
+locale: de
+route: /de/learn/aspects/
+english: /learn/aspects/
+title: "Aspekte in der Astrologie: Konjunktion, Trigon und mehr"
+description: "Die fünf Hauptaspekte im Geburtshoroskop erklärt: Konjunktion, Sextil, Quadrat, Trigon und Opposition, und was jeder Winkel zwischen Planeten bedeutet."
+heading: "Die Aspekte"
+crumb: { label: "Lernen", href: /de/learn/ }
+published: 2026-12-14
+updated: 2026-12-14
+draft: true
+# One row per aspect, in the order of the English page (by angle). `theme` is the German `theme` line of the aspect's core
+# article (docs/i18n/staging/de/learn/aspects/, ZOD-552). Angles and orbs are the engine values (ASPECTS in @zodiacs/engine):
+# orb = natal limit, orbLuminary = limit when the Sun or the Moon is one of the two bodies.
+items:
+  - { type: conjunction, slug: conjunction, name: "Konjunktion", angle: 0, orb: 8, orbLuminary: 10, theme: "Zwei Antriebe, eine Stimme.", href: /de/learn/aspects/conjunction/ }
+  - { type: sextile, slug: sextile, name: "Sextil", angle: 60, orb: 4, orbLuminary: 5, theme: "Leichtigkeit, die genutzt werden will.", href: /de/learn/aspects/sextile/ }
+  - { type: square, slug: square, name: "Quadrat", angle: 90, orb: 7, orbLuminary: 8, theme: "Reibung, die aufbaut.", href: /de/learn/aspects/square/ }
+  - { type: trine, slug: trine, name: "Trigon", angle: 120, orb: 7, orbLuminary: 8, theme: "Fluss, der nichts fordert.", href: /de/learn/aspects/trine/ }
+  - { type: opposition, slug: opposition, name: "Opposition", angle: 180, orb: 8, orbLuminary: 10, theme: "Spannung, der du in anderen begegnest.", href: /de/learn/aspects/opposition/ }
+jsonLd:
+  collectionName: "Aspekte in der Astrologie"
+  collectionDescription: "Die fünf Hauptaspekte erklärt: Konjunktion, Sextil, Quadrat, Trigon und Opposition, was jeder Winkel in einem Geburtshoroskop bedeutet."
+  itemListNames: [Konjunktion, Sextil, Quadrat, Trigon, Opposition]
+closing:
+  # English: "See your own wiring: the chart calculator lists every major aspect with its exact orb. Or continue with the planets and the houses."
+  text: "Sieh dir deine eigene Verdrahtung an: {calculator} listet jeden Hauptaspekt mit seinem genauen Orbis auf. Oder lies weiter mit {planets} und {houses}."
+  links:
+    calculator: { label: "der Geburtshoroskop-Rechner", href: /de/birth-chart/ }
+    planets: { label: "den Planeten", href: /de/learn/planets/ }
+    houses: { label: "den Häusern", href: /de/learn/houses/ }
+# The English page adds NatalAspectsHubSection when the natal planet-pair pages are enabled. Its words are not part of this
+# draft; they belong with the planet-pair pages (see REVIEW-LEARN-HUBS-GLOSSARY.md, "Not covered").
+---
+
+[Aspekte](/de/learn/glossary/#aspect) sind gemessene Winkel zwischen [Planeten](/de/learn/glossary/#planet), und sie beschreiben, wie zwei Funktionen eines Horoskops aufeinandertreffen. Eine [Konjunktion](/de/learn/glossary/#conjunction) stellt sie an dieselbe Stelle; ein Sextil oder Trigon gibt ihnen einen leichteren Weg zueinander; ein [Quadrat](/de/learn/glossary/#square) oder eine Opposition erzeugt Spannung, mit der man umgehen muss. Keiner ist ein einfaches Versprechen von gut oder schlecht. Leichtigkeit kann ungenutzt bleiben, während Reibung oft zu einer geübten Stärke wird.
+
+Je näher ein Aspekt an seinem exakten Winkel liegt, desto kleiner ist sein [Orbis](/de/learn/glossary/#orb) und desto mehr Gewicht legt die astrologische Praxis ihm meist bei. Sonne und Mond bekommen etwas weitere Orben, weil sie mehr vom Horoskop ordnen.
+
+Diese fünf Leitfäden erklären die Geometrie, das gefühlte Muster und einen praktischen Weg, jeden Aspekt zu lesen, ohne ein Horoskop in eine Liste einzelner Urteile zu verwandeln. Beginne mit den wenigen engsten in deinem Horoskop; sie sagen meist mehr als ein langes Verzeichnis lose verbundener Bezüge.
