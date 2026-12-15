@@ -6,11 +6,11 @@
     "script": "tests/phase1-acceptance-drive.mjs",
     "contractVersion": 4
   },
-  "capturedAt": "2026-12-15T09:56:38.152Z",
+  "capturedAt": "2026-12-15T22:05:12.458Z",
   "browser": "Chromium 158.0.8127.88",
   "dailyDate": "2026-12-15",
   "publicationCanonicalSha256": "3a63004708daa39bf08b328423f2fef123b5428e3f71b7cfc7669bad117f2bd9",
-  "templateSourceSha256": "35c77983281873433fcf780b184b9dc291f6c69bcfdbf2ac316b4f6fb4d9d62e",
+  "templateSourceSha256": "6ca46582edbc880067c7c0c2f28489d1962d5455256bdd88a8cfadcc81af6c4e",
   "renderPayloadSha256": {
     "daily": "b70a3b2a9e17985bf270dd52a607dcc8f7b74bb68d1d435d5191e8fa3cb92f35",
     "dailyPublication": "a8d98581de26862d133486241f1d2fce94e98469ce081f4aa1898c30b6ef8376",
@@ -19,8 +19,8 @@
   },
   "buildReceipt": {
     "schema": "zodiacs.phase1-build-receipt.v1",
-    "builtAt": "2026-12-15T09:56:01.868Z",
-    "templateSourceSha256": "35c77983281873433fcf780b184b9dc291f6c69bcfdbf2ac316b4f6fb4d9d62e",
+    "builtAt": "2026-12-15T22:04:31.488Z",
+    "templateSourceSha256": "6ca46582edbc880067c7c0c2f28489d1962d5455256bdd88a8cfadcc81af6c4e",
     "dailyDate": "2026-12-15",
     "publicationCanonicalSha256": "3a63004708daa39bf08b328423f2fef123b5428e3f71b7cfc7669bad117f2bd9",
     "renderPayloadSha256": {
