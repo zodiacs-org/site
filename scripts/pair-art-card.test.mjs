@@ -1,3 +1,4 @@
+import { pairOrbits } from '../src/lib/pair-orbits.mjs';
 import { describe, expect, it } from 'vitest';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -100,18 +101,16 @@ describe('the sign pair picture plan (2026-12-10)', () => {
     expect(PAIR_SLUGS.filter((slug) => pairArtPlan(slug).figures[0] !== slug.split('-')[0])).toEqual(swapped);
   });
 
-  it('names the figures in the alt text in the order they stand, left to right, for all 78 pairs', () => {
+  it('describes every current illustration in zodiac order, showing a shared sign just once', () => {
     const name = (slug) => OG_SIGNS.find((sign) => sign.slug === slug).name;
     for (const slug of PAIR_SLUGS) {
       const plan = pairArtPlan(slug);
       const { alt } = pairArtCardCopy(slug);
-      const beneath = alt.slice(alt.indexOf(', and beneath it the '));
-      expect(beneath, slug).toMatch(/ facing each other\.$/u);
-      if (plan.figures[0] === plan.figures[1]) {
-        expect(beneath, slug).toMatch(new RegExp(`^, and beneath it the ${name(plan.figures[0])} [a-z -]+ and (its|their) mirror image facing each other\\.$`, 'u'));
-      } else {
-        expect(beneath, slug).toMatch(new RegExp(`^, and beneath it the ${name(plan.figures[0])} [a-z -]+ and the ${name(plan.figures[1])} [a-z -]+ facing each other\\.$`, 'u'));
-      }
+      const { discs, svg } = pairOrbits(...plan.figures);
+      expect(discs.map(d => d.slug)).toEqual([...new Set(plan.figures)]);
+      expect(svg).not.toContain('sign-art');
+      const names = discs.map(d => name(d.slug));
+      expect(alt, slug).toContain(names.length === 1 ? 'A single ' + names[0] + ' symbol' : names.join(' and ') + ' symbols.');
     }
   });
 
@@ -141,9 +140,8 @@ describe('the sign pair picture plan (2026-12-10)', () => {
     expect(PAIR_ART_CARD_SHADE[2]).toBe('linear-gradient(180deg, rgba(6, 7, 9, 0.15) 0%, rgba(6, 7, 9, 0) 20%)');
     expect(PAIR_ART_CARD_SHADE).toEqual(ART_PAGE_CARD_SHADE.map((layer, i) => (i === 2 ? layer.replace('rgba(6, 7, 9, 0.48)', 'rgba(6, 7, 9, 0.15)') : layer)));
     const og = readFileSync(new URL('./build-og-void.mjs', import.meta.url), 'utf8');
-    const calls = og.match(/shadeLayer\([^)]*\)/gu);
-    expect(calls.filter((call) => call !== 'shadeLayer()')).toEqual(['shadeLayer([], PAIR_ART_CARD_SHADE)']);
-    expect(og.match(/function pairArtLayer\(png\) \{[\s\S]*?\n\}/u)?.[0]).toContain('shadeLayer([], PAIR_ART_CARD_SHADE)');
+    expect(og).not.toContain('shadeLayer([], PAIR_ART_CARD_SHADE)');
+    expect(og).toContain('pairOrbits(left, right)');
   });
 
   it('stands the figures above where the picture fades out over the footer row', () => {
@@ -165,49 +163,16 @@ describe('the sign pair picture plan (2026-12-10)', () => {
   });
 });
 
-// The disc middles were measured on the twelve clock faces in build-sign-art's
-// cache, which is not in the repository. The published 1200px paintings are
-// the same twelve faces with a figure under the band, so the discs show again
-// as the places, outside the band's inner rim, where the twelve differ.
-describe('the measured disc middles', () => {
-  it('match the published sign paintings to 12 px of the clock face', async () => {
-    const W = 1200, H = 800, top = 400, k = SIGN_ART_SIZE.w / W;
-    const paintings = await Promise.all(SIGNS.map((sign) =>
-      sharp(new URL(`../public/assets/sign-art/${sign}-1200.webp`, import.meta.url).pathname).removeAlpha().raw().toBuffer({ resolveWithObject: true })));
-    for (const { info } of paintings) expect([info.width, info.height]).toEqual([W, H]);
-    const [cx, cy] = SIGN_CARD_DIAL.centre;
-    const region = new Uint8Array(W * top);
-    for (let i = 0; i < W * top; i++) {
-      const x = i % W, y = Math.floor(i / W);
-      if (Math.hypot(x * k - cx, y * k - cy) <= PAIR_ART.bandInner) continue;
-      let most = 0;
-      for (let p = 1; p < 12; p++) {
-        let d = 0;
-        for (let c = 0; c < 3; c++) d += Math.abs(paintings[p].data[i * 3 + c] - paintings[0].data[i * 3 + c]);
-        most = Math.max(most, d);
-      }
-      region[i] = most > 24 ? 1 : 0;
+describe('the published orbit previews and archived pairs', () => {
+  it('shows a distinct new preview for every pairing, with the original link intact', async () => {
+    for (const slug of PAIR_SLUGS) {
+      const current = readFileSync(new URL('../public/assets/og/v11/pair/' + slug + '.jpg', import.meta.url));
+      const original = readFileSync(new URL('../public/assets/og/v9/pair/' + slug + '.jpg', import.meta.url));
+      const previous = readFileSync(new URL('../public/assets/og/v10/pair/' + slug + '.jpg', import.meta.url));
+      expect(previous.equals(original), slug).toBe(false);
+      expect(current.equals(previous), slug).toBe(false);
+      const meta = await sharp(current).metadata();
+      expect([meta.width, meta.height, meta.format]).toEqual([1200, 630, 'jpeg']);
     }
-    // Each region where the paintings differ, and its middle.
-    const seen = new Uint8Array(W * top), found = [];
-    for (let start = 0; start < W * top; start++) {
-      if (!region[start] || seen[start]) continue;
-      const stack = [start];
-      seen[start] = 1;
-      let area = 0, sx = 0, sy = 0;
-      while (stack.length) {
-        const i = stack.pop(), x = i % W, y = Math.floor(i / W);
-        area++; sx += x; sy += y;
-        for (const j of [x > 0 ? i - 1 : -1, x < W - 1 ? i + 1 : -1, i - W, i + W]) {
-          if (j >= 0 && j < W * top && region[j] && !seen[j]) { seen[j] = 1; stack.push(j); }
-        }
-      }
-      if (area > W * H * 0.0008) found.push([(sx / area) * k, (sy / area) * k]);
-    }
-    expect(found).toHaveLength(PAIR_ART.slots);
-    found.sort((p, q) => p[0] - q[0]);
-    PAIR_ART.discCentres.forEach(([x, y], slot) => {
-      expect(Math.hypot(found[slot][0] - x, found[slot][1] - y), `slot ${slot}`).toBeLessThanOrEqual(12);
-    });
   });
 });

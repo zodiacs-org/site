@@ -191,6 +191,7 @@ import {
   type RetrogradeForYouShare,
 } from '../lib/retrograde-for-you/share.js';
 import { HOROSCOPE_DISCLOSURE } from '../ai-tools/horoscope/reading.js';
+import { horoscopeLandingHtml } from './horoscope-landing.js';
 import type { HoroscopeWindow } from '../ai-tools/horoscope/window.js';
 import { LOCKUP_SIZE, tiltedRingSvg } from '../lib/brand-lockup.mjs';
 import { lockupImage } from './brand-lockup-image.js';
@@ -375,7 +376,7 @@ async function discImages(signs: readonly PreviewSign[]): Promise<Map<ShareSign,
 // One literal address per piece, so the deployment's file tracing packs them all.
 export type ChineseArt = `chinese-${'rat' | 'ox' | 'tiger' | 'rabbit' | 'dragon' | 'snake' | 'horse' | 'goat' | 'monkey' | 'rooster' | 'dog' | 'pig'}`;
 /** The cards' own pieces: photographs and chart wheels since 0.7.0 (scripts/build-card-art.mjs --photo-share). */
-export type ShareArt = ShareSign | 'photo-wedding' | 'photo-sky-calendar' | 'photo-chart-twins' | 'photo-milestones' | 'photo-retrograde' | 'photo-mercury-retrograde' | ChineseArt;
+export type ShareArt = ShareSign | 'photo-wedding' | 'photo-sky-calendar' | 'photo-chart' | 'photo-chart-twins' | 'photo-milestones' | 'photo-retrograde' | 'photo-mercury-retrograde' | ChineseArt;
 const ART_FILES: Readonly<Record<ShareArt, URL>> = {
   aries: new URL('../../public/assets/card-art/share/aries-1200.jpg', import.meta.url),
   taurus: new URL('../../public/assets/card-art/share/taurus-1200.jpg', import.meta.url),
@@ -391,6 +392,7 @@ const ART_FILES: Readonly<Record<ShareArt, URL>> = {
   pisces: new URL('../../public/assets/card-art/share/pisces-1200.jpg', import.meta.url),
   'photo-wedding': new URL('../../public/assets/card-art/share/photo-wedding-1200.jpg', import.meta.url),
   'photo-sky-calendar': new URL('../../public/assets/card-art/share/photo-sky-calendar-1200.jpg', import.meta.url),
+  'photo-chart': new URL('../../public/assets/card-art/share/photo-chart-1200.jpg', import.meta.url),
   'photo-chart-twins': new URL('../../public/assets/card-art/share/photo-chart-twins-1200.jpg', import.meta.url),
   'photo-milestones': new URL('../../public/assets/card-art/share/photo-milestones-1200.jpg', import.meta.url),
   'photo-retrograde': new URL('../../public/assets/card-art/share/photo-retrograde-1200.jpg', import.meta.url),
@@ -516,11 +518,8 @@ async function horoscopeModel(share: HoroscopeShare): Promise<HoroscopeCardModel
   return horoscopeCardModel(share, data.horoscopes, { ...periods, now: new Date() });
 }
 
-/** A compatibility image shows both Sun signs' panels; a date's shows the wedding piece or the Sun sign's panel. */
-export function compatibilityArt(share: { aSun: ShareSign | null; bSun: ShareSign | null }): ShareArt[] {
-  const signs = [share.aSun, share.bSun].filter((slug): slug is ShareSign => slug !== null);
-  return signs.length > 0 ? signs : ['photo-sky-calendar'];
-}
+/** The two discs identify the people. Keep the comparison on one shared illustration. */
+const comparisonArt: ShareArt[] = ['photo-chart-twins'];
 export function occasionArt(share: { occasion: string; sun: ShareSign | null }): ShareArt[] {
   return [share.occasion === 'wedding' || share.occasion === 'anniversary' ? 'photo-wedding' : share.sun ?? 'photo-sky-calendar'];
 }
@@ -551,15 +550,14 @@ function nameplate(front: ShareSign | null) {
     lockupImage(LOCKUP_SIZE.image, { name: INK, dot: CARD_MUTED, tld: INK_SOFT }, front));
 }
 
-/** One panel of art, filling its box the way the cards' `object-fit: cover` does, held 46% of the way down, mirrored when asked. */
-function artPanel(src: string, left: number, width: number, flip: boolean) {
+/** One panel of art, filling its box the way the cards' `object-fit: cover` does, held 46% of the way down. */
+function artPanel(src: string, left: number, width: number) {
   const fitsWidth = width / HEIGHT > 3 / 2;
   const w = Math.round(fitsWidth ? width : (HEIGHT * 3) / 2);
   const height = Math.round(fitsWidth ? (width * 2) / 3 : HEIGHT);
   return h('div', { style: { display: 'flex', position: 'absolute', left: `${left}px`, top: '0px', width: `${width}px`, height: `${HEIGHT}px`, overflow: 'hidden' } },
     h('img', { src, width: w, height, style: {
       position: 'absolute', left: `${Math.round((width - w) / 2)}px`, top: `${Math.round((HEIGHT - height) * 0.46)}px`, width: `${w}px`, height: `${height}px`,
-      ...(flip ? { transform: 'scaleX(-1)' } : {}),
     } }));
 }
 
@@ -578,34 +576,27 @@ function ramp(t: number, stops: readonly (readonly [number, number])[]): number 
 
 const VIGNETTE: readonly (readonly [number, number])[] = [[0.38, 0], [0.7, 0.38], [1, 0.78]];
 const SHADE: readonly (readonly [number, number])[] = [[0, 0.94], [0.42, 0.72], [0.75, 0.1]];
-const overlays = new Map<boolean, string>();
+let previewShade: string | undefined;
 
 /**
  * The darkening over the art, in the void's colour: the cards' oval
  * vignette on each panel (clear to 38% of an oval 46% of the panel wide and
- * 52% high, .38 at 70%, .78 at its edge and beyond), for a pair the soft
- * seam where the two panels meet (each fades a seventh of its width into
- * the ground), and over everything the shade from the left that the words
+ * 52% high, .38 at 70%, .78 at its edge and beyond), with a shade the words
  * sit on (.94 at the edge, .72 at 42% of the width, .1 from three quarters
  * on). Layers of one colour stack into one layer exactly, so it is worked
  * out once per layout and drawn as a single image: the renderer drops the
  * alpha of a CSS radial gradient, and one image draws faster than four
  * layers.
  */
-function overlay(pair: boolean): string {
-  const known = overlays.get(pair);
-  if (known) return known;
+function overlay(): string {
+  if (previewShade) return previewShade;
   const png = new PNG({ width: WIDTH, height: HEIGHT });
-  const half = WIDTH / 2;
-  const seam = half * 0.14;
   for (let y = 0; y < HEIGHT; y += 1) {
     for (let x = 0; x < WIDTH; x += 1) {
       const px = x + 0.5;
       const py = y + 0.5;
-      const [left, width, spotX, spotY] = pair ? [px < half ? 0 : half, half, 0.52, 0.5] : [0, WIDTH, 0.5, 0.52];
-      const oval = Math.hypot((px - left - spotX * width) / (0.46 * width), (py - spotY * HEIGHT) / (0.52 * HEIGHT));
+      const oval = Math.hypot((px - WIDTH / 2) / (0.46 * WIDTH), (py - 0.52 * HEIGHT) / (0.52 * HEIGHT));
       let clear = 1 - ramp(oval, VIGNETTE);
-      if (pair) clear *= Math.min(1, Math.abs(px - half) / seam);
       clear *= 1 - ramp(px / WIDTH, SHADE);
       const at = (y * WIDTH + x) * 4;
       // The void, #060709.
@@ -616,17 +607,15 @@ function overlay(pair: boolean): string {
     }
   }
   const src = `data:image/png;base64,${PNG.sync.write(png).toString('base64')}`;
-  overlays.set(pair, src);
+  previewShade = src;
   return src;
 }
 
-/** The art across the whole picture: one piece, or two sign panels side by side, the left one mirrored so the two figures face each other. */
+/** Keep the artwork continuous across a comparison. Its sign discs are drawn separately. */
 function artLayer(images: string[]) {
-  const half = WIDTH / 2;
-  const pair = images.length === 2;
   return [
-    ...(pair ? [artPanel(images[0], 0, half, true), artPanel(images[1], half, half, false)] : [artPanel(images[0], 0, WIDTH, false)]),
-    h('img', { src: overlay(pair), width: WIDTH, height: HEIGHT, style: { position: 'absolute', left: '0px', top: '0px', width: `${WIDTH}px`, height: `${HEIGHT}px` } }),
+    artPanel(images[0], 0, WIDTH),
+    h('img', { src: overlay(), width: WIDTH, height: HEIGHT, style: { position: 'absolute', left: '0px', top: '0px', width: `${WIDTH}px`, height: `${HEIGHT}px` } }),
   ];
 }
 
@@ -712,7 +701,7 @@ export function occasionCard(model: OccasionCardModel, images: Map<ShareSign, st
   }));
 }
 
-/** A birthday: its Sun sign's panel, or a cusp date's two signs facing each other. */
+/** A birthday: its Sun sign's panel, or a chart wheel for cusp dates. */
 export function birthdayCard(model: BirthdayCardModel, images: Map<ShareSign, string>, art: string[]) {
   return frame(art, words({ discs: discRow(model.signs, images), kicker: 'A birthday', hue: model.hue, title: [titleBlock(model.title)], line: model.line }),
     model.signs.length === 1 ? model.signs[0].slug : null);
@@ -891,7 +880,7 @@ function bigThreeRow(row: { slug: ShareSign | null; text: string }, images: Map<
 }
 
 /**
- * The big three (A, the three as a list): the Sun's panel facing the Moon's when the Moon is settled, and the three
+ * The big three (A, the three as a list): a chart wheel, and the three
  * rows, each with its sign's disc; an undetermined Moon says so, and the rising sign appears only when it is known.
  */
 export function bigThreeCard(model: BigThreeCardModel, images: Map<ShareSign, string>, art: string[]) {
@@ -985,7 +974,7 @@ export function chineseZodiacCard(model: ChineseZodiacCardModel, art: string) {
     words({ discs: [], kicker: 'Chinese zodiac', hue: INK_SOFT, title: [titleBlock(model.title), italicLine(model.detail, 34, 12)], line: model.association }));
 }
 
-/** An invitation to compare charts (C, the keepsake): the two Sun signs' panels facing each other, or one, and the invitation. */
+/** An invitation to compare charts (C, the keepsake): two chart wheels, and the invitation. */
 export function inviteCard(model: InviteCardModel, images: Map<ShareSign, string>, art: string[]) {
   return frame(art, words({ discs: discRow(model.signs, images), kicker: 'An invitation', hue: model.hue, title: [titleBlock('Compare our charts')], line: model.line }), model.front);
 }
@@ -1156,7 +1145,7 @@ export async function handleCompatibilityImageRequest(request: Request): Promise
   const share = readCompatibilityShare(new URL(request.url).searchParams);
   if (!share) return errorResponse(400);
   const model = compatibilityCardModel(share);
-  const [images, art] = await Promise.all([discImages(model.people), Promise.all(compatibilityArt(share).map(artImage))]).catch(() => [null, null] as const);
+  const [images, art] = await Promise.all([discImages(model.people), Promise.all(comparisonArt.map(artImage))]).catch(() => [null, null] as const);
   if (!images || !art) return errorResponse(503);
   return renderImage(compatibilityCard(model, images, art));
 }
@@ -1193,7 +1182,7 @@ export async function handleBirthdayImageRequest(request: Request): Promise<Resp
   if (!data) return errorResponse(503);
   const model = birthdayCardModel(share, data.birthdays, famousOn(data, share));
   if (!model) return errorResponse(400);
-  return imageFor(model.signs, artOfSigns(model.signs), (images, art) => birthdayCard(model, images, art));
+  return imageFor(model.signs, model.signs.length > 1 ? singleChartArt : artOfSigns(model.signs), (images, art) => birthdayCard(model, images, art));
 }
 
 export async function handleSkyCalendarImageRequest(request: Request): Promise<Response> {
@@ -1303,8 +1292,8 @@ export async function handleRetrogradeForYouImageRequest(request: Request): Prom
   return imageFor([], retrogradeForYouArt(share), (_images, art) => retrogradeForYouCard(model, art));
 }
 
-/** The big three's art: the Sun's panel facing the Moon's when the Moon is settled, else the Sun's alone. */
-const bigThreeArt = (share: { sun: ShareSign; moon: ShareSign | null }): ShareArt[] => (share.moon ? [share.sun, share.moon] : [share.sun]);
+/** Several placements belong to one chart. */
+const singleChartArt: ShareArt[] = ['photo-chart'];
 const chineseArt = (slug: string) => `chinese-${slug}` as ChineseArt;
 
 export async function handleBigThreeImageRequest(request: Request): Promise<Response> {
@@ -1312,7 +1301,7 @@ export async function handleBigThreeImageRequest(request: Request): Promise<Resp
   const share = parseBigThreeShare(new URL(request.url).searchParams);
   if (!share) return errorResponse(400);
   const model = bigThreeCardModel(share);
-  return imageFor(model.signs, bigThreeArt(share), (images, art) => bigThreeCard(model, images, art));
+  return imageFor(model.signs, singleChartArt, (images, art) => bigThreeCard(model, images, art));
 }
 
 export async function handleVedicSignsImageRequest(request: Request): Promise<Response> {
@@ -1340,7 +1329,7 @@ export async function handleInviteImageRequest(request: Request): Promise<Respon
   const share = parseInviteShare(new URL(request.url).searchParams);
   if (!share) return errorResponse(400);
   const model = inviteCardModel(share);
-  return imageFor(model.signs, artOfSigns(model.signs), (images, art) => inviteCard(model, images, art));
+  return imageFor(model.signs, comparisonArt, (images, art) => inviteCard(model, images, art));
 }
 
 export async function handleYourDayImageRequest(request: Request): Promise<Response> {
@@ -1372,44 +1361,34 @@ const STORY_LOCKUP = 28;
 const STORY_TRACK = 'rgba(198,204,218,0.14)';
 
 /** A 3:2 piece of art drawn `size` wide and centred in its box, its top at `top`, clipped to the art band. */
-function storyArtPanel(src: string, box: { left: number; width: number }, size: number, top: number, flip: boolean) {
+function storyArtPanel(src: string, box: { left: number; width: number }, size: number, top: number) {
   const height = Math.round((size * 2) / 3);
   return h('div', { style: { display: 'flex', position: 'absolute', left: `${box.left}px`, top: '0px', width: `${box.width}px`, height: `${STORY_ART_HEIGHT}px`, overflow: 'hidden' } },
     h('img', { src, width: size, height, style: {
       position: 'absolute', left: `${Math.round((box.width - size) / 2)}px`, top: `${top}px`, width: `${size}px`, height: `${height}px`,
-      ...(flip ? { transform: 'scaleX(-1)' } : {}),
     } }));
 }
 
 const STORY_FADE: readonly (readonly [number, number])[] = [[0, 0.58], [0.2, 0.12], [0.3, 0], [0.56, 0], [0.92, 1]];
-/**
- * A pair of sign panels is 800px tall, so on the big three's and an invitation's stories the fade ends before their
- * lower edge rather than past it; the compatibility story keeps STORY_FADE, its ring drawn over that edge.
- */
-const STORY_PAIR_FADE: readonly (readonly [number, number])[] = [[0, 0.58], [0.2, 0.12], [0.3, 0], [0.42, 0], [0.665, 1]];
 const STORY_EDGE: readonly (readonly [number, number])[] = [[0.62, 0], [1, 0.55]];
-const storyOverlays = new Map<string, string>();
+let storyShade: string | undefined;
 
 /**
  * The darkening over a story's art, in the void's colour, worked out once
  * per layout like the link previews' (the renderer drops a radial
  * gradient's alpha): a shade under the lockup at the top, the fade into the
  * void from just past halfway down the band, a soft darkening towards the
- * sides, and for a pair the seam where the two panels meet.
+ * sides.
  */
-function storyOverlay(pair: boolean, stops: readonly (readonly [number, number])[] = STORY_FADE): string {
-  const key = `${pair}:${stops === STORY_FADE ? 'band' : 'pair'}`;
-  const known = storyOverlays.get(key);
-  if (known) return known;
+function storyOverlay(): string {
+  if (storyShade) return storyShade;
   const png = new PNG({ width: STORY_WIDTH, height: STORY_ART_HEIGHT });
   const half = STORY_WIDTH / 2;
-  const seam = half * 0.16;
   for (let y = 0; y < STORY_ART_HEIGHT; y += 1) {
-    const fade = ramp((y + 0.5) / STORY_ART_HEIGHT, stops);
+    const fade = ramp((y + 0.5) / STORY_ART_HEIGHT, STORY_FADE);
     for (let x = 0; x < STORY_WIDTH; x += 1) {
       const px = x + 0.5;
-      let clear = (1 - fade) * (1 - ramp(Math.abs(px - half) / half, STORY_EDGE));
-      if (pair) clear *= Math.min(1, Math.abs(px - half) / seam);
+      const clear = (1 - fade) * (1 - ramp(Math.abs(px - half) / half, STORY_EDGE));
       const at = (y * STORY_WIDTH + x) * 4;
       png.data[at] = 6;
       png.data[at + 1] = 7;
@@ -1418,17 +1397,14 @@ function storyOverlay(pair: boolean, stops: readonly (readonly [number, number])
     }
   }
   const src = `data:image/png;base64,${PNG.sync.write(png).toString('base64')}`;
-  storyOverlays.set(key, src);
+  storyShade = src;
   return src;
 }
 
-/** The art across the top: one piece, or two sign panels facing each other, faded into the void (a pair's fade may end above its lower edge). */
-function storyArt(images: string[], pairFade: readonly (readonly [number, number])[] = STORY_FADE) {
-  const pair = images.length === 2;
-  const panels = pair
-    ? [storyArtPanel(images[0], { left: 0, width: STORY_WIDTH / 2 }, 1200, 0, true), storyArtPanel(images[1], { left: STORY_WIDTH / 2, width: STORY_WIDTH / 2 }, 1200, 0, false)]
-    : [storyArtPanel(images[0], { left: 0, width: STORY_WIDTH }, 1680, 0, false)];
-  return [...panels, h('img', { src: storyOverlay(pair, pair ? pairFade : STORY_FADE), width: STORY_WIDTH, height: STORY_ART_HEIGHT, style: { position: 'absolute', left: '0px', top: '0px', width: `${STORY_WIDTH}px`, height: `${STORY_ART_HEIGHT}px` } })];
+/** One continuous illustration behind the story. */
+function storyArt(images: string[]) {
+  const panel = storyArtPanel(images[0], { left: 0, width: STORY_WIDTH }, 1680, 0);
+  return [panel, h('img', { src: storyOverlay(), width: STORY_WIDTH, height: STORY_ART_HEIGHT, style: { position: 'absolute', left: '0px', top: '0px', width: `${STORY_WIDTH}px`, height: `${STORY_ART_HEIGHT}px` } })];
 }
 
 /** A forecast's or score's "Reading confidence NN%" on a story, under its line. */
@@ -1479,11 +1455,11 @@ function storyColumn(children: VNode<any>[], align: 'center' | 'flex-start' = 'c
     } }, ...children);
 }
 
-function storyFrame(art: string[], column: VNode<any>, front: ShareSign | null = null, pairFade: readonly (readonly [number, number])[] = STORY_FADE) {
+function storyFrame(art: string[], column: VNode<any>, front: ShareSign | null = null) {
   return h('div', { style: {
       width: `${STORY_WIDTH}px`, height: `${STORY_HEIGHT}px`, display: 'flex', position: 'relative', background: VOID, color: INK, fontFamily: 'Noto',
     } },
-    ...storyArt(art, pairFade),
+    ...storyArt(art),
     storyLockup(front),
     column);
 }
@@ -1511,7 +1487,7 @@ function storyRing(score: number, hues: [string, string], size: number, stroke: 
       h('div', { style: { display: 'flex', fontSize: labelSize, color: MUTED, marginTop: `${Math.round(numberSize * 0.06)}px` } }, 'out of 100')));
 }
 
-/** Compatibility (A, the score as a trophy): both panels, the discs, the ring, the verdict and the two Sun signs (or Person A and Person B). */
+/** Compatibility (A, the score as a trophy): both charts, the discs, the ring, the verdict and the two Sun signs (or Person A and Person B). */
 export function compatibilityStory(model: CompatibilityCardModel, images: Map<ShareSign, string>, art: string[]) {
   const nameSize = storyFit([`${model.first} and ${model.second}`], 96, 56);
   const areas = model.areas.map((area, index) => `${index === 0 ? area.label : area.label.toLowerCase()} ${area.value}`).join(', ');
@@ -1544,7 +1520,7 @@ export function occasionStory(model: OccasionCardModel, images: Map<ShareSign, s
   ]));
 }
 
-/** A birthday (C, the keepsake): its sign's panel, or a cusp date's two signs facing each other. */
+/** A birthday (C, the keepsake): its sign's panel, or a chart wheel for cusp dates. */
 export function birthdayStory(model: BirthdayCardModel, images: Map<ShareSign, string>, art: string[]) {
   return storyFrame(art, storyColumn([
     ...storyDiscs(model.signs, images),
@@ -1636,14 +1612,14 @@ export function milestoneStory(model: MilestoneCardModel, art: string[]) {
   ]));
 }
 
-/** The big three (A, the three as a list): the Sun's panel facing the Moon's, and the rows, each with its disc. */
+/** The big three (A, the three as a list): a chart wheel, and the rows, each with its disc. */
 export function bigThreeStory(model: BigThreeCardModel, images: Map<ShareSign, string>, art: string[]) {
   const size = fit(model.rows.map((row) => row.text), STORY_WIDTH - 144 - 120, 92, 56);
   return storyFrame(art, storyColumn([
     storyKicker('The big three', model.hue),
     h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', marginTop: '10px' } }, ...model.rows.map((row) => bigThreeRow(row, images, size, 84, 26))),
     storyAction('Find your big three', 'zodiacs.org/big-three'),
-  ]), model.sun, STORY_PAIR_FADE);
+  ]), model.sun);
 }
 
 /** The Vedic Sun sign: the Sun's panel, its row with its disc, the ayanamsa and the way to find yours. */
@@ -1654,14 +1630,14 @@ export function vedicSignsStory(model: VedicSignsCardModel, images: Map<ShareSig
     h('div', { style: { display: 'flex', flexDirection: 'column', alignItems: 'flex-start', marginTop: '6px' } }, ...model.rows.map((row) => vedicRow(row, images, size, 80, 22))),
     storyLine(`Read with the ${model.ayanamsa}.`, 36),
     storyAction('Find your Vedic signs', 'zodiacs.org/vedic-signs'),
-  ]), model.sun, STORY_PAIR_FADE);
+  ]), model.sun);
 }
 
 /** The Chinese zodiac (A, the animal as a trophy): the animal's piece across the top, around where it stands, and the animal, its own element, the yin or yang of its years and its associations. Never a year. */
 export function chineseZodiacStory(model: ChineseZodiacCardModel, art: string) {
   return h('div', { style: { width: `${STORY_WIDTH}px`, height: `${STORY_HEIGHT}px`, display: 'flex', position: 'relative', background: VOID, color: INK, fontFamily: 'Noto' } },
     focusedPanel(art, { left: 0, top: 0, width: STORY_WIDTH, height: 1120 }, CHINESE_FOCUS[model.slug] ?? 0.5),
-    h('img', { src: storyOverlay(false), width: STORY_WIDTH, height: STORY_ART_HEIGHT, style: { position: 'absolute', left: '0px', top: '0px', width: `${STORY_WIDTH}px`, height: `${STORY_ART_HEIGHT}px` } }),
+    h('img', { src: storyOverlay(), width: STORY_WIDTH, height: STORY_ART_HEIGHT, style: { position: 'absolute', left: '0px', top: '0px', width: `${STORY_WIDTH}px`, height: `${STORY_ART_HEIGHT}px` } }),
     storyLockup(null),
     storyColumn([
       storyKicker('Chinese zodiac', INK_SOFT),
@@ -1672,7 +1648,7 @@ export function chineseZodiacStory(model: ChineseZodiacCardModel, art: string) {
     ]));
 }
 
-/** An invitation to compare charts (C, the keepsake): the two panels facing each other, the discs and the invitation. */
+/** An invitation to compare charts (C, the keepsake): the two chart wheels, the discs and the invitation. */
 export function inviteStory(model: InviteCardModel, images: Map<ShareSign, string>, art: string[]) {
   return storyFrame(art, storyColumn([
     ...storyDiscs(model.signs, images),
@@ -1680,7 +1656,7 @@ export function inviteStory(model: InviteCardModel, images: Map<ShareSign, strin
     storyTitle('Compare our charts', storyFit(['Compare our charts'], 112, 64)),
     storyLine(model.line),
     storyAction('Invite someone to compare charts', 'zodiacs.org/compatibility/invite'),
-  ]), model.front, STORY_PAIR_FADE);
+  ]), model.front);
 }
 
 /** The personal day (C, the keepsake): the art of the person's Sun sign, the day, the Sun sign and a plain line. */
@@ -1921,7 +1897,7 @@ export async function handleCompatibilityStoryRequest(request: Request): Promise
   const share = readCompatibilityShare(new URL(request.url).searchParams);
   if (!share) return errorResponse(400);
   const model = compatibilityCardModel(share);
-  const [images, art] = await Promise.all([discImages(model.people), Promise.all(compatibilityArt(share).map(artImage))]).catch(() => [null, null] as const);
+  const [images, art] = await Promise.all([discImages(model.people), Promise.all(comparisonArt.map(artImage))]).catch(() => [null, null] as const);
   if (!images || !art) return errorResponse(503);
   return renderStory(compatibilityStory(model, images, art));
 }
@@ -1952,7 +1928,7 @@ export async function handleBirthdayStoryRequest(request: Request): Promise<Resp
   if (!data) return errorResponse(503);
   const model = birthdayCardModel(share, data.birthdays, famousOn(data, share));
   if (!model) return errorResponse(400);
-  return storyFor(model.signs, artOfSigns(model.signs), (images, art) => birthdayStory(model, images, art));
+  return storyFor(model.signs, model.signs.length > 1 ? singleChartArt : artOfSigns(model.signs), (images, art) => birthdayStory(model, images, art));
 }
 
 export async function handleSkyCalendarStoryRequest(request: Request): Promise<Response> {
@@ -2013,7 +1989,7 @@ export async function handleBigThreeStoryRequest(request: Request): Promise<Resp
   const share = parseBigThreeShare(new URL(request.url).searchParams);
   if (!share) return errorResponse(400);
   const model = bigThreeCardModel(share);
-  return storyFor(model.signs, bigThreeArt(share), (images, art) => bigThreeStory(model, images, art));
+  return storyFor(model.signs, singleChartArt, (images, art) => bigThreeStory(model, images, art));
 }
 
 export async function handleVedicSignsStoryRequest(request: Request): Promise<Response> {
@@ -2053,7 +2029,7 @@ export async function handleInviteStoryRequest(request: Request): Promise<Respon
   const share = parseInviteShare(new URL(request.url).searchParams);
   if (!share) return errorResponse(400);
   const model = inviteCardModel(share);
-  return storyFor(model.signs, artOfSigns(model.signs), (images, art) => inviteStory(model, images, art));
+  return storyFor(model.signs, comparisonArt, (images, art) => inviteStory(model, images, art));
 }
 
 /** The almanac's cover as a story: drawn from the link alone and the sky everyone shares, as a PNG, as its preview image is. */
@@ -2115,6 +2091,11 @@ export interface SharePage {
   more?: { label: string; href: string };
   /** The 1080×1920 picture of the same result, to save and post as a story. */
   story?: { href: string; filename: string };
+  /**
+   * A shared day's horoscope (Send today's card, src/server/horoscope-landing.ts): the card that was sent and "And
+   * yours?" with the twelve signs, in place of the picture, the explanation and the action.
+   */
+  landing?: string;
   note: string;
 }
 
@@ -2124,7 +2105,7 @@ export function sharePageHtml(page: SharePage): string {
   const faq = page.confidenceNote
     ? `<details class="note"><summary>${e(READING_CONFIDENCE_FAQ.q)}</summary><p>${e(page.confidenceNote)}</p></details>`
     : '';
-  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>${e(page.title)}</title><meta name="description" content="${e(page.description)}"><meta property="og:site_name" content="Zodiacs"><meta property="og:title" content="${e(page.title)}"><meta property="og:description" content="${e(page.description)}"><meta property="og:type" content="website"><meta property="og:image" content="${e(page.imageUrl)}"><meta property="og:image:type" content="${page.imageType}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${e(page.imageAlt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${e(page.title)}"><meta name="twitter:description" content="${e(page.description)}"><meta name="twitter:image" content="${e(page.imageUrl)}"><meta name="twitter:image:alt" content="${e(page.imageAlt)}"><link rel="icon" href="/assets/app-icons/v3/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/site-footer.css?v=20261006"><style nonce="${STYLE_NONCE}">${PAGE_STYLE}</style></head><body><main><a class="brand" href="/" aria-label="Zodiacs.org">${LOCKUP_SVG}<span class="brand-name" aria-hidden="true">Zodiacs<span class="brand-sep">·</span><span class="brand-tld">org</span></span></a><h1>${e(page.heading)}</h1><img class="card" src="${e(page.imageUrl)}" width="1200" height="630" alt="${e(page.imageAlt)}"><p class="lede">${e(page.explanation)}</p>${note}<a class="cta" href="${e(page.action.href)}">${e(page.action.label)}</a>${page.more ? `<a class="more" href="${e(page.more.href)}">${e(page.more.label)}</a>` : ''}${page.story ? `<p class="story"><a href="${e(page.story.href)}" download="${e(page.story.filename)}">Save the picture for your story</a></p>` : ''}<p class="note">${e(page.note)}</p>${faq}</main><footer class="zfooter zfooter--compact"><span>Zodiacs.org</span><nav aria-label="Zodiacs"><a href="/">Astrology</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></footer></body></html>`;
+  return `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex,nofollow,noarchive"><meta name="referrer" content="no-referrer"><title>${e(page.title)}</title><meta name="description" content="${e(page.description)}"><meta property="og:site_name" content="Zodiacs"><meta property="og:title" content="${e(page.title)}"><meta property="og:description" content="${e(page.description)}"><meta property="og:type" content="website"><meta property="og:image" content="${e(page.imageUrl)}"><meta property="og:image:type" content="${page.imageType}"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta property="og:image:alt" content="${e(page.imageAlt)}"><meta name="twitter:card" content="summary_large_image"><meta name="twitter:title" content="${e(page.title)}"><meta name="twitter:description" content="${e(page.description)}"><meta name="twitter:image" content="${e(page.imageUrl)}"><meta name="twitter:image:alt" content="${e(page.imageAlt)}"><link rel="icon" href="/assets/app-icons/v3/favicon.svg" type="image/svg+xml"><link rel="stylesheet" href="/assets/site-footer.css?v=20261006"><style nonce="${STYLE_NONCE}">${PAGE_STYLE}</style></head><body><main><a class="brand" href="/" aria-label="Zodiacs.org">${LOCKUP_SVG}<span class="brand-name" aria-hidden="true">Zodiacs<span class="brand-sep">·</span><span class="brand-tld">org</span></span></a><h1>${e(page.heading)}</h1>${page.landing ?? `<img class="card" src="${e(page.imageUrl)}" width="1200" height="630" alt="${e(page.imageAlt)}"><p class="lede">${e(page.explanation)}</p>${note}<a class="cta" href="${e(page.action.href)}">${e(page.action.label)}</a>`}${page.more ? `<a class="more" href="${e(page.more.href)}">${e(page.more.label)}</a>` : ''}${page.story ? `<p class="story"><a href="${e(page.story.href)}" download="${e(page.story.filename)}">Save the picture for your story</a></p>` : ''}<p class="note">${e(page.note)}</p>${faq}</main><footer class="zfooter zfooter--compact"><span>Zodiacs.org</span><nav aria-label="Zodiacs"><a href="/">Astrology</a><a href="/privacy/">Privacy</a><a href="/terms/">Terms</a></nav></footer></body></html>`;
 }
 
 function htmlResponse(html: string): Response {
@@ -2276,6 +2257,8 @@ export async function handleHoroscopeLinkRequest(request: Request): Promise<Resp
   if (!share || !model || model === 'unavailable') return htmlResponse(sharePageHtml(defaultHoroscopePage(url.origin)));
   const confidence = model.confidence ? ` ${model.confidence}.` : '';
   const more = periodPage(share, model.signName);
+  // A day's reading lands a friend on the card they were sent, then on their own sign (Send today's card).
+  const landing = share.period === 'day' && model.passage ? horoscopeLandingHtml(share, { ...model, passage: model.passage }, STYLE_NONCE) : null;
   return htmlResponse(sharePageHtml({
     title: `${model.heading} on Zodiacs`,
     // A reading no longer kept here still names its sign and the sign's dates.
@@ -2289,6 +2272,7 @@ export async function handleHoroscopeLinkRequest(request: Request): Promise<Resp
     explanation: model.passage ? `${model.passage}${confidence}` : 'Zodiacs writes a horoscope for each Sun sign every day, from that day’s sky. This one is no longer kept here; today’s are on zodiacs.org.',
     action: { label: 'Read your own horoscope', href: '/horoscopes/' },
     ...(more ? { more } : {}),
+    ...(landing ? { landing } : {}),
     note: HOROSCOPE_DISCLOSURE,
   }));
 }

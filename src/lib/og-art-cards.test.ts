@@ -97,6 +97,7 @@ import {
   PAIR_ART_CARDS_MAX_TOTAL_BYTES,
   PAIR_SLUGS,
   SIGN_PAINTING_PAIR_ART_CARD_DIR,
+  VESPRO_PAIR_ART_CARDS,
   SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES,
   REDRAWN_ART_CARD_STAMP,
   RESTAMPED_ART_PAGE_CARDS,
@@ -220,16 +221,16 @@ describe('the art share cards (owner-chosen 2026-10-19)', () => {
     expect(HOME_ART_CARD).toBe('/assets/og/v8/home-20261210.jpg');
     // The 2026-10-19 card, with the earlier headline, and the 2026-12-07 card, on
     // the earlier poster, stay published for links already shared.
-    expect(REPLACED_HOME_ART_CARDS).toEqual(['/assets/og/v8/home-20261019.jpg', '/assets/og/v8/home-20261207.jpg']);
+    expect(REPLACED_HOME_ART_CARDS).toEqual(['/assets/og/v8/home-20261019.jpg', '/assets/og/v8/home-20261207.jpg', '/assets/og/v8/home-20261214.jpg']);
     for (const card of REPLACED_HOME_ART_CARDS) {
       expect(readFileSync(new URL(`../../public${card}`, import.meta.url)).length, card).toBeGreaterThan(0);
       expect(ART_CARDS).not.toContain(card);
     }
-    // The sign guide and horoscope cards are drawn on the 2026-12-09 sign paintings, in v9.
-    expect(signArtCard('aries')).toBe('/assets/og/v9/sign/aries.jpg');
+    // The sign guide and horoscope cards are drawn on the 2026-12-09 sign paintings, in v10.
+    expect(signArtCard('aries')).toBe('/assets/og/v10/sign/aries.jpg');
     expect(() => signArtCard('ophiuchus')).toThrow(/unknown sign/u);
-    expect(horoscopeArtCard('aries', 'today')).toBe('/assets/og/v9/horoscope/aries.jpg');
-    expect(horoscopeArtCard('sagittarius', 'year')).toBe('/assets/og/v9/horoscope/sagittarius-2027.jpg');
+    expect(horoscopeArtCard('aries', 'today')).toBe('/assets/og/v10/horoscope/aries.jpg');
+    expect(horoscopeArtCard('sagittarius', 'year')).toBe('/assets/og/v10/horoscope/sagittarius-2027.jpg');
     expect(() => horoscopeArtCard('ophiuchus', 'today')).toThrow(/unknown sign/u);
     expect(ART_CARDS).toEqual([
       HOME_ART_CARD,
@@ -454,40 +455,40 @@ describe('the Spanish, French, Italian and Portuguese art cards', () => {
   });
 
   it("keeps each locale's cards in its own folder, under their own ceiling", () => {
-    // Each locale's homepage, sign guides and chart twins card, and the Russian chart twins card; the Spanish and Portuguese horoscopes are in v9.
+    // Each locale's homepage, sign guides and chart twins card, and the Russian chart twins card; the Spanish and Portuguese horoscopes are in v10.
     expect(LOCALIZED_ART_CARDS).toHaveLength(4 * (1 + 12 + 1) + 1);
     expect(new Set(LOCALIZED_ART_CARDS).size).toBe(LOCALIZED_ART_CARDS.length);
     expect(homeArtCard('en')).toBe(HOME_ART_CARD);
     // The homepage cards on the v6 poster under dated names; those on the earlier poster stay published, counted here.
     expect(LOCALIZED_HOME_ART_CARD_STAMP).toBe('20261210');
     expect(homeArtCard('es')).toBe(`${ART_CARD_DIR}/es/home-20261210.jpg`);
-    expect(REPLACED_LOCALIZED_HOME_ART_CARDS).toEqual(ART_CARD_LOCALES.map((locale) => `${ART_CARD_DIR}/${locale}/home.jpg`));
+    expect(REPLACED_LOCALIZED_HOME_ART_CARDS).toEqual(ART_CARD_LOCALES.flatMap((locale) => [`${ART_CARD_DIR}/${locale}/home.jpg`, `${ART_CARD_DIR}/${locale}/home-20261214.jpg`]));
     for (const path of REPLACED_LOCALIZED_HOME_ART_CARDS) {
       expect(LOCALIZED_ART_CARDS, path).not.toContain(path);
       expect(readFileSync(new URL(`../../public${path}`, import.meta.url)).subarray(0, 2).toString('hex'), path).toBe('ffd8');
     }
     expect(read('scripts/build-og-void.mjs')).toContain('...REPLACED_LOCALIZED_HOME_ART_CARDS,');
     expect(read('scripts/verify-og-cards.mjs')).toContain('...REPLACED_LOCALIZED_HOME_ART_CARDS,');
-    expect(signArtCard('aries', 'fr')).toBe(`${ART_CARD_DIR}/fr/sign/aries-20261209.jpg`);
-    expect(localizedHoroscopeArtCard('leo', 'pt')).toBe('/assets/og/v9/pt/horoscope/leo.jpg');
+    expect(signArtCard('aries', 'fr')).toBe(`${ART_CARD_DIR}/fr/sign/aries-20261214.jpg`);
+    expect(localizedHoroscopeArtCard('leo', 'pt')).toBe('/assets/og/v10/pt/horoscope/leo.jpg');
     for (const path of LOCALIZED_ART_CARDS) expect(ART_CARDS, path).not.toContain(path);
     expect(LOCALIZED_ART_CARDS_MAX_TOTAL_BYTES).toBeLessThanOrEqual(12 * 1024 * 1024);
   });
 
   it('draws the sign and horoscope cards again on the 2026-12-09 paintings, beside the cards on the earlier ones', () => {
-    expect(SIGN_PAINTING_CARD_STAMP).toBe('20261209');
+    expect(SIGN_PAINTING_CARD_STAMP).toBe('20261214');
     // Every family on the sign paintings; the pairs followed on 2026-12-10 in a layout of their own, since their mirrored layout did not suit the new paintings.
     expect(SIGN_PAINTING_REDRAWN).toEqual({ sign: true, horoscope: true, localizedSign: true, localizedHoroscope: true, pair: true });
     // The localized sign guide cards beside their earlier cards in v8, under dated names (published 2026-12-09).
     expect(ART_CARD_LOCALES.flatMap((locale) => SIGNS.map((sign) => signArtCard(sign.slug, locale)))).toEqual(
-      ART_CARD_LOCALES.flatMap((locale) => SIGNS.map((sign) => `${ART_CARD_DIR}/${locale}/sign/${sign.slug}-20261209.jpg`)),
+      ART_CARD_LOCALES.flatMap((locale) => SIGNS.map((sign) => `${ART_CARD_DIR}/${locale}/sign/${sign.slug}-20261214.jpg`)),
     );
     // The English sign guide and horoscope cards and the Spanish and Portuguese horoscope cards in a folder of their own (owner-approved 2026-12-09).
-    expect(SIGN_PAINTING_ART_CARD_DIR).toBe('/assets/og/v9');
+    expect(SIGN_PAINTING_ART_CARD_DIR).toBe('/assets/og/v10');
     expect(SIGN_PAINTING_ART_CARDS).toEqual([
-      ...SIGNS.map((sign) => `/assets/og/v9/sign/${sign.slug}.jpg`),
-      ...SIGNS.flatMap((sign) => HOROSCOPE_OG_SURFACES.map((surface) => `/assets/og/v9/horoscope/${sign.slug}${surface.suffix ? `-${surface.suffix}` : ''}.jpg`)),
-      ...['es', 'pt'].flatMap((locale) => SIGNS.map((sign) => `/assets/og/v9/${locale}/horoscope/${sign.slug}.jpg`)),
+      ...SIGNS.map((sign) => `/assets/og/v10/sign/${sign.slug}.jpg`),
+      ...SIGNS.flatMap((sign) => HOROSCOPE_OG_SURFACES.map((surface) => `/assets/og/v10/horoscope/${sign.slug}${surface.suffix ? `-${surface.suffix}` : ''}.jpg`)),
+      ...['es', 'pt'].flatMap((locale) => SIGNS.map((sign) => `/assets/og/v10/${locale}/horoscope/${sign.slug}.jpg`)),
     ]);
     expect(HOROSCOPE_ART_CARD_LOCALES).toEqual(['es', 'pt']);
     for (const path of SIGN_PAINTING_ART_CARDS) {
@@ -517,7 +518,7 @@ describe('the Spanish, French, Italian and Portuguese art cards', () => {
       expect(PAIR_ART_CARDS, path).not.toContain(path);
       expect(readFileSync(new URL(`../../public${path}`, import.meta.url)).subarray(0, 2).toString('hex'), path).toBe('ffd8');
     }
-    expect(read('scripts/build-og-void.mjs')).toContain("process.argv.includes('--only-v9-art-cards')");
+    expect(read('scripts/build-og-void.mjs')).toContain("process.argv.includes('--only-v10-art-cards')");
     // The season pages take the sign card in every language through signArtCard.
     expect(read('src/components/seasons/SeasonPage.astro')).toContain('image={signArtCard(slug, locale)}');
     expect(read('src/components/seasons/SeasonsHubPage.astro')).toContain('const image = current ? signArtCard(current.sign, locale) : undefined;');
@@ -859,10 +860,10 @@ describe('the art page cards (owner-delegated decisions, 2026-11-27)', () => {
     expect(PAIR_SLUGS).toHaveLength(78);
     const published = readdirSync(new URL('../../public/assets/og/v2/pair/', import.meta.url)).filter((file) => file.endsWith('.png')).map((file) => file.replace(/\.png$/u, '')).sort();
     expect([...PAIR_SLUGS].sort()).toEqual(published);
-    // Since 2026-12-10 the pages show the pair cards on the 2026-12-09 sign paintings, in v9's pair folder under its own ceiling.
-    expect(SIGN_PAINTING_PAIR_ART_CARD_DIR).toBe('/assets/og/v9/pair');
-    expect(PAIR_ART_CARDS).toEqual(PAIR_SLUGS.map((slug) => `/assets/og/v9/pair/${slug}.jpg`));
-    expect(pairArtCard('aries-leo')).toBe('/assets/og/v9/pair/aries-leo.jpg');
+    expect(SIGN_PAINTING_PAIR_ART_CARD_DIR).toBe('/assets/og/v10/pair');
+    expect(VESPRO_PAIR_ART_CARDS).toEqual(PAIR_SLUGS.map((slug) => `/assets/og/v10/pair/${slug}.jpg`));
+    expect(PAIR_ART_CARDS).toEqual(PAIR_SLUGS.map((slug) => `/assets/og/v11/pair/${slug}.jpg`));
+    expect(pairArtCard('aries-leo')).toBe('/assets/og/v11/pair/aries-leo.jpg');
     for (const path of PAIR_ART_CARDS) {
       expect(SIGN_PAINTING_ART_CARDS, path).not.toContain(path);
       expect(readFileSync(new URL(`../../public${path}`, import.meta.url)).subarray(0, 2).toString('hex'), path).toBe('ffd8');
@@ -875,30 +876,17 @@ describe('the art page cards (owner-delegated decisions, 2026-11-27)', () => {
     expect(() => pairArtCard('leo-aries')).toThrow(/unknown pair/u);
     expect(pairArtCardCopy('aries-leo')).toMatchObject({ kicker: 'Compatibility, fire with fire', title: ['Aries', 'and Leo'], line: 'What works, what strains, what makes it last.' });
     expect(pairArtCardCopy('cancer-capricorn').kicker).toBe('Compatibility, water with earth');
-    // The alt text says what the picture shows: one clock face with the pair's discs lit, and the two figures facing each other beneath it.
-    expect(pairArtCardCopy('aries-leo').alt).toBe(
-      'Aries and Leo compatibility, fire with fire: what works, what strains, what makes it last. A clock face with the Aries and Leo discs lit on its band of sign discs and the others dimmed, and beneath it the Aries ram and the Leo lion facing each other.',
-    );
-    expect(pairArtCardCopy('cancer-cancer').alt).toBe(
-      'Cancer and Cancer compatibility, water with water: what works, what strains, what makes it last. A clock face with the Cancer disc lit on its band of sign discs and the others dimmed, and beneath it the Cancer crab and its mirror image facing each other.',
-    );
-    expect(pairArtCardCopy('gemini-gemini').alt).toMatch(/the Gemini twins and their mirror image facing each other\.$/u);
-    // The Libra figure on the 2026-12-09 paintings is the scales alone.
-    expect(pairArtCardCopy('aries-libra').alt).toMatch(/the Aries ram and the Libra scales facing each other\.$/u);
-    // The figures are named in the order they stand, left to right, which is
-    // the band's (owner-approved 2026-12-10): where it crosses from Pisces to
-    // Aries that turns them round from the page's order, the words above
-    // keeping the page's.
+    expect(pairArtCardCopy('aries-leo').alt).toContain('Overlapping rings frame the Aries and Leo symbols.');
+    expect(pairArtCardCopy('cancer-cancer').alt).toContain('A single Cancer symbol sits inside concentric rings.');
+    // Keep the original reading order across the Pisces to Aries boundary.
     expect(pairArtLeftToRight('aries-leo')).toEqual(['aries', 'leo']);
     expect(pairArtLeftToRight('aries-libra')).toEqual(['aries', 'libra']);
     expect(pairArtLeftToRight('aries-pisces')).toEqual(['pisces', 'aries']);
     expect(pairArtLeftToRight('gemini-aquarius')).toEqual(['aquarius', 'gemini']);
     expect(pairArtLeftToRight('cancer-cancer')).toEqual(['cancer', 'cancer']);
     expect(pairArtCardCopy('aries-pisces')).toMatchObject({ a: 'aries', b: 'pisces', kicker: 'Compatibility, fire with water', title: ['Aries', 'and Pisces'] });
-    expect(pairArtCardCopy('aries-pisces').alt).toBe(
-      'Aries and Pisces compatibility, fire with water: what works, what strains, what makes it last. A clock face with the Aries and Pisces discs lit on its band of sign discs and the others dimmed, and beneath it the Pisces two fish and the Aries ram facing each other.',
-    );
-    expect(pairArtCardCopy('gemini-aquarius').alt).toMatch(/the Gemini and Aquarius discs lit .* beneath it the Aquarius water bearer and the Gemini twins facing each other\.$/u);
+    expect(pairArtCardCopy('aries-pisces').alt).toContain('the Pisces and Aries symbols.');
+    expect(pairArtCardCopy('gemini-aquarius').alt).toContain('the Aquarius and Gemini symbols.');
     for (const slug of PAIR_SLUGS) {
       const copy = pairArtCardCopy(slug);
       words(copy.kicker, ...copy.title, copy.line, copy.alt);

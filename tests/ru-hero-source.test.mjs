@@ -34,8 +34,10 @@ describe('hidden Russian homepage hero media contract', () => {
     expect(source).not.toMatch(/<(?:video|source)[^>]*\ssrc="\/assets\/hero\/zodiacs-hero/);
   });
 
-  it('attaches playback only through interaction and respects constrained modes', () => {
-    expect(source).toContain("['pointerdown', 'touchstart', 'keydown']");
+  it('starts muted playback after the poster and respects constrained modes', () => {
+    expect(source).not.toContain('beginPlayback');
+    expect(source).toContain('v.muted = true');
+    expect(source).toContain('requestAnimationFrame(startFilm)');
     expect(source).toContain('connection.saveData');
     expect(source).toContain("['slow-2g', '2g']");
     expect(source).toContain("window.matchMedia('(prefers-reduced-motion: reduce)')");

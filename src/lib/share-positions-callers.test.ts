@@ -248,6 +248,11 @@ const OPAQUE_LOADS: Record<string, { expression: string; loads: string[]; why: s
     loads: ['src/lib/compute-api/playground.ts'],
     why: 'the playground\'s /developers/playground/engine.mjs, which the demo runs an edited question with',
   }],
+  'src/lib/today/cards.mjs': [{
+    expression: 'send.src',
+    loads: ['src/lib/today/send-card.js'],
+    why: 'the URL of send-card.js (Send today\'s card), from the ?url import in src/pages/today/index.astro, which writes it into the page\'s cards data',
+  }],
   'src/lib/webmcp/register.ts': [{
     expression: 'CALCULATOR_RUNTIME_URL',
     loads: ['src/lib/webmcp/calculator-runtime.ts'],

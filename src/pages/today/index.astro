@@ -1,32 +1,42 @@
 ---
+import ActionArrow from '../../components/ActionArrow';
 import Base from '../../layouts/Base.astro';
 import { artPageCard, artPageCardAlt } from '../../lib/og-art-cards.mjs';
 import ArtFrame from '../../components/ArtFrame.astro';
+import { heroArtSrc, heroArtSrcset } from '../../lib/hero-art.mjs';
 import DailyWheelLegend from '../../components/DailyWheelLegend.astro';
 import EditionText from '../../components/EditionText.astro';
+import '../../styles/today-sign-trace.css';
+import '../../styles/today-reading-reason.css';
 import EvidenceDisclosure from '../../components/EvidenceDisclosure.astro';
 import AskGuideLine from '../../components/AskGuideLine.astro';
 import GuideQuickPrompts from '../../components/GuideQuickPrompts.astro';
 import SignIcon from '../../components/SignIcon.astro';
 import ToolIcon from '../../components/ToolIcon.astro';
 import TodayBrief from '../../islands/today/TodayBrief';
+import TodayCards from '../../components/TodayCards.astro';
 import SkyTicker from '../../islands/SkyTicker';
 import Wheel from '../../lib/wheel/Wheel';
 import dailyData from '../../data/daily.json';
 import publicationData from '../../data/daily-publication.json';
+import programData from '../../data/horoscope-program.json';
 import skyData from '../../data/sky.json';
 import eclipseData from '../../data/eclipses.json';
 import { eventsPublication as eventsData } from '../../lib/events/site-publication';
 import { CONTEXT_TERMS } from '../../data/context-help';
 import type { Daily } from '../../lib/daily';
 import type { DailyPublication } from '../../lib/daily-publication';
+import type { HoroscopeProgram } from '../../lib/horoscope-program';
+import { pageReadingFromProgram } from '../../lib/horoscope-page-data';
+import todayCardsScript from '../../lib/today/cards.mjs?raw';
+import sendCardUrl from '../../lib/today/send-card.js?url';
+import { lunationFor, lunationRings, nextSkyRoom, utcWhen } from '../../lib/today/cards.mjs';
 import { editionDateLabel } from '../../lib/edition-freshness';
 import { ASPECT_GLYPH, PLANET_GLYPH } from '../../lib/glyphs/paths';
 import { livingChartCaptureEnabled, livingChartSyncEnabled } from '../../lib/living-chart/feature-flags';
 import { NATAL_BODY_THEME } from '../../lib/natal-context';
 import { TOOLS_HUB } from '../../lib/nav-tools';
 import { launchFlagOn } from '../../lib/launch-flags';
-import { ART, artSrc, artSrcset } from '../../lib/art';
 import { SIGNS, signBySlug } from '../../lib/signs';
 import { signCardGlideCss } from '../../lib/sign-card-glide.mjs';
 import { READING_CONFIDENCE_NOTE } from '../../lib/reading-confidence-note';
@@ -37,6 +47,7 @@ import { skyWeatherSamples } from '../../lib/today/sky-weather-samples';
 import { signDateRange, signTagline } from '../../lib/sign-display';
 import {
   aspectsToday,
+  comingEventSentence,
   comingUp,
   degreeMinutes,
   editionDayEvents,
@@ -64,14 +75,23 @@ const sunSignReadings = Object.fromEntries(
 );
 // On a phone the stored sign's card turns its clock face under the figure as
 // the page scrolls (src/lib/sign-card-glide.mjs). CSS only, written here at
-// build time; it follows the page's own rules, so it is placed after them.
+// build time; it follows the page's own rules (in the head), so it comes after
+// them in the cascade, and it is placed before the brief so that it is there
+// for the first paint.
+// Today's three cards (TodayCards.astro) turn the same clock face.
 const signCardGlide = signCardGlideCss({
   slugs: SIGNS.map((sign) => sign.slug),
-  signCard: (slug) => `.today-sign-reading[data-today-sun-sign="${slug}"]`,
-  card: ':is(:root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-reading--compact, .today-sign-reading:not(.today-sign-reading--compact))',
+  signCard: (slug) => `:is(.today-sign-reading[data-today-sun-sign="${slug}"], .today-cards__row[data-sign="${slug}"])`,
+  card: ':is(:root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-reading--compact, .today-sign-reading:not(.today-sign-reading--compact), .today-cards__card)',
   maxWidth: 760,
   enter: 'today-art-in',
 });
+// On a phone, the one sign's cards that show: the sign the head script
+// found, or one just picked in the brief (data-today-picked).
+const todayCardsRowCss = `@media (max-width: 760px){${SIGNS.map((sign) => (
+  `:root[data-today-sun-sign="${sign.slug}"] .today-fallback:not([data-today-picked]) .today-cards__row[data-sign="${sign.slug}"],`
+  + `.today-fallback[data-today-picked="${sign.slug}"] .today-cards__row[data-sign="${sign.slug}"]`
+)).join(',')}{display:flex}}`;
 const livingChartEnabled = livingChartCaptureEnabled({
   PUBLIC_LIVING_CHART_CAPTURE_ENABLED: process.env.PUBLIC_LIVING_CHART_CAPTURE_ENABLED,
 });
@@ -155,6 +175,46 @@ const todayMoonPath = moonPath(daily.moon.illumination, waxing);
 
 // The planets, the dates ahead and the retrogrades.
 const coming = comingUp(daily, catalogs, eclipseData.eclipses, refinePublishedAnchors(eventsData.pages));
+
+// Today in three cards: each sign's three passages in the words of its
+// horoscope page, the edition's lunation in UTC days (the browser counts it
+// again on the reader's clock), and the events from the start of the
+// edition's day. The browser names the next of them on the reader's clock,
+// so a reader who opens the edition before noon UTC still sees an event due
+// that morning; without JavaScript the line names the first event after the
+// edition's noon, as the rest of the page does.
+const cardRows = SIGNS.map((sign) => ({
+  slug: sign.slug,
+  name: sign.name,
+  hue: sign.hue,
+  sections: pageReadingFromProgram(programData as unknown as HoroscopeProgram, sign.slug, 'today').sections
+    .map(({ heading, body, planet }) => ({
+      heading,
+      body,
+      planet: planet && { body: planet.body, sign: planet.sign, title: planet.title },
+    })),
+}));
+const cardWindow = (at: string) => Math.abs(Date.parse(at) - Date.parse(snapshotAt)) < 75 * 86_400_000;
+const cardMoons = {
+  newMoons: skyData.moons.filter((entry) => entry.type === 'new' && cardWindow(entry.at)).map((entry) => entry.at),
+  fullMoons: skyData.moons.filter((entry) => entry.type === 'full' && cardWindow(entry.at)).map((entry) => entry.at),
+};
+const editionLunation = lunationFor(publication.date, cardMoons, 'UTC');
+if (!editionLunation) throw new Error(`today: sky.json has no lunation around ${publication.date}`);
+const cardRings = lunationRings(editionLunation, 'UTC');
+const cardEvents = comingUp(
+  { ...daily, snapshotAt: `${daily.date}T00:00:00.000Z` },
+  catalogs,
+  eclipseData.eclipses,
+  refinePublishedAnchors(eventsData.pages),
+).map((event) => ({ at: event.at, text: comingEventSentence(event) }));
+const cardAfterNoon = cardEvents.find((event) => Date.parse(event.at) > Date.parse(snapshotAt));
+const cardNextSky = cardAfterNoon ? `${cardAfterNoon.text} ${utcWhen(cardAfterNoon.at)}.` : null;
+const cardNextSkyRoom = nextSkyRoom(cardEvents);
+// Send today's card: the sheet's script, fetched only when the ending card's
+// button is tapped, and the edition the picture and the link name.
+const todayCardsSend = { src: sendCardUrl, date: publication.date, label: publicationLabel };
+const todayCardsData = JSON.stringify({ ...cardMoons, events: cardEvents, send: todayCardsSend }).replace(/</gu, '\\u003c');
 const eclipseAhead = nextEclipse(daily, eclipseData.eclipses);
 const timeline = retrogradeTimeline(daily, refineRetrogradeWindows(skyData.retrogrades));
 const allAspects = aspectsToday(daily);
@@ -215,7 +275,23 @@ const monthDay = (iso: string) => ({
     (function () {
       try {
         var signPattern = /^(aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)$/;
-        var sign = localStorage.getItem('zodiacs:today-sun-sign:v1');
+        /* A sign tapped under "And yours?" on a shared card's page
+           (src/server/horoscope-landing.ts) arrives as ?sun=, the name the guides'
+           profile link uses, and is the sign picked here, as a tap in the
+           picker below would make it. It leaves the address at once, so it is
+           never copied on. */
+        var linked = null;
+        try {
+          var address = new URL(window.location.href);
+          var asked = address.searchParams.get('sun');
+          if (asked !== null) {
+            linked = signPattern.test(asked) ? asked : null;
+            address.searchParams.delete('sun');
+            window.history.replaceState(window.history.state, '', address.pathname + address.search + address.hash);
+            if (linked) localStorage.setItem('zodiacs:today-sun-sign:v1', linked);
+          }
+        } catch (error) {}
+        var sign = linked || localStorage.getItem('zodiacs:today-sun-sign:v1');
         var preferredSign = signPattern.test(sign || '') ? sign : null;
         /* No sign chosen and no saved chart: open on the sign whose guide
            was read last on this device. A hint only: it is never the
@@ -294,10 +370,9 @@ const monthDay = (iso: string) => ({
       } catch (error) {}
     })();
   </script>
-  <!-- The opening's painted band is the page's largest first-screen picture:
-       ask for the one this screen uses as soon as the head is read. -->
-  <link slot="head" rel="preload" as="image" type="image/avif" href="/assets/hero/zodiacs-hero-poster-small-v6.avif" media="(max-width: 760px)" fetchpriority="high" />
-  <link slot="head" rel="preload" as="image" type="image/avif" href="/assets/hero/zodiacs-hero-poster-v6.avif" media="(min-width: 761px)" fetchpriority="high" />
+  <!-- Preload only the sunrise that matches this screen. -->
+  <link slot="head" rel="preload" as="image" type="image/webp" href="/assets/art/today-sunrise-720.webp" media="(max-width: 760px)" fetchpriority="high" />
+  <link slot="head" rel="preload" as="image" type="image/webp" href="/assets/art/today-sunrise-1200.webp" media="(min-width: 761px)" fetchpriority="high" />
   <section
     class="today-page"
     data-edition-content="true"
@@ -319,7 +394,7 @@ const monthDay = (iso: string) => ({
           )}
         </p>
         <div class="btn-row today-hero__actions">
-          <a class="btn btn--primary btn--lg" href="/transits/">See it against your chart <span class="orb" aria-hidden="true">↗</span></a>
+          <a class="btn btn--primary btn--lg" href="/transits/">See it against your chart <ActionArrow /></a>
           <a class="btn btn--glass btn--lg" href="#signs"><span><span class="today-cta-sign">Your sign</span><span class="today-cta-chart">Your chart</span><span data-edition-current-only> today</span></span></a>
         </div>
         <p class="reassure today-hero__note">Free · No signup · Positions for noon UTC</p>
@@ -366,6 +441,10 @@ const monthDay = (iso: string) => ({
         </div>
         <a class="textlink only-desktop" href="/horoscopes/">All horoscopes <span class="arr" aria-hidden="true">→</span></a>
       </div>
+      <!-- Ahead of the brief: which sign's cards show is decided before the
+           parser reaches them, so a paint while the page is still arriving
+           never shows the brief without its cards and then moves it. -->
+      <style is:inline set:html={`${signCardGlide}${todayCardsRowCss}`}></style>
       <!-- The complete no-chart brief is server-rendered. This island owns all
            of its copy, so it needs neither the full client UI catalog nor eager
            hydration; personalization can wait until the first paint is idle. -->
@@ -380,17 +459,29 @@ const monthDay = (iso: string) => ({
         livingChartSyncEnabled={livingChartCloudSyncEnabled}
         generatorVersion={publication.rendererVersion}
       >
+        <TodayCards
+          slot="cards"
+          rows={cardRows}
+          rings={cardRings}
+          nextSky={cardNextSky}
+          nextSkyRoom={cardNextSkyRoom}
+          editionDate={publication.date}
+          confidence={SUN_SIGN_READING_CONFIDENCE_LABEL}
+        />
         <div slot="about" class="today-signs__about">
           <p>Each note comes from one fact: which part of life the {moonSign.name} Moon falls in, counted from your Sun sign. Themes to notice, not instructions.</p>
           <p class="today-confidence" data-reading-confidence><strong>{SUN_SIGN_READING_CONFIDENCE_LABEL}</strong>. {READING_CONFIDENCE_NOTE}</p>
         </div>
       </TodayBrief>
-      <style is:inline set:html={signCardGlide}></style>
+      <!-- The cards' rings, count and next event on the reader's clock, and
+           Next and Done (src/lib/today/cards.mjs). Runs after parsing. -->
+      <script type="application/json" is:inline id="today-cards-data" set:html={todayCardsData}></script>
+      <script type="module" is:inline set:html={`${todayCardsScript}\nbootTodayCards(document, window);`}></script>
     </section>
 
     <!-- 3. The sky in one line, the same line the home page shows: it opens
          the part of the page that is about the sky itself. -->
-    <div class="kwrap">
+    <div class="kwrap" id="today-sky">
       <div class="ticker-band today-skyline">
         <SkyTicker reserveLabels />
       </div>
@@ -409,7 +500,12 @@ const monthDay = (iso: string) => ({
       <div class="today-lights">
         <article class="today-light" style={`--sign:${sunSign.hue}`}>
           <div class="today-light__art">
-            <ArtFrame sign={sun.sign} sizes="(min-width: 761px) 600px, calc(100vw - 40px)" focus="50% 40%" spot="48% 52%" />
+            <ArtFrame
+              src={heroArtSrc('sun-limb', 'band', 780, 'webp')}
+              srcset={heroArtSrcset('sun-limb', 'band', 'webp')}
+              sizes="(min-width: 761px) 600px, calc(100vw - 40px)"
+              width={780} height={390} alt="" spot="65% 50%"
+            />
             <span class="today-light__tag">Sun · {degreeMinutes(sun.degree)}</span>
           </div>
           <div class="today-light__body">
@@ -421,7 +517,12 @@ const monthDay = (iso: string) => ({
         </article>
         <article class="today-light" style={`--sign:${moonSign.hue}`}>
           <div class="today-light__art">
-            <ArtFrame sign={moon.sign} sizes="(min-width: 761px) 600px, calc(100vw - 40px)" focus="50% 40%" spot="52% 52%" />
+            <ArtFrame
+              src={heroArtSrc('moon-phases', 'band', 780, 'webp')}
+              srcset={heroArtSrcset('moon-phases', 'band', 'webp')}
+              sizes="(min-width: 761px) 600px, calc(100vw - 40px)"
+              width={780} height={390} alt="" spot="65% 50%"
+            />
             <span class="today-light__tag">Moon · {degreeMinutes(moon.degree)} · {illumination}% lit</span>
           </div>
           <div class="today-light__body">
@@ -451,21 +552,7 @@ const monthDay = (iso: string) => ({
       </ol>
     </section>
 
-    <!-- 5. Every planet, then the dates ahead as calendar facts, opened by
-         the Sun breaking over the edge of the Earth, seen from orbit. -->
-    <div class="kwrap today-sec today-art-band">
-      <ArtFrame
-        class="today-orrery"
-        src={artSrc('today-sunrise')}
-        srcset={artSrcset('today-sunrise')}
-        sizes="(min-width: 1240px) 1200px, calc(100vw - 40px)"
-        width={ART['today-sunrise'].width}
-        height={ART['today-sunrise'].height}
-        alt=""
-        spot="66% 40%"
-        fade
-      />
-    </div>
+    <!-- 5. Every planet, then the dates ahead. -->
     <section class="kwrap today-sec today-split">
       <div>
         <h2 class="h-3">Where the planets are</h2>
@@ -722,7 +809,7 @@ const monthDay = (iso: string) => ({
     padding: 120px clamp(28px, 5vw, 72px) 48px;
     overflow: hidden;
     border-radius: var(--r-xl);
-    background: var(--void-1) url('/assets/hero/zodiacs-hero-poster-v6.avif') 50% 18% / cover no-repeat;
+    background: var(--void-1) url('/assets/art/today-sunrise-1200.webp') 50% 35% / cover no-repeat;
     box-shadow: inset 0 0 0 1px rgba(198, 204, 218, 0.08);
     isolation: isolate;
   }
@@ -911,6 +998,11 @@ const monthDay = (iso: string) => ({
     visibility: hidden;
   }
   .today-streak[data-ready] { visibility: visible; }
+  /* The visit count is for a reader who has a sign or a saved chart; a first
+     visit shows none. On a phone with a sign the cards' rings take its place. */
+  :root:not([data-today-sun-sign]):not([data-today-saved-chart]) .today-streak[data-ready] { visibility: hidden; }
+  /* Today in three cards is drawn on phones only (below). */
+  .today-cards { display: none; }
   .today-streak__count {
     display: block;
     min-width: 0;
@@ -1427,8 +1519,6 @@ const monthDay = (iso: string) => ({
   .today-method-details__body li { overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 10.5px; }
 
   /* ── 5. Planets and dates ahead ───────────────────────────────── */
-  .today-orrery { aspect-ratio: 3 / 1; --focus: 50% 26%; }
-  .today-art-band + .today-split { padding-top: clamp(24px, 2.6vw, 36px); }
   .today-split { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); align-items: start; gap: clamp(32px, 5vw, 72px); }
   .today-split .h-3 { margin: 0 0 6px; }
   .today-sub { margin: 0 0 18px; color: var(--muted); font-size: 0.9375rem; }
@@ -1562,7 +1652,6 @@ const monthDay = (iso: string) => ({
     .today-asps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 960px) {
-    .today-orrery { aspect-ratio: 2 / 1; }
     .today-split { grid-template-columns: minmax(0, 1fr); }
     .today-prow { grid-template-columns: 36px minmax(0, 1fr) 116px 60px 156px; }
     .today-prow .today-pm { grid-column: auto; justify-self: end; margin-top: 0; }
@@ -1576,16 +1665,19 @@ const monthDay = (iso: string) => ({
     .today-method { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   }
   @media (max-width: 760px) {
-    .today-orrery { aspect-ratio: 16 / 10; --focus: 50% 30%; }
     .today-hero {
       gap: 36px;
       margin: calc(8px - var(--nav-space, 64px)) 8px 0;
       padding: 92px 20px 28px;
       border-radius: 24px;
-      background-image: url('/assets/hero/zodiacs-hero-poster-small-v6.avif');
-      background-position: 30% 0%;
+      background-image: url('/assets/art/today-sunrise-720.webp');
+      background-position: 30% 50%;
     }
-    .today-hero::before { background: linear-gradient(180deg, rgba(6, 7, 9, 0.72) 0%, rgba(6, 7, 9, 0.9) 34%, rgba(6, 7, 9, 0.82) 70%, rgba(6, 7, 9, 0.92) 100%); }
+    .today-hero::before {
+      background:
+        linear-gradient(90deg, rgba(6, 7, 9, 0.94), rgba(6, 7, 9, 0.8) 44%, transparent 82%),
+        linear-gradient(180deg, rgba(6, 7, 9, 0.48), transparent 38%, rgba(6, 7, 9, 0.92) 100%);
+    }
     .today-crumbs { margin-bottom: 18px; }
     .today-hero h1 { font-size: 3.4rem; }
     .today-hero__lede { margin-top: 16px; font-size: 1.06rem; }
@@ -1652,8 +1744,8 @@ const monthDay = (iso: string) => ({
   }
   /* ── Phones: the reader first ────────────────────────────────────
      The first screen answers "what about me, today?". The opening is a
-     short header (the date, the headline and the day's own news) with the
-     edition's sky wheel rising behind it; the note for the visitor's sign
+     short header (the date, the headline and the day's own news) over
+     the sunrise. The note for the visitor's sign
      follows at once, on that sign's painting. Source order is the screen
      order from the opening through the note, so nothing that arrives later
      in the response can move what is already painted. */
@@ -1671,25 +1763,8 @@ const monthDay = (iso: string) => ({
     /* The day has news of its own: that sentence is the header's line, and
        the page's description waits in the sections below. */
     .today-hero__lede--news .today-hero__about { display: none; }
-    /* The wheel is the header's picture here, out of the flow: a late SVG
-       fills its own box and moves nothing. The planets' table below carries
-       every position it draws. */
-    .today-hero__wheel {
-      position: absolute;
-      z-index: -1;
-      top: 30px;
-      right: -138px;
-      width: 300px;
-      max-width: none;
-      margin: 0;
-      opacity: 0.62;
-      pointer-events: none;
-      -webkit-mask-image: radial-gradient(86% 78% at 76% 18%, #000 34%, transparent 70%);
-      mask-image: radial-gradient(86% 78% at 76% 18%, #000 34%, transparent 70%);
-      animation: today-wheel-rise 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-    .today-hero__wheel .today-legend { display: none; }
-    .today-wheel::before { box-shadow: none; }
+    /* The table below lists all the positions from the desktop wheel. */
+    .today-hero__wheel { display: none; }
 
     /* The note leads its section: the island's own title is the visible
        one, and the section heading stays for assistive technology. */
@@ -1762,18 +1837,18 @@ const monthDay = (iso: string) => ({
        and the whole card a link to the full horoscope. The painting takes
        whatever height the reserved row has left, so a shorter line never
        leaves a gap. */
-    .today-sign-reading[data-today-sun-sign="aries"] { --today-art: url('/assets/sign-card/aries-720.webp'); }
-    .today-sign-reading[data-today-sun-sign="taurus"] { --today-art: url('/assets/sign-card/taurus-720.webp'); }
-    .today-sign-reading[data-today-sun-sign="gemini"] { --today-art: url('/assets/sign-card/gemini-720.webp'); }
-    .today-sign-reading[data-today-sun-sign="cancer"] { --today-art: url('/assets/sign-card/cancer-720.webp'); }
-    .today-sign-reading[data-today-sun-sign="leo"] { --today-art: url('/assets/sign-card/leo-720.webp'); }
-    .today-sign-reading[data-today-sun-sign="virgo"] { --today-art: url('/assets/sign-card/virgo-720.webp'); }
-    .today-sign-reading[data-today-sun-sign="libra"] { --today-art: url('/assets/sign-card/libra-720.webp'); }
-    .today-sign-reading[data-today-sun-sign="scorpio"] { --today-art: url('/assets/sign-card/scorpio-720.webp'); }
-    .today-sign-reading[data-today-sun-sign="sagittarius"] { --today-art: url('/assets/sign-card/sagittarius-720.webp'); }
-    .today-sign-reading[data-today-sun-sign="capricorn"] { --today-art: url('/assets/sign-card/capricorn-720.webp'); }
-    .today-sign-reading[data-today-sun-sign="aquarius"] { --today-art: url('/assets/sign-card/aquarius-720.webp'); }
-    .today-sign-reading[data-today-sun-sign="pisces"] { --today-art: url('/assets/sign-card/pisces-720.webp'); }
+    .today-sign-reading[data-today-sun-sign="aries"] { --today-art: url('/assets/sign-card/aries-720.webp?v=vespro'); }
+    .today-sign-reading[data-today-sun-sign="taurus"] { --today-art: url('/assets/sign-card/taurus-720.webp?v=vespro'); }
+    .today-sign-reading[data-today-sun-sign="gemini"] { --today-art: url('/assets/sign-card/gemini-720.webp?v=vespro'); }
+    .today-sign-reading[data-today-sun-sign="cancer"] { --today-art: url('/assets/sign-card/cancer-720.webp?v=vespro'); }
+    .today-sign-reading[data-today-sun-sign="leo"] { --today-art: url('/assets/sign-card/leo-720.webp?v=vespro'); }
+    .today-sign-reading[data-today-sun-sign="virgo"] { --today-art: url('/assets/sign-card/virgo-720.webp?v=vespro'); }
+    .today-sign-reading[data-today-sun-sign="libra"] { --today-art: url('/assets/sign-card/libra-720.webp?v=vespro'); }
+    .today-sign-reading[data-today-sun-sign="scorpio"] { --today-art: url('/assets/sign-card/scorpio-720.webp?v=vespro'); }
+    .today-sign-reading[data-today-sun-sign="sagittarius"] { --today-art: url('/assets/sign-card/sagittarius-720.webp?v=vespro'); }
+    .today-sign-reading[data-today-sun-sign="capricorn"] { --today-art: url('/assets/sign-card/capricorn-720.webp?v=vespro'); }
+    .today-sign-reading[data-today-sun-sign="aquarius"] { --today-art: url('/assets/sign-card/aquarius-720.webp?v=vespro'); }
+    .today-sign-reading[data-today-sun-sign="pisces"] { --today-art: url('/assets/sign-card/pisces-720.webp?v=vespro'); }
     :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-reading--compact,
     .today-sign-reading:not(.today-sign-reading--compact) {
       grid-template-columns: 44px minmax(0, 1fr);
@@ -1824,6 +1899,223 @@ const monthDay = (iso: string) => ({
     .today-sign-reading:not(.today-sign-reading--compact) .btn { margin-top: 2px; }
     .today-signs__about p { font-size: 13px; }
 
+    /* Today in three cards (owner-approved 2026-12-10). With a remembered
+       sign, or one just picked here, the day's three passages for it take
+       the note's place: one card each, a row to swipe (the row's own
+       scroll, snapping card by card), then an ending card. The next card
+       shows at the right edge. Cards come first in the brief's source, so
+       nothing above them arrives later; what the browser writes in the
+       ending card has its room kept there, so it moves nothing. */
+    :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-cards,
+    .today-fallback[data-today-picked] .today-cards { display: grid; gap: 4px; min-width: 0; }
+    :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-cards { grid-row: 1; }
+    .today-fallback--picked .today-cards { order: 1; }
+    :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-fallback > .today-fallback__result,
+    .today-fallback[data-today-picked] > .today-fallback__result { display: none; }
+    :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-streak[data-ready] { visibility: hidden; }
+    .today-cards__row {
+      display: none;
+      gap: 11px;
+      margin-inline: -20px;
+      padding: 2px 28px 2px 20px;
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scroll-snap-type: x mandatory;
+      scroll-padding-inline: 20px;
+      scrollbar-width: none;
+      /* A sign just picked brings its cards up with the picker still in
+         sight above, as the note's jump did. */
+      scroll-margin-top: 100px;
+      scroll-margin-top: max(100px, calc(100svh - 680px));
+    }
+    .today-cards__row::-webkit-scrollbar { display: none; }
+    .today-cards__card {
+      /* The picture's height follows the screen's, within the clock face's
+         window of 0.25 to 0.65 of the card's width (sign-card-glide.mjs). */
+      --art-h: min(clamp(128px, calc(46svh - 170px), 218px), calc(65vw - 56px));
+      position: relative;
+      display: grid;
+      flex: 0 0 100%;
+      grid-template-rows: var(--art-h) auto auto auto 1fr auto;
+      grid-template-areas: 'art' 'part' 'basis' 'lead' 'rest' 'foot';
+      min-width: 0;
+      min-height: 30rem;
+      padding: 0 18px 14px;
+      overflow: hidden;
+      border: 1px solid color-mix(in oklab, var(--sign) 40%, transparent);
+      border-radius: 26px;
+      background: color-mix(in oklab, var(--sign) 4%, var(--void-1));
+      scroll-snap-align: start;
+      scroll-snap-stop: always;
+    }
+    .today-cards__card:focus { outline: none; }
+    .today-cards__card:focus-visible { outline: 2px solid var(--ink-0); outline-offset: -3px; }
+    .today-cards__card::before {
+      content: '';
+      grid-area: art;
+      align-self: stretch;
+      margin: 0 -18px -22px;
+      background: var(--void-2) var(--today-art) 50% 30% / cover no-repeat;
+      -webkit-mask-image: linear-gradient(180deg, #000 52%, transparent);
+      mask-image: linear-gradient(180deg, #000 52%, transparent);
+      transform-origin: 50% 30%;
+      animation: today-art-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
+    .today-cards__card > * { min-width: 0; margin-inline: 4px; }
+    .today-cards__ticks { display: flex; position: relative; grid-area: art; align-self: start; gap: 5px; margin: 12px -2px 0; }
+    .today-cards__ticks i { flex: 1; height: 3px; border-radius: 2px; background: rgba(238, 241, 247, 0.26); }
+    .today-cards__ticks i.on { background: var(--ink-0); }
+    .today-cards__who {
+      display: grid;
+      position: relative;
+      grid-area: art;
+      grid-template-columns: 44px minmax(0, 1fr) auto;
+      align-items: center;
+      align-self: end;
+      column-gap: 12px;
+      margin-block: 0 2px;
+    }
+    .today-cards__disc { width: 44px; height: 44px; border-radius: 50%; background: var(--disc) 50% / cover no-repeat; }
+    .today-cards__name { overflow: hidden; color: var(--ink-0); font-family: var(--font-serif); font-size: 1.7rem; font-weight: 500; line-height: 1.1; text-overflow: ellipsis; white-space: nowrap; }
+    .today-cards__count { color: color-mix(in oklab, var(--ink-1), var(--ink-2)); font-size: 12.5px; font-variant-numeric: tabular-nums; }
+    .today-cards__part {
+      grid-area: part;
+      margin-block: 24px 0;
+      color: var(--sign);
+      font-family: var(--font-serif);
+      font-size: 1.3125rem;
+      font-style: italic;
+      font-weight: 400;
+      line-height: 1.2;
+    }
+    /* What the passage starts from, with the reading's confidence beside it. */
+    .today-cards__basis {
+      display: flex;
+      flex-wrap: wrap;
+      grid-area: basis;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px 12px;
+      margin-block: 10px 0;
+      color: color-mix(in oklab, var(--ink-1), var(--ink-2));
+      font-size: 13.5px;
+      line-height: 1.35;
+    }
+    .today-cards__planet { display: inline-flex; align-items: center; gap: 8px; }
+    .today-cards__planet::before { content: ''; flex: none; width: 20px; height: 20px; border-radius: 50%; background: var(--planet) 50% / cover no-repeat; }
+    .today-cards__planet--glyph::before { content: none; }
+    .today-cards__planet svg { flex: none; width: 20px; height: 20px; padding: 3px; border: 1px solid var(--hair-2); border-radius: 50%; }
+    .today-cards__confidence { color: var(--faint); font-size: 12px; }
+    .today-cards__lead {
+      grid-area: lead;
+      margin-block: 14px 0;
+      color: var(--ink-0);
+      font-family: var(--font-serif);
+      font-size: 1.5625rem;
+      line-height: 1.24;
+      text-wrap: pretty;
+    }
+    .today-cards__rest {
+      grid-area: rest;
+      margin-block: 12px 0;
+      color: color-mix(in oklab, var(--ink-1), var(--ink-2));
+      font-size: 0.97rem;
+      line-height: 1.5;
+      text-wrap: pretty;
+    }
+    .today-cards__foot { display: flex; grid-area: foot; justify-content: flex-end; margin: 12px 0 0; }
+    .today-cards__go {
+      display: inline-flex;
+      align-items: center;
+      gap: 12px;
+      min-height: 44px;
+      padding: 2px 2px 2px 14px;
+      border: 0;
+      border-radius: var(--r-full);
+      background: none;
+      color: var(--ink-0);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .today-cards__go:focus-visible { outline: 2px solid var(--ink-0); outline-offset: 2px; }
+    .today-cards__orb { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: var(--ink-0); color: var(--void-1); font-size: 16px; }
+    /* The ending: the Moon's days as rings, what the sky does next, and the
+       button that sends the day's picture. Its painting takes the height the
+       reading cards leave it, from a quarter of the card's width (a card is
+       the screen less 48px), so the ending never makes the row taller than
+       its readings need, up to the 0.65 of the width the clock face allows
+       (sign-card-glide.mjs; 100cqw + 36px is the card's width there). */
+    .today-cards__end {
+      grid-template-rows: minmax(calc(25vw - 12px), 1fr) auto auto auto auto auto auto auto;
+      grid-template-areas: 'art' 'part' 'done' 'moon' 'count' 'sky' 'send' 'fine';
+    }
+    .today-cards__end::before,
+    .today-cards__end::after { max-height: calc(0.65 * (100cqw + 36px) + 22px); filter: brightness(0.62); }
+    .today-cards__end .today-cards__part { margin-block: 18px 0; color: var(--ink-1); font-size: 1.125rem; }
+    .today-cards__done { grid-area: done; margin-block: 4px 0; color: var(--ink-0); font-family: var(--font-serif); font-size: 2.125rem; font-weight: 500; line-height: 1.1; }
+    /* Every ring and label keeps its box when the browser redraws them for
+       the reader's own days: a ring grows or fills by transform and colour,
+       and the full Moon's date moves by transform, so nothing shifts. */
+    .today-lunation { grid-area: moon; margin-block: 14px 0; color: var(--faint); font-size: 11.5px; line-height: 1.4; white-space: nowrap; }
+    .today-lunation__full { display: block; height: 1.4em; margin-bottom: 5px; transform: translateX(calc((var(--at) + 0.5) / 30 * 100%)); }
+    .today-lunation__full > span { display: inline-block; transform: translateX(-50%); }
+    .today-lunation__rings { display: grid; grid-template-columns: repeat(30, minmax(0, 1fr)); align-items: center; justify-items: center; height: 14px; }
+    .today-lunation__rings i { box-sizing: border-box; width: 7px; height: 7px; border: 1px solid rgba(198, 204, 218, 0.34); border-radius: 50%; }
+    .today-lunation__rings i.f { border-width: 0.75px; border-color: var(--ink-0); transform: scale(1.72); }
+    .today-lunation__rings i.r { border-color: var(--sign); background: var(--sign); transform: scale(1.43); }
+    .today-lunation__rings i.f.r { transform: scale(1.72); }
+    .today-lunation__rings i.o { visibility: hidden; }
+    .today-lunation__ends { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 6px; }
+    .today-lunation__ends > span:last-child { text-align: right; }
+    .today-lunation__count { display: grid; grid-area: count; margin-block: 14px 0; color: var(--ink-1); font-size: 0.906rem; line-height: 1.45; }
+    .today-lunation__count > span { grid-area: 1 / 1; }
+    .today-lunation__room { visibility: hidden; }
+    .today-cards__sky { grid-area: sky; margin-block: 18px 0; padding-block: 14px; border-block: 1px solid var(--hair-2); }
+    .today-cards__sky p { margin: 0; }
+    .today-cards__kicker { color: var(--faint); font-family: var(--font-serif); font-size: 1rem; font-style: italic; }
+    .today-cards__sky .today-cards__next { display: grid; margin-top: 6px; color: var(--ink-0); font-size: 1rem; line-height: 1.45; text-wrap: pretty; }
+    .today-cards__next > span { grid-area: 1 / 1; }
+    .today-cards__room { visibility: hidden; }
+    .today-cards__sendrow { grid-area: send; margin-block: 14px 0; }
+    .today-cards__send {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      width: 100%;
+      min-height: 44px;
+      padding: 2px 2px 2px 20px;
+      border: 0;
+      border-radius: var(--r-full);
+      background: var(--ink-0);
+      color: var(--void-1);
+      font: inherit;
+      font-size: 15px;
+      font-weight: 600;
+      text-align: left;
+      cursor: pointer;
+    }
+    .today-cards__send:focus-visible { outline: 2px solid var(--ink-0); outline-offset: 2px; }
+    .today-cards__send-orb { display: grid; flex: none; width: 40px; height: 40px; place-items: center; border: 1px solid rgb(5 6 10 / 0.22); border-radius: 50%; }
+    .today-cards__send-orb svg { width: 16px; height: 16px; }
+    .today-cards__fine { grid-area: fine; margin-block: 12px 0; color: var(--faint); font-size: 12px; text-align: center; }
+    .today-cards__all {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 48px;
+      color: var(--ink-1);
+      font-size: 14.5px;
+      text-decoration: none;
+    }
+    /* While the stored sign's document is still arriving, a later card can
+       still make the row taller: keep the buttons, which sit at the cards'
+       foot, unpainted until it has. */
+    :root[data-today-stream-pending] .today-cards__foot { visibility: hidden; }
+
     /* The sky line is one row to swipe, as it is on wide screens. */
     .today-skyline { margin-top: 28px; }
     .today-skyline .skyticker {
@@ -1870,10 +2162,6 @@ const monthDay = (iso: string) => ({
       margin-top: 4px;
     }
   }
-  @keyframes today-wheel-rise {
-    from { opacity: 0; transform: rotate(-10deg) scale(0.96); }
-    to { opacity: 0.62; transform: rotate(0deg) scale(1); }
-  }
   @keyframes today-art-in {
     from { opacity: 0; transform: scale(1.04); }
     to { opacity: 1; transform: scale(1); }
@@ -1912,6 +2200,36 @@ const monthDay = (iso: string) => ({
     .today-tools { gap: 12px; }
     .today-tool { padding: 18px 16px; }
   }
+  /* Today's cards on a short phone (360 by 640 and the like): with the row
+     at the top of the view, a whole card, its Next button included, fits
+     between the top bar and the tab bar. The painting gives up some height
+     once the screen is under 650px tall, never below 96px (inside the clock
+     face's window of 0.25 to 0.65 of the card's width, sign-card-glide.mjs),
+     and the space between the lines closes a little. An earlier day's
+     edition, shown from 00:00 UTC until the day's edition lands, runs a line
+     longer in its dated words ("For the December 10, 2026 edition, ..."):
+     the painting gives that line back, never below 80px. The page decides
+     which edition it shows before it paints (EditionFreshnessGuard), so
+     nothing moves. The ending card's painting already takes the height the
+     reading cards leave it (above); here its heading is a little smaller, so
+     the ending, with its button, is never the card that makes the row
+     taller. Taller screens keep the cards as they are. */
+  @media (max-width: 760px) and (max-height: 700px) {
+    .today-cards__card { --art-h: max(96px, min(clamp(128px, calc(46svh - 170px), 218px), calc(65vw - 56px), calc(100svh - 522px))); }
+    :root[data-edition-state="dated"] .today-cards__card { --art-h: max(80px, min(clamp(128px, calc(46svh - 170px), 218px), calc(65vw - 56px), calc(100svh - 556px))); }
+    .today-cards__end .today-cards__done { font-size: 1.75rem; }
+    .today-cards__part { margin-block: 16px 0; }
+    .today-cards__basis { margin-block: 8px 0; }
+    .today-cards__lead { margin-block: 10px 0; }
+    .today-cards__rest { margin-block: 9px 0; }
+    .today-cards__foot { margin-block: 8px 0; }
+    .today-cards__end .today-cards__part { margin-block: 12px 0; }
+    .today-cards__sendrow { margin-block: 12px 0; }
+    .today-lunation { margin-block: 10px 0; }
+    .today-lunation__count { margin-block: 10px 0; }
+    .today-cards__sky { margin-block: 12px 0; padding-block: 10px; }
+    .today-cards__fine { margin-block: 8px 0; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .today-streak__count { animation: none; }
     .today-sign,
@@ -1923,8 +2241,8 @@ const monthDay = (iso: string) => ({
     @starting-style {
       .today-sign-reading:not(.today-sign-reading--compact) { transform: none; }
     }
-    .today-hero__wheel,
-    .today-sign-reading::before { animation: none; }
+    .today-sign-reading::before,
+    .today-cards__card::before { animation: none; }
   }
 </style>
 

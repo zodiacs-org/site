@@ -1,6 +1,5 @@
 /* ────────────────────────────────────────────────────────────────────
-   Compatibility pair pages (October 2026 redesign): the spotlit hero with
-   both sign paintings, the pattern strip, the read set as a feature,
+   Compatibility pair pages (October 2026 redesign): the shared orbits, the pattern strip, the read set as a feature,
    the open "Why it reads this way" panel, the two-person chart
    comparison and "Switch the pair". Shared by the English template
    (src/pages/compatibility/[pair]/index.astro) and the translated pages
@@ -8,56 +7,22 @@
    ph- prefix; the few rules that reach into the synastry island or the
    rendered MDX name those surfaces explicitly.
    ──────────────────────────────────────────────────────────────────── */
-/* ── Hero: one rounded frame, the two figures facing each other ── */
+/* ── The pair shares one sky. Keep the artwork and text in flow. ── */
 .ph-hero {
-  position: relative;
-  height: 840px;
   margin: calc(12px - var(--nav-space)) 12px 0;
+  padding: clamp(84px, 7vw, 106px) 0 clamp(36px, 4vw, 60px);
   border-radius: var(--r-xl);
   overflow: hidden;
-  background: var(--void-1);
-  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 22%, #1a1d2a 0, transparent 68%), var(--void-1);
 }
-.ph-hero__art {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 620px;
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  z-index: 0;
+.ph-orbits {
+  position: relative;
+  width: min(100%, 740px);
+  margin: 0 auto 12px;
+  line-height: 0;
 }
-.ph-hero__art::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgba(10, 12, 17, 0.42) 0%, rgba(10, 12, 17, 0) 16%, rgba(10, 12, 17, 0) 50%, rgba(10, 12, 17, 0.72) 80%, var(--void-1) 100%);
-}
-.ph-hero .ph-pane { border-radius: 0; height: 100%; }
-.ph-hero .ph-pane > img,
-.ph-hero .ph-pane > picture > img { filter: saturate(0.94) brightness(0.93); }
-.ph-hero .ph-pane::after {
-  background: radial-gradient(ellipse 50% 56% at var(--spot, 50% 52%), transparent 0 34%, rgba(6, 7, 9, 0.38) 70%, rgba(6, 7, 9, 0.8) 100%);
-}
-.ph-hero .ph-pane--b { --spot: 52% 52%; }
-.ph-hero__pair {
-  position: absolute;
-  left: 50%;
-  top: 214px;
-  transform: translateX(-50%);
-  display: flex;
-  z-index: 3;
-}
-.ph-hero .ph-hero__pair .ph-hero__disc {
-  border-radius: 50%;
-  box-shadow: 0 0 0 5px rgba(10, 12, 17, 0.9), 0 18px 40px -12px rgba(0, 0, 0, 0.8);
-}
-.ph-hero__pair .ph-hero__disc + .ph-hero__disc { margin-left: -18px; }
+.ph-orbits .sign-icon { width: 100%; }
 .ph-hero__body {
-  position: absolute;
-  inset: auto 0 50px;
-  z-index: 3;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -90,21 +55,8 @@
   text-wrap: balance;
 }
 .ph-hero .btn-row { margin-top: 26px; justify-content: center; }
-.ph-change__minis { display: inline-flex; }
-.ph-change__minis .sign-icon { border-radius: 50%; box-shadow: 0 0 0 2px rgba(10, 12, 17, 0.9); }
-.ph-change__minis .sign-icon + .sign-icon { margin-left: -6px; }
 .ph-change__swap { width: 18px; height: 18px; }
 .ph-hero .reassure { margin-top: 16px; color: var(--ink-2); text-wrap: balance; }
-.ph-hero__label {
-  position: absolute;
-  bottom: 22px;
-  z-index: 3;
-  font-size: 12px;
-  color: rgba(198, 204, 218, 0.55);
-}
-.ph-hero__label--l { left: 28px; }
-.ph-hero__label--r { right: 28px; }
-
 /* ── The pattern strip ── */
 .ph-pattern { margin-top: 18px; }
 .ph-ticker {
@@ -189,54 +141,6 @@
   font-weight: 400;
   font-size: 0.8em;
   color: var(--faint);
-}
-
-.ph-feature .ph-rooms { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 34px 0 30px; }
-.ph-feature .ph-rooms figure { margin: 0; }
-.ph-feature .ph-rooms__art {
-  position: relative;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: 18px;
-  background: var(--void-1);
-  isolation: isolate;
-}
-.ph-feature .ph-rooms__art::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  pointer-events: none;
-  background: radial-gradient(ellipse 58% 62% at var(--spot, 50% 50%), transparent 0 30%, rgba(6, 7, 9, 0.42) 74%, rgba(6, 7, 9, 0.85) 100%);
-}
-.ph-feature .ph-rooms__flip { position: absolute; inset: 0; }
-.ph-feature .ph-rooms__flip--x { transform: scaleX(-1); }
-.ph-feature .ph-rooms__art img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: saturate(0.92) brightness(0.88);
-  transform: scale(var(--z, 2));
-  transform-origin: var(--o, 50% 50%);
-}
-.ph-feature .ph-rooms figcaption {
-  margin-top: 12px;
-  font-family: var(--font-sans);
-  letter-spacing: 0;
-  font-size: 0.9375rem;
-  color: var(--muted);
-  line-height: 1.5;
-  text-wrap: balance;
-}
-.ph-feature .ph-rooms figcaption b {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-bottom: 2px;
-  color: var(--ink-0);
-  font-weight: 600;
 }
 
 .ph-basis { margin-top: 52px; scroll-margin-top: 90px; }
@@ -514,37 +418,25 @@
   .ph-compare .calc > astro-island > .calc__form, .ph-compare__after, .ph-compare__noscript { grid-column: 1; grid-row: auto; }
 }
 @media (max-width: 760px) {
-  .ph-hero { margin: calc(8px - var(--nav-space)) 8px 0; height: auto; border-radius: 24px; }
-  .ph-hero__art { height: 330px; }
-  .ph-hero .ph-pane--a { --focus: 46% 50%; --spot: 60% 50%; }
-  .ph-hero .ph-pane--b { --focus: 47% 50%; --spot: 40% 50%; }
-  .ph-hero__pair { top: 276px; }
-  .ph-hero .ph-hero__pair .ph-hero__disc {
-    width: 60px;
-    box-shadow: 0 0 0 4px rgba(10, 12, 17, 0.92), 0 12px 30px -10px rgba(0, 0, 0, 0.8);
-  }
-  .ph-hero__pair .ph-hero__disc + .ph-hero__disc { margin-left: -13px; }
-  .ph-hero__body { position: relative; inset: auto; padding: 352px 20px 26px; }
+  .ph-hero { margin: calc(8px - var(--nav-space)) 8px 0; padding: 72px 0 28px; border-radius: 24px; }
+  .ph-orbits { width: 116%; margin: 0 -8% 16px; }
+  .ph-hero__body { padding-inline: 20px; }
   .ph-hero .kicker { font-size: 1.02rem; }
-  .ph-hero h1 { font-size: 3.05rem; }
+  .ph-hero h1 { font-size: clamp(2.18rem, 11.1vw, 3.05rem); text-wrap: balance; }
   .ph-hero__cap { margin-top: 14px; font-size: 1rem; }
   .ph-hero .btn-row { flex-direction: column; align-items: stretch; width: 100%; margin-top: 22px; }
   .ph-hero .btn { width: 100%; }
   .ph-hero .reassure { margin-top: 14px; }
-  .ph-hero__label { display: none; }
 
   .ph-ticker { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px 14px; padding: 16px 0; overflow: visible; }
-  .ph-ticker__item--sign { flex-wrap: wrap; row-gap: 2px; }
+  .ph-ticker__item--sign { display: grid; grid-template-columns: auto 1fr; row-gap: 2px; }
+  .ph-ticker__item--sign > span { grid-column: 1 / -1; }
   .ph-ticker--one .ph-ticker__item--sign { grid-column: 1 / -1; }
   .ph-ticker__label, .ph-ticker__item--wide { display: none; }
   .ph-ticker .textlink { grid-column: 1 / -1; justify-self: start; margin: 2px 0 0; }
 
   .ph-toc { display: none; }
   .ph-feature .pair-prose > p:first-child { font-size: 1.125rem; }
-  .ph-feature .ph-rooms { gap: 10px; margin: 26px 0 24px; }
-  .ph-feature .ph-rooms__art { aspect-ratio: 4 / 5; border-radius: 14px; }
-  .ph-feature .ph-rooms figcaption { font-size: 0.875rem; }
-  .ph-feature .ph-rooms figcaption b { font-size: 0.9375rem; }
   .ph-basis__signs, .ph-basis__signs--one { grid-template-columns: 1fr; max-width: none; }
   .ph-basis dl > div { grid-template-columns: 1fr; gap: 2px; }
   .ph-basis__m, .ph-basis__m--wide { grid-column: auto; margin-top: 4px; }
@@ -577,4 +469,3 @@
     background: var(--now);
   }
 }
-@media (max-width: 380px) { .ph-hero h1 { font-size: 2.8rem; } }
