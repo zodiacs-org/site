@@ -1,0 +1,403 @@
+{
+  "draft": true,
+  "locale": "tr",
+  "rows": [
+    {
+      "sign": "aries",
+      "label": "Koç burcu",
+      "href": "/tr/aries/",
+      "chips": [
+        {
+          "slug": "aries-aries",
+          "label": "Koç ve Koç burcu uyumu"
+        },
+        {
+          "slug": "aries-taurus",
+          "label": "Koç ve Boğa burcu uyumu"
+        },
+        {
+          "slug": "aries-gemini",
+          "label": "Koç ve İkizler burcu uyumu"
+        },
+        {
+          "slug": "aries-cancer",
+          "label": "Koç ve Yengeç burcu uyumu"
+        },
+        {
+          "slug": "aries-leo",
+          "label": "Koç ve Aslan burcu uyumu"
+        },
+        {
+          "slug": "aries-virgo",
+          "label": "Koç ve Başak burcu uyumu"
+        },
+        {
+          "slug": "aries-libra",
+          "label": "Koç ve Terazi burcu uyumu"
+        },
+        {
+          "slug": "aries-scorpio",
+          "label": "Koç ve Akrep burcu uyumu"
+        },
+        {
+          "slug": "aries-sagittarius",
+          "label": "Koç ve Yay burcu uyumu"
+        },
+        {
+          "slug": "aries-capricorn",
+          "label": "Koç ve Oğlak burcu uyumu"
+        },
+        {
+          "slug": "aries-aquarius",
+          "label": "Koç ve Kova burcu uyumu"
+        },
+        {
+          "slug": "aries-pisces",
+          "label": "Koç ve Balık burcu uyumu"
+        }
+      ]
+    },
+    {
+      "sign": "taurus",
+      "label": "Boğa burcu",
+      "href": "/tr/taurus/",
+      "chips": [
+        {
+          "slug": "taurus-taurus",
+          "label": "Boğa ve Boğa burcu uyumu"
+        },
+        {
+          "slug": "taurus-gemini",
+          "label": "Boğa ve İkizler burcu uyumu"
+        },
+        {
+          "slug": "taurus-cancer",
+          "label": "Boğa ve Yengeç burcu uyumu"
+        },
+        {
+          "slug": "taurus-leo",
+          "label": "Boğa ve Aslan burcu uyumu"
+        },
+        {
+          "slug": "taurus-virgo",
+          "label": "Boğa ve Başak burcu uyumu"
+        },
+        {
+          "slug": "taurus-libra",
+          "label": "Boğa ve Terazi burcu uyumu"
+        },
+        {
+          "slug": "taurus-scorpio",
+          "label": "Boğa ve Akrep burcu uyumu"
+        },
+        {
+          "slug": "taurus-sagittarius",
+          "label": "Boğa ve Yay burcu uyumu"
+        },
+        {
+          "slug": "taurus-capricorn",
+          "label": "Boğa ve Oğlak burcu uyumu"
+        },
+        {
+          "slug": "taurus-aquarius",
+          "label": "Boğa ve Kova burcu uyumu"
+        },
+        {
+          "slug": "taurus-pisces",
+          "label": "Boğa ve Balık burcu uyumu"
+        }
+      ]
+    },
+    {
+      "sign": "gemini",
+      "label": "İkizler burcu",
+      "href": "/tr/gemini/",
+      "chips": [
+        {
+          "slug": "gemini-gemini",
+          "label": "İkizler ve İkizler burcu uyumu"
+        },
+        {
+          "slug": "gemini-cancer",
+          "label": "İkizler ve Yengeç burcu uyumu"
+        },
+        {
+          "slug": "gemini-leo",
+          "label": "İkizler ve Aslan burcu uyumu"
+        },
+        {
+          "slug": "gemini-virgo",
+          "label": "İkizler ve Başak burcu uyumu"
+        },
+        {
+          "slug": "gemini-libra",
+          "label": "İkizler ve Terazi burcu uyumu"
+        },
+        {
+          "slug": "gemini-scorpio",
+          "label": "İkizler ve Akrep burcu uyumu"
+        },
+        {
+          "slug": "gemini-sagittarius",
+          "label": "İkizler ve Yay burcu uyumu"
+        },
+        {
+          "slug": "gemini-capricorn",
+          "label": "İkizler ve Oğlak burcu uyumu"
+        },
+        {
+          "slug": "gemini-aquarius",
+          "label": "İkizler ve Kova burcu uyumu"
+        },
+        {
+          "slug": "gemini-pisces",
+          "label": "İkizler ve Balık burcu uyumu"
+        }
+      ]
+    },
+    {
+      "sign": "cancer",
+      "label": "Yengeç burcu",
+      "href": "/tr/cancer/",
+      "chips": [
+        {
+          "slug": "cancer-cancer",
+          "label": "Yengeç ve Yengeç burcu uyumu"
+        },
+        {
+          "slug": "cancer-leo",
+          "label": "Yengeç ve Aslan burcu uyumu"
+        },
+        {
+          "slug": "cancer-virgo",
+          "label": "Yengeç ve Başak burcu uyumu"
+        },
+        {
+          "slug": "cancer-libra",
+          "label": "Yengeç ve Terazi burcu uyumu"
+        },
+        {
+          "slug": "cancer-scorpio",
+          "label": "Yengeç ve Akrep burcu uyumu"
+        },
+        {
+          "slug": "cancer-sagittarius",
+          "label": "Yengeç ve Yay burcu uyumu"
+        },
+        {
+          "slug": "cancer-capricorn",
+          "label": "Yengeç ve Oğlak burcu uyumu"
+        },
+        {
+          "slug": "cancer-aquarius",
+          "label": "Yengeç ve Kova burcu uyumu"
+        },
+        {
+          "slug": "cancer-pisces",
+          "label": "Yengeç ve Balık burcu uyumu"
+        }
+      ]
+    },
+    {
+      "sign": "leo",
+      "label": "Aslan burcu",
+      "href": "/tr/leo/",
+      "chips": [
+        {
+          "slug": "leo-leo",
+          "label": "Aslan ve Aslan burcu uyumu"
+        },
+        {
+          "slug": "leo-virgo",
+          "label": "Aslan ve Başak burcu uyumu"
+        },
+        {
+          "slug": "leo-libra",
+          "label": "Aslan ve Terazi burcu uyumu"
+        },
+        {
+          "slug": "leo-scorpio",
+          "label": "Aslan ve Akrep burcu uyumu"
+        },
+        {
+          "slug": "leo-sagittarius",
+          "label": "Aslan ve Yay burcu uyumu"
+        },
+        {
+          "slug": "leo-capricorn",
+          "label": "Aslan ve Oğlak burcu uyumu"
+        },
+        {
+          "slug": "leo-aquarius",
+          "label": "Aslan ve Kova burcu uyumu"
+        },
+        {
+          "slug": "leo-pisces",
+          "label": "Aslan ve Balık burcu uyumu"
+        }
+      ]
+    },
+    {
+      "sign": "virgo",
+      "label": "Başak burcu",
+      "href": "/tr/virgo/",
+      "chips": [
+        {
+          "slug": "virgo-virgo",
+          "label": "Başak ve Başak burcu uyumu"
+        },
+        {
+          "slug": "virgo-libra",
+          "label": "Başak ve Terazi burcu uyumu"
+        },
+        {
+          "slug": "virgo-scorpio",
+          "label": "Başak ve Akrep burcu uyumu"
+        },
+        {
+          "slug": "virgo-sagittarius",
+          "label": "Başak ve Yay burcu uyumu"
+        },
+        {
+          "slug": "virgo-capricorn",
+          "label": "Başak ve Oğlak burcu uyumu"
+        },
+        {
+          "slug": "virgo-aquarius",
+          "label": "Başak ve Kova burcu uyumu"
+        },
+        {
+          "slug": "virgo-pisces",
+          "label": "Başak ve Balık burcu uyumu"
+        }
+      ]
+    },
+    {
+      "sign": "libra",
+      "label": "Terazi burcu",
+      "href": "/tr/libra/",
+      "chips": [
+        {
+          "slug": "libra-libra",
+          "label": "Terazi ve Terazi burcu uyumu"
+        },
+        {
+          "slug": "libra-scorpio",
+          "label": "Terazi ve Akrep burcu uyumu"
+        },
+        {
+          "slug": "libra-sagittarius",
+          "label": "Terazi ve Yay burcu uyumu"
+        },
+        {
+          "slug": "libra-capricorn",
+          "label": "Terazi ve Oğlak burcu uyumu"
+        },
+        {
+          "slug": "libra-aquarius",
+          "label": "Terazi ve Kova burcu uyumu"
+        },
+        {
+          "slug": "libra-pisces",
+          "label": "Terazi ve Balık burcu uyumu"
+        }
+      ]
+    },
+    {
+      "sign": "scorpio",
+      "label": "Akrep burcu",
+      "href": "/tr/scorpio/",
+      "chips": [
+        {
+          "slug": "scorpio-scorpio",
+          "label": "Akrep ve Akrep burcu uyumu"
+        },
+        {
+          "slug": "scorpio-sagittarius",
+          "label": "Akrep ve Yay burcu uyumu"
+        },
+        {
+          "slug": "scorpio-capricorn",
+          "label": "Akrep ve Oğlak burcu uyumu"
+        },
+        {
+          "slug": "scorpio-aquarius",
+          "label": "Akrep ve Kova burcu uyumu"
+        },
+        {
+          "slug": "scorpio-pisces",
+          "label": "Akrep ve Balık burcu uyumu"
+        }
+      ]
+    },
+    {
+      "sign": "sagittarius",
+      "label": "Yay burcu",
+      "href": "/tr/sagittarius/",
+      "chips": [
+        {
+          "slug": "sagittarius-sagittarius",
+          "label": "Yay ve Yay burcu uyumu"
+        },
+        {
+          "slug": "sagittarius-capricorn",
+          "label": "Yay ve Oğlak burcu uyumu"
+        },
+        {
+          "slug": "sagittarius-aquarius",
+          "label": "Yay ve Kova burcu uyumu"
+        },
+        {
+          "slug": "sagittarius-pisces",
+          "label": "Yay ve Balık burcu uyumu"
+        }
+      ]
+    },
+    {
+      "sign": "capricorn",
+      "label": "Oğlak burcu",
+      "href": "/tr/capricorn/",
+      "chips": [
+        {
+          "slug": "capricorn-capricorn",
+          "label": "Oğlak ve Oğlak burcu uyumu"
+        },
+        {
+          "slug": "capricorn-aquarius",
+          "label": "Oğlak ve Kova burcu uyumu"
+        },
+        {
+          "slug": "capricorn-pisces",
+          "label": "Oğlak ve Balık burcu uyumu"
+        }
+      ]
+    },
+    {
+      "sign": "aquarius",
+      "label": "Kova burcu",
+      "href": "/tr/aquarius/",
+      "chips": [
+        {
+          "slug": "aquarius-aquarius",
+          "label": "Kova ve Kova burcu uyumu"
+        },
+        {
+          "slug": "aquarius-pisces",
+          "label": "Kova ve Balık burcu uyumu"
+        }
+      ]
+    },
+    {
+      "sign": "pisces",
+      "label": "Balık burcu",
+      "href": "/tr/pisces/",
+      "chips": [
+        {
+          "slug": "pisces-pisces",
+          "label": "Balık ve Balık burcu uyumu"
+        }
+      ]
+    }
+  ],
+  "_about": "Sign rows and pair chips for the hub's 'compat-index' (each row lists its own pair and every later sign, like the English hub). Chip labels are the pair titles, '{A} ve {B} burcu uyumu'."
+}

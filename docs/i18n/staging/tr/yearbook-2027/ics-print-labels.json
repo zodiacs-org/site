@@ -1,0 +1,108 @@
+{
+  "_about": "Turkish labels for the almanac's calendar file (src/lib/yearbook/calendar.ts) and print edition (src/styles/yearbook.css print rules, AlmanacBook). Nothing here carries a birth date, time, place or name. Draft for native review.",
+  "draft": true,
+  "locale": "tr",
+  "files": {
+    "_note": "Proposal. The English names are constants in src/lib/yearbook/edition.ts and are the same for everyone. ASCII only, so every file system and calendar app accepts them. A Turkish edition needs its own constants beside the English ones.",
+    "januaryEdition": "zodiacs-2027-almanak-ocak.ics",
+    "fullEdition": "zodiacs-2027-almanak.ics",
+    "coverImage": "zodiacs-2027-almanak-kapak.png",
+    "englishFilenamesKept": [
+      "zodiacs-2027-almanac-january.ics",
+      "zodiacs-2027-almanac.ics",
+      "zodiacs-2027-almanac-cover.png"
+    ]
+  },
+  "calendar": {
+    "calendarName": "Zodiacs.org · 2027 almanağım",
+    "prodId": "-//Zodiacs.org//2027 Almanac 1.0//EN",
+    "prodIdNote": "Unchanged: it names the producer, not the language.",
+    "monthEvent": "{name}: tempo {score} / 10",
+    "monthEventNote": "{name} is the Intl 'tr-TR' month name; {score} is printed with a comma (6,6) through Intl.NumberFormat('tr-TR', { minimumFractionDigits: 1 }).",
+    "focusEvent": "Odak günü",
+    "resetEvent": "Toparlanma günü",
+    "alarmDescription": "Hatırlatıcı: yarın {title}.",
+    "alarmNote": "The English file reuses the event title as the alarm text. If the title alone is kept, nothing needs translating; the longer form is an option for native review.",
+    "calendarForecast": "Tarihler hesaplanmıştır; anlamları astrolojinin yorumudur ve bir sonucu önceden söylemez.",
+    "calendarMore": "Daha fazlası: {url}",
+    "calendarExact": "Tam an: {time} UTC.",
+    "confidence": "Yorum netliği %{confidence}",
+    "reflectionLine": "Ay için bir soru: {reflection}",
+    "descriptionParagraphs": [
+      "{takeaway}",
+      "{reflectionLine}",
+      "{confidence}. {calendarForecast}",
+      "{calendarMore}"
+    ],
+    "dayDescriptionParagraphs": [
+      "{verdict}.",
+      "{reason}",
+      "{confidence}. {calendarForecast}",
+      "{calendarMore}"
+    ],
+    "pageUrl": "https://zodiacs.org/tr/2027-yearbook/",
+    "pageUrlNote": "Absolute link back to the Turkish page. Only valid after the page is released.",
+    "importHint": "Dosyanın adı {filename}. Çoğu takvim uygulaması dosyayı çift dokunuşla ya da içe aktar menüsünden alır. Odak günlerinin, toparlanma günlerinin ve dönüm noktalarının her birinde bir önceki güne kurulu bir hatırlatıcı vardır.",
+    "doneNote": "Takvim dosyası kaydedildi. Etkinlikleri takvim uygulamana eklemek için aç.",
+    "noteOnFirstDay": "Ayın ilk günündeki ay notu tüm gün sürer ve hatırlatıcı taşımaz; odak günleri, toparlanma günleri ve dönüm noktaları bir önceki gün hatırlatır."
+  },
+  "calendarExample": {
+    "_note": "What one month event and one focus day would read like in the file. The numbers are placeholders from the page's example, not any person's chart.",
+    "month": {
+      "SUMMARY": "Ocak: tempo 6,6 / 10",
+      "DESCRIPTION": "Ocak ayı destekleyici ilerliyor: yavaş gezegenlerin havası baskı kurmaktan çok yardım ediyor.\n\nAy için bir soru: Hangi konuşma ya da plan ilerlemeye hazır?\n\nYorum netliği %55. Tarihler hesaplanmıştır; anlamları astrolojinin yorumudur ve bir sonucu önceden söylemez.\n\nDaha fazlası: https://zodiacs.org/tr/2027-yearbook/"
+    },
+    "focusDay": {
+      "SUMMARY": "Odak günü",
+      "DESCRIPTION": "Yorum netliği %55. Tarihler hesaplanmıştır; anlamları astrolojinin yorumudur ve bir sonucu önceden söylemez.\n\nDaha fazlası: https://zodiacs.org/tr/2027-yearbook/",
+      "VALARM": "Odak günü"
+    }
+  },
+  "print": {
+    "runningHead": "2027 almanağın",
+    "coverKicker": "2027 almanağı",
+    "coverTitle": "2027 yılın",
+    "coverSigns": {
+      "sun": "Güneş: {sign}",
+      "moon": "Ay: {sign}",
+      "rising": "Yükselen: {sign}",
+      "joiner": " · ",
+      "note": "Colon labels keep the bare sign name, so no case suffix depends on the runtime value (no signInTr needed)."
+    },
+    "yearScoreLabel": "Yıl puanı",
+    "yearScoreNote": "0 ile 10 arasında puanlanır; 5 sıradan bir yıldır.",
+    "editionJanuary": "Ocak sürümü",
+    "editionFull": "Tam sürüm",
+    "printButton": "Yazdır ya da PDF olarak kaydet",
+    "printNote": {
+      "full": "Baskı sürümü beyaz kâğıt için hazırlanır: önce kapak, sonra her ay ayrı bir sayfada.",
+      "january": "Baskı sürümü beyaz kâğıt için hazırlanır: önce kapak, sonra ocak ayı ayrı bir sayfada, ardından yılın geri kalanında herkesle ortak tarihler."
+    },
+    "fileNote": "Takvim dosyasında da baskı sürümünde de doğum tarihi, saati ya da yeri bulunmaz; kapak notu da yalnızca sen yazarsan basılır.",
+    "dedicationHelp": "İsteğe bağlı, basılı bir hediye için. Yalnızca kapağa yazılır.",
+    "dedicationPlaceholder": "Ayşe için",
+    "monthPageHead": "{name} 2027",
+    "pace": "Tempo 10 üzerinden {score}",
+    "sections": {
+      "turns": "Dönüm noktaları",
+      "focus": "Odak günleri",
+      "reset": "Toparlanma günleri",
+      "reflection": "Ay için bir soru",
+      "sharedSky": "Ortak gökyüzü",
+      "appendix": "2027'nin geri kalanı"
+    },
+    "footerAddress": "zodiacs.org/tr/2027-yearbook/",
+    "footerBasis": "Yorum netliği %{confidence}",
+    "paperNote": "Beyaz kâğıt için hazırlanır; kapak çift çerçevenin içinde, her ay kendi sayfasında.",
+    "hyphenationNote": "Print CSS must keep html lang=\"tr\" so hyphens: auto and text-transform use Turkish rules; the print edition uses no all-caps decoration."
+  },
+  "shareCard": {
+    "storyFilename": "zodiacs-2027-almanak-kapak.png",
+    "imageKicker": "2027 almanağı",
+    "imageTitle": "Benim 2027'm",
+    "basis": "2027 boyunca yavaş gezegenler · {confidence}",
+    "alt": "2027 almanağı kapak kartı: yıl puanı, tempo şeridi ve burçlar. {basis}.",
+    "upperCaseNote": "The card draws its running head in capitals. Use toLocaleUpperCase('tr'): '2027 ALMANAĞI', never default toUpperCase."
+  },
+  "outsideThisFile": "Turning-point event titles and lines come from src/lib/year-sky/copy.ts and are not part of this draft; the calendar file reuses them when that copy has a Turkish edition."
+}
