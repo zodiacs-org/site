@@ -2,7 +2,11 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import en from '../src/lib/i18n/ui/en';
 import {
+  OWNER_TRUST_CATALOG_KEYS,
+  PORTUGUESE_FINANCE,
+  PORTUGUESE_SOURCE,
   READ_ONLY_POSTURE,
   extractConsumerFragments,
   findConsumerBoundaryViolations,
@@ -271,6 +275,145 @@ const description = 'A free astrology calculator.';
     } finally {
       await rm(repo, { force: true, recursive: true });
     }
+  });
+
+  it('holds every exempted catalog key to a key that still exists in the English UI catalog', () => {
+    // The trust exemption is by exact key, in every locale's catalog. A key that
+    // is renamed or retired in en.ts must not leave an exemption behind that
+    // quietly waves through whatever is later written under that name.
+    expect(OWNER_TRUST_CATALOG_KEYS.length).toBeGreaterThan(0);
+    expect(new Set(OWNER_TRUST_CATALOG_KEYS).size).toBe(OWNER_TRUST_CATALOG_KEYS.length);
+    const missing = OWNER_TRUST_CATALOG_KEYS.filter((key) => !Object.hasOwn(en, key));
+    expect(missing).toEqual([]);
+    for (const key of OWNER_TRUST_CATALOG_KEYS) expect(typeof en[key]).toBe('string');
+  });
+
+  it('exempts each catalog key in every locale and nothing renamed or unlisted', () => {
+    const locales = [
+      ['en', 'src/lib/i18n/ui/en.ts'], ['es', 'src/lib/i18n/ui/es.ts'], ['pt', 'src/lib/i18n/ui/pt.ts'],
+      ['fr', 'src/lib/i18n/ui/fr.ts'], ['it', 'src/lib/i18n/ui/it.ts'], ['ru', 'src/lib/i18n/ui/ru.ts'],
+      ['zhHans', 'src/lib/i18n/ui/zh-hans.ts'], ['zhHant', 'src/lib/i18n/ui/zh-hant.ts'],
+    ];
+    const token = 'Zodiac token';
+    for (const [name, file] of locales) {
+      // Not the approved sentence, so the exemption must not apply to it...
+      for (const key of OWNER_TRUST_CATALOG_KEYS) {
+        expect(rules(`const ${name} = { ${key}: ${JSON.stringify(`The official ${token} collection.`)} };`, file).length).toBeGreaterThan(0);
+      }
+      // ...and a key outside the list is never exempt, even with a listed key's name as a prefix.
+      expect(rules(`const ${name} = { ${OWNER_TRUST_CATALOG_KEYS[0]}Old: "The official ${token} collection." };`, file).length).toBeGreaterThan(0);
+    }
+  });
+
+  describe('Portuguese finance and betting false friends', () => {
+    const PT_PAGE = 'src/pages/pt/example/index.astro';
+    const ptRules = (text, file = PT_PAGE) => rules(`<p>${text}</p>`, file);
+
+    it.each([
+      ['mercado', 'O mercado de ações fechou em alta.', 'token, market, or crypto vocabulary'],
+      ['mercado', 'Veja o mercado financeiro hoje.', 'token, market, or crypto vocabulary'],
+      ['lastro', 'Um token com lastro em dólar.', 'Portuguese backing vocabulary'],
+      ['lastro', 'Cada moeda tem lastro em ouro.', 'Portuguese backing vocabulary'],
+      ['lastro', 'Ativos lastreados em reservas.', 'Portuguese backing vocabulary'],
+      ['juros', 'A taxa de juros subiu este mês.', 'Portuguese interest vocabulary'],
+      ['juros', 'O saldo rende juros compostos.', 'Portuguese interest vocabulary'],
+      ['juros', 'Você paga juros de 2% ao mês.', 'Portuguese interest vocabulary'],
+      ['taxa de câmbio', 'Confira a taxa de câmbio do dia.', 'Portuguese exchange-rate vocabulary'],
+      ['taxa de câmbio', 'As taxas de cambio mudam todo dia.', 'Portuguese exchange-rate vocabulary'],
+      ['aposta', 'Faça sua aposta na casa de apostas.', 'Portuguese betting vocabulary'],
+      ['aposta', 'Dicas de apostas esportivas para hoje.', 'Portuguese betting vocabulary'],
+      ['aposta', 'Quem aposta em ações precisa de calma.', 'Portuguese betting vocabulary'],
+      ['aposta', 'Vale apostar na bolsa neste trânsito?', 'Portuguese betting vocabulary'],
+      ['garantia', 'Há garantia de retorno neste período.', 'Portuguese return-guarantee vocabulary'],
+      ['garantia', 'Lucro garantido para o seu signo.', 'Portuguese return-guarantee vocabulary'],
+      ['garantia', 'Rendimentos garantidos em Touro.', 'Portuguese return-guarantee vocabulary'],
+    ])('rejects %s: "%s"', (_, text, rule) => {
+      expect(ptRules(text)).toContain(rule);
+    });
+
+    it.each([
+      // The figurative uses that live pages carry today (src/content/pairs-i18n/pt,
+      // src/content/learn-i18n/pt, src/data/pt-guides.ts).
+      ['juros', 'Tudo o que se investe agora volta depois, com juros.'],
+      ['juros', 'Ela rende juros.'],
+      ['juros', 'Essa profundidade rende juros em confiança.'],
+      ['lastro', 'O lastro discreto de anos de planejamento.'],
+      ['lastro', 'A Lua é o lastro. As emoções vêm depois.'],
+      ['lastro', 'Cada decisão é lastro para a próxima.'],
+      ['aposta', 'A Libra aprende a discordar na hora, começando por apostas pequenas.'],
+      ['aposta', 'Duas pessoas orgulhosas vão apostar corrida até a porta.'],
+      ['aposta', 'Precisa de um compromisso fixo com a honestidade: aposta nela.'],
+      ['garantia', 'Uma data, para estes dois, é quase uma garantia.'],
+      ['garantia', 'Câncer precisa de garantias oferecidas antes de arriscar.'],
+      ['garantia', 'Capricórnio protege garantindo que o plano segue em frente.'],
+      ['garantia', 'Nenhuma data é garantia de que o dia será bom.'],
+      ['garantia', 'A diversão garantida do trio.'],
+      ['câmbio', 'Uma troca de câmbio de marcha na rotina.'],
+    ])('keeps the everyday %s sense clear: "%s"', (_, text) => {
+      expect(ptRules(text)).toEqual([]);
+    });
+
+    it('reads Portuguese sources only, so other locales and English keep their words', () => {
+      const text = 'A taxa de juros e a taxa de câmbio.';
+      expect(ptRules(text)).toContain('Portuguese interest vocabulary');
+      for (const file of ['src/pages/es/example/index.astro', 'src/pages/example/index.astro', 'src/pages/fr/example/index.astro']) {
+        expect(ptRules(text, file)).toEqual([]);
+      }
+      for (const file of [
+        'src/pages/pt/learn/example.astro',
+        'src/content/pairs-i18n/pt/aries-taurus.mdx',
+        'src/content/learn-i18n/pt/rising/aries.mdx',
+        'src/locale-pages/pt/example.ts',
+        'src/lib/i18n/ui/pt.ts',
+        'src/strings/additions.pt.mjs',
+        'src/data/pt-guides.ts',
+        'src/lib/locale-expansion/horoscope/pt.ts',
+      ]) {
+        expect(PORTUGUESE_SOURCE.test(file), file).toBe(true);
+      }
+      for (const file of ['src/pages/pt-example/index.astro', 'src/lib/i18n/ui/es.ts', 'src/content/pairs-i18n/es/aries-taurus.mdx', 'src/lib/opt.ts']) {
+        expect(PORTUGUESE_SOURCE.test(file), file).toBe(false);
+      }
+    });
+
+    it('catches the words in MDX prose and catalog strings, not only Astro markup', () => {
+      expect(rules('A taxa de câmbio do dia.', 'src/content/pairs-i18n/pt/aries-taurus.mdx')).toContain('Portuguese exchange-rate vocabulary');
+      expect(rules("export const copy = { a: 'Lucro garantido hoje.' };", 'src/data/pt-guides.ts')).toContain('Portuguese return-guarantee vocabulary');
+    });
+
+    it('does not turn legal disclosure copy into a violation', () => {
+      const disclosure = '<p>Não há garantia de retorno e a perda do valor pode ocorrer; o fornecedor independente não se responsabiliza.</p>';
+      expect(findConsumerBoundaryViolations(disclosure, 'src/pages/pt/disclosure/index.astro')).toEqual([]);
+      // Only a defensive sentence on a legal page; the same words as a promise, or on any other page, still fail.
+      expect(ptRules('Lucro garantido para o seu signo.', 'src/pages/pt/terms/index.astro')).toContain('Portuguese return-guarantee vocabulary');
+      expect(ptRules('Não há garantia de retorno.', 'src/pages/pt/learn/example.astro')).toContain('Portuguese return-guarantee vocabulary');
+    });
+
+    it('names every pattern once, each with a vector above', () => {
+      expect(PORTUGUESE_FINANCE.map(([rule]) => rule)).toEqual([
+        'Portuguese backing vocabulary',
+        'Portuguese interest vocabulary',
+        'Portuguese exchange-rate vocabulary',
+        'Portuguese betting vocabulary',
+        'Portuguese return-guarantee vocabulary',
+      ]);
+    });
+
+    it('scans a seeded Portuguese page the full-tree scan would otherwise skip', async () => {
+      const repo = await mkdtemp(join(tmpdir(), 'consumer-boundary-pt-'));
+      try {
+        for (const root of [...SOURCE_ROOTS, 'src/pages/pt/example', 'public']) await mkdir(join(repo, root), { recursive: true });
+        await writeFile(join(repo, 'public/llms.txt'), 'Free astrology tools.');
+        await writeFile(join(repo, 'src/pages/pt/example/index.astro'), '<p>Confira a taxa de câmbio do dia.</p>');
+        await writeFile(join(repo, 'src/pages/pt/example/ok.astro'), '<p>Uma data, quase uma garantia, com juros.</p>');
+        const { violations } = await scanConsumerBoundary(repo);
+        expect(violations.map(({ file, rule }) => `${file}:${rule}`)).toEqual([
+          'src/pages/pt/example/index.astro:Portuguese exchange-rate vocabulary',
+        ]);
+      } finally {
+        await rm(repo, { force: true, recursive: true });
+      }
+    });
   });
 
   it('pins the Packet C consumer copy and llms boundary', async () => {

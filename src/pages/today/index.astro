@@ -3,6 +3,7 @@ import ActionArrow from '../../components/ActionArrow';
 import Base from '../../layouts/Base.astro';
 import { artPageCard, artPageCardAlt } from '../../lib/og-art-cards.mjs';
 import ArtFrame from '../../components/ArtFrame.astro';
+import { heroArtSrc, heroArtSrcset } from '../../lib/hero-art.mjs';
 import DailyWheelLegend from '../../components/DailyWheelLegend.astro';
 import EditionText from '../../components/EditionText.astro';
 import '../../styles/today-sign-trace.css';
@@ -40,7 +41,6 @@ import { livingChartCaptureEnabled, livingChartSyncEnabled } from '../../lib/liv
 import { NATAL_BODY_THEME } from '../../lib/natal-context';
 import { TOOLS_HUB } from '../../lib/nav-tools';
 import { launchFlagOn } from '../../lib/launch-flags';
-import { ART, artSrc, artSrcset } from '../../lib/art';
 import { SIGNS, signBySlug } from '../../lib/signs';
 import { signCardGlideCss } from '../../lib/sign-card-glide.mjs';
 import { READING_CONFIDENCE_NOTE } from '../../lib/reading-confidence-note';
@@ -431,10 +431,9 @@ const monthDay = (iso: string) => ({
       } catch (error) {}
     })();
   </script>
-  <!-- The opening's painted band is the page's largest first-screen picture:
-       ask for the one this screen uses as soon as the head is read. -->
-  <link slot="head" rel="preload" as="image" type="image/avif" href="/assets/hero/vespro-band-small-v7.avif" media="(max-width: 760px)" fetchpriority="high" />
-  <link slot="head" rel="preload" as="image" type="image/avif" href="/assets/hero/vespro-band-v7.avif" media="(min-width: 761px)" fetchpriority="high" />
+  <!-- Preload only the sunrise that matches this screen. -->
+  <link slot="head" rel="preload" as="image" type="image/webp" href="/assets/art/today-sunrise-720.webp" media="(max-width: 760px)" fetchpriority="high" />
+  <link slot="head" rel="preload" as="image" type="image/webp" href="/assets/art/today-sunrise-1200.webp" media="(min-width: 761px)" fetchpriority="high" />
   <section
     class="today-page"
     data-edition-content="true"
@@ -562,7 +561,12 @@ const monthDay = (iso: string) => ({
       <div class="today-lights">
         <article class="today-light" style={`--sign:${sunSign.hue}`}>
           <div class="today-light__art">
-            <ArtFrame sign={sun.sign} sizes="(min-width: 761px) 600px, calc(100vw - 40px)" focus="50% 40%" spot="48% 52%" />
+            <ArtFrame
+              src={heroArtSrc('sun-limb', 'band', 780, 'webp')}
+              srcset={heroArtSrcset('sun-limb', 'band', 'webp')}
+              sizes="(min-width: 761px) 600px, calc(100vw - 40px)"
+              width={780} height={390} alt="" spot="65% 50%"
+            />
             <span class="today-light__tag">Sun · {degreeMinutes(sun.degree)}</span>
           </div>
           <div class="today-light__body">
@@ -574,7 +578,12 @@ const monthDay = (iso: string) => ({
         </article>
         <article class="today-light" style={`--sign:${moonSign.hue}`}>
           <div class="today-light__art">
-            <ArtFrame sign={moon.sign} sizes="(min-width: 761px) 600px, calc(100vw - 40px)" focus="50% 40%" spot="52% 52%" />
+            <ArtFrame
+              src={heroArtSrc('moon-phases', 'band', 780, 'webp')}
+              srcset={heroArtSrcset('moon-phases', 'band', 'webp')}
+              sizes="(min-width: 761px) 600px, calc(100vw - 40px)"
+              width={780} height={390} alt="" spot="65% 50%"
+            />
             <span class="today-light__tag">Moon · {degreeMinutes(moon.degree)} · {illumination}% lit</span>
           </div>
           <div class="today-light__body">
@@ -604,21 +613,7 @@ const monthDay = (iso: string) => ({
       </ol>
     </section>
 
-    <!-- 5. Every planet, then the dates ahead as calendar facts, opened by
-         the Sun breaking over the edge of the Earth, seen from orbit. -->
-    <div class="kwrap today-sec today-art-band">
-      <ArtFrame
-        class="today-orrery"
-        src={artSrc('today-sunrise')}
-        srcset={artSrcset('today-sunrise')}
-        sizes="(min-width: 1240px) 1200px, calc(100vw - 40px)"
-        width={ART['today-sunrise'].width}
-        height={ART['today-sunrise'].height}
-        alt=""
-        spot="66% 40%"
-        fade
-      />
-    </div>
+    <!-- 5. Every planet, then the dates ahead. -->
     <section class="kwrap today-sec today-split">
       <div>
         <h2 class="h-3">Where the planets are</h2>
@@ -875,7 +870,7 @@ const monthDay = (iso: string) => ({
     padding: 120px clamp(28px, 5vw, 72px) 48px;
     overflow: hidden;
     border-radius: var(--r-xl);
-    background: var(--void-1) url('/assets/hero/vespro-band-v7.avif') 50% 18% / cover no-repeat;
+    background: var(--void-1) url('/assets/art/today-sunrise-1200.webp') 50% 35% / cover no-repeat;
     box-shadow: inset 0 0 0 1px rgba(198, 204, 218, 0.08);
     isolation: isolate;
   }
@@ -1585,8 +1580,6 @@ const monthDay = (iso: string) => ({
   .today-method-details__body li { overflow-wrap: anywhere; font-family: var(--font-mono); font-size: 10.5px; }
 
   /* ── 5. Planets and dates ahead ───────────────────────────────── */
-  .today-orrery { aspect-ratio: 3 / 1; --focus: 50% 26%; }
-  .today-art-band + .today-split { padding-top: clamp(24px, 2.6vw, 36px); }
   .today-split { display: grid; grid-template-columns: minmax(0, 1.18fr) minmax(0, 1fr); align-items: start; gap: clamp(32px, 5vw, 72px); }
   .today-split .h-3 { margin: 0 0 6px; }
   .today-sub { margin: 0 0 18px; color: var(--muted); font-size: 0.9375rem; }
@@ -1720,7 +1713,6 @@ const monthDay = (iso: string) => ({
     .today-asps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   }
   @media (max-width: 960px) {
-    .today-orrery { aspect-ratio: 2 / 1; }
     .today-split { grid-template-columns: minmax(0, 1fr); }
     .today-prow { grid-template-columns: 36px minmax(0, 1fr) 116px 60px 156px; }
     .today-prow .today-pm { grid-column: auto; justify-self: end; margin-top: 0; }
@@ -1734,16 +1726,19 @@ const monthDay = (iso: string) => ({
     .today-method { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   }
   @media (max-width: 760px) {
-    .today-orrery { aspect-ratio: 16 / 10; --focus: 50% 30%; }
     .today-hero {
       gap: 36px;
       margin: calc(8px - var(--nav-space, 64px)) 8px 0;
       padding: 92px 20px 28px;
       border-radius: 24px;
-      background-image: url('/assets/hero/vespro-band-small-v7.avif');
-      background-position: 30% 0%;
+      background-image: url('/assets/art/today-sunrise-720.webp');
+      background-position: 30% 50%;
     }
-    .today-hero::before { background: linear-gradient(180deg, rgba(6, 7, 9, 0.72) 0%, rgba(6, 7, 9, 0.9) 34%, rgba(6, 7, 9, 0.82) 70%, rgba(6, 7, 9, 0.92) 100%); }
+    .today-hero::before {
+      background:
+        linear-gradient(90deg, rgba(6, 7, 9, 0.94), rgba(6, 7, 9, 0.8) 44%, transparent 82%),
+        linear-gradient(180deg, rgba(6, 7, 9, 0.48), transparent 38%, rgba(6, 7, 9, 0.92) 100%);
+    }
     .today-crumbs { margin-bottom: 18px; }
     .today-hero h1 { font-size: 3.4rem; }
     .today-hero__lede { margin-top: 16px; font-size: 1.06rem; }
@@ -1810,8 +1805,8 @@ const monthDay = (iso: string) => ({
   }
   /* ── Phones: the reader first ────────────────────────────────────
      The first screen answers "what about me, today?". The opening is a
-     short header (the date, the headline and the day's own news) with the
-     edition's sky wheel rising behind it; the note for the visitor's sign
+     short header (the date, the headline and the day's own news) over
+     the sunrise. The note for the visitor's sign
      follows at once, on that sign's painting. Source order is the screen
      order from the opening through the note, so nothing that arrives later
      in the response can move what is already painted. */
@@ -1829,25 +1824,8 @@ const monthDay = (iso: string) => ({
     /* The day has news of its own: that sentence is the header's line, and
        the page's description waits in the sections below. */
     .today-hero__lede--news .today-hero__about { display: none; }
-    /* The wheel is the header's picture here, out of the flow: a late SVG
-       fills its own box and moves nothing. The planets' table below carries
-       every position it draws. */
-    .today-hero__wheel {
-      position: absolute;
-      z-index: -1;
-      top: 30px;
-      right: -138px;
-      width: 300px;
-      max-width: none;
-      margin: 0;
-      opacity: 0.62;
-      pointer-events: none;
-      -webkit-mask-image: radial-gradient(86% 78% at 76% 18%, #000 34%, transparent 70%);
-      mask-image: radial-gradient(86% 78% at 76% 18%, #000 34%, transparent 70%);
-      animation: today-wheel-rise 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
-    }
-    .today-hero__wheel .today-legend { display: none; }
-    .today-wheel::before { box-shadow: none; }
+    /* The table below lists all the positions from the desktop wheel. */
+    .today-hero__wheel { display: none; }
 
     /* The note leads its section: the island's own title is the visible
        one, and the section heading stays for assistive technology. */
@@ -2245,10 +2223,6 @@ const monthDay = (iso: string) => ({
       margin-top: 4px;
     }
   }
-  @keyframes today-wheel-rise {
-    from { opacity: 0; transform: rotate(-10deg) scale(0.96); }
-    to { opacity: 0.62; transform: rotate(0deg) scale(1); }
-  }
   @keyframes today-art-in {
     from { opacity: 0; transform: scale(1.04); }
     to { opacity: 1; transform: scale(1); }
@@ -2341,7 +2315,6 @@ const monthDay = (iso: string) => ({
     @starting-style {
       .today-sign-reading:not(.today-sign-reading--compact) { transform: none; }
     }
-    .today-hero__wheel,
     .today-sign-reading::before,
     .today-cards__card::before { animation: none; }
   }
