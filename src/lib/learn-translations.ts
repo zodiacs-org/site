@@ -33,12 +33,22 @@ export function translatedLearnPaths(locale: LearnTranslationLocale, section?: L
 export const LEARN_HUB_PATH = /^\/learn\/(?:(planets|houses|placements|aspects)\/)?$/u;
 
 /**
- * The locales whose Learn index and four Learn hubs are live: those with at
- * least one published translated article. A locale's index and hubs go live
- * with its first article, so they never list only English pages; until then
- * their routes, hreflang and the sitemap leave that locale out, and links to
- * them go to the English pages.
+ * The sections whose Learn hub is live in this locale: those with at least one
+ * published translated article. Each hub goes live with the first article of
+ * its own section, so a hub never lists only English pages; until then the
+ * hub route, hreflang and the sitemap leave it out, and links to it go to the
+ * English hub, tagged as English.
  */
-export function learnHubLocales(): LearnTranslationLocale[] {
-  return LEARN_TRANSLATION_LOCALES.filter((locale) => learnTranslations[locale].length > 0);
+export function learnHubSections(locale: LearnTranslationLocale): LearnTranslationSection[] {
+  return LEARN_TRANSLATION_SECTIONS.filter((section) => translatedLearnPaths(locale, section).length > 0);
+}
+
+/**
+ * The locales with a live Learn hub: for one section, those with at least one
+ * published article in it (learnHubSections); with no section, those with at
+ * least one live hub. The Learn index goes live in a locale with its first
+ * live hub, so it never links only English pages.
+ */
+export function learnHubLocales(section?: LearnTranslationSection): LearnTranslationLocale[] {
+  return LEARN_TRANSLATION_LOCALES.filter((locale) => translatedLearnPaths(locale, section).length > 0);
 }

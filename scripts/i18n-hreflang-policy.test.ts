@@ -14,10 +14,18 @@ for (const [locale, paths] of Object.entries(learnTranslations)) {
 const learnPages = (locale: string) => [...learnLocales.values()]
   .filter((locales) => locale === 'en' || locales.includes(locale))
   .reduce((sum, locales) => sum + locales.length + 1, 0);
-// The Learn index (ZOD-527) and its four hubs (ZOD-515) are live in English and each language with a published
-// article: each live page carries a block for each of those languages.
-const hubLocales = Object.entries(learnTranslations).filter(([, paths]) => paths.length > 0).map(([locale]) => locale);
-const hubBlocks = (locale: string) => (hubLocales.length && (locale === 'en' || hubLocales.includes(locale)) ? 5 * (hubLocales.length + 1) : 0);
+// Each Learn hub is live in English and in each language with a published article of its section (ZOD-515), and
+// the Learn index (ZOD-527) in each language with a live hub: each live page carries a block for each of those
+// languages.
+const hubLocalesOf = (section: string) => Object.entries(learnTranslations)
+  .filter(([, paths]) => paths.some((path) => path.startsWith(`/learn/${section}/`)))
+  .map(([locale]) => locale);
+const liveHubLocales = ['planets', 'houses', 'placements', 'aspects'].map(hubLocalesOf).filter((locales) => locales.length > 0);
+const hubLocales = Object.keys(learnTranslations).filter((locale) => liveHubLocales.some((locales) => locales.includes(locale)));
+const livePageLocales = hubLocales.length ? [hubLocales, ...liveHubLocales] : [];
+const hubBlocks = (locale: string) => livePageLocales
+  .filter((locales) => locale === 'en' || locales.includes(locale))
+  .reduce((sum, locales) => sum + locales.length + 1, 0);
 import {
   ABSENT_LOCALES,
   ACTIVE_HREFLANGS,
@@ -61,14 +69,18 @@ describe('hreflang release policy', () => {
     expect(hreflangRouteFamily('/compatibility/leo-aries/')).toBe(null);
     expect(hreflangRouteFamily('/es/learn/planets/sun/')).toBe('learn-article');
     expect(hreflangRouteFamily('/learn/aspects/square/')).toBe(null);
-    // The four Learn hubs go live in a language with its first published article (ZOD-515): Spanish now;
-    // Portuguese, French and Italian stay out until their first batch is listed.
+    // Each Learn hub goes live in a language with the first published article of its section (ZOD-515):
+    // Spanish planets, houses and placements now. No language has an aspects hub yet, and Portuguese,
+    // French and Italian stay out until their first batch is listed.
     expect(hubLocales).toEqual(['es']);
     expect(LEARN_HUB_LOCALES).toEqual(hubLocales);
+    expect(hubLocalesOf('aspects')).toEqual([]);
     expect(hreflangRouteFamily('/es/learn/placements/')).toBe('learn-hub');
-    for (const hub of ['/learn/', '/es/learn/', '/learn/planets/', '/learn/houses/', '/learn/placements/', '/es/learn/aspects/']) {
+    for (const hub of ['/learn/', '/es/learn/', '/learn/planets/', '/learn/houses/', '/es/learn/placements/']) {
       expect([...expectedHreflangsForPath(hub)]).toEqual(['en', 'es', 'x-default']);
     }
+    expect(hreflangRouteFamily('/learn/aspects/')).toBe(null);
+    expect([...expectedHreflangsForPath('/es/learn/aspects/')]).toEqual([]);
     expect(alternatePathEntries('/es/learn/houses/').map(({ href }) => href)).toEqual(['/learn/houses/', '/es/learn/houses/']);
     // The Learn index follows the same gate (ZOD-527): no French, Portuguese or Italian alternate until their first article.
     expect(alternatePathEntries('/learn/').map(({ href }) => href)).toEqual(['/learn/', '/es/learn/']);

@@ -135,7 +135,19 @@ const housesCue = englishCue(houses.map((h) => h.link));
 const aspectsCue = englishCue(aspects.map((a) => a.link));
 const placementsCue = englishCue(placements.map((p) => p.link));
 const extrasCue = englishCue(extras.map((e) => e.link));
-const hub = (section: 'planets' | 'houses' | 'aspects' | 'placements') => local(`/learn/${section}/`);
+// A hub goes live in this language with the first article of its section (learnHubSections); until then it is
+// linked in English, tagged as English.
+const hub = (section: 'planets' | 'houses' | 'aspects' | 'placements', label: string) => learnLink(locale, `/learn/${section}/`, label);
+const allLinks = {
+  planets: hub('planets', copy.planets.all),
+  houses: hub('houses', copy.houses.all),
+  aspects: hub('aspects', copy.aspects.all),
+  placements: hub('placements', copy.placements.all),
+};
+const lessonHub = (id: 'planets' | 'planets-houses' | 'aspects', section: 'planets' | 'houses' | 'aspects') => {
+  const link = hub(section, copy.lessons[id].title);
+  return { href: link.href, link };
+};
 const datesLink = learnLink(locale, '/learn/zodiac-dates/', copy.signs.dates);
 
 const totalGuides = learn.length + guides.length;
@@ -151,15 +163,17 @@ const crop = (name: HeroCropName) => ({
 interface Lesson {
   id: LearnIndexLesson;
   href: string;
+  /** Set for a lesson that opens a hub: its hreflang and English-only tag when the hub is English only for now. */
+  link?: LearnLink;
   art: ReturnType<typeof crop>;
   minis?: { discs: string[] } | { glyphs: string[] } | { text: string };
   meta?: string;
 }
 const lessons: Lesson[] = [
   { id: 'signs', href: '#signs', art: crop('zodiac-figures'), minis: { discs: SIGNS.map((sign) => `/assets/zodiac-icons/48/${sign.slug}.webp`) }, meta: copy.guides(guides.length) },
-  { id: 'planets', href: hub('planets'), art: crop('sun-moon'), minis: { glyphs: PLANET_ORDER.map((planet) => `${PLANET_TEXT_GLYPH[planet]}︎`) }, meta: copy.guides(planetEntries.length) },
-  { id: 'planets-houses', href: hub('houses'), art: crop('clock-dial'), minis: { text: copy.housesLine }, meta: copy.guides(houseEntries.length) },
-  { id: 'aspects', href: hub('aspects'), art: crop('sign-ring-hand'), minis: { text: aspects.map((aspect, index) => (index === 0 ? aspect.name : aspect.name.toLowerCase())).join(', ') }, meta: copy.guides(aspectEntries.length) },
+  { id: 'planets', ...lessonHub('planets', 'planets'), art: crop('sun-moon'), minis: { glyphs: PLANET_ORDER.map((planet) => `${PLANET_TEXT_GLYPH[planet]}︎`) }, meta: copy.guides(planetEntries.length) },
+  { id: 'planets-houses', ...lessonHub('planets-houses', 'houses'), art: crop('clock-dial'), minis: { text: copy.housesLine }, meta: copy.guides(houseEntries.length) },
+  { id: 'aspects', ...lessonHub('aspects', 'aspects'), art: crop('sign-ring-hand'), minis: { text: aspects.map((aspect, index) => (index === 0 ? aspect.name : aspect.name.toLowerCase())).join(', ') }, meta: copy.guides(aspectEntries.length) },
   { id: 'big-three', href: local('/big-three/'), art: crop('sun-moon-signs'), minis: { text: copy.bigThreeLine } },
 ];
 
@@ -240,7 +254,7 @@ const jsonLd = [
         <ol class="learning-path__steps">
           {lessons.map((lesson, index) => (
             <li class="learning-step" data-learning-step={lesson.id}>
-              <a class="learning-step__action lesson" href={lesson.href}>
+              <a class="learning-step__action lesson" href={lesson.href} {...lesson.link?.attrs}>
                 <span class="lesson__n" aria-hidden="true">{index + 1}</span>
                 <span class="lesson__art">
                   <img
@@ -255,7 +269,7 @@ const jsonLd = [
                   />
                 </span>
                 <span class="lesson__body">
-                  <span class="lesson__t">{copy.lessons[lesson.id].title}</span>
+                  <span class="lesson__t">{copy.lessons[lesson.id].title}{lesson.link?.english && <small class="lidx-en" aria-hidden="true">{cue.badge}</small>}</span>
                   <span class="lesson__text">{copy.lessons[lesson.id].body}</span>
                   {lesson.minis && 'discs' in lesson.minis && (
                     <span class="lesson__minis" aria-hidden="true">
@@ -340,7 +354,7 @@ const jsonLd = [
         <p>{copy.planets.lede}</p>
         <p class="kfacts"><span>{copy.guides(planets.length)}</span></p>
         {planetsCue.line && <p class="lidx-key">{planetsCue.line}</p>}
-        <div class="grp__links"><a class="textlink" href={hub('planets')}>{copy.planets.all} <span class="arr" aria-hidden="true">→</span></a></div>
+        <div class="grp__links"><a class="textlink" href={allLinks.planets.href} {...allLinks.planets.attrs}>{copy.planets.all}{allLinks.planets.english && <small class="lidx-en" aria-hidden="true">{cue.badge}</small>} <span class="arr" aria-hidden="true">→</span></a></div>
       </div>
       <ul class="plist" role="list">
         {planets.map((planet) => (
@@ -360,7 +374,7 @@ const jsonLd = [
         <p>{copy.houses.lede}</p>
         {housesCue.line && <p class="lidx-key">{housesCue.line}</p>}
         <LearnIndexHouseWheel label={copy.houses.wheel} you={copy.houses.you} />
-        <div class="grp__links"><a class="textlink" href={hub('houses')}>{copy.houses.all} <span class="arr" aria-hidden="true">→</span></a></div>
+        <div class="grp__links"><a class="textlink" href={allLinks.houses.href} {...allLinks.houses.attrs}>{copy.houses.all}{allLinks.houses.english && <small class="lidx-en" aria-hidden="true">{cue.badge}</small>} <span class="arr" aria-hidden="true">→</span></a></div>
       </div>
       <ul class="hlist" role="list">
         {houses.map((house) => (
@@ -379,7 +393,7 @@ const jsonLd = [
         <h3 class="h-3">{hubs.sections.aspects.h1}</h3>
         <p>{copy.aspects.lede}</p>
         {aspectsCue.line && <p class="lidx-key">{aspectsCue.line}</p>}
-        <div class="grp__links"><a class="textlink" href={hub('aspects')}>{copy.aspects.all} <span class="arr" aria-hidden="true">→</span></a></div>
+        <div class="grp__links"><a class="textlink" href={allLinks.aspects.href} {...allLinks.aspects.attrs}>{copy.aspects.all}{allLinks.aspects.english && <small class="lidx-en" aria-hidden="true">{cue.badge}</small>} <span class="arr" aria-hidden="true">→</span></a></div>
       </div>
       <ul class="asps" role="list">
         {aspects.map((aspect) => (
@@ -399,7 +413,7 @@ const jsonLd = [
         <p>{copy.placements.lede}</p>
         <p class="kfacts"><span>{copy.placements.count(placementEntries.length)}</span><span>{copy.placements.rising(risingEntries.length)}</span></p>
         {placementsCue.line && <p class="lidx-key">{placementsCue.line}</p>}
-        <div class="grp__links"><a class="textlink" href={hub('placements')}>{copy.placements.all} <span class="arr" aria-hidden="true">→</span></a></div>
+        <div class="grp__links"><a class="textlink" href={allLinks.placements.href} {...allLinks.placements.attrs}>{copy.placements.all}{allLinks.placements.english && <small class="lidx-en" aria-hidden="true">{cue.badge}</small>} <span class="arr" aria-hidden="true">→</span></a></div>
       </div>
       <ul class="plcs" role="list">
         {placements.map((item) => (

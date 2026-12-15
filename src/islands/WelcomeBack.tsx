@@ -1,3 +1,4 @@
+import MoonComparison from './MoonComparison';
 import SignChip from './SignChip';
 import SkyHorizonArc, { meanLunarPhase } from './SkyHorizonArc';
 import { NextActionCard } from '../components/NextActionCard';
@@ -29,6 +30,7 @@ export default function WelcomeBack({ locale: rawLocale = 'en' }: { locale?: Loc
   // An unknown time does not establish the Moon or rising sign.
   const moon = chart?.birth?.timeKnown ? find('Moon') : null;
   const asc = chart?.birth?.timeKnown ? chart.summary.angles?.asc : null;
+  const personal = chart?.relationship === 'self' && chart.birth?.timeKnown && sun && sun.lon >= 0 && sun.lon < 360;
   const name = typeof chart?.name === 'string' ? chart.name : '';
   const handle = name.split('·')[0].trim() || name;
   const openFragment = chart?.birth?.place ? profileChartHandoffFragment(chart.id) : null;
@@ -62,13 +64,17 @@ export default function WelcomeBack({ locale: rawLocale = 'en' }: { locale?: Loc
               </dl>
               {/* The shell draws the empty sky; the chart's hues and tonight's Moon fill it in place. */}
               {englishHome && (
-                <div class="wb__horizon" aria-hidden="true">
-                  <SkyHorizonArc
-                    sunHue={sun ? signForLongitude(sun.lon).hue : null}
-                    moonHue={moon ? signForLongitude(moon.lon).hue : null}
-                    risingHue={asc != null && Number.isFinite(asc) ? signForLongitude(asc).hue : null}
-                    moon={chart ? meanLunarPhase(Date.now()) : null}
-                  />
+                <div class="wb-compare">
+                  <div class="wb__horizon" aria-hidden="true">
+                    <SkyHorizonArc
+                      sunHue={sun ? signForLongitude(sun.lon).hue : null}
+                      moonHue={moon ? signForLongitude(moon.lon).hue : null}
+                      risingHue={asc != null && Number.isFinite(asc) ? signForLongitude(asc).hue : null}
+                      moon={chart ? meanLunarPhase(Date.now()) : null}
+                    />
+                  </div>
+                  {chart && <MoonComparison sun={personal ? sun.lon : null} asc={personal ? asc : null}
+                    natal={personal ? chart.summary.bodies : undefined} />}
                 </div>
               )}
             </>

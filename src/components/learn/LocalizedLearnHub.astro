@@ -111,7 +111,8 @@ const allEnglish = listLinks.every((link) => link.english);
 const tagRows = !allEnglish && listLinks.some((link) => link.english);
 
 const crumb = learnLink(locale, '/learn/', copy.learn);
-const next = page.continueTo.map((target) => ({ label: copy.inText[target], href: localizePath(locale, `/learn/${target}/`) }));
+// A hub not live in this language yet (learnHubSections) is linked in English, tagged as English.
+const next = page.continueTo.map((target) => ({ label: copy.inText[target], link: learnLink(locale, `/learn/${target}/`, copy.inText[target]) }));
 const chartHref = localizePath(locale, '/birth-chart/');
 const name = page.title.replace(/ \| Zodiacs\.org$/u, '');
 
@@ -213,8 +214,8 @@ const jsonLd = [
 
     <p class="cluster-note reveal">
       {page.note.lead}{' '}<a href={chartHref}>{page.note.chart}</a>{page.note.after}{' '}
-      {page.note.next} <a href={next[0].href}>{next[0].label}</a> {copy.and}{' '}
-      <a href={next[1].href}>{next[1].label}</a>.
+      {page.note.next} <a href={next[0].link.href} {...next[0].link.attrs}>{next[0].label}{next[0].link.english && <small class="hub-en" aria-hidden="true">{cue.badge}</small>}</a> {copy.and}{' '}
+      <a href={next[1].link.href} {...next[1].link.attrs}>{next[1].label}{next[1].link.english && <small class="hub-en" aria-hidden="true">{cue.badge}</small>}</a>.
     </p>
   </section>
 </Base>

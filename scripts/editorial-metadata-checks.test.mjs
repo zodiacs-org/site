@@ -3,27 +3,31 @@ import learnTranslations from '../src/data/learn-translations.json' with { type:
 import { EDITORIAL_METADATA, editorialDates, editorialMetadata } from '../src/lib/editorial-metadata.mjs';
 import { editorialGraphErrors, editorialSitemapErrors } from './editorial-metadata-checks.mjs';
 
-// The translated Learn index (ZOD-527) and hubs (ZOD-515) are live, five to a language, in each language with a
-// published article.
-const hubLocales = Object.entries(learnTranslations).filter(([, paths]) => paths.length > 0).map(([locale]) => `/${locale}`);
-const total = 96 + hubLocales.length * 5;
+// The translated Learn hubs (ZOD-515) are live in each language for each section it has published an article of,
+// and the translated Learn index (ZOD-527) in each language with a live hub.
+const hubSections = ['planets', 'houses', 'placements', 'aspects'];
+const liveHubs = Object.entries(learnTranslations).flatMap(([locale, paths]) => {
+  const sections = hubSections.filter((section) => paths.some((path) => path.startsWith(`/learn/${section}/`)));
+  return sections.length ? [`/${locale}/learn/`, ...sections.map((section) => `/${locale}/learn/${section}/`)] : [];
+});
+const total = 96 + liveHubs.length;
 
 describe('editorial metadata ownership', () => {
   it('bounds the repair to five English collections, their live translated hubs, 65 five-locale articles and the 26 Chinese editions', () => {
     const entries = Object.entries(EDITORIAL_METADATA);
-    expect(hubLocales).toEqual(['/es']);
+    // Spanish has published planets, houses and placements, and no aspect yet: its index and three hubs are live.
+    expect(liveHubs).toEqual(['/es/learn/', '/es/learn/planets/', '/es/learn/houses/', '/es/learn/placements/']);
     expect(entries).toHaveLength(total);
     expect(entries.filter(([, x]) => x.type === 'CollectionPage').map(([path]) => path).sort()).toEqual([
-      ...hubLocales.flatMap((locale) => ['', 'aspects/', 'houses/', 'placements/', 'planets/'].map((section) => `${locale}/learn/${section}`)),
+      ...liveHubs,
       '/learn/', '/learn/aspects/', '/learn/houses/', '/learn/placements/', '/learn/planets/',
     ].sort());
-    // The Spanish Learn index and hubs were first published on 2026-12-14.
-    for (const section of ['', 'planets/', 'houses/', 'placements/', 'aspects/']) {
-      expect(editorialMetadata(`/es/learn/${section}`)).toEqual({ type: 'CollectionPage', modified: '2026-12-14' });
+    // The Spanish Learn index and hubs were first published with the 2026-12-15 edition.
+    for (const page of ['', 'planets/', 'houses/', 'placements/']) {
+      expect(editorialMetadata(`/es/learn/${page}`)).toEqual({ type: 'CollectionPage', modified: '2026-12-15' });
     }
-    for (const locale of ['/pt', '/fr', '/it'].filter((locale) => !hubLocales.includes(locale))) {
-      expect(EDITORIAL_METADATA[`${locale}/learn/planets/`]).toBeUndefined();
-      expect(EDITORIAL_METADATA[`${locale}/learn/`]).toBeUndefined();
+    for (const page of ['/es', '/pt', '/fr', '/it'].flatMap((locale) => ['', ...hubSections.map((section) => `${section}/`)].map((section) => `${locale}/learn/${section}`))) {
+      if (!liveHubs.includes(page)) expect(EDITORIAL_METADATA[page]).toBeUndefined();
     }
     for (const locale of ['', '/es', '/pt', '/fr', '/it']) {
       const articles = entries.filter(([path, x]) => path.startsWith(`${locale}/learn/chinese-zodiac/`) && x.type === 'Article');

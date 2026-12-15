@@ -15,17 +15,26 @@ const learnPagesFor = (locale) => [...learnPaths.values()]
   .filter((locales) => locale === 'en' || locales.includes(locale))
   .reduce((sum, locales) => sum + locales.length + 1, 0);
 export const LEARN_ARTICLE_LOCALES = learnPaths;
-// The Learn index (src/lib/learn-index.ts, ZOD-527) and its four hubs (src/lib/learn-hubs.ts, ZOD-515) go live in
-// a language with its first published article, all five together (learnHubLocales in src/lib/learn-translations.ts). Each live hub page lists
-// English and every live language, so each of those languages and x-default gain 4 * that count blocks.
+// The Learn index (src/lib/learn-index.ts, ZOD-527) and its four hubs (src/lib/learn-hubs.ts, ZOD-515). The index
+// goes live in a language with its first published article, and each hub with the first published article of its
+// own section (learnHubLocales and learnHubSections in src/lib/learn-translations.ts), so none lists only English
+// pages. A live page lists English and every language it is live in, so each of those languages and x-default
+// gain that count + 1 blocks per live page.
 const LEARN_HUB_PATHS = new Set(['/learn/', '/learn/planets/', '/learn/houses/', '/learn/placements/', '/learn/aspects/']);
-export const LEARN_HUB_LOCALES = Object.freeze(Object.entries(learnTranslations)
-  .filter(([, paths]) => paths.length > 0)
-  .map(([locale]) => locale));
-const hubLive = LEARN_HUB_LOCALES.length > 0;
-const learnHubBlocks = hubLive ? LEARN_HUB_PATHS.size * (LEARN_HUB_LOCALES.length + 1) : 0;
-const hubFamily = (locale) => (locale === 'en' ? hubLive : LEARN_HUB_LOCALES.includes(locale)) ? ['learn-hub'] : [];
-const hubBlocks = (locale) => (hubFamily(locale).length ? learnHubBlocks : 0);
+const learnHubs = new Map([...LEARN_HUB_PATHS]
+  .map((hub) => [hub, Object.entries(learnTranslations)
+    .filter(([, paths]) => paths.some((path) => path.startsWith(hub)))
+    .map(([locale]) => locale)])
+  .filter(([, locales]) => locales.length > 0));
+/** The languages with a live Learn index, which is every language with a live Learn hub. */
+export const LEARN_HUB_LOCALES = Object.freeze(Object.keys(learnTranslations)
+  .filter((locale) => [...learnHubs.values()].some((locales) => locales.includes(locale))));
+/** The live Learn index and hubs, each with the languages it is live in (English aside). */
+export const LEARN_HUBS = learnHubs;
+const hubFamily = (locale) => (locale === 'en' ? learnHubs.size > 0 : LEARN_HUB_LOCALES.includes(locale)) ? ['learn-hub'] : [];
+const hubBlocks = (locale) => [...learnHubs.values()]
+  .filter((locales) => locale === 'en' || locales.includes(locale))
+  .reduce((sum, locales) => sum + locales.length + 1, 0);
 /**
  * Hreflang activation is explicit and per locale. Declaring metadata in the
  * TypeScript locale union never changes this release policy.
@@ -178,7 +187,7 @@ export function hreflangRouteFamily(path) {
   if (DAILY_READING_PATHS.has(clean)) return 'daily-reading';
   if (NEW_PAGE_PATHS.has(clean)) return 'new-pages';
   if (learnPaths.has(clean)) return 'learn-article';
-  if (hubLive && LEARN_HUB_PATHS.has(clean)) return 'learn-hub';
+  if (learnHubs.has(clean)) return 'learn-hub';
   if (clean === '/learn/chinese-zodiac/') return 'chinese-zodiac';
   const animal = clean.match(/^\/learn\/chinese-zodiac\/([a-z]+)\/$/)?.[1];
   if (animal && ANIMALS.has(animal)) return 'chinese-zodiac';
@@ -201,8 +210,8 @@ export function expectedHreflangsForPath(path) {
     return set;
   }
   if (!family) return new Set();
-  if (family === 'learn-article') {
-    const locales = ['en', ...learnPaths.get(canonicalPath(path))];
+  if (family === 'learn-article' || family === 'learn-hub') {
+    const locales = ['en', ...(family === 'learn-hub' ? learnHubs : learnPaths).get(canonicalPath(path))];
     return new Set([
       ...HREFLANG_LOCALE_POLICY.filter((entry) => locales.includes(entry.locale)).map((entry) => entry.hreflang),
       X_DEFAULT_HREFLANG.hreflang,

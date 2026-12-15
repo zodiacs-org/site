@@ -1004,6 +1004,7 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/developers/demo/', '2026-12-11'] as const,
   // Homepage clock, chart invitations and three feature illustrations.
   ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-14'] as const),
+  ['/', '2026-12-15'] as const,
 ]);
 
 function getLastmod(loc: string): string {
@@ -1514,14 +1515,13 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (SHARE_CARD_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-10');
   }
-  // The plate drawing the angle between the two signs on the wheel (src/components/compat/PairAnglePlate.astro):
-  // every pair page, in English and translated (the Russian pairs are not listed), on the day of the daily edition it
-  // was built with.
-  const PAIR_ANGLE_PLATE_PAGES = new Set(['', '/es', '/pt', '/fr', '/it'].flatMap((prefix) => (
+  // The angle plate and the newer orbit illustration appear on the same pages:
+  // every pair page in English and translation, except Russian which is unlisted.
+  const PAIR_ILLUSTRATION_PAGES = new Set(['', '/es', '/pt', '/fr', '/it'].flatMap((prefix) => (
     pairs.map((pair) => `${prefix}/compatibility/${pair.id}/`)
   )));
   for (const url of [...urls, ...localizedUrls]) {
-    if (PAIR_ANGLE_PLATE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-26');
+    if (PAIR_ILLUSTRATION_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-14');
   }
   // The element marks drawn in code (src/components/ElementMark.astro) in place of the element medallions under the
   // element pair: every pair page, in English and translated (the Russian pairs are not listed), on the day of the
@@ -1583,25 +1583,26 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
     if (url.lastmod && twinDate) url.lastmod = laterDate(url.lastmod, twinDate);
     if (/^\/es\/learn\/placements\/(?:sun|moon)-in-[a-z]+\/$/u.test(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-14');
   }
-  // The translated Learn hubs went live (ZOD-515) in each language that has published a Learn article (Spanish on
-  // 2026-12-14): every translated Learn article's hub crumb and "all" link now go to its language's hub, and a link
-  // to an article not yet translated goes to the English page, tagged as English, in place of the "not translated
-  // yet" page. The pair pages whose angle plate points to the aspects hub (signs one or five apart) show that link
-  // in those languages now that the hub is translated (src/components/compat/PairAnglePlate.astro). The new hubs
-  // date themselves from src/lib/editorial-metadata.mjs. A language whose first batch publishes later dates its
-  // pages in the change that lists it.
+  // The translated Learn hubs went live (ZOD-515, the 2026-12-15 edition this change was built with), each in the
+  // languages that have published an article of its section (Spanish planets, houses and placements; no language
+  // has an aspects hub yet): every translated Learn article's hub crumb and "all" link now go to its language's
+  // hub, and a link to an article or hub not yet translated goes to the English page, tagged as English, in place
+  // of the "not translated yet" page. The pair pages whose angle plate points to the aspects hub (signs one or five
+  // apart) show that link in a language once its aspects hub is live (src/components/compat/PairAnglePlate.astro).
+  // The new hubs date themselves from src/lib/editorial-metadata.mjs. A hub that goes live later dates its pages
+  // in the change that lists its section's first article.
   const LEARN_HUB_LINK_PAGES = new Set([
     ...(Object.entries(learnTranslations) as [string, readonly string[]][])
       .flatMap(([locale, paths]) => paths.map((path) => `/${locale}${path}`)),
     ...pairs.flatMap((pair) => {
       const [a, b] = pair.data.signs;
       return pairAngle(a, b).learn.href === '/learn/aspects/'
-        ? learnHubLocales().map((locale) => `/${locale}/compatibility/${pair.id}/`)
+        ? learnHubLocales('aspects').map((locale) => `/${locale}/compatibility/${pair.id}/`)
         : [];
     }),
   ]);
   for (const url of localizedUrls) {
-    if (LEARN_HUB_LINK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-14');
+    if (LEARN_HUB_LINK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-15');
   }
   // The baby and coming-of-age pages were hidden (src/data/hidden-child-pages.mjs): the occasions page no longer
   // offers those occasions or links the baby pages, the tools hub drops the baby zodiac card, and the Almanac no

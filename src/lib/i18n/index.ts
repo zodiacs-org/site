@@ -224,16 +224,16 @@ function withExpansion(
  * is published one language at a time, so each path carries its own locale
  * list: English plus every locale that has the translation. The routes under
  * src/pages/{locale}/learn/ assert the list matches the published entries.
- * The four Learn hubs (planets, houses, placements, aspects) go live in a
- * locale with its first published article, all four together, and stay out
- * of that locale while its list is empty (learnHubLocales).
+ * Each Learn hub (planets, houses, placements, aspects) goes live in a
+ * locale with the first published article of its own section, and stays out
+ * of that locale until then (learnHubSections).
  * Answered on the server only, like isTranslatedFamilyPath.
  */
 function translatedLearnLocales(path: string): readonly Locale[] | undefined {
   if (!import.meta.env.SSR) return undefined;
   const hub = LEARN_HUB_PATH.test(path);
   const locales = (Object.entries(learnTranslations) as [Locale, readonly string[]][])
-    .filter(([, paths]) => (hub ? paths.length > 0 : paths.includes(path)))
+    .filter(([, paths]) => (hub ? paths.some((article) => article.startsWith(path)) : paths.includes(path)))
     .map(([locale]) => locale);
   return locales.length ? [DEFAULT_LOCALE, ...locales] : undefined;
 }

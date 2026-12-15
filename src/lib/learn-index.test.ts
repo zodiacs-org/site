@@ -32,14 +32,14 @@ function strings(copy: LearnIndexCopy): string[] {
 }
 
 describe('translated Learn index (ZOD-527)', () => {
-  it('goes live with the language\'s Learn hubs, drawn by the shared component, the catch-all answering until then', () => {
+  it('goes live with the language\'s first Learn hub, drawn by the shared component, the catch-all answering until then', () => {
     for (const locale of LEARN_TRANSLATION_LOCALES) {
       expect(existsSync(new URL(`src/pages/${locale}/learn/index.astro`, root)), locale).toBe(false);
       const route = readFileSync(new URL(`src/pages/${locale}/learn/[...index].astro`, root), 'utf8');
       expect(route).toContain(`return learnHubLocales().includes('${locale}') ? [{ params: { index: undefined } }] : [];`);
       expect(route).toContain(`<LocalizedLearnIndex locale="${locale}" />`);
       const fallback = readFileSync(new URL(`src/pages/${locale}/[...slug].astro`, root), 'utf8');
-      expect(fallback).toContain(`const learnPages = learnHubLocales().includes('${locale}')\n    ? []\n    : [['learn'], `);
+      expect(fallback).toContain(`...(learnHubLocales().includes('${locale}') ? [] : [['learn']]),`);
     }
   });
 
