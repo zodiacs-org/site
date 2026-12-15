@@ -952,12 +952,9 @@ export const PAIR_ART_CARDS_MAX_TOTAL_BYTES = 10 * 1024 * 1024;
 export const SIGN_PAINTING_PAIR_ART_CARD_DIR = `${SIGN_PAINTING_ART_CARD_DIR}/pair`;
 export const SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES = 6 * 1024 * 1024;
 
-/** What each sign's figure on the Vespro paintings is, for the alt text. */
-const SIGN_FIGURES = Object.freeze({
-  aries: 'ram', taurus: 'bull', gemini: 'twins', cancer: 'crab', leo: 'lion', virgo: 'maiden with a sheaf of wheat',
-  libra: 'scales', scorpio: 'scorpion', sagittarius: 'centaur archer', capricorn: 'sea-goat',
-  aquarius: 'water bearer', pisces: 'two fish',
-});
+/** Orbits have a new URL. Retain earlier link previews at their original addresses. */
+export const ORBIT_PAIR_DIR = '/assets/og/v11/pair';
+export const ORBIT_PAIR_MAX_TOTAL_BYTES = 6 * 1024 * 1024;
 
 /** The 78 pairs in zodiac order, each written as its page's slug ('aries-leo', 'aries-aries'). */
 export const PAIR_SLUGS = Object.freeze(OG_SIGNS.flatMap((a, i) => OG_SIGNS.slice(i).map((b) => `${a.slug}-${b.slug}`)));
@@ -969,13 +966,15 @@ function pairSigns(slug) {
   return /** @type {[typeof OG_SIGNS[number], typeof OG_SIGNS[number]]} */ ([a, b]);
 }
 
-/** A sign pair page's card: `/assets/og/v10/pair/aries-leo.jpg`. @param {string} slug */
+/** A sign pair page's card: `/assets/og/v11/pair/aries-leo.jpg`. @param {string} slug */
 export function pairArtCard(slug) {
   pairSigns(slug);
-  return `${paintingDir('pair')}/pair/${slug}.jpg`;
+  return `${ORBIT_PAIR_DIR}/${slug}.jpg`;
 }
 
-/** The 78 pair cards the pages show, in SIGN_PAINTING_PAIR_ART_CARD_DIR under its own ceiling. */
+export const VESPRO_PAIR_ART_CARDS = Object.freeze(PAIR_SLUGS.map((slug) => `${SIGN_PAINTING_PAIR_ART_CARD_DIR}/${slug}.jpg`));
+
+/** The current 78 sign pair cards. */
 export const PAIR_ART_CARDS = Object.freeze(PAIR_SLUGS.map((slug) => pairArtCard(slug)));
 
 /** The pair cards on the earlier sign paintings, kept published byte for byte in PAIR_ART_CARD_DIR under its ceiling. */
@@ -988,9 +987,7 @@ export const PAIR_ART_CARD_LINE = 'What works, what strains, what makes it last.
  * A pair's two signs as its card's picture shows them, left to right: the
  * order its band reads them, the shorter way round the zodiac, so Pisces
  * comes before Aries and Aquarius before Gemini (owner-approved 2026-12-10).
- * The lit discs and the figures beneath them both stand in this order; the
- * card's words keep the page's. A sign paired with itself is the same both
- * ways. scripts/lib/pair-art-card.mjs lays the picture out by it.
+ * The headline keeps the page order. Same-sign pairs share one disc.
  * @param {string} slug a pair page's slug, 'aries-leo'
  * @returns {readonly [string, string]}
  */
@@ -1001,11 +998,7 @@ export function pairArtLeftToRight(slug) {
 }
 
 /**
- * A pair card's words and alt text: the kicker names the two elements, the
- * headline the two signs on two lines. The alt text then says what the
- * picture shows: one clock face with the pair's discs lit on its band, and
- * the two figures facing each other beneath it, named left to right as they
- * stand (pairArtLeftToRight).
+ * Describe the symbols in the same order as the preview.
  * @param {string} slug
  * @returns {{ a: string, b: string, kicker: string, title: string[], line: string, alt: string }}
  */
@@ -1013,7 +1006,9 @@ export function pairArtCardCopy(slug) {
   const [a, b] = pairSigns(slug);
   const kicker = `Compatibility, ${a.element} with ${b.element}`;
   const [left, right] = pairArtLeftToRight(slug).map((part) => OG_SIGNS.find((sign) => sign.slug === part));
-  const picture = `Two fresco panels show the ${left.name} ${SIGN_FIGURES[left.slug]} and the ${right.name} ${SIGN_FIGURES[right.slug]} with their pastel symbols.`;
+  const picture = left.slug === right.slug
+    ? `A single ${left.name} symbol sits inside concentric rings.`
+    : `Overlapping rings frame the ${left.name} and ${right.name} symbols.`;
   return Object.freeze({
     a: a.slug,
     b: b.slug,
@@ -1025,7 +1020,7 @@ export function pairArtCardCopy(slug) {
 }
 
 /**
- * The pair template's art since 2026-12-10: one picture of the pair, put
+ * The archived v9 pair template's art: one picture of the pair, put
  * together by scripts/lib/pair-art-card.mjs from the sign paintings' own
  * pieces at twice this size, drawn `width` × `height` from (`left`, `top`),
  * fading in from the left between the two `fade` points and out above the

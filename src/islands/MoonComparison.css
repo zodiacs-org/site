@@ -1,0 +1,36 @@
+.wb-compare { display:flex; align-items:center; gap:8px; height:56px; margin-top:14px }
+.wb-compare .wb__horizon { flex:1; min-width:0; margin:0 }
+.home-sky__actions { display:flex; align-items:center; gap:16px; flex:none; flex-wrap:wrap; max-width:100% }
+.moon-guest { display:none }
+@media (max-width:760px) {
+  /* Borrow the ticker's vertical padding for the full phone tap target. */
+  :root:not([data-home-returning="chart"]) .moon-guest { display:flex; margin-block:-9px }
+  .moon-guest .moon-compare { background:transparent }
+}
+.moon-compare,.moon-pair__dates button,.moon-close {
+  border-radius:999px; color:var(--ink-0); background:var(--void-1); cursor:pointer;
+  border:1px solid var(--hair-2); min-height:44px; padding:6px 12px; font:inherit; font-size:.875rem;
+}
+dialog.moon-pair {
+  position:fixed; inset:0; margin:auto; padding:20px; width:min(378px, 95vw); max-height:92dvh;
+  overflow:auto; overscroll-behavior:contain; border:1px solid var(--hair-2); border-radius:28px;
+  background:var(--void-1); color:var(--ink-0); text-align:left;
+}
+.moon-pair::backdrop { background:rgb(6 7 9 / .8) }
+.moon-close { float:right; width:44px; font-size:22px }
+.moon-pair h2 { font:500 2rem/1.1 var(--font-serif); margin:6px 0 16px }
+.moon-pair h3 { font:500 1.45rem/1.1 var(--font-serif); margin:16px 0 6px }
+.moon-pair .btn { width:100% }
+.moon-pair p { color:var(--ink-1); font-size:.94rem; margin:0 0 16px }
+.moon-pair p.kicker { margin:0; font-size:1rem; font-style:italic }
+.moon-pair__dates,.moon-pair__key,.moon-pair__key span { display:flex; align-items:center; gap:6px }
+.moon-pair__dates { padding:3px; border:1px solid var(--hair-1); border-radius:32px; background:var(--void-0) }
+.moon-pair__dates button { flex:1; border-color:transparent; background:none; padding-inline:4px }
+.moon-pair__dates button[aria-pressed=true] { border-color:var(--hair-2); background:var(--void-4) }
+.moon-dial { display:block; width:100%; height:auto; margin:4px auto }
+.moon-pair__key { flex-wrap:wrap; justify-content:space-evenly; font-size:.8rem; color:var(--ink-1); padding-block:4px 14px; border-bottom:1px solid var(--hair-1) }
+.moon-compare:focus-visible,.moon-pair button:focus-visible { outline:2px solid var(--ink-0); outline-offset:2px }
+@media(prefers-reduced-motion:no-preference) {
+  .moon-pair__orb { transform-origin:170px 170px; animation:moon-move .68s cubic-bezier(.23,.79,.25,1) }
+}
+@keyframes moon-move { from { transform:rotate(var(--shift)) } to { transform:rotate(0) } }

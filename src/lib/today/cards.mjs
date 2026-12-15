@@ -341,9 +341,22 @@ export function bootTodayCards(doc, win) {
       .catch(() => { sendSheet = null; });
   };
 
+  // Both the lead and the disclosure use the same native details state.
+  wrap.addEventListener('toggle', (event) => {
+    const panel = /** @type {HTMLDetailsElement} */ (event.target);
+    if (!panel.matches?.('.card-why')) return;
+    panel.closest('article')?.querySelector('[data-why-lead]')?.setAttribute('aria-expanded', String(panel.open));
+  }, true);
+
   // Next and Done move the row by one card. Swiping is the row's own scroll.
   const reduced = () => win.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
   wrap.addEventListener('click', (event) => {
+    const lead = /** @type {Element} */ (event.target).closest?.('[data-why-lead]');
+    if (lead) {
+      const panel = /** @type {HTMLDetailsElement | null} */ (lead.closest('article')?.querySelector('.card-why'));
+      if (panel) panel.open = !panel.open;
+      return;
+    }
     const sendButton = /** @type {Element} */ (event.target).closest?.('[data-today-send]');
     if (sendButton) {
       openSend(/** @type {HTMLElement} */ (sendButton));
