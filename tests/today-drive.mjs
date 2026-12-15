@@ -1103,11 +1103,19 @@ async function drive(BASE, browser) {
         opened.words,
       );
       check(`${size}: the comparison opens without animation`, opened.moving.every((name) => name === 'none'), JSON.stringify(opened.moving));
+      // Opening one panel closes the other in the details element's toggle
+      // event, which the browser fires as a task after the key press; give it
+      // that turn (on Node's own clock, since the page's clock is installed)
+      // before reading the state, so a busy runner does not read too early.
+      const toggled = () => new Promise((settle) => setTimeout(settle, 150));
       await firstCard.locator('.card-why > summary').press('Enter');
+      await toggled();
       const reasonOpen = await firstCard.evaluate((card) => [card.querySelector('.card-why').open, card.querySelector('.card-since').open]);
       await sinceSummary.press('Enter');
+      await toggled();
       const sinceOpen = await firstCard.evaluate((card) => [card.querySelector('.card-why').open, card.querySelector('.card-since').open]);
       await sinceSummary.press('Enter');
+      await toggled();
       const bothClosed = await firstCard.evaluate((card) => [card.querySelector('.card-why').open, card.querySelector('.card-since').open, card.querySelector('.today-cards__rest') ? getComputedStyle(card.querySelector('.today-cards__rest')).display : 'block']);
       check(
         `${size}: the reason and the comparison take turns, and closing gives the passage back`,
