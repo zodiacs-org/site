@@ -1,7 +1,7 @@
 {
   "version": 1,
   "id": "locale-release-batch-8-2026-12-14",
-  "baseCommit": "9034b729c8dd69e518a5fb6d6d3f66a1dfe9cd7a",
+  "baseCommit": "1005c1b7d1d22c32a1f1e6bf52e1b35da0d7f976",
   "protectedPaths": [
     "src/pages/es/moon-phase/index.astro",
     "src/pages/fr/moon-phase/index.astro",
