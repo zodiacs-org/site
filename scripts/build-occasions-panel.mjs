@@ -14,6 +14,7 @@ export async function buildOccasionsPanel(check = false) {
   // variants looked soft there, especially on high-density screens. Only the
   // visible art is requested, from our own immutable public assets.
   const art = Object.fromEntries([
+    ['birthday-candles', 'https://zodiacs.org/assets/art/hero/birthday-candles-band-1170.webp'],
     ...SIGNS.flatMap((slug) => [
       [slug, `https://zodiacs.org/assets/sign-art/${slug}-1200.avif`],
       [`${slug}-light`, `https://zodiacs.org/assets/card-art/${slug}-light-720.webp`],

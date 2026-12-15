@@ -7,7 +7,7 @@ import { CopyCard } from './card-kit/parts';
 import { Compatibility } from './occasions-panel/views';
 import type { CompatibilityData } from './features/compatibility';
 
-import { PUBLISHED_TOOLS_074, PUBLISHED_TOOLS, as075 } from './published-tools';
+import { PUBLISHED_TOOLS_074, PUBLISHED_TOOLS_075, as075 } from './published-tools';
 import { OUTPUT_SCHEMAS, TOOL_DESCRIPTIONS } from './contracts';
 
 it('changes only the four recorded paths in the thirteen published definitions', () => {
@@ -29,7 +29,7 @@ it('changes only the four recorded paths in the thirteen published definitions',
       score.required = ['areas', 'headline'];
       score.properties.areas.required = ['communication'];
     }
-    expect(JSON.stringify(PUBLISHED_TOOLS[i]), String(before.name)).toBe(JSON.stringify(expected));
+    expect(JSON.stringify(PUBLISHED_TOOLS_075[i]), String(before.name)).toBe(JSON.stringify(expected));
   }
 });
 

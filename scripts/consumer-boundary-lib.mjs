@@ -73,6 +73,28 @@ const VOCABULARY = Object.freeze([
   ['Chinese token or crypto vocabulary', /代币|代幣|加密(?:货币|貨幣)/u],
 ]);
 
+/**
+ * Portuguese false friends of finance and betting. `mercado` is already caught
+ * by the shared market rule above; these are the words it misses. Each one is
+ * everyday Portuguese in a figurative sense ("lastro discreto", "com juros",
+ * "quase uma garantia", "apostar corrida" all stand in live pair pages), so
+ * none matches bare: each needs its money or betting companion, and the rule
+ * reads Portuguese sources only.
+ */
+export const PORTUGUESE_SOURCE = /^(?:src\/pages\/pt\/|src\/content\/[^/]+\/pt\/|src\/locale-pages\/pt\/|src\/lib\/i18n\/ui\/pt\.ts$|src\/strings\/additions\.pt\.mjs$|src\/data\/pt-[^/]+$|src\/lib\/(?:[^/]+\/)*pt\.ts$)/u;
+const PT_BOUNDARY_START = String.raw`(?<![\p{L}\p{N}_])`;
+const PT_BOUNDARY_END = String.raw`(?![\p{L}\p{N}_])`;
+export const PORTUGUESE_FINANCE = Object.freeze([
+  ['Portuguese backing vocabulary', new RegExp(`${PT_BOUNDARY_START}(?:lastread[oa]s?|lastrear|lastro\\s+(?:em|de|no|na|do|da)\\s+(?:ouro|d[óo]lar(?:es)?|reservas?|moedas?|ativos?|tokens?|cripto\\p{L}*))${PT_BOUNDARY_END}`, 'iu')],
+  ['Portuguese interest vocabulary', new RegExp(`${PT_BOUNDARY_START}(?:taxas?\\s+de\\s+juros|juros\\s+(?:compostos?|simples|banc[áa]rios|de\\s+mora|anuais|mensais|ao\\s+(?:ano|m[êe]s))|(?:pagar|cobrar|cobra|paga)\\s+juros)${PT_BOUNDARY_END}`, 'iu')],
+  ['Portuguese exchange-rate vocabulary', new RegExp(`${PT_BOUNDARY_START}taxas?\\s+de\\s+c[âa]mbio${PT_BOUNDARY_END}`, 'iu')],
+  ['Portuguese betting vocabulary', new RegExp(`${PT_BOUNDARY_START}(?:casas?\\s+de\\s+apostas|apostas\\s+(?:esportivas?|online)|apost(?:a|as|ar)\\s+(?:na|em)\\s+(?:bolsa|a[çc][õo]es|cripto\\p{L}*|jogos|cavalos|times?))${PT_BOUNDARY_END}`, 'iu')],
+  ['Portuguese return-guarantee vocabulary', new RegExp(`${PT_BOUNDARY_START}(?:garantia\\s+de\\s+(?:retorno|lucro|rendimento|ganho\\s+financeiro)s?|(?:retorno|lucro|rendimento)s?\\s+garantid[oa]s?)${PT_BOUNDARY_END}`, 'iu')],
+]);
+
+// Cheap pre-filter for the scan: a Portuguese file is read in full only if it holds a stem the rule could match.
+const PORTUGUESE_PROBE = /lastr|juros|c[âa]mbio|apost|garanti|retorno|lucro|rendimento/iu;
+
 const EXTERNAL_WING_DESTINATION = /\b(?:astrofolio\.xyz|api\.dexscreener\.com|dexscreener\.com|jup\.ag|raydium\.io|orca\.so|fomo\.family|wallet\.coinbase\.com|web3\.okx\.com|phantom\.com|solflare\.com|binance\.com\/en\/web3wallet|bybit\.com\/web3)\b/giu;
 const INTERNAL_WING_DESTINATION = /(?:^|[\s("'`=]|https?:\/\/(?:www\.)?zodiacs\.org)(\/(?:archive|astrofolio|disclosure|fomo|registry|sdk|terminal|thesis)(?:(?:\/|[?#])[a-z0-9._/?=&%#${}…-]*)?)(?=$|[\s("'`=),.;:<>])/giu;
 const SOURCE_PROBE = /(?:astrofolio\.xyz|jup\.ag|raydium\.io|orca\.so|fomo\.family|wallet\.coinbase\.com|web3\.okx\.com|phantom\.com|solflare\.com|binance\.com\/en\/web3wallet|bybit\.com\/web3|\/(?:archive|astrofolio|disclosure|fomo|registry|sdk|terminal|thesis)(?:\/|[?#]|(?=$))|(?<![\p{L}\p{N}_])(?:acquir(?:e|ed|ing)|acquisition|altcoins?|assets?|blockchains?|buy(?:ing)?|coins?|crypto(?:currenc(?:y|ies))?|cryptomonnaie?s?|cripto(?:moned\p{L}*|moed\p{L}*|valut\p{L}*)?|крипто(?:валют\p{L}*)?|dexscreener|erc-?20|getton\p{L}*|jeton\p{L}*|liquidity|markets?|marchés?|mercad\p{L}*|mercat\p{L}*|memecoins?|on-?chain|purchas(?:e|ed|ing)|рын\p{L}*|sell(?:ing)?|solana|spl|t[oó]kens?|tokens?|токен\p{L}*|trad(?:e|ed|ing)|web3|zodiac)(?![\p{L}\p{N}_])|代币|代幣|加密货币|加密貨幣)/iu;
@@ -385,6 +407,14 @@ function isWingCatalogFragment(fragment) {
     && WING_CATALOG_KEY.test(fragment.key);
 }
 
+// A legal page may say what it does not promise ("sem garantia de retorno"):
+// the sentence holding the match must be defensive and not promotional.
+function isDefensiveLegalMatch(fragment, match) {
+  if (!LEGAL_PATH.test(fragment.file)) return false;
+  const sentence = fragment.text.split(/(?<=[.!?])\s+/u).find((candidate) => candidate.includes(match));
+  return Boolean(sentence) && LEGAL_DEFENSIVE_CONTEXT.test(sentence) && !LEGAL_PROMOTIONAL_CONTEXT.test(sentence);
+}
+
 function isReadOnlyPosture(fragment) {
   return fragment.file === 'public/llms.txt' && fragment.text === READ_ONLY_POSTURE;
 }
@@ -445,9 +475,17 @@ const OWNER_TRUST_COPY_HASHES = new Set([
   "c4a8335606375cfb8e5a24918341227d158ab1cc4e48ae4c8d5f3c198fe6562c",
   "9ad50a1c139b62f50049f489cd65624fb5d8df1795b8a05039300504f6eeff08"
 ]);
+/**
+ * The exact UI catalog keys the owner-approved trust copy may sit under, in
+ * every locale's catalog. Exported so the scanner's test can hold each one to
+ * `src/lib/i18n/ui/en.ts`: a key renamed or retired there must not leave a
+ * silent exemption behind.
+ */
+export const OWNER_TRUST_CATALOG_KEYS = Object.freeze(['trustFreeAnswer', 'trustGamesScore', 'trustGamesIndependent']);
+const OWNER_TRUST_KEY = new RegExp(`^(?:en|es|pt|fr|it|ru|zhHans|zhHant)\\.(?:${OWNER_TRUST_CATALOG_KEYS.join('|')})$`, 'u');
 function isOwnerTrustStatement(fragment) {
   return /^src\/lib\/i18n\/ui\/(?:en|es|pt|fr|it|ru|zh-hans|zh-hant)\.ts$/.test(fragment.file)
-    && /^(?:en|es|pt|fr|it|ru|zhHans|zhHant)\.trust(?:FreeAnswer|GamesScore|GamesIndependent)$/.test(fragment.key)
+    && OWNER_TRUST_KEY.test(fragment.key)
     && OWNER_TRUST_COPY_HASHES.has(createHash('sha256').update(fragment.text).digest('hex'));
 }
 
@@ -528,6 +566,13 @@ export function findConsumerBoundaryViolations(source, file) {
       }
     }
 
+    if (PORTUGUESE_SOURCE.test(normalizedFile) && !vocabularyAllowed(fragment)) {
+      for (const [rule, pattern] of PORTUGUESE_FINANCE) {
+        const match = fragment.text.match(pattern)?.[0];
+        if (match && !isDefensiveLegalMatch(fragment, match)) add(fragment, rule, match);
+      }
+    }
+
     for (const externalMatch of fragment.text.matchAll(EXTERNAL_WING_DESTINATION)) {
       const external = externalMatch[0];
       if (!externalDestinationAllowed(fragment, external)) {
@@ -575,7 +620,7 @@ export async function scanConsumerBoundary(repoRoot) {
   const violations = [];
   for (const file of files) {
     const source = await readFile(resolve(repoRoot, file), 'utf8');
-    if (!SOURCE_PROBE.test(source)) continue;
+    if (!SOURCE_PROBE.test(source) && !(PORTUGUESE_SOURCE.test(file) && PORTUGUESE_PROBE.test(source))) continue;
     violations.push(...findConsumerBoundaryViolations(source, file));
   }
   return { files, violations };
