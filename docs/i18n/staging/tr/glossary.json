@@ -1,0 +1,1231 @@
+{
+  "locale": "tr",
+  "note": "Fill each target with the term readers in this language use, as an astrologer writing natively would. Leave none blank before any page is written.",
+  "status": "AI draft with mechanical verification, 2026-12-14. Not yet read by a native speaker; nothing here is published. See CHECKLIST.md.",
+  "conventions": {
+    "register": "Informal singular \"sen\" throughout, matching the es (tú), fr (tu), it (tu) and de (du) catalogs: sen, senin, sana, seni, possessive -n/-ın/-in/-un/-ün, and direct imperative actions (Haritayı kaydet, Ücretsiz doğum haritanı çıkar, Bağlantıyı kopyala). When addressing two people together (trustPairIntro), use second-person plural possessive -ınız (Farklılıklarınız birbirinizi anlamanız için...). Never mix \"sen\" and formal \"siz\" on the same surface.",
+    "spelling": "Standard Turkish orthography (Türk Dil Kurumu, TDK). Strictly distinguish dotted i/İ (U+0069/U+0130) from dotless ı/I (U+0131/U+0049) in every string, casing helper and regex. Never drop ç, ğ, ı, ö, ş, ü in editorial copy, even though Turkish searchers frequently omit them in search queries (see docs/visibility/keywords/CANDIDATES.md).",
+    "signInProse": "In running astrological prose, sign names take an apostrophe before Turkish case suffixes following vowel harmony and consonant assimilation (Fıstıkçı Şahap: f, s, t, k, ç, ş, h, p take -ta/-te and -tan/-ten): Koç'ta, Boğa'da, İkizler'de, Yengeç'te, Aslan'da, Başak'ta, Terazi'de, Akrep'te, Yay'da, Oğlak'ta, Kova'da, Balık'ta. For unambiguous or formal prose, \"... burcunda\" (Koç burcunda, İkizler burcunda, Balık burcunda) is always natural and avoids apostrophes altogether.",
+    "signAfterFragment": "Because Turkish is suffixing (locative follows the sign name rather than preceding it), concatenating a fixed prefix with a bare nominative sign must avoid ungrammatical prepositions. Catalog keys readIn (\"konumu:\") and moonIn (\"Ay burcu:\") render grammatically as \"Mars konumu: Koç\" and \"Ay burcu: Yengeç\" without inflection. At R0, add a Turkish sign-locative helper signInTr(slug) mirroring signInRu() so rendered chips and headings can read \"Ay Yengeç'te\" and \"Mars Koç'ta\".",
+    "numeralsTakeSingular": "After a cardinal number greater than one, Turkish nouns stay singular (sayı sıfatından sonra çoğul eki -lar/-ler gelmez): \"14 açı\", \"40 harita\", \"2 dakika\", \"12 ev\", never \"14 açılar\" or \"40 haritalar\". Catalog keys chartPlural (\"harita\") and savedChartPlural (\"kayıtlı harita\") follow this rule; standalone plural headings use dedicated keys (savedCharts, yourCharts).",
+    "quotes": "Standard double quotes \"...\" for inline quotations and ASCII apostrophe ' (U+0027) for proper-noun case separation (Zodiacs.org'a, Astrofolio'nun, Koç'ta). Never use em dashes or en dashes.",
+    "numbers": "Decimal comma (0,5 derece); thousands separator is a period (1.234); percent sign precedes the number with no space (%70, %40, %95 per TDK); degrees without a space (3°, 15° 32′).",
+    "dates": "Day month year, weekday last: \"14 Aralık 2026 Pazartesi\", long \"14 Aralık 2026\", compact table \"14.12.2026\". Intl tr-TR prints these. Never print Intl.DateTimeFormat.prototype.formatRange output because it inserts U+2013 (en dash); write ranges with \"ile ... arası\" (21 Mart ile 19 Nisan arası).",
+    "times": "24-hour clock: 14:32, 12:00 UTC, \"öğle UTC\". Never am or pm.",
+    "ellipsis": "Single character (…) with no leading space in loading states (Hesaplanıyor…, Yer aranıyor…).",
+    "gender": "Turkish has no grammatical gender (o, bu kişi, onun haritası). Keep all copy naturally gender-neutral without awkward workarounds."
+  },
+  "signs": {
+    "aries": {
+      "en": "Aries",
+      "target": "Koç",
+      "cases": {
+        "nominative": "Koç",
+        "locative": "Koç'ta",
+        "dative": "Koç'a",
+        "ablative": "Koç'tan",
+        "genitive": "Koç'un",
+        "accusative": "Koç'u",
+        "possessiveCompound": "Koç burcu",
+        "inSignWithBurc": "Koç burcunda"
+      },
+      "phonologyNotes": "Ends in voiceless ç (Fıstıkçı Şahap), so locative/ablative take -ta/-tan. Last vowel o is back rounded, so genitive/accusative take -un/-u. Does not soften in speech.",
+      "inSign": "Koç'ta",
+      "inSignBurc": "Koç burcunda",
+      "person": "bir Koç (Koç burcu olan biri)",
+      "compounds": [
+        "Koç burcu",
+        "Koç kadını",
+        "Koç erkeği"
+      ],
+      "element": "Ateş",
+      "modality": "Öncü",
+      "searchForm": "koç burcu",
+      "asciiSearchForm": "koc burcu",
+      "burcuRequired": "recommended",
+      "ambiguity": "Also the everyday word for a ram and a coach (koç). Use \"Koç burcu\" in titles, headings, meta descriptions and first mention."
+    },
+    "taurus": {
+      "en": "Taurus",
+      "target": "Boğa",
+      "cases": {
+        "nominative": "Boğa",
+        "locative": "Boğa'da",
+        "dative": "Boğa'ya",
+        "ablative": "Boğa'dan",
+        "genitive": "Boğa'nın",
+        "accusative": "Boğa'yı",
+        "possessiveCompound": "Boğa burcu",
+        "inSignWithBurc": "Boğa burcunda"
+      },
+      "phonologyNotes": "Ends in vowel a (back unrounded): dative/accusative take buffer y (-ya/-yı), genitive takes buffer n (-nın). Contains ğ (U+011F, requires latin-ext font subset).",
+      "inSign": "Boğa'da",
+      "inSignBurc": "Boğa burcunda",
+      "person": "bir Boğa (Boğa burcu olan biri)",
+      "compounds": [
+        "Boğa burcu",
+        "Boğa kadını",
+        "Boğa erkeği"
+      ],
+      "element": "Toprak",
+      "modality": "Sabit",
+      "searchForm": "boğa burcu",
+      "asciiSearchForm": "boga burcu",
+      "burcuRequired": "recommended",
+      "ambiguity": "Also the everyday word for a bull (boğa) and financial jargon \"boğa piyasası\" (bull market). Never pair Boğa with market or financial imagery."
+    },
+    "gemini": {
+      "en": "Gemini",
+      "target": "İkizler",
+      "cases": {
+        "nominative": "İkizler",
+        "locative": "İkizler'de",
+        "dative": "İkizler'e",
+        "ablative": "İkizler'den",
+        "genitive": "İkizler'in",
+        "accusative": "İkizler'i",
+        "possessiveCompound": "İkizler burcu",
+        "inSignWithBurc": "İkizler burcunda"
+      },
+      "phonologyNotes": "Starts with dotted capital İ (U+0130, requires latin-ext font subset and toLocaleLowerCase('tr'); default JS .toLowerCase() produces broken combining sequence i+U+0307). Ends in voiced r with front vowel e, taking -de/-e/-den/-in/-i. Although TDK omits apostrophes after plural -ler on common pluralized proper nouns, Turkish astrological usage treats İkizler as an indivisible sign name (İkizler'de); \"İkizler burcunda\" avoids the apostrophe debate completely.",
+      "inSign": "İkizler'de",
+      "inSignBurc": "İkizler burcunda",
+      "person": "bir İkizler (İkizler burcu olan biri)",
+      "compounds": [
+        "İkizler burcu",
+        "İkizler kadını",
+        "İkizler erkeği"
+      ],
+      "element": "Hava",
+      "modality": "Değişken",
+      "searchForm": "ikizler burcu",
+      "asciiSearchForm": "ikizler burcu",
+      "burcuRequired": "recommended",
+      "ambiguity": "Also the everyday word for twins (ikizler). Use \"İkizler burcu\" in titles, headings and first mention; verb agreement stays singular when referring to the sign."
+    },
+    "cancer": {
+      "en": "Cancer",
+      "target": "Yengeç",
+      "cases": {
+        "nominative": "Yengeç",
+        "locative": "Yengeç'te",
+        "dative": "Yengeç'e",
+        "ablative": "Yengeç'ten",
+        "genitive": "Yengeç'in",
+        "accusative": "Yengeç'i",
+        "possessiveCompound": "Yengeç burcu",
+        "inSignWithBurc": "Yengeç burcunda"
+      },
+      "phonologyNotes": "Ends in voiceless ç (Fıstıkçı Şahap) with front vowel e, so locative/ablative take -te/-ten. Per TDK proper-noun rules, ç stays written as ç before the apostrophe (Yengeç'e, Yengeç'in) while softening to c in speech.",
+      "inSign": "Yengeç'te",
+      "inSignBurc": "Yengeç burcunda",
+      "person": "bir Yengeç (Yengeç burcu olan biri)",
+      "compounds": [
+        "Yengeç burcu",
+        "Yengeç kadını",
+        "Yengeç erkeği"
+      ],
+      "element": "Su",
+      "modality": "Öncü",
+      "searchForm": "yengeç burcu",
+      "asciiSearchForm": "yengec burcu",
+      "burcuRequired": "recommended",
+      "ambiguity": "Everyday word for crab (yengeç). Unlike English and German, Turkish uses a completely separate word (kanser) for the disease, so there is no medical collision; still write \"Yengeç burcu\" in titles and first mentions."
+    },
+    "leo": {
+      "en": "Leo",
+      "target": "Aslan",
+      "cases": {
+        "nominative": "Aslan",
+        "locative": "Aslan'da",
+        "dative": "Aslan'a",
+        "ablative": "Aslan'dan",
+        "genitive": "Aslan'ın",
+        "accusative": "Aslan'ı",
+        "possessiveCompound": "Aslan burcu",
+        "inSignWithBurc": "Aslan burcunda"
+      },
+      "phonologyNotes": "Ends in voiced n with back unrounded vowel a, taking -da/-a/-dan/-ın/-ı.",
+      "inSign": "Aslan'da",
+      "inSignBurc": "Aslan burcunda",
+      "person": "bir Aslan (Aslan burcu olan biri)",
+      "compounds": [
+        "Aslan burcu",
+        "Aslan kadını",
+        "Aslan erkeği"
+      ],
+      "element": "Ateş",
+      "modality": "Sabit",
+      "searchForm": "aslan burcu",
+      "asciiSearchForm": "aslan burcu",
+      "burcuRequired": "recommended",
+      "ambiguity": "Also the animal (lion) and a common Turkish surname and given name."
+    },
+    "virgo": {
+      "en": "Virgo",
+      "target": "Başak",
+      "cases": {
+        "nominative": "Başak",
+        "locative": "Başak'ta",
+        "dative": "Başak'a",
+        "ablative": "Başak'tan",
+        "genitive": "Başak'ın",
+        "accusative": "Başak'ı",
+        "possessiveCompound": "Başak burcu",
+        "inSignWithBurc": "Başak burcunda"
+      },
+      "phonologyNotes": "Contains ş (U+015F, requires latin-ext font subset). Ends in voiceless k (Fıstıkçı Şahap) with back vowel a, so locative/ablative take -ta/-tan. Per TDK proper-noun rules, k stays written as k before the apostrophe (Başak'a, Başak'ın) while softening to ğ in speech.",
+      "inSign": "Başak'ta",
+      "inSignBurc": "Başak burcunda",
+      "person": "bir Başak (Başak burcu olan biri)",
+      "compounds": [
+        "Başak burcu",
+        "Başak kadını",
+        "Başak erkeği"
+      ],
+      "element": "Toprak",
+      "modality": "Değişken",
+      "searchForm": "başak burcu",
+      "asciiSearchForm": "basak burcu",
+      "burcuRequired": "recommended",
+      "ambiguity": "Everyday word for an ear of grain/wheat and a common Turkish female given name. Unlike English/German, it does not mean virgin (bakire), so there is no sexual ambiguity; still use \"Başak burcu\" in titles, headings and first mention."
+    },
+    "libra": {
+      "en": "Libra",
+      "target": "Terazi",
+      "cases": {
+        "nominative": "Terazi",
+        "locative": "Terazi'de",
+        "dative": "Terazi'ye",
+        "ablative": "Terazi'den",
+        "genitive": "Terazi'nin",
+        "accusative": "Terazi'yi",
+        "possessiveCompound": "Terazi burcu",
+        "inSignWithBurc": "Terazi burcunda"
+      },
+      "phonologyNotes": "Ends in front unrounded vowel i: dative/accusative take buffer y (-ye/-yi), genitive takes buffer n (-nin). Uppercasing MUST use toLocaleUpperCase('tr') -> \"TERAZİ\" (dotted İ), never \"TERAZI\".",
+      "inSign": "Terazi'de",
+      "inSignBurc": "Terazi burcunda",
+      "person": "bir Terazi (Terazi burcu olan biri)",
+      "compounds": [
+        "Terazi burcu",
+        "Terazi kadını",
+        "Terazi erkeği"
+      ],
+      "element": "Hava",
+      "modality": "Öncü",
+      "searchForm": "terazi burcu",
+      "asciiSearchForm": "terazi burcu",
+      "burcuRequired": "required",
+      "ambiguity": "Everyday word for a weighing scale (terazi). Always write \"Terazi burcu\" in titles, headings, meta descriptions, link text and first mention. Keep away from body weight or diet references."
+    },
+    "scorpio": {
+      "en": "Scorpio",
+      "target": "Akrep",
+      "cases": {
+        "nominative": "Akrep",
+        "locative": "Akrep'te",
+        "dative": "Akrep'e",
+        "ablative": "Akrep'ten",
+        "genitive": "Akrep'in",
+        "accusative": "Akrep'i",
+        "possessiveCompound": "Akrep burcu",
+        "inSignWithBurc": "Akrep burcunda"
+      },
+      "phonologyNotes": "Ends in voiceless p (Fıstıkçı Şahap) with front vowel e, taking -te/-ten. Per TDK proper-noun rules, p stays written as p before the apostrophe (Akrep'e, Akrep'in) while softening to b in speech.",
+      "inSign": "Akrep'te",
+      "inSignBurc": "Akrep burcunda",
+      "person": "bir Akrep (Akrep burcu olan biri)",
+      "compounds": [
+        "Akrep burcu",
+        "Akrep kadını",
+        "Akrep erkeği"
+      ],
+      "element": "Su",
+      "modality": "Sabit",
+      "searchForm": "akrep burcu",
+      "asciiSearchForm": "akrep burcu",
+      "burcuRequired": "recommended",
+      "ambiguity": "Also the animal (scorpion) and the hour hand of a clock. Use \"Akrep burcu\" in titles, headings and first mention."
+    },
+    "sagittarius": {
+      "en": "Sagittarius",
+      "target": "Yay",
+      "cases": {
+        "nominative": "Yay",
+        "locative": "Yay'da",
+        "dative": "Yay'a",
+        "ablative": "Yay'dan",
+        "genitive": "Yay'ın",
+        "accusative": "Yay'ı",
+        "possessiveCompound": "Yay burcu",
+        "inSignWithBurc": "Yay burcunda"
+      },
+      "phonologyNotes": "Ends in voiced y with back unrounded vowel a, taking -da/-a/-dan/-ın/-ı.",
+      "inSign": "Yay'da",
+      "inSignBurc": "Yay burcunda",
+      "person": "bir Yay (Yay burcu olan biri)",
+      "compounds": [
+        "Yay burcu",
+        "Yay kadını",
+        "Yay erkeği"
+      ],
+      "element": "Ateş",
+      "modality": "Değişken",
+      "searchForm": "yay burcu",
+      "asciiSearchForm": "yay burcu",
+      "burcuRequired": "required",
+      "ambiguity": "Also the everyday word for bow or spring (yay) and the imperative of the verb yaymak (spread). Always write \"Yay burcu\" in titles, headings, meta descriptions and first mention."
+    },
+    "capricorn": {
+      "en": "Capricorn",
+      "target": "Oğlak",
+      "cases": {
+        "nominative": "Oğlak",
+        "locative": "Oğlak'ta",
+        "dative": "Oğlak'a",
+        "ablative": "Oğlak'tan",
+        "genitive": "Oğlak'ın",
+        "accusative": "Oğlak'ı",
+        "possessiveCompound": "Oğlak burcu",
+        "inSignWithBurc": "Oğlak burcunda"
+      },
+      "phonologyNotes": "Contains ğ (U+011F, requires latin-ext font subset). Ends in voiceless k (Fıstıkçı Şahap) with back vowel a, taking -ta/-tan. Written Oğlak'a/Oğlak'ın per TDK proper-noun rule, pronounced with ğ softening.",
+      "inSign": "Oğlak'ta",
+      "inSignBurc": "Oğlak burcunda",
+      "person": "bir Oğlak (Oğlak burcu olan biri)",
+      "compounds": [
+        "Oğlak burcu",
+        "Oğlak kadını",
+        "Oğlak erkeği"
+      ],
+      "element": "Toprak",
+      "modality": "Öncü",
+      "searchForm": "oğlak burcu",
+      "asciiSearchForm": "oglak burcu",
+      "burcuRequired": "recommended",
+      "ambiguity": "Also the everyday word for a kid goat (oğlak). Use \"Oğlak burcu\" in titles, headings and first mention."
+    },
+    "aquarius": {
+      "en": "Aquarius",
+      "target": "Kova",
+      "cases": {
+        "nominative": "Kova",
+        "locative": "Kova'da",
+        "dative": "Kova'ya",
+        "ablative": "Kova'dan",
+        "genitive": "Kova'nın",
+        "accusative": "Kova'yı",
+        "possessiveCompound": "Kova burcu",
+        "inSignWithBurc": "Kova burcunda"
+      },
+      "phonologyNotes": "Ends in back unrounded vowel a: dative/accusative take buffer y (-ya/-yı), genitive takes buffer n (-nın).",
+      "inSign": "Kova'da",
+      "inSignBurc": "Kova burcunda",
+      "person": "bir Kova (Kova burcu olan biri)",
+      "compounds": [
+        "Kova burcu",
+        "Kova kadını",
+        "Kova erkeği"
+      ],
+      "element": "Hava",
+      "modality": "Sabit",
+      "searchForm": "kova burcu",
+      "asciiSearchForm": "kova burcu",
+      "burcuRequired": "required",
+      "ambiguity": "Everyday word for a bucket (kova). Always write \"Kova burcu\" in titles, headings, meta descriptions, link text and first mention."
+    },
+    "pisces": {
+      "en": "Pisces",
+      "target": "Balık",
+      "cases": {
+        "nominative": "Balık",
+        "locative": "Balık'ta",
+        "dative": "Balık'a",
+        "ablative": "Balık'tan",
+        "genitive": "Balık'ın",
+        "accusative": "Balık'ı",
+        "possessiveCompound": "Balık burcu",
+        "inSignWithBurc": "Balık burcunda"
+      },
+      "phonologyNotes": "Contains dotless ı (U+0131, requires latin-ext font subset and toLocaleUpperCase('tr') -> \"BALIK\" / toLocaleLowerCase('tr') -> \"balık\"). Ends in voiceless k (Fıstıkçı Şahap) with back unrounded ı, taking -ta/-tan. Written Balık'a/Balık'ın per TDK proper-noun rule, pronounced with ğ softening.",
+      "inSign": "Balık'ta",
+      "inSignBurc": "Balık burcunda",
+      "person": "bir Balık (Balık burcu olan biri)",
+      "compounds": [
+        "Balık burcu",
+        "Balık kadını",
+        "Balık erkeği"
+      ],
+      "element": "Su",
+      "modality": "Değişken",
+      "searchForm": "balık burcu",
+      "asciiSearchForm": "balik burcu",
+      "burcuRequired": "required",
+      "ambiguity": "Everyday word for fish (balık). Always write \"Balık burcu\" in titles, headings, meta descriptions, link text and first mention."
+    }
+  },
+  "planets": {
+    "Sun": "Güneş",
+    "Moon": "Ay",
+    "Mercury": "Merkür",
+    "Venus": "Venüs",
+    "Mars": "Mars",
+    "Jupiter": "Jüpiter",
+    "Saturn": "Satürn",
+    "Uranus": "Uranüs",
+    "Neptune": "Neptün",
+    "Pluto": "Plüton",
+    "North Node": "Kuzey Ay Düğümü",
+    "South Node": "Güney Ay Düğümü"
+  },
+  "planetDetails": {
+    "Sun": {
+      "genitive": "Güneş'in",
+      "locative": "Güneş'te",
+      "dative": "Güneş'e",
+      "note": "Capitalized in astronomical/astrological usage per TDK (Güneş Aslan'da, Güneş burcu, Güneş dönüşü)."
+    },
+    "Moon": {
+      "genitive": "Ay'ın",
+      "locative": "Ay'da",
+      "dative": "Ay'a",
+      "note": "Capitalized for the celestial body (Ay Yengeç'te, Ay burcu, Ay evresi); lowercase \"ay\" means calendar month."
+    },
+    "Mercury": {
+      "genitive": "Merkür'ün",
+      "locative": "Merkür'de",
+      "dative": "Merkür'e",
+      "note": "Merkür retroda / Merkür retrosu."
+    },
+    "Venus": {
+      "genitive": "Venüs'ün",
+      "locative": "Venüs'te",
+      "dative": "Venüs'e",
+      "note": "Ends in voiceless s (Fıstıkçı Şahap), so locative/ablative take -te/-ten."
+    },
+    "Mars": {
+      "genitive": "Mars'ın",
+      "locative": "Mars'ta",
+      "dative": "Mars'a",
+      "note": "Ends in voiceless s with back vowel a, taking -ta/-tan."
+    },
+    "Jupiter": {
+      "genitive": "Jüpiter'in",
+      "locative": "Jüpiter'de",
+      "dative": "Jüpiter'e",
+      "note": "Always Jüpiter (with ü) for the planet. When naming the independent external service in wing copy, write \"bağımsız Jupiter hizmeti\" (ASCII u) so readers never confuse it with the planet."
+    },
+    "Saturn": {
+      "genitive": "Satürn'ün",
+      "locative": "Satürn'de",
+      "dative": "Satürn'e",
+      "note": "Saturn return: Satürn dönüşü."
+    },
+    "Uranus": {
+      "genitive": "Uranüs'ün",
+      "locative": "Uranüs'te",
+      "dative": "Uranüs'e",
+      "note": "Ends in voiceless s, taking -te/-ten."
+    },
+    "Neptune": {
+      "genitive": "Neptün'ün",
+      "locative": "Neptün'de",
+      "dative": "Neptün'e",
+      "note": "Never \"Neptune\" in Turkish copy."
+    },
+    "Pluto": {
+      "genitive": "Plüton'un",
+      "locative": "Plüton'da",
+      "dative": "Plüton'a",
+      "note": "Standard TDK and Turkish astronomy spelling is Plüton (some astrology blogs write Plüto; keep Plüton consistent across the site). In astrological prose it is treated as a planet; note \"cüce gezegen\" only on astronomical notes."
+    },
+    "North Node": {
+      "genitive": "Kuzey Ay Düğümü'nün",
+      "locative": "Kuzey Ay Düğümü'nde",
+      "dative": "Kuzey Ay Düğümü'ne",
+      "note": "Short form: Kuzey Düğümü (KAD). Traditional: Ejderhanın Başı (history notes only)."
+    },
+    "South Node": {
+      "genitive": "Güney Ay Düğümü'nün",
+      "locative": "Güney Ay Düğümü'nde",
+      "dative": "Güney Ay Düğümü'ne",
+      "note": "Short form: Güney Düğümü (GAD). Traditional: Ejderhanın Kuyruğu (history notes only)."
+    }
+  },
+  "aspects": {
+    "conjunction": "Kavuşum",
+    "sextile": "Sekstil",
+    "square": "Kare",
+    "trine": "Üçgen",
+    "opposition": "Karşıt"
+  },
+  "aspectDetails": {
+    "conjunction": {
+      "angle": "0°",
+      "phrase": "ile kavuşum yapıyor",
+      "shorthand": "Mars kavuşum Venüs",
+      "note": "Also \"kavuşum açısı\"."
+    },
+    "sextile": {
+      "angle": "60°",
+      "phrase": "ile sekstil açı yapıyor",
+      "shorthand": "Ay sekstil Satürn",
+      "note": "Plain-Turkish alternative: altmışlık açı. Sekstil is compact and standard in modern Turkish astrology tables."
+    },
+    "square": {
+      "angle": "90°",
+      "phrase": "ile kare açı yapıyor",
+      "shorthand": "Satürn kare Güneş",
+      "note": "Also \"kare açı\"."
+    },
+    "trine": {
+      "angle": "120°",
+      "phrase": "ile üçgen açı yapıyor",
+      "shorthand": "Jüpiter üçgen Ay",
+      "note": "Prefer Üçgen over loanword trigon."
+    },
+    "opposition": {
+      "angle": "180°",
+      "phrase": "ile karşıt açı yapıyor",
+      "shorthand": "Güneş karşıt Ay",
+      "note": "Prefer Karşıt over loanword opozisyon."
+    }
+  },
+  "moonPhases": {
+    "New Moon": "Yeni Ay",
+    "Waxing Crescent": "Büyüyen Hilal",
+    "First Quarter": "İlk Dördün",
+    "Waxing Gibbous": "Büyüyen Şişkin Ay",
+    "Full Moon": "Dolunay",
+    "Waning Gibbous": "Küçülen Şişkin Ay",
+    "Last Quarter": "Son Dördün",
+    "Waning Crescent": "Küçülen Hilal"
+  },
+  "moonPhaseDetails": {
+    "New Moon": {
+      "inProse": "Yeni Ay",
+      "note": "Written as two words per TDK (Yeni Ay)."
+    },
+    "Waxing Crescent": {
+      "inProse": "Büyüyen Hilal",
+      "alsoCalled": "ilk hilal"
+    },
+    "First Quarter": {
+      "inProse": "İlk Dördün",
+      "note": "Starts with dotted İ (U+0130)."
+    },
+    "Waxing Gibbous": {
+      "inProse": "Büyüyen Şişkin Ay",
+      "alsoCalled": "büyüyen ay (yarıdan fazla aydınlık)"
+    },
+    "Full Moon": {
+      "inProse": "Dolunay",
+      "note": "Written as one word per TDK."
+    },
+    "Waning Gibbous": {
+      "inProse": "Küçülen Şişkin Ay",
+      "alsoCalled": "küçülen ay (yarıdan fazla aydınlık)"
+    },
+    "Last Quarter": {
+      "inProse": "Son Dördün"
+    },
+    "Waning Crescent": {
+      "inProse": "Küçülen Hilal",
+      "alsoCalled": "son hilal"
+    }
+  },
+  "houses": {
+    "1": {
+      "ordinal": "birinci ev",
+      "short": "1. ev",
+      "theme": "dış görünüm, yeni başlangıçlar ve kendini ortaya koyma biçimin"
+    },
+    "2": {
+      "ordinal": "ikinci ev",
+      "short": "2. ev",
+      "theme": "değerler, maddi kaynaklar ve sana güven veren şeyler"
+    },
+    "3": {
+      "ordinal": "üçüncü ev",
+      "short": "3. ev",
+      "theme": "iletişim, mesajlar ve yakın çevren"
+    },
+    "4": {
+      "ordinal": "dördüncü ev",
+      "short": "4. ev",
+      "theme": "ev, aile ve köklerin"
+    },
+    "5": {
+      "ordinal": "beşinci ev",
+      "short": "5. ev",
+      "theme": "keyif, aşk ve içinden gelerek ürettiklerin"
+    },
+    "6": {
+      "ordinal": "altıncı ev",
+      "short": "6. ev",
+      "theme": "günlük düzen, iş ve rutinler"
+    },
+    "7": {
+      "ordinal": "yedinci ev",
+      "short": "7. ev",
+      "theme": "ortaklıklar, yakın ilişkiler ve karşılıklı anlaşmalar"
+    },
+    "8": {
+      "ordinal": "sekizinci ev",
+      "short": "8. ev",
+      "theme": "ortak para, borçlar ve derin güven"
+    },
+    "9": {
+      "ordinal": "dokuzuncu ev",
+      "short": "9. ev",
+      "theme": "yolculuklar, yükseköğrenim ve inançlar"
+    },
+    "10": {
+      "ordinal": "onuncu ev",
+      "short": "10. ev",
+      "theme": "kariyer, itibar ve dışarıdan görünen yönün"
+    },
+    "11": {
+      "ordinal": "on birinci ev",
+      "short": "11. ev",
+      "theme": "arkadaşlıklar, topluluklar ve gelecek planları"
+    },
+    "12": {
+      "ordinal": "on ikinci ev",
+      "short": "12. ev",
+      "theme": "içe çekilme, dinlenme ve perde arkasında işleyen süreçler"
+    }
+  },
+  "terms": {
+    "birth chart": "doğum haritası",
+    "rising sign": "yükselen burç",
+    "Sun sign": "Güneş burcu",
+    "house": "ev",
+    "retrograde": "retro",
+    "eclipse": "tutulma",
+    "compatibility": "uyum",
+    "horoscope": "burç yorumu",
+    "Reading confidence NN%": "Yorum netliği %NN"
+  },
+  "termNotes": {
+    "Reading confidence NN%": "Proposal; the wording of the label is claim wording and needs Dias's yes. In Turkish, % precedes the number with no space (%40, %55, %70, %95). Explanation note matching src/ai-tools/reading-confidence.ts: \"Yorum netliği, yorum için hangi bilgilerin mevcut olduğunu gösterir: yalnızca Güneş burcuyla (tarih olmadan) %40, doğum tarihiyle fakat saat veya yer eksikse %55, tarih, saat ve yer birlikte girildiğinde %70; 1° altında orb'a sahip adlandırılmış bir açı varsa buna 5 yüzde puanı eklenir (en fazla %95). Bir olayın gerçekleşme olasılığını ifade etmez.\"",
+    "compatibility": "Tool label (Uyum). Covers romantic partners, friends, family and colleagues, so never use \"aşk uyumu\" as the global label. For two charts compared in detail: harita karşılaştırması; technical: sinastri. Search form for sign pairs: \"{a} {b} uyumu\".",
+    "horoscope": "Turkish readers search \"burç yorumu\" (günlük burç yorumu, haftalık burç yorumu, aylık burç yorumu, yıllık burç yorumu), not \"horoskop\". Never use \"fal\" (fortune-telling)."
+  },
+  "additionalTerms": {
+    "chart": {
+      "target": "harita",
+      "note": "Use \"doğum haritası\" wherever bare \"harita\" could read as a geographic map."
+    },
+    "natal (prefix)": {
+      "target": "Natal",
+      "note": "Established compact term in Turkish astrology (Natal Ay, Natal Satürn). In warmer running text prefer \"doğum haritandaki\"."
+    },
+    "Moon sign": {
+      "target": "Ay burcu",
+      "note": "Search form: ay burcu hesaplama."
+    },
+    "zodiac sign": {
+      "target": "burç",
+      "note": "Plural: burçlar."
+    },
+    "zodiac": {
+      "target": "zodyak",
+      "note": "Also burçlar kuşağı in introductory explanations."
+    },
+    "the big three": {
+      "target": "Büyük Üçlü",
+      "note": "Güneş, Ay ve yükselen."
+    },
+    "Ascendant": {
+      "target": "Yükselen (ASC)",
+      "note": "Everyday search term: yükselen burç hesaplama."
+    },
+    "Descendant": {
+      "target": "Alçalan (DSC)"
+    },
+    "Midheaven": {
+      "target": "Tepe Noktası (MC)"
+    },
+    "IC": {
+      "target": "Dip Noktası (IC)"
+    },
+    "angles": {
+      "target": "köşe noktaları",
+      "note": "AC, DC, MC and IC. Never translate as \"açılar\", which means aspects."
+    },
+    "chart ruler": {
+      "target": "harita yöneticisi",
+      "note": "Also: yükselen yöneticisi."
+    },
+    "ruler": {
+      "target": "yönetici",
+      "note": "Bir burcu yöneten gezegen."
+    },
+    "house system": {
+      "target": "ev sistemi"
+    },
+    "whole sign houses": {
+      "target": "Tüm Burç evleri",
+      "note": "Short label: Tüm Burç."
+    },
+    "Placidus houses": {
+      "target": "Placidus evleri"
+    },
+    "cusp": {
+      "target": "ev girişi",
+      "note": "For a birthday between two signs: burç sınırı, never \"Cusp\"."
+    },
+    "aspect": {
+      "target": "açı",
+      "note": "Plural: açılar."
+    },
+    "orb": {
+      "target": "orb",
+      "note": "Standard Turkish astrology term; explain as \"açı payı\" if needed. Degrees without a space: 3°."
+    },
+    "applying": {
+      "target": "yaklaşan"
+    },
+    "separating": {
+      "target": "uzaklaşan"
+    },
+    "transit": {
+      "target": "transit",
+      "note": "Plural: transitler. Transit Ay, transit Satürn."
+    },
+    "direct": {
+      "target": "ileri hareket",
+      "note": "Merkür ileri harekette / ileri harekete geçiyor."
+    },
+    "station": {
+      "target": "durağan",
+      "note": "durağan konum / duraklama."
+    },
+    "ingress": {
+      "target": "burç geçişi",
+      "note": "Mars Boğa burcuna geçiyor."
+    },
+    "retrograde (noun)": {
+      "target": "retro",
+      "note": "Also geri hareket in explanations. Page label: Retrolar. Merkür retrosu is the everyday phrase."
+    },
+    "solar eclipse": {
+      "target": "Güneş tutulması"
+    },
+    "lunar eclipse": {
+      "target": "Ay tutulması"
+    },
+    "Saturn return": {
+      "target": "Satürn dönüşü",
+      "note": "Ordinals: Birinci, İkinci, Üçüncü, Dördüncü dönüş."
+    },
+    "solar return": {
+      "target": "Güneş dönüşü"
+    },
+    "lunar return": {
+      "target": "Ay dönüşü"
+    },
+    "return chart": {
+      "target": "dönüş haritası"
+    },
+    "synastry": {
+      "target": "harita karşılaştırması",
+      "note": "Technical: sinastri. Global tool label is Uyum."
+    },
+    "composite": {
+      "target": "kompozit harita"
+    },
+    "progression": {
+      "target": "ilerletim",
+      "note": "Technical: progresyon (ikincil ilerletim)."
+    },
+    "decan": {
+      "target": "dekan"
+    },
+    "element": {
+      "target": "element",
+      "note": "Ateş, Toprak, Hava, Su; ateş burçları, toprak burçları, hava burçları, su burçları."
+    },
+    "modality": {
+      "target": "nitelik",
+      "note": "Öncü (cardinal), Sabit (fixed), Değişken (mutable)."
+    },
+    "domicile": {
+      "target": "yönetici",
+      "note": "Also: kendi burcunda."
+    },
+    "exaltation": {
+      "target": "yücelim"
+    },
+    "detriment": {
+      "target": "zararlı"
+    },
+    "fall": {
+      "target": "düşüş"
+    },
+    "dignity": {
+      "target": "asalet",
+      "note": "Essential dignity: temel asalet."
+    },
+    "tropical zodiac": {
+      "target": "tropikal zodyak",
+      "note": "The site computes the tropical zodiac."
+    },
+    "sidereal zodiac": {
+      "target": "sideral zodyak"
+    },
+    "reading (interpretation)": {
+      "target": "yorum",
+      "note": "Plural: yorumlar. Never \"Reading\" and never \"fal\"."
+    },
+    "daily horoscope": {
+      "target": "günlük burç yorumu",
+      "note": "Search form: {burç} burcu günlük yorumu."
+    },
+    "weekly horoscope": {
+      "target": "haftalık burç yorumu",
+      "note": "Search form: {burç} burcu haftalık."
+    },
+    "monthly horoscope": {
+      "target": "aylık burç yorumu",
+      "note": "Search form: {burç} burcu aylık."
+    },
+    "yearly horoscope": {
+      "target": "yıllık burç yorumu",
+      "note": "Search form: {burç} burcu 2027 yorumu."
+    },
+    "year ahead": {
+      "target": "önündeki yıl"
+    },
+    "due date": {
+      "target": "tahmini doğum tarihi"
+    },
+    "birth details": {
+      "target": "doğum bilgileri",
+      "note": "Date, time and place together."
+    },
+    "birth time": {
+      "target": "doğum saati"
+    },
+    "birthplace": {
+      "target": "doğum yeri"
+    },
+    "universal time": {
+      "target": "evrensel saat (UTC)",
+      "note": "UTC stays UTC. \"12:00 UTC\", \"öğle UTC\"."
+    },
+    "local mean time": {
+      "target": "yerel ortalama saat"
+    },
+    "daylight saving time change": {
+      "target": "yaz saati uygulaması",
+      "note": "Clocks spring forward: saatler ileri alındı; fall back: saatler geri alındı."
+    },
+    "calculation receipt": {
+      "target": "hesaplama belgesi"
+    },
+    "engine": {
+      "target": "hesaplama motoru",
+      "note": "Compact UI version prefix: \"motor v\". The package keeps its name @zodiacs/engine."
+    },
+    "saved charts": {
+      "target": "Kayıtlı haritalar",
+      "note": "Open question for the native reader: Kayıtlı haritalar vs the longer Kayıtlı doğum haritaları."
+    },
+    "sync": {
+      "target": "eşitleme",
+      "note": "Verb: eşitlemek (eşitle, eşitleniyor)."
+    },
+    "sign in / sign out": {
+      "target": "giriş yap / çıkış yap",
+      "note": "Giriş bağlantısı."
+    },
+    "unsubscribe": {
+      "target": "abonelikten çık",
+      "note": "İstediğin zaman abonelikten çıkabilirsin."
+    },
+    "email": {
+      "target": "e-posta",
+      "note": "e-posta adresi."
+    },
+    "tools (navigation)": {
+      "target": "Araçlar",
+      "note": "Hesaplayıcı for a single calculator when needed."
+    },
+    "Chinese zodiac": {
+      "target": "Çin astrolojisi burçları",
+      "note": "A separate tradition from Western tropical astrology."
+    },
+    "numerology": {
+      "target": "numeroloji",
+      "note": "Separate tradition; every answer says \"Numeroloji ayrı bir gelenektir, astroloji değildir.\" and carries no Yorum netliği label."
+    },
+    "tarot": {
+      "target": "tarot",
+      "note": "Separate tradition; every answer says \"Tarot ayrı bir gelenektir, astroloji değildir.\" and carries no Yorum netliği label."
+    }
+  },
+  "brandLocked": {
+    "Zodiacs.org": "Never translated. Takes Turkish proper-noun apostrophe before suffixes: Zodiacs.org'a, Zodiacs.org'da, Zodiacs.org'un.",
+    "Astrofolio": "The wing's navigation label in every locale (navCollect). Takes apostrophe before suffixes: Astrofolio'yu, Astrofolio'nun.",
+    "Registry": "Footer column heading only (footerRegistry). In running text the wing is \"Kayıt\" (resmi Kayıt).",
+    "Zodiac": "The name of a single record in the wing: \"Zodiac nasıl satın alınır\". Not the Turkish word for the zodiac (zodyak).",
+    "Guide": "The assistant's name. Repeat the name instead of pronouns: Guide, Guide'a.",
+    "Fomo": "Independent service, wing only.",
+    "Jupiter": "When naming the independent exchange service, write \"bağımsız Jupiter hizmeti\" (ASCII u) so it is never confused with the planet Jüpiter.",
+    "SDK": "Unchanged.",
+    "Widgets": "Footer label kept as Widgets (matches EN/ES/FR/DE); native reviewer may evaluate \"Widget'lar\".",
+    "GeoNames": "With its licence \"CC BY 4.0\".",
+    "SIL OFL 1.1": "Font licence name.",
+    "UTC": "Unchanged.",
+    "Placidus": "House system name."
+  },
+  "englishSeam": {
+    "suffix": " (şimdilik yalnızca İngilizce)",
+    "aria": "İçerik şimdilik yalnızca İngilizce",
+    "badge": "EN",
+    "compact": " (İngilizce)",
+    "useCompactFor": "Short labels whose destination is English, as es, pt, fr, it and de do for \"birthday\": birthday (\"Doğum günü (İngilizce)\") and the Astrofolio navigation description.",
+    "never": [
+      "yakında",
+      "çok yakında",
+      "pek yakında",
+      "gelecek",
+      "eklenecek",
+      "coming soon",
+      "any date or month"
+    ],
+    "note": "States the present fact and promises nothing about future translation dates."
+  },
+  "navigation": {
+    "status": "Proposals for SiteNav.astro strings that live outside catalog.json. The Astrofolio description is owner-approved copy in every locale and needs Dias's yes plus an exact entry in isAstrofolioNavigationDescription before it ships.",
+    "astrofolioDescription": "Resmi Zodiac token koleksiyonu (İngilizce)",
+    "developers": "Geliştiriciler",
+    "todayDescription": "Burçlara göre bugünün gökyüzü",
+    "horoscopeDescription": "Burcun için günlük yorumlar",
+    "savedDescription": "Doğum haritan ve eklediğin kişiler",
+    "search": "Sitede ara",
+    "openMenu": "Menüyü aç",
+    "closeMenu": "Menüyü kapat",
+    "languageName": "Türkçe"
+  },
+  "bannedTerms": {
+    "note": "Proposed for R0, written for Turkish agglutination and the dotted/dotless-i casing split: JavaScript \\b treats ç, ğ, ı, İ, ö, ş and ü as non-word characters, so every pattern uses \\p{L} lookarounds. Furthermore, JavaScript's /iu flag uses Unicode simple case folding, where I does NOT fold to ı and İ does NOT fold to i (/yatırım/iu fails on YATIRIM and /piyasa/iu fails on PİYASA). Every Turkish regex therefore writes [ıI] for dotless ı/I and [iİ] for dotted i/İ. All test vectors below (including ALL-CAPS forms) were verified directly in Node 26 on 2026-12-14.",
+    "copyRules": {
+      "file": "src/lib/locale-expansion/copy-rules.ts",
+      "target": "BANNED.tr (typed via a dedicated CopyRuleLocale so copyProblems('tr', ...) type-checks at R0 without widening ExpansionLocale across R1 horoscope renderers)",
+      "flags": "iu",
+      "source": "(?<![\\p{L}\\p{N}_])(?:yat[ıI]r[ıI]m\\p{L}*|f[iİ]nans(?:al\\s+(?:tavs[iİ]ye|dan[ıI]şman)|dan[ıI]şman)\\p{L}*|portföy\\p{L}*|temettü\\p{L}*|h[iİ]sse(?:s[iİ]\\p{L}*|ler\\p{L}*|dar\\p{L}*|\\s+sened\\p{L}*)?|borsa\\p{L}*|p[iİ]yasa\\p{L}*|speküla\\p{L}*|bah[iİ]s\\p{L}*|[iİ]ddaa\\p{L}*|kumar\\p{L}*|gaz[iİ]no\\p{L}*|cas[iİ]no\\p{L}*|p[iİ]yango\\p{L}*|loto\\p{L}*|şans\\s+oyun\\p{L}*|kaz[ıI]\\s+kazan|jackpot\\p{L}*|garant[iİ]\\p{L}*|kr[iİ]pto(?!graf|loj)\\p{L}*|blok\\s?z[iİ]nc[iİ]r\\p{L}*|blockcha[iİ]n\\p{L}*|token\\p{L}*|jeton\\p{L}*|co[iİ]n\\p{L}*|altco[iİ]n\\p{L}*|memeco[iİ]n\\p{L}*|teşh[iİ]s\\p{L}*|t[ıI]bb[iİ]\\s+(?:tan[ıI]|tedav[iİ])\\p{L}*|tan[ıI]\\s+koy\\p{L}*|hastal[ıI][kğ]\\p{L}*|kanser\\p{L}*|tedav[iİ]\\p{L}*|terap[iİ]\\p{L}*|ps[iİ]k[iİ]yatr\\p{L}*|[iİ]laç\\p{L}*|reçete\\p{L}*)(?![\\p{L}\\p{N}_])",
+      "covers": "Investing and financial advice, stocks/exchanges/markets, betting, lotteries and gambling, guarantees, crypto, blockchain, tokens and coins, medical diagnoses, diseases (including kanser, which is never a zodiac sign in Turkish), therapy, medicines and prescriptions.",
+      "mustMatch": [
+        "yatırım",
+        "YATIRIM",
+        "yatırımcı",
+        "yatırım tavsiyesi",
+        "finansal tavsiye",
+        "FİNANSAL TAVSİYE",
+        "finansal danışmanlık",
+        "portföy",
+        "temettü",
+        "hisse",
+        "hisse senedi",
+        "hisseler",
+        "hissedar",
+        "borsa",
+        "BORSA",
+        "borsada",
+        "piyasa",
+        "PİYASA",
+        "piyasalar",
+        "spekülasyon",
+        "bahis",
+        "BAHİS",
+        "bahisler",
+        "iddaa",
+        "İDDAA",
+        "kumar",
+        "kumarhane",
+        "gazino",
+        "casino",
+        "piyango",
+        "PİYANGO",
+        "loto",
+        "şans oyunları",
+        "kazı kazan",
+        "jackpot",
+        "garanti",
+        "GARANTİ",
+        "garantili",
+        "garantiler",
+        "kripto",
+        "KRİPTO",
+        "kripto para",
+        "kriptopara",
+        "blokzincir",
+        "blok zincir",
+        "blockchain",
+        "token",
+        "tokenlar",
+        "jeton",
+        "coin",
+        "altcoin",
+        "memecoin",
+        "teşhis",
+        "TEŞHİS",
+        "tıbbi tanı",
+        "tanı koymak",
+        "hastalık",
+        "HASTALIK",
+        "hastalığı",
+        "kanser",
+        "KANSER",
+        "tedavi",
+        "TEDAVİ",
+        "terapi",
+        "terapist",
+        "psikiyatri",
+        "ilaç",
+        "İLAÇ",
+        "reçete"
+      ],
+      "mustNotMatch": [
+        "hissetmek",
+        "hissedersin",
+        "hissi",
+        "his",
+        "tanımak",
+        "tanıdık",
+        "tanım",
+        "tanımlamak",
+        "kriptografi",
+        "kriptografik",
+        "kriptoloji",
+        "Yengeç",
+        "Yengeç burcu",
+        "Boğa burcu",
+        "Terazi burcu",
+        "para",
+        "ortak para",
+        "bütçe",
+        "maaş",
+        "faturalar",
+        "hava durumu",
+        "oran",
+        "olasılık",
+        "doğum haritası",
+        "burç yorumu",
+        "sağlıklı sınırlar",
+        "dinlenmek"
+      ]
+    },
+    "englishLeftover": {
+      "file": "src/lib/locale-expansion/copy-rules.ts",
+      "target": "ENGLISH_LEFTOVER for tr (case-insensitive with Turkish dotted-i awareness)",
+      "flags": "iu",
+      "source": "(?:^|[\\s(\"])(?:the|and|your|w[iİ]th|th[iİ]s|that|horoscopes?|week|month|today|tomorrow|charts?|read[iİ]ngs?|r[iİ]s[iİ]ng|retrograde|return|weekly|monthly|da[iİ]ly|s[iİ]gns?|cusp|synastry)(?=[\\s,.;:)!?\"]|$)",
+      "mustMatch": [
+        "Senin chart",
+        "Günlük reading",
+        "Rising burcun",
+        "Merkür retrograde",
+        "Satürn return",
+        "the week",
+        "Burç cusp",
+        "horoscope"
+      ],
+      "mustNotMatch": [
+        "Doğum haritan",
+        "Haftalık burç yorumu",
+        "Bugün",
+        "Satürn dönüşü",
+        "Merkür retroda",
+        "Natal Ay",
+        "Transitler",
+        "Guide",
+        "Astrofolio",
+        "Zodiacs.org",
+        "Widgets",
+        "Placidus",
+        "orb"
+      ]
+    },
+    "consumerBoundary": {
+      "file": "scripts/consumer-boundary-lib.mjs",
+      "scope": "Turkish sources only (src/lib/i18n/ui/tr.ts, src/strings/*.tr.mjs, src/lib/locale-expansion/*/tr.ts, src/locale-pages/tr/). Existing language-neutral VOCABULARY rules remain active across all files.",
+      "rules": [
+        {
+          "rule": "Turkish token, wallet, market or crypto vocabulary",
+          "flags": "iu",
+          "source": "(?<![\\p{L}\\p{N}_])(?:token\\p{L}*|jeton\\p{L}*|cüzdan\\p{L}*|wallet\\p{L}*|p[iİ]yasa\\p{L}*|kr[iİ]pto(?!graf|loj)\\p{L}*)(?![\\p{L}\\p{N}_])",
+          "mustMatch": [
+            "token",
+            "tokenlar",
+            "Token sahipliği",
+            "jeton",
+            "cüzdan",
+            "CÜZDAN",
+            "cüzdanını bağla",
+            "wallet",
+            "piyasa",
+            "PİYASA",
+            "piyasalar",
+            "kripto",
+            "KRİPTO",
+            "kripto para",
+            "kriptopara"
+          ],
+          "mustNotMatch": [
+            "kriptografi",
+            "kriptografik",
+            "kriptoloji",
+            "harita",
+            "gökyüzü",
+            "burç"
+          ]
+        },
+        {
+          "rule": "Turkish chain or exchange vocabulary",
+          "flags": "iu",
+          "source": "(?<![\\p{L}\\p{N}_])(?:blok\\s?z[iİ]nc[iİ]r\\p{L}*|blockcha[iİ]n\\p{L}*|z[iİ]nc[iİ]r\\s+üstü|on-?cha[iİ]n|borsa\\p{L}*)(?![\\p{L}\\p{N}_])",
+          "mustMatch": [
+            "blokzincir",
+            "blok zincir",
+            "BLOKZİNCİR",
+            "blockchain",
+            "zincir üstü",
+            "on-chain",
+            "borsa",
+            "BORSA",
+            "kripto borsası"
+          ],
+          "mustNotMatch": [
+            "zincir",
+            "zincirleme",
+            "bağlantı"
+          ]
+        },
+        {
+          "rule": "Turkish coin or digital asset vocabulary",
+          "flags": "iu",
+          "source": "(?<![\\p{L}\\p{N}_])(?:(?:resm[iİ]|d[iİ]j[iİ]tal|kr[iİ]pto)\\s+(?:varl[ıI][kğ]\\p{L}*|co[iİ]n\\p{L}*|token\\p{L}*|jeton\\p{L}*|para\\p{L}*)|(?:zod[iİ]ac|kay[ıI]t|reg[iİ]stry)\\s+(?:co[iİ]n\\p{L}*|token\\p{L}*|jeton\\p{L}*|varl[ıI][kğ]\\p{L}*)|kr[iİ]ptovarl[ıI][kğ]\\p{L}*)(?![\\p{L}\\p{N}_])",
+          "mustMatch": [
+            "dijital varlık",
+            "DİJİTAL VARLIK",
+            "dijital varlıklar",
+            "kripto varlık",
+            "KRİPTOVARLIK",
+            "resmi token",
+            "Zodiac token",
+            "Kayıt token",
+            "dijital para"
+          ],
+          "mustNotMatch": [
+            "resmi açık adres",
+            "resmi Kayıt belgesi",
+            "dijital harita",
+            "varlık",
+            "maddi kaynaklar"
+          ]
+        },
+        {
+          "rule": "Turkish acquisition vocabulary",
+          "flags": "iu",
+          "source": "(?<![\\p{L}\\p{N}_])(?:sat[ıI]n\\s+al\\p{L}*|al-?sat|al[ıI]m[\\s-]+sat[ıI]m|t[iİ]caret\\p{L}*|trade|trad[iİ]ng|takas\\s+et\\p{L}*)(?![\\p{L}\\p{N}_])[\\s\\S]{0,90}(?<![\\p{L}\\p{N}_])(?:token\\p{L}*|co[iİ]n\\p{L}*|jeton\\p{L}*|varl[ıI][kğ]\\p{L}*|reg[iİ]stry|resm[iİ]\\s+kay[ıI]t\\p{L}*|kay[ıI]t\\s+belge\\p{L}*|zod[iİ]acs?(?!\\.org))(?![\\p{L}\\p{N}_])|(?<![\\p{L}\\p{N}_])(?:token\\p{L}*|co[iİ]n\\p{L}*|jeton\\p{L}*|varl[ıI][kğ]\\p{L}*|reg[iİ]stry|resm[iİ]\\s+kay[ıI]t\\p{L}*|kay[ıI]t\\s+belge\\p{L}*|zod[iİ]acs?(?!\\.org))(?![\\p{L}\\p{N}_])[\\s\\S]{0,90}(?<![\\p{L}\\p{N}_])(?:sat[ıI]n\\s+al\\p{L}*|al-?sat|al[ıI]m[\\s-]+sat[ıI]m|t[iİ]caret\\p{L}*|trade|trad[iİ]ng|takas\\s+et\\p{L}*)(?![\\p{L}\\p{N}_])",
+          "note": "Symmetric verb-first and object-first (Turkish SOV) acquisition matching on consumer surfaces, excluding the bare domain Zodiacs.org. Approved wing/registry catalog keys (trustAddressGuide, trustWalletNotice and footerCollectNote) and WING_ONLY_SOURCE files are exempted by exact source or catalog key per AGENTS.md, never by weakening the consumer regex.",
+          "mustMatch": [
+            "Hemen token satın al",
+            "Zodiac nasıl satın alınır",
+            "Resmi kayıt belgesi satın al",
+            "Token alım satım",
+            "Coin ticareti yap",
+            "Registry kaydını satın al",
+            "Buradan bir Zodiac satın al"
+          ],
+          "mustNotMatch": [
+            "Fomo ile satın al",
+            "Aslan burcu, resmi Kayıt'ta On İki'nin kanonik girdilerinden biri olarak da yer alır.",
+            "Kitap satın almak için iyi bir gün.",
+            "Zodiacs.org'a dön"
+          ]
+        },
+        {
+          "rule": "Turkish liquidity or price vocabulary",
+          "flags": "iu",
+          "source": "(?<![\\p{L}\\p{N}_])(?:l[iİ]k[iİ]d[iİ]te\\p{L}*|p[iİ]yasa\\s+değer\\p{L}*|[iİ]şlem\\s+hacm\\p{L}*|f[iİ]yat\\s+hedef\\p{L}*|(?:boğa|ay[ıI])\\s+p[iİ]yasa\\p{L}*|kald[ıI]raç\\p{L}*|vadel[iİ]\\s+[iİ]şlem\\p{L}*)(?![\\p{L}\\p{N}_])",
+          "mustMatch": [
+            "likidite",
+            "LİKİDİTE",
+            "piyasa değeri",
+            "işlem hacmi",
+            "fiyat hedefi",
+            "boğa piyasası",
+            "ayı piyasası",
+            "kaldıraçlı işlem",
+            "vadeli işlem"
+          ],
+          "mustNotMatch": [
+            "Boğa burcu",
+            "Ay burcu",
+            "değerler",
+            "hedef"
+          ]
+        }
+      ]
+    },
+    "watchList": {
+      "note": "Words a reviewer stops at. Not in the hard regex patterns because each has an innocent everyday use.",
+      "fate": [
+        "kader",
+        "alın yazısı",
+        "kaçınılmaz",
+        "yazgı",
+        "mukadder"
+      ],
+      "certainty": [
+        "kesinlikle (as a forecast)",
+        "şüphesiz",
+        "%100",
+        "söz veriyoruz",
+        "mutlaka olacak"
+      ],
+      "health": [
+        "hasta",
+        "belirti",
+        "semptom",
+        "doktor",
+        "hekim",
+        "hamilelik (as a prediction)",
+        "kilo",
+        "diyet",
+        "rahatsızlık"
+      ],
+      "money": [
+        "kredi",
+        "faiz",
+        "zenginlik (as a promise)",
+        "kazanç (as guaranteed financial return)",
+        "servet"
+      ],
+      "woo": [
+        "kozmik enerji",
+        "frekans",
+        "titreşim",
+        "manifest",
+        "evren mesaj gönderiyor",
+        "ruh eşi",
+        "ikiz alev",
+        "çekim yasası",
+        "fal (never call astrology fal)"
+      ],
+      "salesy": [
+        "hemen yakala",
+        "sadece bugün",
+        "kaçırma",
+        "özel fırsat",
+        "bedava (prefer ücretsiz)"
+      ]
+    }
+  }
+}

@@ -12,6 +12,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { Actions, artOf, Card, Chips, CopyCard, Data, FinePrint, Fold, Hero, Keepsake, NextStep, NextSteps, Section, SignDisc } from '../card-kit/parts';
+import { ChartSigns } from './chart-art';
 import { natalChips } from '../card-kit/chips';
 import { hueOf } from '../card-kit/hue';
 import { capital, list, plain, signName } from '../card-kit/words';
@@ -64,8 +65,8 @@ export function NatalChart({ data }: { data: NatalChartData | NatalChartDataWith
     .map((row) => `${row.body}: ${row.sign ? `${signName(row.sign)}${row.position ? ` ${row.position}` : ''}` : row.possibleSigns.map(signName).join(' or ')}`);
   const text = [title, data.headline ? plain(data.headline) : '', data.moon.sign ? `${signName(data.moon.sign)} Moon` : '', rising ? `${signName(rising)} rising` : '', ...bodyText, ...data.unknown, ...data.aspects.map((aspect) => plain(aspect.line)), data.note, 'zodiacs.org/birth-chart'].filter(Boolean).join('\n');
   return <Card hue={hueOf(sun)} hue2={hueOf(moon)} front={sun}>
-    <Keepsake kicker="Birth chart" title={title} art={[{ src: artOf(sun ?? 'chart') }, { src: artOf(moon), flip: true }]}
-      signs={[icon(sun), icon(moon), icon(rising)]}
+    <ChartSigns signs={[sun, moon, rising]} possibleMoon={data.moon.possibleSigns}/>
+    <Keepsake kicker="Birth chart" title={title}
       meta={<>{data.timeKnown ? 'Birth time given' : 'No birth time'}{data.placed ? ', place given' : ''}</>}/>
     <Hero verdict={rising ? `${signName(rising)} rising` : 'Rising sign unknown'} summary={data.headline ? plain(data.headline) : data.sun.meaning ? plain(data.sun.meaning) : data.unknown[0]}/>
     <NextSteps chips={natalChips(data)}/>

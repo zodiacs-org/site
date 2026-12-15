@@ -1001,8 +1001,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/apps/chatgpt/', '2026-12-11'] as const,
   // The preselected birthplace in the demo now prints its full label in the rendered page.
   ['/developers/demo/', '2026-12-11'] as const,
-  // Vespro v7 replaces the homepage painting and film in every language.
-  ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-13'] as const),
+  // Homepage clock, chart invitations and three feature illustrations.
+  ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-14'] as const),
+  ['/', '2026-12-15'] as const,
 ]);
 
 function getLastmod(loc: string): string {
@@ -1513,14 +1514,13 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (SHARE_CARD_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-10');
   }
-  // The plate drawing the angle between the two signs on the wheel (src/components/compat/PairAnglePlate.astro):
-  // every pair page, in English and translated (the Russian pairs are not listed), on the day of the daily edition it
-  // was built with.
-  const PAIR_ANGLE_PLATE_PAGES = new Set(['', '/es', '/pt', '/fr', '/it'].flatMap((prefix) => (
+  // The angle plate and the newer orbit illustration appear on the same pages:
+  // every pair page in English and translation, except Russian which is unlisted.
+  const PAIR_ILLUSTRATION_PAGES = new Set(['', '/es', '/pt', '/fr', '/it'].flatMap((prefix) => (
     pairs.map((pair) => `${prefix}/compatibility/${pair.id}/`)
   )));
   for (const url of [...urls, ...localizedUrls]) {
-    if (PAIR_ANGLE_PLATE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-26');
+    if (PAIR_ILLUSTRATION_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-14');
   }
   // The element marks drawn in code (src/components/ElementMark.astro) in place of the element medallions under the
   // element pair: every pair page, in English and translated (the Russian pairs are not listed), on the day of the
@@ -1563,6 +1563,24 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   ]);
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_COPY_FIX_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-29');
+  }
+  // A translated placement page's hub and related-placement links go to the English page, tagged as English, where
+  // the placement has no translation yet, in place of the "not translated yet" page (ZOD-494, the 2026-12-13 edition
+  // this change was built with). The Spanish Sun and Moon placements published with it are new pages; Moon in
+  // Scorpio was already live, and its birth-time answer now hedges as its English twin does.
+  for (const url of localizedUrls) {
+    if (url.loc === '/es/learn/placements/moon-in-scorpio/') url.lastmod = laterDate(url.lastmod, '2026-12-13');
+  }
+  // The Spanish Mercury and Mars placements (ZOD-500, the 2026-12-14 edition this change was built with) are new
+  // pages and take their English twins' dates, which the twins can gain after the localized copies are made (the
+  // Mercury twins' retrograde card reads "through 2030" from 2026-11-07, as the Spanish card does). On the Spanish
+  // Sun and Moon placements already live, the Mercury and Mars chips under "Más en {signo}" now reach those Spanish
+  // pages in place of the English ones.
+  const placementTwinDates = new Map(urls.map((url) => [url.loc, url.lastmod]));
+  for (const url of localizedUrls) {
+    const twinDate = placementTwinDates.get(/^\/es(\/learn\/placements\/(?:mercury|mars)-in-[a-z]+\/)$/u.exec(url.loc)?.[1] ?? '');
+    if (url.lastmod && twinDate) url.lastmod = laterDate(url.lastmod, twinDate);
+    if (/^\/es\/learn\/placements\/(?:sun|moon)-in-[a-z]+\/$/u.test(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-14');
   }
   // The baby and coming-of-age pages were hidden (src/data/hidden-child-pages.mjs): the occasions page no longer
   // offers those occasions or links the baby pages, the tools hub drops the baby zodiac card, and the Almanac no
