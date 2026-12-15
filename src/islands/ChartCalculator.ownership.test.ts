@@ -61,8 +61,8 @@ function harness() {
     requestAnimationFrame: (callback: () => void) => { frames.push(callback); },
     console: { error: () => {} }, t: () => 'Generic error', calculationError: () => 'Generic calculation error',
     profileAccessAllowed: () => context.allowed,
-    installVisitNavigation: () => {},
-    resumeChart: () => false,
+    loadVisit: () => context.visitLoad ?? Promise.resolve(),
+    resumeChart: () => context.resumes === true,
     visitReading: () => context.visit ?? null,
     rememberVisit: (reading: unknown) => { context.visit = reading; },
     forgetVisit: () => { context.visit = null; },
@@ -133,6 +133,33 @@ describe('ChartCalculator result ownership', () => {
     context.mode = 'moon';
     await context.runChart({ ...mine, date: '1994-06-15' }, true);
     expect(context.visit).toBe(own);
+  });
+
+  it.each(['opened', 'edited', 'left'])('resumes this visit’s chart from a plain Chart link once the handoff loads: %s', async (change) => {
+    const h = harness(), pending = deferred();
+    const place = { name: 'Visit place', admin1: '', country: '', lat: 0, lon: 0, tz: 'UTC' };
+    h.context.visit = { chart: { birth: { date: '1988-02-03', time: '09:15', timeKnown: true, place }, summary: { houseSystem: 'whole' } } };
+    h.context.resumes = true;
+    h.context.visitLoad = pending.promise;
+    h.context.window.addEventListener = () => {};
+    h.modules.set('../lib/profile/profile-chart-handoff', Promise.resolve({ loadProfileChartRunInput: () => null, loadSelfChartId: () => null }));
+    const close = h.context.initialize();
+    await flush();
+    expect(h.context.chart).toBeNull();
+    if (change === 'edited') h.context.invalidateProfileHandoff();
+    if (change === 'left') close();
+    pending.resolve(undefined);
+    await flush(); await flush();
+    if (change === 'opened') {
+      expect(h.context.date).toBe('1988-02-03');
+      expect(h.context.city?.name).toBe('Visit place');
+      await vi.waitFor(() => expect(h.context.chart).not.toBeNull());
+      expect(h.context.resumed).toBe(true);
+      expect(h.context.profileHandoffIdRef.current).toBe(1);
+    } else {
+      expect(h.context.date).toBe('1990-06-15');
+      expect(h.context.chart).toBeNull();
+    }
   });
 
   it.each(['engine', 'receipt'])('rejects late completion after an edit during the %s loader', async (boundary) => {

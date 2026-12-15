@@ -150,6 +150,59 @@ describe('one reading through same-tab navigation', () => {
     expect([...tab.values.entries()]).toEqual([['zodiacs.reading-cleared', '1']]);
   });
 
+  it('passes a reading on when the reader leaves before the profile opens, and shows it only once admitted', async () => {
+    sync = true;
+    const first = await page('/birth-chart/');
+    first.rememberVisit({ chart: personal });
+    click('/today/'); leave();
+    // Today is left again before its account guard has answered.
+    allowed = false;
+    const today = await page('/today/');
+    expect(today.visitReading()).toBeNull();
+    click('/birth-chart/'); leave();
+    const pending = await page('/birth-chart/');
+    expect(pending.resumeChart()).toBe(true);
+    expect(pending.visitReading()).toBeNull();
+    allowed = true;
+    window.dispatchEvent(new Event('zodiacs:profile-access'));
+    expect(pending.visitReading()?.chart).toEqual(personal);
+    // Another owner arriving first drops it instead.
+    click('/today/'); leave();
+    allowed = false;
+    await page('/today/');
+    device.setItem('zodiacs.account-sync-v2.local-owner.v1', '{}');
+    click('/profile/'); leave();
+    expect([...tab.values.keys()].filter(key => key.startsWith('zodiacs.visit-chart.'))).toEqual([]);
+  });
+
+  it('offers the calculator one guarded view and keeps only the latest early result', async () => {
+    const { loadVisit, rememberVisit, forgetVisit, resumeChart } = await import('./visit-chart');
+    await page('/birth-chart/');
+    const view = window.zodiacsVisit!;
+    expect(Object.isFrozen(view)).toBe(true);
+    const later = { chart: { ...personal, birth: { ...personal.birth, date: '1991-01-01' } } };
+    // The module arrives after two results: the second wins.
+    let arrive = () => {};
+    const loaded = new Promise<void>((resolve) => { arrive = () => { window.zodiacsVisit = view; resolve(); }; });
+    window.zodiacsVisit = undefined;
+    window.zodiacsVisitLoad = () => loaded;
+    rememberVisit({ chart: personal });
+    rememberVisit(later);
+    arrive(); await loadVisit(); await Promise.resolve();
+    expect(view.read()?.chart.birth.date).toBe('1991-01-01');
+    expect(resumeChart()).toBe(false);
+    // A result cleared while the module loads is never brought back.
+    view.clear();
+    let again = () => {};
+    const reloaded = new Promise<void>((resolve) => { again = () => { window.zodiacsVisit = view; resolve(); }; });
+    window.zodiacsVisit = undefined;
+    window.zodiacsVisitLoad = () => reloaded;
+    rememberVisit({ chart: personal });
+    forgetVisit();
+    again(); await loadVisit(); await Promise.resolve();
+    expect(view.read()).toBeNull();
+  });
+
   it.each(['different page', 'expired', 'wrong owner', 'malformed'])('discards a %s transfer', async reason => {
     vi.useFakeTimers();
     const api = await page('/birth-chart/');

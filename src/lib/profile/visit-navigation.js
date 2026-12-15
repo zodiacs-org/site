@@ -120,7 +120,9 @@ export function installVisitNavigation() {
   installed = true;
   active = receive();
   // This guarded view stays separate from saved-chart and account APIs.
-  window.zodiacsVisit = Object.freeze({ read: visitReading, clear: forgetVisit });
+  window.zodiacsVisit = Object.freeze({
+    read: visitReading, clear: forgetVisit, remember: rememberVisit, resume: resumeChart,
+  });
   let next = null;
   const sync = () => {
     if (!active) return;
@@ -150,7 +152,10 @@ export function installVisitNavigation() {
     const destination = next;
     next = null;
     if (!destination || Date.now() - destination.at >= MAX_TRANSIT_MS) return;
-    const visit = visitReading();
+    // A quick second tap can leave before this page has opened the profile.
+    // The reading was never shown here; pass the same owner's envelope on,
+    // and the next page's account guard still decides whether to show it.
+    const visit = admitted ? visitReading() : (active && sameOwner(active) ? active.visit : null);
     if (!visit && !destination.resume) return;
     try {
       const data = {

@@ -82,7 +82,7 @@ import { russianRuntime } from '../lib/i18n/ru-runtime';
 import { useEngine } from '../lib/hooks/useEngine';
 import CalculationReload, { calculationError, calculationLoadMessage } from './CalculationReload';
 import { useProfileAccessGeneration } from '../lib/hooks/useProfileAccessGeneration';
-import { forgetVisit, rememberVisit, resumeChart, visitReading, installVisitNavigation } from '../lib/profile/visit-navigation.js';
+import { forgetVisit, loadVisit, rememberVisit, resumeChart, visitReading } from '../lib/profile/visit-chart';
 import { profileAccessAllowed } from '../lib/account-v2/profile-access-reader';
 import { learningInputIdentity } from '../lib/learning-input-identity';
 import { useAccountSaveModule } from './account-save-loader';
@@ -1257,7 +1257,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   // reduced, read-only view. Never choose between two conflicting formats.
   useEffect(() => {
     if (mode !== 'full') return;
-    installVisitNavigation();
+    const visitLoaded = loadVisit();
     const hash = window.location.hash;
     const params = new URLSearchParams(hash.slice(1));
     const nextSubjectMode = subjectModeFromHash(hash);
@@ -1435,19 +1435,33 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       return;
     }
 
-    // An explicit shared, saved or dated link always wins. Direct visits and
-    // reloads still open a blank form. The Chart tab resumes only this reader.
-    const resumeSelf = !hash && !window.location.search && resumeChart();
-    if (params.has('profileChartId') || resumeSelf) {
-      let selectedId: string | null = null;
-      if (params.has('profileChartId')) {
-        selectedId = profileChartIdFromHash(hash);
-        clearFragment();
-        if (!selectedId || params.size !== 1) {
-          setError(t(locale, 'chartError'));
-          return;
-        }
+    if (params.has('profileChartId')) {
+      const profileChartId = profileChartIdFromHash(hash);
+      clearFragment();
+      if (!profileChartId || params.size !== 1) {
+        setError(t(locale, 'chartError'));
+        return;
       }
+      return openProfileChart(profileChartId);
+    }
+
+    // An explicit shared, saved or dated link always wins. Direct visits and
+    // reloads still open a blank form. The Chart tab resumes only this
+    // reader, and never over an edit made while the handoff was loading.
+    if (!hash && !window.location.search) {
+      const untouched = profileHandoffIdRef.current;
+      let close = () => {};
+      let live = true;
+      void visitLoaded.then(() => {
+        if (live && untouched === profileHandoffIdRef.current && resumeChart()) close = openProfileChart(null);
+      });
+      return () => { live = false; close(); };
+    }
+
+    // Opens a saved chart by its id, or with none the reader's own: this
+    // visit's chart first, then the saved one marked as theirs.
+    function openProfileChart(selectedId: string | null) {
+      const resumeSelf = selectedId === null;
       const handoffId = profileHandoffIdRef.current + 1;
       profileHandoffIdRef.current = handoffId;
       let active = true;

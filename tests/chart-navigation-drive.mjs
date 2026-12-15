@@ -20,7 +20,11 @@ async function drive(base, width, height, reducedMotion) {
   page.setDefaultTimeout(22000);
   const errors = [];
   let privateRequest = false;
-  page.on('pageerror', error => errors.push(error.name));
+  // Chromium reports every page fade that its destination opts out of, with
+  // or without a chart. It says nothing about this journey.
+  page.on('pageerror', error => {
+    if (!/ViewTransition opt-in disabled/.test(error.message)) errors.push(error.name + ': ' + error.message);
+  });
   await context.route('**/*', route => {
     const request = route.request();
     if (request.url().includes('1990-01-01') || request.postData()?.includes('1990-01-01')) privateRequest = true;
@@ -51,6 +55,9 @@ async function drive(base, width, height, reducedMotion) {
     if (pictures) await page.screenshot({ path: resolve(pictures, width + '-' + name + '.png') });
     console.log(width, name, 'CLS', state.shift, state.moved);
   };
+  // With encrypted account sync on, as in production, a visitor with nothing
+  // saved keeps the Sun sign reading: no profile is opened for them.
+  const noChart = '[data-today-state="empty"], [data-today-state="sun-sign"]';
   const dock = async section => {
     await page.evaluate(() => window.scrollTo({top:0,behavior:'instant'}));
     const link = page.locator('[data-mobile-dock] a[href="/' + section + '/"]');
@@ -86,7 +93,7 @@ async function drive(base, width, height, reducedMotion) {
     await check('computed');
     const newTab = await context.newPage();
     await newTab.goto(base + '/today/');
-    await newTab.locator('[data-today-state="empty"]').waitFor({state:'attached'});
+    await newTab.locator(noChart).waitFor({state:'attached'});
     await newTab.close();
     await dock('today');
     await page.locator('[data-today-state="chart"] [data-visit-open]').waitFor();
@@ -95,6 +102,15 @@ async function drive(base, width, height, reducedMotion) {
     await wheel();
     assert.equal(await page.inputValue('#birth-time'), '12:30');
     await check('chart');
+    // A second tap can leave Today before its account check has answered.
+    for (const wait of [0, 150, 400]) {
+      await dock('today');
+      await page.waitForTimeout(wait);
+      await dock('birth-chart');
+      await wheel();
+      assert.equal(await page.inputValue('#birth-time'), '12:30', 'quick tap after ' + wait + 'ms');
+    }
+    await check('quick-taps');
     await dock('profile');
     await page.locator('[data-profile-identity] [data-visit-open]').waitFor();
     await page.locator('.pfd__today').waitFor();
@@ -125,7 +141,7 @@ async function drive(base, width, height, reducedMotion) {
     await check('transits');
     await dock('today');
     await page.locator('[data-today-state="chart"] [data-today-chart-source] button').click();
-    await page.locator('[data-today-state="empty"]').waitFor({state:'attached'});
+    await page.locator(noChart).waitFor({state:'attached'});
     await dock('birth-chart');
     await page.locator('.calc').first().waitFor();
     await check('clear');
