@@ -1,0 +1,135 @@
+{
+  "_meta": {
+    "draft": true,
+    "locale": "ru",
+    "ticket": "ZOD-565",
+    "source": "src/lib/yearbook/calendar.ts and src/lib/year-sky/calendar.ts (the calendar file), src/pages/2027-yearbook and src/styles/yearbook.css print mode (the print edition), src/lib/year-sky/general.ts with the English words in src/lib/year-sky/copy.ts (the shared sky each month's chapter and calendar event is written from)",
+    "note": "Everything the .ics file and the printed edition print that is not already a key of almanac-words.json. A template's {placeholders} are filled by the call site; {sign:gen}, {sign:in} and {planet} use forms.signs and planets below. Planet names are always nominative so a template never has to agree with a planet's gender (the deck's «Ретроградность: {planet}» rule)."
+  },
+  "calendarFile": {
+    "fileNames": {
+      "full": "zodiacs-2027-almanac.ics",
+      "january": "zodiacs-2027-almanac-january.ics",
+      "_note": "File names stay Latin and identical for every language, as in src/lib/yearbook/edition.ts."
+    },
+    "calendarName": "Zodiacs.org · Мой альманах на 2027 год",
+    "monthEvent": "{name}: темп {score} из 10",
+    "focusEvent": "День для начала",
+    "resetEvent": "День передышки",
+    "reflectionLine": "Вопрос на месяц: {reflection}",
+    "confidenceLine": "Уверенность прочтения {confidence}%. Даты рассчитаны; их смысл даёт астрология, и это прогноз, а не обещание.",
+    "moreLine": "Подробнее: {url}",
+    "exactAt": "Точно в {time} UTC.",
+    "_alarm": "Each focus day, reset day and turning point carries a reminder the day before; its text is the event's own summary, so it needs no label of its own."
+  },
+  "printEdition": {
+    "runningHead": "Твой альманах на 2027 год",
+    "coverTitle": "Твой 2027",
+    "editionLabel": {
+      "january": "Издание января",
+      "full": "Полное издание"
+    },
+    "button": "Распечатать или сохранить в PDF",
+    "note": {
+      "full": "Печатная версия рассчитана на белую бумагу: обложка, затем каждый месяц на отдельной странице.",
+      "january": "Печатная версия рассчитана на белую бумагу: обложка, затем январь на отдельной странице, затем даты, общие для остального года."
+    },
+    "fileNote": "Ни в файле календаря, ни в печатной версии нет даты, времени и места рождения, а строка на обложке печатается, только если ты её напишешь."
+  },
+  "planets": {
+    "Sun": "Солнце",
+    "Moon": "Луна",
+    "Mercury": "Меркурий",
+    "Venus": "Венера",
+    "Mars": "Марс",
+    "Jupiter": "Юпитер",
+    "Saturn": "Сатурн",
+    "Uranus": "Уран",
+    "Neptune": "Нептун",
+    "Pluto": "Плутон"
+  },
+  "sharedSky": {
+    "_note": "Words for generalSky(): the eclipse, retrograde and slow-planet ingress moments every reader shares. A chapter line is «{when} {title}»; a station line is «{planet}: {label}».",
+    "dateFormat": "{day} {monthGen}",
+    "dateFormatOtherYear": "{day} {monthGen} {year}",
+    "range": "с {from} по {to}",
+    "eclipse": {
+      "kind": {
+        "total": "Полное",
+        "annular": "Кольцеобразное",
+        "partial": "Частное",
+        "penumbral": "Полутеневое"
+      },
+      "type": {
+        "solar": "солнечное затмение",
+        "lunar": "лунное затмение"
+      },
+      "title": "{kind} {type}",
+      "lineSolar": "Новолуние с особым весом на {degree} {sign:gen}. Астрологи читают солнечные затмения как начала, которые приходят раньше, чем планировалось.",
+      "lineSolarTotal": " Это затмение полное: Луна закрывает всё Солнце вдоль своей полосы.",
+      "lineLunar": "Полнолуние с особым весом на {degree} {sign:gen}. Лунные затмения читают как завершения и расчистку.",
+      "lineLunarUnseen": " Это затмение полутеневое и настолько слабое, что его не увидят ни глаз, ни камера: по данным NASA, его полутеневая величина равна {unseen}.",
+      "lineLunarPenumbral": " Это затмение полутеневое, для глаза оно едва заметно."
+    },
+    "retrograde": {
+      "title": "Ретроградность: {planet}",
+      "stationRetrograde": "начало ретроградности",
+      "stationDirect": "конец ретроградности",
+      "stationLine": "{planet}: {label}",
+      "underWay": "С начала года",
+      "underWayLine": "идёт ретроградность {planet:gen}",
+      "detail": "{range}{signs}.{shadow}",
+      "detailSigns": ", {signs:inList}",
+      "detailShadow": " Тень идёт {range}.",
+      "line": {
+        "Mercury": "Планы, сообщения и поездки просят второго взгляда. Заверши, проверь и поправь всё до запуска.",
+        "Venus": "Старые чувства и старые вкусы возвращаются на пересмотр. Хороший отрезок, чтобы чинить, а не начинать.",
+        "Mars": "Энергия поворачивается внутрь. Долгий отрезок, чтобы пересмотреть, как ты нажимаешь, а не искать новые споры.",
+        "Jupiter": "Рост замедляется, чтобы его проверили. Сезон, чтобы довести до конца то, что начал год.",
+        "Saturn": "Обязательства пересматриваются изнутри. Тихая работа над основанием потом окупается.",
+        "Uranus": "Перемены последних лет оседают, и становится видно, какие из них ты имел в виду.",
+        "Neptune": "Туман слегка рассеивается. Надежды получают мягкую проверку реальностью.",
+        "Pluto": "Глубокая работа становится тихой и личной.",
+        "default": "{planet} какое-то время кажется движущимся назад."
+      }
+    },
+    "ingress": {
+      "title": "{planet} входит в знак {sign:gen}",
+      "line": "{planet} остаётся в знаке {sign:gen} до {until}: {tone}. Главная тема: {topic}.",
+      "tone": {
+        "Jupiter": "около года роста",
+        "Saturn": "около двух с половиной лет медленного строительства",
+        "Uranus": "около семи лет перемен",
+        "Neptune": "больше десяти лет мечтаний",
+        "Pluto": "два десятилетия глубоких перемен",
+        "default": "долгий отрезок"
+      },
+      "topic": {
+        "aries": "начинания",
+        "taurus": "уют и устойчивость",
+        "gemini": "разговоры и идеи",
+        "cancer": "дом и семья",
+        "leo": "игра и умение быть на виду",
+        "virgo": "мастерство и полезная работа",
+        "libra": "партнёры и справедливость",
+        "scorpio": "доверие и глубина",
+        "sagittarius": "путешествия и большие идеи",
+        "capricorn": "работа и положение",
+        "aquarius": "друзья и будущее",
+        "pisces": "отдых и воображение"
+      }
+    }
+  },
+  "planetsGen": {
+    "Sun": "Солнца",
+    "Moon": "Луны",
+    "Mercury": "Меркурия",
+    "Venus": "Венеры",
+    "Mars": "Марса",
+    "Jupiter": "Юпитера",
+    "Saturn": "Сатурна",
+    "Uranus": "Урана",
+    "Neptune": "Нептуна",
+    "Pluto": "Плутона"
+  }
+}
