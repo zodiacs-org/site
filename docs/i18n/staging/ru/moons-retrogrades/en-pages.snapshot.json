@@ -1,0 +1,1790 @@
+{
+ "_meta": {
+  "source": "The English event pages in the window 2026-12-01 to 2027-03-01 (this month and the two after, built 2026-12-14): EventPageLayout.astro driven by src/lib/events (catalog, page-event, year-format, window-readings). The twin the Russian drafts are held to.",
+  "confidence": {
+   "label": "Reading confidence 40%",
+   "note": "Reading confidence says how much birth detail the reading used: 40% for a Sun sign alone, 55% for a date alone, 70% for a date, time and place. It is not the chance that anything happens."
+  }
+ },
+ "pages": [
+  {
+   "path": "/new-moon/2026-12-09/",
+   "id": "new-moon-2026-12-09",
+   "indexEligible": true,
+   "metaTitle": "New Moon in Sagittarius, December 9, 2026, Exact Time | Zodiacs.org",
+   "metaDescription": "The new moon in Sagittarius is exact on December 9, 2026 at 00:51 UTC. What this lunation opens, how to work with it, and the sky around it.",
+   "facts": {
+    "family": "lunation",
+    "subtype": "new",
+    "at": "2026-12-09T00:51:51.163Z",
+    "bodies": [
+     "Moon",
+     "Sun"
+    ],
+    "signs": [
+     "sagittarius"
+    ],
+    "degree": 16.946577884997055,
+    "longitude": 256.9462983346479,
+    "provenance": {
+     "source": "transits-2026-12.json",
+     "derived": []
+    },
+    "id": "new-moon-2026-12-09",
+    "path": "/new-moon/2026-12-09/",
+    "title": "New moon in Sagittarius, December 9, 2026"
+   },
+   "guide": false,
+   "interpretation": {
+    "lead": "Choose one thing you want to learn, and book the first lesson.",
+    "body": [
+     "On December 9 the Moon passes between Earth and the Sun and cannot be seen, which is a new moon. Astrologers read it as the quiet start of a month-long cycle, a good time to begin small. This one is in Sagittarius, the sign they link with travel, study and big ideas.",
+     "Try it: Sign up for one class, borrow one book or plan one short trip.",
+     "Mercury in Sagittarius is with the Sun and Moon, and astrologers link Mercury with talking and planning, so they would add: say the plan out loud. The Moon is far from Earth at this new moon, 404,688 km away, about two days before its farthest point of the month. It is the last new moon of 2026.",
+     "Astrologers would say a new moon speaks first to people born under its sign, here Sagittarius. Aries and Leo, the other two fire signs, are next in line.",
+     "The exact moment is 00:51 UTC on December 9, which is 19:51 on December 8 in New York, 00:51 in London, 06:21 in Kolkata and 11:51 in Sydney.",
+     "On December 24 the Moon is full in Cancer, and it is the closest full moon of 2026. Come back for it."
+    ],
+    "reflections": [
+     "What have you wanted to learn for more than a year?",
+     "What is the smallest first step that would count?"
+    ]
+   },
+   "transitHref": "/transits/?at=2026-12-09T00%3A51%3A51.163Z",
+   "updated": {
+    "day": "2026-11-23",
+    "label": "November 23, 2026"
+   },
+   "clock": null,
+   "faq": [
+    {
+     "q": "What does reading confidence mean?",
+     "a": "Reading confidence says how much birth detail the reading used: 40% for a Sun sign alone, 55% for a date alone, 70% for a date, time and place. It is not the chance that anything happens."
+    }
+   ],
+   "relations": {
+    "previous": {
+     "reason": "The new moon before this one",
+     "target": {
+      "id": "new-moon-2026-11-09",
+      "path": "/new-moon/2026-11-09/",
+      "title": "New moon in Scorpio, November 9, 2026",
+      "family": "lunation",
+      "subtype": "new",
+      "bodies": [
+       "Moon",
+       "Sun"
+      ],
+      "signs": [
+       "scorpio"
+      ],
+      "at": "2026-11-09T07:02:07.000Z"
+     }
+    },
+    "next": {
+     "reason": "The next new moon",
+     "target": {
+      "id": "new-moon-2027-01-07",
+      "path": "/new-moon/2027-01-07/",
+      "title": "New moon in Capricorn, January 7, 2027",
+      "family": "lunation",
+      "subtype": "new",
+      "bodies": [
+       "Moon",
+       "Sun"
+      ],
+      "signs": [
+       "capricorn"
+      ],
+      "at": "2027-01-07T20:24:23.267Z"
+     }
+    },
+    "nearby": [
+     {
+      "reason": "Saturn turns direct 2 days away. A stalled thread starts moving",
+      "target": {
+       "id": "saturn-stations-direct-2026-12-10",
+       "path": "/retrogrades/#retrograde-saturn-2026-07-26",
+       "title": "Saturn stations direct, December 10, 2026",
+       "family": "station",
+       "subtype": "direct",
+       "bodies": [
+        "Saturn"
+       ],
+       "signs": [
+        "aries"
+       ],
+       "at": "2026-12-10T23:31:06.000Z",
+       "direction": "direct"
+      }
+     },
+     {
+      "reason": "Neptune turns direct 4 days away. A stalled thread starts moving",
+      "target": {
+       "id": "neptune-stations-direct-2026-12-12",
+       "path": "/retrogrades/#retrograde-neptune-2026-07-07",
+       "title": "Neptune stations direct, December 12, 2026",
+       "family": "station",
+       "subtype": "direct",
+       "bodies": [
+        "Neptune"
+       ],
+       "signs": [
+        "aries"
+       ],
+       "at": "2026-12-12T22:18:23.000Z",
+       "direction": "direct"
+      }
+     },
+     {
+      "reason": "Jupiter turns retrograde 4 days away. Its review colors this moment",
+      "target": {
+       "id": "jupiter-stations-retrograde-2026-12-13",
+       "path": "/retrogrades/#retrograde-jupiter-2026-12-13",
+       "title": "Jupiter stations retrograde, December 13, 2026",
+       "family": "station",
+       "subtype": "retrograde",
+       "bodies": [
+        "Jupiter"
+       ],
+       "signs": [
+        "leo"
+       ],
+       "at": "2026-12-13T00:56:31.000Z",
+       "direction": "retrograde"
+      }
+     }
+    ]
+   },
+   "guideNext": null
+  },
+  {
+   "path": "/full-moon/2026-12-24/",
+   "id": "full-moon-2026-12-24",
+   "indexEligible": true,
+   "metaTitle": "Full Moon in Cancer (Cold Moon), December 24, 2026, Exact Time | Zodiacs.org",
+   "metaDescription": "The Cold Moon is exact on December 24, 2026 at 01:28 UTC, in Cancer. What this full moon means, who feels it most, and the events around it.",
+   "facts": {
+    "family": "lunation",
+    "subtype": "full",
+    "at": "2026-12-24T01:28:14.118Z",
+    "bodies": [
+     "Moon",
+     "Sun"
+    ],
+    "signs": [
+     "cancer"
+    ],
+    "degree": 2.2328119961615585,
+    "longitude": 92.2323614068195,
+    "moonName": "Cold",
+    "provenance": {
+     "source": "transits-2026-12.json",
+     "derived": []
+    },
+    "id": "full-moon-2026-12-24",
+    "path": "/full-moon/2026-12-24/",
+    "title": "Full moon in Cancer, December 24, 2026"
+   },
+   "guide": false,
+   "interpretation": {
+    "lead": "Tell the people at home what you need from them this week.",
+    "body": [
+     "On December 24 the Moon is full, lit from edge to edge because it stands opposite the Sun. Astrologers read a full moon as a peak, the night a feeling is hardest to ignore. This one is in Cancer, the sign they link with home, family and care. The Sun is opposite in Capricorn, the sign of duty, so they read it as home set beside work.",
+     "Try it: Ask for one thing plainly today. Offer one thing back.",
+     "This is the Cold Moon, the traditional name for December’s full moon. The Moon is 356,739 km away at the exact moment and reaches its nearest point of the month, 356,650 km, about seven hours later. By the rule this site uses, that makes it a supermoon, the second of four in a row and the closest of them. The first was on November 24.",
+     "Astrologers would say people with the Sun in Cancer or Capricorn feel this full moon most, because it lies across their two signs. Scorpio and Pisces share Cancer’s element, water, and come next.",
+     "The exact moment is 01:28 UTC on December 24, which is 20:28 on December 23 in New York, 01:28 in London, 06:58 in Kolkata and 12:28 in Sydney.",
+     "On January 7 the Moon goes dark again, a new moon in Capricorn and the first of 2027. Come back for it."
+    ],
+    "reflections": [
+     "What do you need at home that you have not asked for?",
+     "What could you offer the people you live with or lean on?"
+    ]
+   },
+   "transitHref": "/transits/?at=2026-12-24T01%3A28%3A14.118Z",
+   "updated": {
+    "day": "2026-11-23",
+    "label": "November 23, 2026"
+   },
+   "clock": null,
+   "faq": [
+    {
+     "q": "What does reading confidence mean?",
+     "a": "Reading confidence says how much birth detail the reading used: 40% for a Sun sign alone, 55% for a date alone, 70% for a date, time and place. It is not the chance that anything happens."
+    }
+   ],
+   "relations": {
+    "previous": {
+     "reason": "The full moon before this one",
+     "target": {
+      "id": "full-moon-2026-11-24",
+      "path": "/full-moon/2026-11-24/",
+      "title": "Full moon in Gemini, November 24, 2026",
+      "family": "lunation",
+      "subtype": "full",
+      "bodies": [
+       "Moon",
+       "Sun"
+      ],
+      "signs": [
+       "gemini"
+      ],
+      "at": "2026-11-24T14:53:33.719Z",
+      "moonName": "Beaver"
+     }
+    },
+    "next": {
+     "reason": "The next full moon",
+     "target": {
+      "id": "full-moon-2027-01-22",
+      "path": "/full-moon/2027-01-22/",
+      "title": "Full moon in Leo, January 22, 2027",
+      "family": "lunation",
+      "subtype": "full",
+      "bodies": [
+       "Moon",
+       "Sun"
+      ],
+      "signs": [
+       "leo"
+      ],
+      "at": "2027-01-22T12:17:23.078Z",
+      "moonName": "Wolf"
+     }
+    },
+    "nearby": []
+   },
+   "guideNext": null
+  },
+  {
+   "path": "/new-moon/2027-01-07/",
+   "id": "new-moon-2027-01-07",
+   "indexEligible": true,
+   "metaTitle": "New Moon in Capricorn, January 7, 2027, Exact Time | Zodiacs.org",
+   "metaDescription": "The new moon in Capricorn is exact on January 7, 2027 at 20:24 UTC. What this lunation opens, how to work with it, and the sky around it.",
+   "facts": {
+    "family": "lunation",
+    "subtype": "new",
+    "at": "2027-01-07T20:24:23.267Z",
+    "bodies": [
+     "Moon",
+     "Sun"
+    ],
+    "signs": [
+     "capricorn"
+    ],
+    "degree": 17.304319852425806,
+    "longitude": 287.3039286645537,
+    "provenance": {
+     "source": "transits-2027-01.json",
+     "derived": []
+    },
+    "id": "new-moon-2027-01-07",
+    "path": "/new-moon/2027-01-07/",
+    "title": "New moon in Capricorn, January 7, 2027"
+   },
+   "guide": false,
+   "interpretation": {
+    "lead": "Set one goal for the year small enough to start this week.",
+    "body": [
+     "On January 7 the Moon passes between Earth and the Sun, and its lit side faces away from us. That is a new moon, and astrologers read it as a starting line. This one is in Capricorn, the sign they link with work, duty and long plans.",
+     "Try it: Write the goal down, then write the first step and a date for it.",
+     "It is the first new moon of 2027. Mercury in Capricorn is close by, and astrologers link Mercury with talking and planning, so they read this as a good night for a written plan. The Moon is also about as far from Earth as it gets: 406,525 km at the exact moment, about twelve hours after its farthest point of the month.",
+     "For people with the Sun in Capricorn, astrologers read this as the new moon of their own year. Taurus and Virgo, the other earth signs, share in it.",
+     "The exact moment is 20:24 UTC on January 7, which is 15:24 in New York, 20:24 in London, 01:54 on January 8 in Kolkata and 07:24 on January 8 in Sydney.",
+     "On January 10 Mars, the planet astrologers link with drive, starts to look as if it is moving backward. Come back before it does."
+    ],
+    "reflections": [
+     "What would you like to have finished by this time next year?",
+     "What is the first step, and when will you take it?"
+    ]
+   },
+   "transitHref": "/transits/?at=2027-01-07T20%3A24%3A23.267Z",
+   "updated": {
+    "day": "2026-11-23",
+    "label": "November 23, 2026"
+   },
+   "clock": null,
+   "faq": [
+    {
+     "q": "What does reading confidence mean?",
+     "a": "Reading confidence says how much birth detail the reading used: 40% for a Sun sign alone, 55% for a date alone, 70% for a date, time and place. It is not the chance that anything happens."
+    }
+   ],
+   "relations": {
+    "previous": {
+     "reason": "The new moon before this one",
+     "target": {
+      "id": "new-moon-2026-12-09",
+      "path": "/new-moon/2026-12-09/",
+      "title": "New moon in Sagittarius, December 9, 2026",
+      "family": "lunation",
+      "subtype": "new",
+      "bodies": [
+       "Moon",
+       "Sun"
+      ],
+      "signs": [
+       "sagittarius"
+      ],
+      "at": "2026-12-09T00:51:51.163Z"
+     }
+    },
+    "next": {
+     "reason": "The next new moon",
+     "target": {
+      "id": "new-moon-2027-02-06",
+      "path": "/new-moon/2027-02-06/",
+      "title": "New moon in Aquarius, February 6, 2027",
+      "family": "lunation",
+      "subtype": "new",
+      "bodies": [
+       "Moon",
+       "Sun"
+      ],
+      "signs": [
+       "aquarius"
+      ],
+      "at": "2027-02-06T15:56:07.335Z"
+     }
+    },
+    "nearby": [
+     {
+      "reason": "Mars turns retrograde 3 days away. Its review colors this moment",
+      "target": {
+       "id": "mars-stations-retrograde-2027-01-10",
+       "path": "/mars-retrograde/2027-01-10/",
+       "title": "Mars stations retrograde, January 10, 2027",
+       "family": "station",
+       "subtype": "retrograde",
+       "bodies": [
+        "Mars"
+       ],
+       "signs": [
+        "virgo"
+       ],
+       "at": "2027-01-10T12:59:11.000Z",
+       "direction": "retrograde"
+      }
+     }
+    ]
+   },
+   "guideNext": null
+  },
+  {
+   "path": "/mars-retrograde/2027-01-10/",
+   "id": "mars-retrograde-2027-01-10",
+   "indexEligible": true,
+   "metaTitle": "Mars Retrograde January 2027: Dates, Signs, Meaning | Zodiacs.org",
+   "metaDescription": "Mars is retrograde Jan 10, 2027 to Apr 1, 2027, through Leo and Virgo. Both turns in UTC, New York, London, Kolkata and Sydney, the shadow dates, and one thing to try.",
+   "facts": {
+    "family": "retrograde",
+    "subtype": "cycle",
+    "start": "2027-01-10T12:59:11.000Z",
+    "end": "2027-04-01T14:08:15.000Z",
+    "preShadowStart": "2026-11-05T15:33:42.221Z",
+    "postShadowEnd": "2027-06-08T01:58:03.295Z",
+    "clamped": false,
+    "bodies": [
+     "Mars"
+    ],
+    "signs": [
+     "leo",
+     "virgo"
+    ],
+    "degree": 10.42937362168891,
+    "longitude": 160.4293736216889,
+    "provenance": {
+     "source": "sky.json",
+     "generatedAt": "2026-11-23T15:51:58.639Z",
+     "derived": [
+      "station signs and degrees read from the engine at the committed instants",
+      "exact stations from NASA JPL Horizons (DE441), src/data/nasa-event-instants.json; the engine catalog gave 2027-01-10T12:59:03.750Z and 2027-04-01T14:08:27.128Z"
+     ]
+    },
+    "id": "mars-retrograde-2027-01-10",
+    "path": "/mars-retrograde/2027-01-10/",
+    "title": "Mars retrograde, January 2027",
+    "committed": {
+     "anchor": "2027-01-10T12:59:03.750Z",
+     "title": "Mars retrograde, January 2027"
+    }
+   },
+   "guide": true,
+   "interpretation": {
+    "lead": "Ease off one thing you have been pushing hard, and check your aim.",
+    "body": [
+     "From January 10 to April 1, Mars seems to drift backward across the sky. It is a trick of the view: Earth is passing Mars on the inside lane. Mars is the planet astrologers link with drive and effort, and they read these weeks as a time to rework a plan instead of forcing it. Mars backs out of Virgo, the sign of careful work, into Leo, the sign of pride.",
+     "Pick one project. Before the next push, write down what “done” looks like."
+    ],
+    "styleGuide": {
+     "why": "From January 10 to April 1, Mars seems to drift backward across the sky. It is a trick of the view: Earth is passing Mars on the inside lane. Mars is the planet astrologers link with drive and effort, and they read these weeks as a time to rework a plan instead of forcing it. Mars backs out of Virgo, the sign of careful work, into Leo, the sign of pride.",
+     "tryIt": "Pick one project. Before the next push, write down what “done” looks like.",
+     "comeBack": "On January 22 the Moon is full in Leo, the sign Mars is backing toward. Come back for it.",
+     "next": "full-moon-2027-01-22"
+    }
+   },
+   "transitHref": "/transits/?at=2027-01-10T12%3A59%3A11.000Z",
+   "updated": {
+    "day": "2026-11-24",
+    "label": "November 24, 2026"
+   },
+   "clock": {
+    "heading": {
+     "title": "Station times in five time zones",
+     "lead": "Each turn at the minute it happens, on five clocks. The date moves with the zone: an evening in UTC is the next morning in Sydney.",
+     "eventLabel": "Moment",
+     "caption": "Mars retrograde, January 2027: the stations and the shadow edges in UTC, New York, London, Kolkata and Sydney"
+    },
+    "rows": [
+     {
+      "label": "Shadow begins",
+      "at": "2026-11-05T15:33:42.221Z"
+     },
+     {
+      "label": "Mars turns retrograde in Virgo",
+      "at": "2027-01-10T12:59:11.000Z"
+     },
+     {
+      "label": "Mars turns direct in Leo",
+      "at": "2027-04-01T14:08:15.000Z"
+     },
+     {
+      "label": "Shadow ends",
+      "at": "2027-06-08T01:58:03.295Z"
+     }
+    ],
+    "timesLine": [
+     "Station and shadow times come from NASA JPL Horizons (the DE441 ephemeris), solved to the second and printed to the minute.",
+     "The degrees come from our own engine."
+    ]
+   },
+   "faq": [
+    {
+     "q": "When is Mars retrograde in January 2027?",
+     "a": "From January 10 to April 1, 2027. It turns retrograde at 12:59 UTC on January 10, which is 07:59 in New York, 12:59 in London, 18:29 in Kolkata and 23:59 in Sydney."
+    },
+    {
+     "q": "When does Mars turn direct?",
+     "a": "At 14:08 UTC on April 1, which is 10:08 in New York, 15:08 in London, 19:38 in Kolkata and 01:08 on April 2 in Sydney. For anywhere else, add or subtract your own offset from UTC."
+    },
+    {
+     "q": "How long does this Mars retrograde last?",
+     "a": "81 days from station to station. Counting the shadow on both sides, Mars spends 214 days on the same stretch of the zodiac."
+    },
+    {
+     "q": "Which signs does Mars move through?",
+     "a": "It turns retrograde in Virgo and backs into Leo, where it turns direct."
+    },
+    {
+     "q": "When is the shadow period?",
+     "a": "Mars crosses the same degrees three times: forward, backward, then forward again. The shadow is the forward passes on each side. It begins on November 5, 2026, when Mars first reaches the degree where it will later turn direct, and ends on June 8, 2027, when it passes the degree where it turned retrograde."
+    },
+    {
+     "q": "Is Mars really moving backward?",
+     "a": "No. Nothing about its orbit changes. Earth, on the faster inside track, overtakes Mars, and the view from a moving planet makes it look like a reversal."
+    },
+    {
+     "q": "When is the next Mars retrograde?",
+     "a": "February 14, 2029 to May 5, 2029. It turns retrograde at 08:16 UTC on February 14, which is 03:16 in New York, 08:16 in London, 13:46 in Kolkata and 19:16 in Sydney."
+    },
+    {
+     "q": "What does reading confidence mean?",
+     "a": "Reading confidence says how much birth detail the reading used: 40% for a Sun sign alone, 55% for a date alone, 70% for a date, time and place. It is not the chance that anything happens."
+    }
+   ],
+   "relations": {
+    "next": {
+     "reason": "Mars's next retrograde cycle",
+     "target": {
+      "id": "mars-retrograde-2029-02-14",
+      "path": "/mars-retrograde/2029-02-14/",
+      "title": "Mars retrograde, February 2029",
+      "family": "retrograde",
+      "subtype": "cycle",
+      "bodies": [
+       "Mars"
+      ],
+      "signs": [
+       "virgo",
+       "libra"
+      ],
+      "start": "2029-02-14T08:16:19.000Z",
+      "end": "2029-05-05T18:59:54.000Z"
+     }
+    },
+    "nearby": [
+     {
+      "reason": "The new moon 3 days away opens the next chapter of this story",
+      "target": {
+       "id": "new-moon-2027-01-07",
+       "path": "/new-moon/2027-01-07/",
+       "title": "New moon in Capricorn, January 7, 2027",
+       "family": "lunation",
+       "subtype": "new",
+       "bodies": [
+        "Moon",
+        "Sun"
+       ],
+       "signs": [
+        "capricorn"
+       ],
+       "at": "2027-01-07T20:24:23.267Z"
+      }
+     },
+     {
+      "reason": "Uranus and Neptune are exact 5 days away, part of the same sky",
+      "target": {
+       "id": "uranus-sextile-neptune-2027-01-15",
+       "path": "/events/uranus-sextile-neptune-2027-01-15/",
+       "title": "Uranus sextile Neptune, January 15, 2027",
+       "family": "aspect",
+       "subtype": "sextile",
+       "bodies": [
+        "Uranus",
+        "Neptune"
+       ],
+       "signs": [
+        "gemini",
+        "aries"
+       ],
+       "at": "2027-01-15T09:26:29.000Z",
+       "aspectType": "sextile"
+      }
+     }
+    ]
+   },
+   "guideNext": {
+    "id": "full-moon-2027-01-22",
+    "path": "/full-moon/2027-01-22/",
+    "title": "Full moon in Leo, January 22, 2027",
+    "family": "lunation",
+    "subtype": "full",
+    "bodies": [
+     "Moon",
+     "Sun"
+    ],
+    "signs": [
+     "leo"
+    ],
+    "at": "2027-01-22T12:17:23.078Z",
+    "moonName": "Wolf"
+   }
+  },
+  {
+   "path": "/full-moon/2027-01-22/",
+   "id": "full-moon-2027-01-22",
+   "indexEligible": true,
+   "metaTitle": "Full Moon in Leo (Wolf Moon), January 22, 2027, Exact Time | Zodiacs.org",
+   "metaDescription": "The Wolf Moon is exact on January 22, 2027 at 12:17 UTC, in Leo. The time in New York, London, Kolkata and Sydney, what astrologers read in it, and one thing to try.",
+   "facts": {
+    "family": "lunation",
+    "subtype": "full",
+    "at": "2027-01-22T12:17:23.078Z",
+    "bodies": [
+     "Moon",
+     "Sun"
+    ],
+    "signs": [
+     "leo"
+    ],
+    "degree": 2.237814226483522,
+    "longitude": 122.23800677204923,
+    "moonName": "Wolf",
+    "provenance": {
+     "source": "transits-2027-01.json",
+     "derived": [
+      "exact instant from NASA JPL Horizons (DE441), src/data/nasa-event-times-2027.json; the engine catalog gave 2027-01-22T12:17:23.150Z"
+     ]
+    },
+    "id": "full-moon-2027-01-22",
+    "path": "/full-moon/2027-01-22/",
+    "title": "Full moon in Leo, January 22, 2027",
+    "committed": {
+     "anchor": "2027-01-22T12:17:23.150Z",
+     "title": "Full moon in Leo, January 22, 2027"
+    }
+   },
+   "guide": true,
+   "interpretation": {
+    "lead": "Let someone see the thing you are proud of this week.",
+    "body": [
+     "On January 22 the Moon is full: it sits opposite the Sun, so its whole face is lit. Astrologers read a full moon as the point where something that has been building comes into view. This one is in Leo, the sign they link with pride, play and being seen.",
+     "Show one person something you made or did. Leave out the apology that usually goes with it."
+    ],
+    "styleGuide": {
+     "why": "On January 22 the Moon is full: it sits opposite the Sun, so its whole face is lit. Astrologers read a full moon as the point where something that has been building comes into view. This one is in Leo, the sign they link with pride, play and being seen.",
+     "tryIt": "Show one person something you made or did. Leave out the apology that usually goes with it.",
+     "comeBack": "On February 6 the Moon passes in front of the Sun, a solar eclipse. Come back for it.",
+     "next": "eclipse-2027-02-06"
+    }
+   },
+   "transitHref": "/transits/?at=2027-01-22T12%3A17%3A23.078Z",
+   "updated": {
+    "day": "2026-11-23",
+    "label": "November 23, 2026"
+   },
+   "clock": {
+    "heading": {
+     "title": "The time in five time zones",
+     "lead": "One instant for the whole planet, on five clocks. Where the date differs from the UTC date, the table shows it.",
+     "eventLabel": "Moment",
+     "caption": "Full moon in Leo, January 22, 2027: the exact time in UTC, New York, London, Kolkata and Sydney"
+    },
+    "rows": [
+     {
+      "label": "Full moon, exact",
+      "at": "2027-01-22T12:17:23.078Z"
+     }
+    ],
+    "timesLine": [
+     "This time comes from NASA JPL Horizons (the DE441 ephemeris): the instant the Moon’s longitude is exactly opposite the Sun’s, solved to the second and printed to the minute.",
+     "The sign and the degree come from our own engine."
+    ]
+   },
+   "faq": [
+    {
+     "q": "What time is the full moon on January 22, 2027?",
+     "a": "12:17 UTC on January 22, which is 07:17 in New York, 12:17 in London, 17:47 in Kolkata and 23:17 in Sydney. All five clocks agree on the date. A full moon is one instant for the whole planet, so only the clock reading changes. For anywhere else, add or subtract your own offset from UTC."
+    },
+    {
+     "q": "What sign is the January 2027 full moon in?",
+     "a": "Leo. The Moon stands at 2°14′ Leo, and the Sun is opposite it in Aquarius."
+    },
+    {
+     "q": "What is the January full moon called?",
+     "a": "The Wolf Moon, the North American almanac name for the full moon of January. The name belongs to the month, not to the sign."
+    },
+    {
+     "q": "Is the January 22 full moon an eclipse?",
+     "a": "No. The Moon passes above or below Earth’s shadow this time, as it does at most full moons."
+    },
+    {
+     "q": "How long does the full moon last?",
+     "a": "The full moon itself is an instant, the minute in the table. To the eye the Moon looks full on the night before and the night after as well."
+    },
+    {
+     "q": "When is the next full moon?",
+     "a": "February 20, 2027, in Virgo, at 23:23 UTC on February 20, which is 18:23 in New York, 23:23 in London, 04:53 on February 21 in Kolkata and 10:23 on February 21 in Sydney."
+    },
+    {
+     "q": "What does reading confidence mean?",
+     "a": "Reading confidence says how much birth detail the reading used: 40% for a Sun sign alone, 55% for a date alone, 70% for a date, time and place. It is not the chance that anything happens."
+    }
+   ],
+   "relations": {
+    "previous": {
+     "reason": "The full moon before this one",
+     "target": {
+      "id": "full-moon-2026-12-24",
+      "path": "/full-moon/2026-12-24/",
+      "title": "Full moon in Cancer, December 24, 2026",
+      "family": "lunation",
+      "subtype": "full",
+      "bodies": [
+       "Moon",
+       "Sun"
+      ],
+      "signs": [
+       "cancer"
+      ],
+      "at": "2026-12-24T01:28:14.118Z",
+      "moonName": "Cold"
+     }
+    },
+    "next": {
+     "reason": "The next full moon",
+     "target": {
+      "id": "full-moon-2027-02-20",
+      "path": "/full-moon/2027-02-20/",
+      "title": "Full moon in Virgo, February 20, 2027",
+      "family": "lunation",
+      "subtype": "full",
+      "bodies": [
+       "Moon",
+       "Sun"
+      ],
+      "signs": [
+       "virgo"
+      ],
+      "at": "2027-02-20T23:23:39.118Z",
+      "moonName": "Snow"
+     }
+    },
+    "nearby": []
+   },
+   "guideNext": {
+    "id": "eclipse-2027-02-06",
+    "path": "/eclipses/2027-02-06/",
+    "title": "Annular solar eclipse in Aquarius, February 6, 2027",
+    "family": "eclipse",
+    "subtype": "solar",
+    "bodies": [
+     "Moon",
+     "Sun"
+    ],
+    "signs": [
+     "aquarius"
+    ],
+    "at": "2027-02-06T15:59:38.534Z",
+    "eclipseKind": "annular"
+   }
+  },
+  {
+   "path": "/new-moon/2027-02-06/",
+   "id": "new-moon-2027-02-06",
+   "indexEligible": true,
+   "metaTitle": "New Moon in Aquarius, February 6, 2027, Exact Time | Zodiacs.org",
+   "metaDescription": "The new moon in Aquarius is exact on February 6, 2027 at 15:56 UTC. What this lunation opens, how to work with it, and the sky around it.",
+   "facts": {
+    "family": "lunation",
+    "subtype": "new",
+    "at": "2027-02-06T15:56:07.335Z",
+    "bodies": [
+     "Moon",
+     "Sun"
+    ],
+    "signs": [
+     "aquarius"
+    ],
+    "degree": 17.627123233887005,
+    "longitude": 317.6269512000928,
+    "provenance": {
+     "source": "transits-2027-02.json",
+     "derived": []
+    },
+    "id": "new-moon-2027-02-06",
+    "path": "/new-moon/2027-02-06/",
+    "title": "New moon in Aquarius, February 6, 2027"
+   },
+   "guide": false,
+   "interpretation": {
+    "lead": "Tell a friend about the plan you have kept to yourself.",
+    "body": [
+     "On February 6 the Moon passes between Earth and the Sun, a new moon. Astrologers read a new moon as the start of a cycle. This one is in Aquarius, the sign they link with friends, groups and the future. This time the Moon lines up so exactly that it crosses the Sun’s face, a solar eclipse, and they read an eclipse as a new moon with more weight.",
+     "Try it: Share one plan with one person who would tell you the truth about it.",
+     "The Moon is 402,711 km away, about three days past its farthest point of the month, so it looks a little too small to cover the Sun. That is why this eclipse is annular: where it is central, a ring of sunlight stays around the Moon. Pluto in Aquarius shares the sign with the Sun and Moon.",
+     "Astrologers would say people with the Sun in Aquarius are the ones this new moon and eclipse speak to first. Gemini and Libra, the other air signs, follow.",
+     "The exact moment is 15:56 UTC on February 6, which is 10:56 in New York, 15:56 in London, 21:26 in Kolkata and 02:56 on February 7 in Sydney.",
+     "The eclipse has a page of its own. On February 9 Mercury starts to look as if it is moving backward. Come back before it does."
+    ],
+    "reflections": [
+     "Which plan would get better if one more person knew about it?",
+     "Whose honest opinion do you trust?"
+    ]
+   },
+   "transitHref": "/transits/?at=2027-02-06T15%3A56%3A07.335Z",
+   "updated": {
+    "day": "2026-11-23",
+    "label": "November 23, 2026"
+   },
+   "clock": null,
+   "faq": [
+    {
+     "q": "What does reading confidence mean?",
+     "a": "Reading confidence says how much birth detail the reading used: 40% for a Sun sign alone, 55% for a date alone, 70% for a date, time and place. It is not the chance that anything happens."
+    }
+   ],
+   "relations": {
+    "previous": {
+     "reason": "The new moon before this one",
+     "target": {
+      "id": "new-moon-2027-01-07",
+      "path": "/new-moon/2027-01-07/",
+      "title": "New moon in Capricorn, January 7, 2027",
+      "family": "lunation",
+      "subtype": "new",
+      "bodies": [
+       "Moon",
+       "Sun"
+      ],
+      "signs": [
+       "capricorn"
+      ],
+      "at": "2027-01-07T20:24:23.267Z"
+     }
+    },
+    "next": {
+     "reason": "The next new moon",
+     "target": {
+      "id": "new-moon-2027-03-08",
+      "path": "/new-moon/2027-03-08/",
+      "title": "New moon in Pisces, March 8, 2027",
+      "family": "lunation",
+      "subtype": "new",
+      "bodies": [
+       "Moon",
+       "Sun"
+      ],
+      "signs": [
+       "pisces"
+      ],
+      "at": "2027-03-08T09:29:28.990Z"
+     }
+    },
+    "nearby": [
+     {
+      "reason": "Uranus turns direct 2 days away. A stalled thread starts moving",
+      "target": {
+       "id": "uranus-stations-direct-2027-02-08",
+       "path": "/retrogrades/#retrograde-uranus-2026-09-10",
+       "title": "Uranus stations direct, February 8, 2027",
+       "family": "station",
+       "subtype": "direct",
+       "bodies": [
+        "Uranus"
+       ],
+       "signs": [
+        "gemini"
+       ],
+       "at": "2027-02-08T12:29:15.000Z",
+       "direction": "direct"
+      }
+     },
+     {
+      "reason": "Mercury turns retrograde 3 days away. Its review colors this moment",
+      "target": {
+       "id": "mercury-stations-retrograde-2027-02-09",
+       "path": "/mercury-retrograde/2027-02-09/",
+       "title": "Mercury stations retrograde, February 9, 2027",
+       "family": "station",
+       "subtype": "retrograde",
+       "bodies": [
+        "Mercury"
+       ],
+       "signs": [
+        "pisces"
+       ],
+       "at": "2027-02-09T17:36:05.000Z",
+       "direction": "retrograde"
+      }
+     }
+    ],
+    "eclipse": {
+     "reason": "This new moon is also a solar eclipse. The fuller story is there",
+     "target": {
+      "id": "eclipse-2027-02-06",
+      "path": "/eclipses/2027-02-06/",
+      "title": "Annular solar eclipse in Aquarius, February 6, 2027",
+      "family": "eclipse",
+      "subtype": "solar",
+      "bodies": [
+       "Moon",
+       "Sun"
+      ],
+      "signs": [
+       "aquarius"
+      ],
+      "at": "2027-02-06T15:59:38.534Z",
+      "eclipseKind": "annular"
+     }
+    }
+   },
+   "guideNext": null
+  },
+  {
+   "path": "/eclipses/2027-02-06/",
+   "id": "eclipse-2027-02-06",
+   "indexEligible": true,
+   "metaTitle": "Annular Solar Eclipse, February 6, 2027, in Aquarius | Zodiacs.org",
+   "metaDescription": "Annular solar eclipse in Aquarius on February 6, 2027, peak 15:59 UTC. The peak in New York, London, Kolkata and Sydney, where it can be seen, and what astrologers read in it.",
+   "facts": {
+    "family": "eclipse",
+    "subtype": "solar",
+    "at": "2027-02-06T15:59:38.534Z",
+    "bodies": [
+     "Moon",
+     "Sun"
+    ],
+    "signs": [
+     "aquarius"
+    ],
+    "degree": 17.6,
+    "longitude": 317.63,
+    "eclipseKind": "annular",
+    "obscuration": 0.861,
+    "provenance": {
+     "source": "eclipses.json",
+     "generatedAt": "2026-09-25T12:33:01.805Z",
+     "derived": [
+      "exact instant from NASA JPL Horizons (DE441), src/data/nasa-event-times-2027.json; the engine catalog gave 2027-02-06T15:59:39.357Z"
+     ]
+    },
+    "id": "eclipse-2027-02-06",
+    "path": "/eclipses/2027-02-06/",
+    "title": "Annular solar eclipse in Aquarius, February 6, 2027",
+    "committed": {
+     "anchor": "2027-02-06T15:59:39.357Z",
+     "title": "Annular solar eclipse in Aquarius, February 6, 2027"
+    }
+   },
+   "guide": true,
+   "interpretation": {
+    "lead": "Start one thing with other people instead of on your own.",
+    "body": [
+     "On February 6 the Moon passes in front of the Sun, a solar eclipse. The Moon is a little too far from Earth to cover the Sun completely, so a bright ring stays around its edge. Astrologers read a solar eclipse as a strong fresh start. This one is in Aquarius, the sign they link with friends, groups and the future.",
+     "Invite one person into a plan you were going to carry out alone."
+    ],
+    "styleGuide": {
+     "why": "On February 6 the Moon passes in front of the Sun, a solar eclipse. The Moon is a little too far from Earth to cover the Sun completely, so a bright ring stays around its edge. Astrologers read a solar eclipse as a strong fresh start. This one is in Aquarius, the sign they link with friends, groups and the future.",
+     "tryIt": "Invite one person into a plan you were going to carry out alone.",
+     "comeBack": "Two weeks later, on February 20, the full Moon brushes the edge of Earth’s shadow. Come back for that one.",
+     "next": "eclipse-2027-02-20"
+    }
+   },
+   "transitHref": "/transits/?at=2027-02-06T15%3A59%3A38.534Z",
+   "updated": {
+    "day": "2026-11-23",
+    "label": "November 23, 2026"
+   },
+   "clock": {
+    "heading": {
+     "title": "The peak in five time zones",
+     "lead": "One instant for the whole planet, on five clocks. Where the date differs from the UTC date, the table shows it.",
+     "eventLabel": "Moment",
+     "caption": "Annular solar eclipse in Aquarius, February 6, 2027: the peak in UTC, New York, London, Kolkata and Sydney"
+    },
+    "rows": [
+     {
+      "label": "Eclipse peak",
+      "at": "2027-02-06T15:59:38.534Z"
+     }
+    ],
+    "timesLine": [
+     "The peak is solved on NASA JPL Horizons (the DE441 ephemeris) and printed to the minute: the instant the line from the Sun through the Moon passes closest to Earth’s centre.",
+     "The sign and the degree come from our own engine, and the eclipse type is checked against NASA’s Five Millennium Canon of eclipses by Fred Espenak and Jean Meeus."
+    ]
+   },
+   "faq": [
+    {
+     "q": "What time is the eclipse on February 6, 2027?",
+     "a": "It peaks at 15:59 UTC on February 6, which is 10:59 in New York, 15:59 in London, 21:29 in Kolkata and 02:59 on February 7 in Sydney. The calendar date is different in Sydney. The peak is one instant for the whole planet. Whether you see the eclipse at that minute depends on where you stand, not on your clock."
+    },
+    {
+     "q": "What kind of eclipse is it?",
+     "a": "An annular solar eclipse: the Moon passes in front of the Sun but is too far from Earth to cover it all, so a bright ring stays visible."
+    },
+    {
+     "q": "Where can it be seen?",
+     "a": "The ring of the annular phase crosses Chile, Argentina and Uruguay, then the South Atlantic to the coast of West Africa. Most of South America and much of Africa see a partial eclipse."
+    },
+    {
+     "q": "Which sign is the eclipse in?",
+     "a": "Aquarius, with the Sun at 17°37′ Aquarius. A solar eclipse takes the sign that holds the Sun and the Moon together."
+    },
+    {
+     "q": "Is it safe to look at?",
+     "a": "Not without protection. Use eclipse glasses made to the ISO 12312-2 standard, or a pinhole projector. Only inside the path of a total eclipse, and only during the minutes of totality, is it safe to look with bare eyes."
+    },
+    {
+     "q": "Which other eclipses come with it?",
+     "a": "Eclipses come two or three together, about two weeks apart. This one belongs with the penumbral lunar eclipse of February 20."
+    },
+    {
+     "q": "When is the next eclipse?",
+     "a": "The penumbral lunar eclipse of February 20, 2027, in Virgo. It peaks at 23:12 UTC on February 20, which is 18:12 in New York, 23:12 in London, 04:42 on February 21 in Kolkata and 10:12 on February 21 in Sydney. The next solar eclipse is the total solar eclipse of August 2, 2027."
+    },
+    {
+     "q": "What does reading confidence mean?",
+     "a": "Reading confidence says how much birth detail the reading used: 40% for a Sun sign alone, 55% for a date alone, 70% for a date, time and place. It is not the chance that anything happens."
+    }
+   ],
+   "relations": {
+    "previous": {
+     "reason": "The solar eclipse before this one",
+     "target": {
+      "id": "eclipse-2026-08-12",
+      "path": "/eclipses/2026-08-12/",
+      "title": "Total solar eclipse in Leo, August 12, 2026",
+      "family": "eclipse",
+      "subtype": "solar",
+      "bodies": [
+       "Moon",
+       "Sun"
+      ],
+      "signs": [
+       "leo"
+      ],
+      "at": "2026-08-12T17:45:53.037Z",
+      "eclipseKind": "total"
+     }
+    },
+    "next": {
+     "reason": "The next solar eclipse",
+     "target": {
+      "id": "eclipse-2027-08-02",
+      "path": "/eclipses/2027-08-02/",
+      "title": "Total solar eclipse in Leo, August 2, 2027",
+      "family": "eclipse",
+      "subtype": "solar",
+      "bodies": [
+       "Moon",
+       "Sun"
+      ],
+      "signs": [
+       "leo"
+      ],
+      "at": "2027-08-02T10:06:40.967Z",
+      "eclipseKind": "total"
+     }
+    },
+    "nearby": [
+     {
+      "reason": "Uranus turns direct 2 days away. A stalled thread starts moving",
+      "target": {
+       "id": "uranus-stations-direct-2027-02-08",
+       "path": "/retrogrades/#retrograde-uranus-2026-09-10",
+       "title": "Uranus stations direct, February 8, 2027",
+       "family": "station",
+       "subtype": "direct",
+       "bodies": [
+        "Uranus"
+       ],
+       "signs": [
+        "gemini"
+       ],
+       "at": "2027-02-08T12:29:15.000Z",
+       "direction": "direct"
+      }
+     },
+     {
+      "reason": "Mercury turns retrograde 3 days away. Its review colors this moment",
+      "target": {
+       "id": "mercury-stations-retrograde-2027-02-09",
+       "path": "/mercury-retrograde/2027-02-09/",
+       "title": "Mercury stations retrograde, February 9, 2027",
+       "family": "station",
+       "subtype": "retrograde",
+       "bodies": [
+        "Mercury"
+       ],
+       "signs": [
+        "pisces"
+       ],
+       "at": "2027-02-09T17:36:05.000Z",
+       "direction": "retrograde"
+      }
+     }
+    ],
+    "lunation": {
+     "reason": "This eclipse is that day's new moon, crossing the Sun",
+     "target": {
+      "id": "new-moon-2027-02-06",
+      "path": "/new-moon/2027-02-06/",
+      "title": "New moon in Aquarius, February 6, 2027",
+      "family": "lunation",
+      "subtype": "new",
+      "bodies": [
+       "Moon",
+       "Sun"
+      ],
+      "signs": [
+       "aquarius"
+      ],
+      "at": "2027-02-06T15:56:07.335Z"
+     }
+    }
+   },
+   "guideNext": {
+    "id": "eclipse-2027-02-20",
+    "path": "/eclipses/2027-02-20/",
+    "title": "Penumbral lunar eclipse in Virgo, February 20, 2027",
+    "family": "eclipse",
+    "subtype": "lunar",
+    "bodies": [
+     "Moon",
+     "Sun"
+    ],
+    "signs": [
+     "virgo"
+    ],
+    "at": "2027-02-20T23:12:52.311Z",
+    "eclipseKind": "penumbral"
+   }
+  },
+  {
+   "path": "/mercury-retrograde/2027-02-09/",
+   "id": "mercury-retrograde-2027-02-09",
+   "indexEligible": true,
+   "metaTitle": "Mercury Retrograde February 2027: Dates, Signs, Meaning | Zodiacs.org",
+   "metaDescription": "Mercury is retrograde Feb 9, 2027 to Mar 3, 2027, through Aquarius and Pisces. Both turns in UTC, New York, London, Kolkata and Sydney, the shadow dates, and one thing to try.",
+   "facts": {
+    "family": "retrograde",
+    "subtype": "cycle",
+    "start": "2027-02-09T17:36:05.000Z",
+    "end": "2027-03-03T12:32:01.000Z",
+    "preShadowStart": "2027-01-25T18:57:34.102Z",
+    "postShadowEnd": "2027-03-23T14:57:58.377Z",
+    "clamped": false,
+    "bodies": [
+     "Mercury"
+    ],
+    "signs": [
+     "aquarius",
+     "pisces"
+    ],
+    "degree": 5.982581668585453,
+    "longitude": 335.9825816685855,
+    "provenance": {
+     "source": "sky.json",
+     "generatedAt": "2026-11-23T15:51:58.639Z",
+     "derived": [
+      "station signs and degrees read from the engine at the committed instants",
+      "exact stations from NASA JPL Horizons (DE441), src/data/nasa-event-instants.json; the engine catalog gave 2027-02-09T17:35:59.032Z and 2027-03-03T12:32:45.672Z"
+     ]
+    },
+    "id": "mercury-retrograde-2027-02-09",
+    "path": "/mercury-retrograde/2027-02-09/",
+    "title": "Mercury retrograde, February 2027",
+    "committed": {
+     "anchor": "2027-02-09T17:35:59.032Z",
+     "title": "Mercury retrograde, February 2027"
+    }
+   },
+   "guide": true,
+   "interpretation": {
+    "lead": "Read it once more before you send it.",
+    "body": [
+     "From February 9 to March 3, Mercury seems to move backward across the sky. Nothing changes in its orbit: Mercury is passing Earth on the inside lane, and from here that looks like a reversal. Mercury is the planet astrologers link with talking and planning, so they read these weeks as a time to review. It starts in Pisces, the sign of imagination, and backs into Aquarius, the sign of friends and groups.",
+     "Confirm one time, place or detail today that you have only been assuming."
+    ],
+    "styleGuide": {
+     "why": "From February 9 to March 3, Mercury seems to move backward across the sky. Nothing changes in its orbit: Mercury is passing Earth on the inside lane, and from here that looks like a reversal. Mercury is the planet astrologers link with talking and planning, so they read these weeks as a time to review. It starts in Pisces, the sign of imagination, and backs into Aquarius, the sign of friends and groups.",
+     "tryIt": "Confirm one time, place or detail today that you have only been assuming.",
+     "comeBack": "On February 20 the full Moon brushes the edge of Earth’s shadow, a faint eclipse. Come back for it.",
+     "next": "eclipse-2027-02-20"
+    }
+   },
+   "transitHref": "/transits/?at=2027-02-09T17%3A36%3A05.000Z",
+   "updated": {
+    "day": "2026-11-24",
+    "label": "November 24, 2026"
+   },
+   "clock": {
+    "heading": {
+     "title": "Station times in five time zones",
+     "lead": "Each turn at the minute it happens, on five clocks. The date moves with the zone: an evening in UTC is the next morning in Sydney.",
+     "eventLabel": "Moment",
+     "caption": "Mercury retrograde, February 2027: the stations and the shadow edges in UTC, New York, London, Kolkata and Sydney"
+    },
+    "rows": [
+     {
+      "label": "Shadow begins",
+      "at": "2027-01-25T18:57:34.102Z"
+     },
+     {
+      "label": "Mercury turns retrograde in Pisces",
+      "at": "2027-02-09T17:36:05.000Z"
+     },
+     {
+      "label": "Mercury turns direct in Aquarius",
+      "at": "2027-03-03T12:32:01.000Z"
+     },
+     {
+      "label": "Shadow ends",
+      "at": "2027-03-23T14:57:58.377Z"
+     }
+    ],
+    "timesLine": [
+     "Station and shadow times come from NASA JPL Horizons (the DE441 ephemeris), solved to the second and printed to the minute.",
+     "The degrees come from our own engine."
+    ]
+   },
+   "faq": [
+    {
+     "q": "When is Mercury retrograde in February 2027?",
+     "a": "From February 9 to March 3, 2027. It turns retrograde at 17:36 UTC on February 9, which is 12:36 in New York, 17:36 in London, 23:06 in Kolkata and 04:36 on February 10 in Sydney."
+    },
+    {
+     "q": "When does Mercury turn direct?",
+     "a": "At 12:32 UTC on March 3, which is 07:32 in New York, 12:32 in London, 18:02 in Kolkata and 23:32 in Sydney. For anywhere else, add or subtract your own offset from UTC."
+    },
+    {
+     "q": "How long does this Mercury retrograde last?",
+     "a": "22 days from station to station. Counting the shadow on both sides, Mercury spends 57 days on the same stretch of the zodiac."
+    },
+    {
+     "q": "Which signs does Mercury move through?",
+     "a": "It turns retrograde in Pisces and backs into Aquarius, where it turns direct."
+    },
+    {
+     "q": "When is the shadow period?",
+     "a": "Mercury crosses the same degrees three times: forward, backward, then forward again. The shadow is the forward passes on each side. It begins on January 25, 2027, when Mercury first reaches the degree where it will later turn direct, and ends on March 23, 2027, when it passes the degree where it turned retrograde."
+    },
+    {
+     "q": "Is Mercury really moving backward?",
+     "a": "No. Nothing about its orbit changes. Mercury, on a faster inside track, overtakes Earth, and the view from a moving planet makes it look like a reversal."
+    },
+    {
+     "q": "When is the next Mercury retrograde?",
+     "a": "June 10, 2027 to July 4, 2027. It turns retrograde at 18:15 UTC on June 10, which is 14:15 in New York, 19:15 in London, 23:45 in Kolkata and 04:15 on June 11 in Sydney."
+    },
+    {
+     "q": "What does reading confidence mean?",
+     "a": "Reading confidence says how much birth detail the reading used: 40% for a Sun sign alone, 55% for a date alone, 70% for a date, time and place. It is not the chance that anything happens."
+    }
+   ],
+   "relations": {
+    "previous": {
+     "reason": "Mercury's previous retrograde cycle",
+     "target": {
+      "id": "mercury-retrograde-2026-10-24",
+      "path": "/mercury-retrograde/2026-10-24/",
+      "title": "Mercury retrograde, October 2026",
+      "family": "retrograde",
+      "subtype": "cycle",
+      "bodies": [
+       "Mercury"
+      ],
+      "signs": [
+       "scorpio"
+      ],
+      "start": "2026-10-24T07:12:42.000Z",
+      "end": "2026-11-13T15:53:52.000Z"
+     }
+    },
+    "next": {
+     "reason": "Mercury's next retrograde cycle",
+     "target": {
+      "id": "mercury-retrograde-2027-06-10",
+      "path": "/mercury-retrograde/2027-06-10/",
+      "title": "Mercury retrograde, June 2027",
+      "family": "retrograde",
+      "subtype": "cycle",
+      "bodies": [
+       "Mercury"
+      ],
+      "signs": [
+       "gemini",
+       "cancer"
+      ],
+      "start": "2027-06-10T18:15:14.000Z",
+      "end": "2027-07-04T19:39:23.000Z"
+     }
+    },
+    "nearby": [
+     {
+      "reason": "Uranus turns direct one day away. A stalled thread starts moving",
+      "target": {
+       "id": "uranus-stations-direct-2027-02-08",
+       "path": "/retrogrades/#retrograde-uranus-2026-09-10",
+       "title": "Uranus stations direct, February 8, 2027",
+       "family": "station",
+       "subtype": "direct",
+       "bodies": [
+        "Uranus"
+       ],
+       "signs": [
+        "gemini"
+       ],
+       "at": "2027-02-08T12:29:15.000Z",
+       "direction": "direct"
+      }
+     },
+     {
+      "reason": "The solar eclipse 3 days away makes this an eclipse-season moment",
+      "target": {
+       "id": "eclipse-2027-02-06",
+       "path": "/eclipses/2027-02-06/",
+       "title": "Annular solar eclipse in Aquarius, February 6, 2027",
+       "family": "eclipse",
+       "subtype": "solar",
+       "bodies": [
+        "Moon",
+        "Sun"
+       ],
+       "signs": [
+        "aquarius"
+       ],
+       "at": "2027-02-06T15:59:38.534Z",
+       "eclipseKind": "annular"
+      }
+     },
+     {
+      "reason": "The new moon 3 days away opens the next chapter of this story",
+      "target": {
+       "id": "new-moon-2027-02-06",
+       "path": "/new-moon/2027-02-06/",
+       "title": "New moon in Aquarius, February 6, 2027",
+       "family": "lunation",
+       "subtype": "new",
+       "bodies": [
+        "Moon",
+        "Sun"
+       ],
+       "signs": [
+        "aquarius"
+       ],
+       "at": "2027-02-06T15:56:07.335Z"
+      }
+     }
+    ]
+   },
+   "guideNext": {
+    "id": "eclipse-2027-02-20",
+    "path": "/eclipses/2027-02-20/",
+    "title": "Penumbral lunar eclipse in Virgo, February 20, 2027",
+    "family": "eclipse",
+    "subtype": "lunar",
+    "bodies": [
+     "Moon",
+     "Sun"
+    ],
+    "signs": [
+     "virgo"
+    ],
+    "at": "2027-02-20T23:12:52.311Z",
+    "eclipseKind": "penumbral"
+   }
+  },
+  {
+   "path": "/eclipses/2027-02-20/",
+   "id": "eclipse-2027-02-20",
+   "indexEligible": true,
+   "metaTitle": "Penumbral Lunar Eclipse, February 20, 2027, in Virgo | Zodiacs.org",
+   "metaDescription": "Penumbral lunar eclipse in Virgo on February 20, 2027, peak 23:12 UTC. The peak in New York, London, Kolkata and Sydney, where it can be seen, and what astrologers read in it.",
+   "facts": {
+    "family": "eclipse",
+    "subtype": "lunar",
+    "at": "2027-02-20T23:12:52.311Z",
+    "bodies": [
+     "Moon",
+     "Sun"
+    ],
+    "signs": [
+     "virgo"
+    ],
+    "degree": 2,
+    "longitude": 151.98,
+    "eclipseKind": "penumbral",
+    "obscuration": 0,
+    "provenance": {
+     "source": "eclipses.json",
+     "generatedAt": "2026-09-25T12:33:01.805Z",
+     "derived": [
+      "exact instant from NASA JPL Horizons (DE441), src/data/nasa-event-times-2027.json; the engine catalog gave 2027-02-20T23:12:50.555Z"
+     ]
+    },
+    "id": "eclipse-2027-02-20",
+    "path": "/eclipses/2027-02-20/",
+    "title": "Penumbral lunar eclipse in Virgo, February 20, 2027",
+    "committed": {
+     "anchor": "2027-02-20T23:12:50.555Z",
+     "title": "Penumbral lunar eclipse in Virgo, February 20, 2027"
+    }
+   },
+   "guide": true,
+   "interpretation": {
+    "lead": "Notice one habit that has quietly stopped helping you.",
+    "body": [
+     "On February 20 the full Moon passes through the faint outer part of Earth’s shadow. That is a penumbral lunar eclipse: the Moon dims a little, and most people will not notice. Astrologers read a lunar eclipse as a time to let something go. This one is in Virgo, the sign they link with daily habits and useful detail.",
+     "Drop the habit for one day and see what you miss."
+    ],
+    "styleGuide": {
+     "why": "On February 20 the full Moon passes through the faint outer part of Earth’s shadow. That is a penumbral lunar eclipse: the Moon dims a little, and most people will not notice. Astrologers read a lunar eclipse as a time to let something go. This one is in Virgo, the sign they link with daily habits and useful detail.",
+     "tryIt": "Drop the habit for one day and see what you miss.",
+     "comeBack": "Mercury, the planet astrologers link with talking and planning, has seemed to move backward since February 9 and turns forward again on March 3. Come back then.",
+     "next": "mercury-retrograde-2027-02-09"
+    }
+   },
+   "transitHref": "/transits/?at=2027-02-20T23%3A12%3A52.311Z",
+   "updated": {
+    "day": "2026-11-23",
+    "label": "November 23, 2026"
+   },
+   "clock": {
+    "heading": {
+     "title": "The peak in five time zones",
+     "lead": "One instant for the whole planet, on five clocks. Where the date differs from the UTC date, the table shows it.",
+     "eventLabel": "Moment",
+     "caption": "Penumbral lunar eclipse in Virgo, February 20, 2027: the peak in UTC, New York, London, Kolkata and Sydney"
+    },
+    "rows": [
+     {
+      "label": "Eclipse peak",
+      "at": "2027-02-20T23:12:52.311Z"
+     }
+    ],
+    "timesLine": [
+     "The peak is solved on NASA JPL Horizons (the DE441 ephemeris) and printed to the minute: the instant the Moon is closest to the centre of Earth’s shadow.",
+     "The sign and the degree come from our own engine, and the eclipse type is checked against NASA’s Five Millennium Canon of eclipses by Fred Espenak and Jean Meeus."
+    ]
+   },
+   "faq": [
+    {
+     "q": "What time is the eclipse on February 20, 2027?",
+     "a": "It peaks at 23:12 UTC on February 20, which is 18:12 in New York, 23:12 in London, 04:42 on February 21 in Kolkata and 10:12 on February 21 in Sydney. The calendar date is different in Kolkata and Sydney. The peak is one instant for the whole planet. Whether you see the eclipse at that minute depends on where you stand, not on your clock."
+    },
+    {
+     "q": "What kind of eclipse is it?",
+     "a": "A penumbral lunar eclipse: the full Moon passes through the faint outer part of Earth’s shadow and misses the dark centre. NASA gives this one a penumbral magnitude of 0.9266."
+    },
+    {
+     "q": "Where can it be seen?",
+     "a": "Anyone with the Moon above the horizon at the peak. Roughly, that is Africa, Europe, the Middle East, South Asia and South America. The shading is faint, and most people will not notice it."
+    },
+    {
+     "q": "Which sign is the eclipse in?",
+     "a": "Virgo, with the Moon at 1°58′ Virgo. A lunar eclipse takes the sign that holds the Moon. The Sun is opposite it in Pisces."
+    },
+    {
+     "q": "Is it safe to look at?",
+     "a": "Yes. A lunar eclipse is safe to watch with bare eyes, binoculars or a telescope."
+    },
+    {
+     "q": "Which other eclipses come with it?",
+     "a": "Eclipses come two or three together, about two weeks apart. This one belongs with the annular solar eclipse of February 6."
+    },
+    {
+     "q": "When is the next eclipse?",
+     "a": "The penumbral lunar eclipse of July 18, 2027, in Capricorn. It peaks at 16:02 UTC on July 18, which is 12:02 in New York, 17:02 in London, 21:32 in Kolkata and 02:02 on July 19 in Sydney."
+    },
+    {
+     "q": "What does reading confidence mean?",
+     "a": "Reading confidence says how much birth detail the reading used: 40% for a Sun sign alone, 55% for a date alone, 70% for a date, time and place. It is not the chance that anything happens."
+    }
+   ],
+   "relations": {
+    "previous": {
+     "reason": "The lunar eclipse before this one",
+     "target": {
+      "id": "eclipse-2026-08-28",
+      "path": "/eclipses/2026-08-28/",
+      "title": "Partial lunar eclipse in Pisces, August 28, 2026",
+      "family": "eclipse",
+      "subtype": "lunar",
+      "bodies": [
+       "Moon",
+       "Sun"
+      ],
+      "signs": [
+       "pisces"
+      ],
+      "at": "2026-08-28T04:12:55.340Z",
+      "eclipseKind": "partial"
+     }
+    },
+    "next": {
+     "reason": "The next lunar eclipse",
+     "target": {
+      "id": "eclipse-2027-07-18",
+      "path": "/eclipses/2027-07-18/",
+      "title": "Penumbral lunar eclipse in Capricorn, July 18, 2027",
+      "family": "eclipse",
+      "subtype": "lunar",
+      "bodies": [
+       "Moon",
+       "Sun"
+      ],
+      "signs": [
+       "capricorn"
+      ],
+      "at": "2027-07-18T16:02:59.330Z",
+      "eclipseKind": "penumbral"
+     }
+    },
+    "nearby": [],
+    "lunation": {
+     "reason": "This eclipse is that day's full moon, entering Earth's shadow",
+     "target": {
+      "id": "full-moon-2027-02-20",
+      "path": "/full-moon/2027-02-20/",
+      "title": "Full moon in Virgo, February 20, 2027",
+      "family": "lunation",
+      "subtype": "full",
+      "bodies": [
+       "Moon",
+       "Sun"
+      ],
+      "signs": [
+       "virgo"
+      ],
+      "at": "2027-02-20T23:23:39.118Z",
+      "moonName": "Snow"
+     }
+    }
+   },
+   "guideNext": {
+    "id": "mercury-retrograde-2027-02-09",
+    "path": "/mercury-retrograde/2027-02-09/",
+    "title": "Mercury retrograde, February 2027",
+    "family": "retrograde",
+    "subtype": "cycle",
+    "bodies": [
+     "Mercury"
+    ],
+    "signs": [
+     "aquarius",
+     "pisces"
+    ],
+    "start": "2027-02-09T17:36:05.000Z",
+    "end": "2027-03-03T12:32:01.000Z"
+   }
+  },
+  {
+   "path": "/full-moon/2027-02-20/",
+   "id": "full-moon-2027-02-20",
+   "indexEligible": true,
+   "metaTitle": "Full Moon in Virgo (Snow Moon), February 20, 2027, Exact Time | Zodiacs.org",
+   "metaDescription": "The Snow Moon is exact on February 20, 2027 at 23:23 UTC, in Virgo. The time in New York, London, Kolkata and Sydney, what astrologers read in it, and one thing to try.",
+   "facts": {
+    "family": "lunation",
+    "subtype": "full",
+    "at": "2027-02-20T23:23:39.118Z",
+    "bodies": [
+     "Moon",
+     "Sun"
+    ],
+    "signs": [
+     "virgo"
+    ],
+    "degree": 2.0931213279322947,
+    "longitude": 152.09325860492686,
+    "moonName": "Snow",
+    "provenance": {
+     "source": "transits-2027-02.json",
+     "derived": [
+      "exact instant from NASA JPL Horizons (DE441), src/data/nasa-event-times-2027.json; the engine catalog gave 2027-02-20T23:23:39.184Z"
+     ]
+    },
+    "id": "full-moon-2027-02-20",
+    "path": "/full-moon/2027-02-20/",
+    "title": "Full moon in Virgo, February 20, 2027",
+    "committed": {
+     "anchor": "2027-02-20T23:23:39.184Z",
+     "title": "Full moon in Virgo, February 20, 2027"
+    }
+   },
+   "guide": true,
+   "interpretation": {
+    "lead": "Fix one small thing that has been bugging you every day.",
+    "body": [
+     "On February 20 the Moon is full, opposite the Sun with its whole face lit. Astrologers read that as a moment when things come to a head. It is in Virgo, the sign they link with daily habits and useful detail. The Moon also brushes the faint outer part of Earth’s shadow that night, an eclipse so slight that most people will not notice it.",
+     "Pick the drawer, the inbox or the habit that slows you down most. Give it fifteen minutes."
+    ],
+    "styleGuide": {
+     "why": "On February 20 the Moon is full, opposite the Sun with its whole face lit. Astrologers read that as a moment when things come to a head. It is in Virgo, the sign they link with daily habits and useful detail. The Moon also brushes the faint outer part of Earth’s shadow that night, an eclipse so slight that most people will not notice it.",
+     "tryIt": "Pick the drawer, the inbox or the habit that slows you down most. Give it fifteen minutes.",
+     "comeBack": "Mercury, the planet astrologers link with talking and planning, has seemed to move backward since February 9 and turns forward again on March 3. Come back then.",
+     "next": "mercury-retrograde-2027-02-09"
+    }
+   },
+   "transitHref": "/transits/?at=2027-02-20T23%3A23%3A39.118Z",
+   "updated": {
+    "day": "2026-11-23",
+    "label": "November 23, 2026"
+   },
+   "clock": {
+    "heading": {
+     "title": "The time in five time zones",
+     "lead": "One instant for the whole planet, on five clocks. Where the date differs from the UTC date, the table shows it.",
+     "eventLabel": "Moment",
+     "caption": "Full moon in Virgo, February 20, 2027: the exact time in UTC, New York, London, Kolkata and Sydney"
+    },
+    "rows": [
+     {
+      "label": "Full moon, exact",
+      "at": "2027-02-20T23:23:39.118Z"
+     }
+    ],
+    "timesLine": [
+     "This time comes from NASA JPL Horizons (the DE441 ephemeris): the instant the Moon’s longitude is exactly opposite the Sun’s, solved to the second and printed to the minute.",
+     "The sign and the degree come from our own engine."
+    ]
+   },
+   "faq": [
+    {
+     "q": "What time is the full moon on February 20, 2027?",
+     "a": "23:23 UTC on February 20, which is 18:23 in New York, 23:23 in London, 04:53 on February 21 in Kolkata and 10:23 on February 21 in Sydney. The calendar date is different in Kolkata and Sydney. A full moon is one instant for the whole planet, so only the clock reading changes. For anywhere else, add or subtract your own offset from UTC."
+    },
+    {
+     "q": "What sign is the February 2027 full moon in?",
+     "a": "Virgo. The Moon stands at 2°05′ Virgo, and the Sun is opposite it in Pisces."
+    },
+    {
+     "q": "What is the February full moon called?",
+     "a": "The Snow Moon, the North American almanac name for the full moon of February. The name belongs to the month, not to the sign."
+    },
+    {
+     "q": "Is the February 20 full moon an eclipse?",
+     "a": "Yes. It is also a penumbral lunar eclipse. The eclipse peaks at 23:12 UTC on February 20, which is 18:12 in New York, 23:12 in London, 04:42 on February 21 in Kolkata and 10:12 on February 21 in Sydney."
+    },
+    {
+     "q": "How long does the full moon last?",
+     "a": "The full moon itself is an instant, the minute in the table. To the eye the Moon looks full on the night before and the night after as well."
+    },
+    {
+     "q": "When is the next full moon?",
+     "a": "March 22, 2027, in Libra, at 10:43 UTC on March 22, which is 06:43 in New York, 10:43 in London, 16:13 in Kolkata and 21:43 in Sydney."
+    },
+    {
+     "q": "What does reading confidence mean?",
+     "a": "Reading confidence says how much birth detail the reading used: 40% for a Sun sign alone, 55% for a date alone, 70% for a date, time and place. It is not the chance that anything happens."
+    }
+   ],
+   "relations": {
+    "previous": {
+     "reason": "The full moon before this one",
+     "target": {
+      "id": "full-moon-2027-01-22",
+      "path": "/full-moon/2027-01-22/",
+      "title": "Full moon in Leo, January 22, 2027",
+      "family": "lunation",
+      "subtype": "full",
+      "bodies": [
+       "Moon",
+       "Sun"
+      ],
+      "signs": [
+       "leo"
+      ],
+      "at": "2027-01-22T12:17:23.078Z",
+      "moonName": "Wolf"
+     }
+    },
+    "next": {
+     "reason": "The next full moon",
+     "target": {
+      "id": "full-moon-2027-03-22",
+      "path": "/full-moon/2027-03-22/",
+      "title": "Full moon in Libra, March 22, 2027",
+      "family": "lunation",
+      "subtype": "full",
+      "bodies": [
+       "Moon",
+       "Sun"
+      ],
+      "signs": [
+       "libra"
+      ],
+      "at": "2027-03-22T10:43:47.854Z",
+      "moonName": "Worm"
+     }
+    },
+    "nearby": [],
+    "eclipse": {
+     "reason": "This full moon is also a lunar eclipse. The fuller story is there",
+     "target": {
+      "id": "eclipse-2027-02-20",
+      "path": "/eclipses/2027-02-20/",
+      "title": "Penumbral lunar eclipse in Virgo, February 20, 2027",
+      "family": "eclipse",
+      "subtype": "lunar",
+      "bodies": [
+       "Moon",
+       "Sun"
+      ],
+      "signs": [
+       "virgo"
+      ],
+      "at": "2027-02-20T23:12:52.311Z",
+      "eclipseKind": "penumbral"
+     }
+    }
+   },
+   "guideNext": {
+    "id": "mercury-retrograde-2027-02-09",
+    "path": "/mercury-retrograde/2027-02-09/",
+    "title": "Mercury retrograde, February 2027",
+    "family": "retrograde",
+    "subtype": "cycle",
+    "bodies": [
+     "Mercury"
+    ],
+    "signs": [
+     "aquarius",
+     "pisces"
+    ],
+    "start": "2027-02-09T17:36:05.000Z",
+    "end": "2027-03-03T12:32:01.000Z"
+   }
+  },
+  {
+   "path": "/venus-retrograde/2026-10-03/",
+   "id": "venus-retrograde-2026-10-03",
+   "indexEligible": true,
+   "metaTitle": "Venus Retrograde October 2026: Dates, Signs, Meaning | Zodiacs.org",
+   "metaDescription": "Venus is retrograde Oct 3, 2026 to Nov 14, 2026, through Libra and Scorpio. What this cycle reviews, its station dates, and how to read it calmly.",
+   "facts": {
+    "family": "retrograde",
+    "subtype": "cycle",
+    "start": "2026-10-03T07:15:55.000Z",
+    "end": "2026-11-14T00:27:28.000Z",
+    "preShadowStart": "2026-08-31T14:45:38.367Z",
+    "postShadowEnd": "2026-12-15T18:43:55.068Z",
+    "clamped": false,
+    "bodies": [
+     "Venus"
+    ],
+    "signs": [
+     "libra",
+     "scorpio"
+    ],
+    "degree": 8.486692724231261,
+    "longitude": 218.4866927242313,
+    "provenance": {
+     "source": "sky.json",
+     "generatedAt": "2026-11-23T15:51:58.639Z",
+     "derived": [
+      "station signs and degrees read from the engine at the committed instants",
+      "exact stations from NASA JPL Horizons (DE441), src/data/nasa-event-instants.json; the engine catalog gave 2026-10-03T07:15:41.747Z and 2026-11-14T00:27:39.813Z"
+     ]
+    },
+    "id": "venus-retrograde-2026-10-03",
+    "path": "/venus-retrograde/2026-10-03/",
+    "title": "Venus retrograde, October 2026",
+    "committed": {
+     "anchor": "2026-10-03T07:15:41.747Z",
+     "title": "Venus retrograde, October 2026"
+    }
+   },
+   "guide": false,
+   "interpretation": {
+    "lead": "Venus turns retrograde on October 3, 2026, and returns to direct motion on November 14, 2026. Astrology uses this apparent reversal to revisit preferences, agreements and the ways people express affection.",
+    "body": [
+     "This cycle involves Libra and Scorpio, bringing questions of mutual agreement and personal commitment into the same reading. An old preference may deserve another look, but returning to it does not make it the right choice.",
+     "Name what you value now and ask whether an existing arrangement reflects it. Give the other person room to answer. Retrograde motion is a viewing effect in the sky; it does not determine the course of a relationship."
+    ],
+    "reflections": [
+     "Which agreement between you and another person would benefit from a clear conversation?",
+     "What do you still value, and what has changed for you?"
+    ]
+   },
+   "transitHref": "/transits/?at=2026-10-03T07%3A15%3A55.000Z",
+   "updated": {
+    "day": "2026-11-24",
+    "label": "November 24, 2026"
+   },
+   "clock": null,
+   "faq": [
+    {
+     "q": "What does reading confidence mean?",
+     "a": "Reading confidence says how much birth detail the reading used: 40% for a Sun sign alone, 55% for a date alone, 70% for a date, time and place. It is not the chance that anything happens."
+    }
+   ],
+   "relations": {
+    "next": {
+     "reason": "Venus's next retrograde cycle",
+     "target": {
+      "id": "venus-retrograde-2028-05-10",
+      "path": "/venus-retrograde/2028-05-10/",
+      "title": "Venus retrograde, May 2028",
+      "family": "retrograde",
+      "subtype": "cycle",
+      "bodies": [
+       "Venus"
+      ],
+      "signs": [
+       "gemini"
+      ],
+      "start": "2028-05-10T23:02:46.000Z",
+      "end": "2028-06-22T22:12:40.000Z"
+     }
+    },
+    "nearby": []
+   },
+   "guideNext": null
+  }
+ ]
+}
