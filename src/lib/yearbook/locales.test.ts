@@ -10,8 +10,10 @@
  * checkout switch says; the calendar file is a well-formed RFC 5545 file in
  * the reader's language; and German has no route.
  */
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { h } from 'preact';
+import { render as renderHtml } from 'preact-render-to-string';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { createLocalTimeModule } from '../../../api/_compute/local-time.mjs';
 import { useBrowserEphemeris } from '../../../tests/helpers/browser-ephemeris';
@@ -19,6 +21,7 @@ import { readingConfidenceText } from '../../ai-tools/reading-confidence';
 import eclipsesData from '../../data/eclipses.json';
 import ingressesData from '../../data/ingresses.json';
 import skyData from '../../data/sky.json';
+import Yearbook2027, { AlmanacBook } from '../../islands/Yearbook2027';
 import { computeChart } from '../engine/full';
 import type { BirthDetails } from '../good-days/personal';
 import { BANNED, DASHES, ENGLISH_LEFTOVER, copyProblems } from '../locale-expansion/copy-rules';
@@ -59,6 +62,7 @@ import { minorGuard } from './guards';
 import { almanacCheckout, almanacPage } from './page';
 import { plateWords } from './plate-words';
 import { yearbookCoverBasis, yearbookCoverShareText, yearbookCoverSignsLine } from './share';
+import { eclipseMarks, retrogradeLoops } from './sky-marks';
 import { composeLocalSpecimens, localSpecimensFile, SPECIMEN_LOCALES, type LocalSpecimens } from './specimen';
 
 // The island computes on astronomy-engine in the browser, and so do these.
@@ -265,7 +269,7 @@ describe('the almanac’s languages', () => {
     expect(template).toContain('noindex={!english}');
     expect(template).toContain('<Yearbook2027 client:load {...island} />');
     const island = readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8');
-    expect(island).toContain("const Panel = locale === 'en' ? StoryCardShare : CoverShare;");
+    expect(island).toContain("{locale === 'en' ? <StoryCardShare {...panel} /> : <CoverShare {...panel} words={W.shareCard!} />}");
     const page = almanacPage(false);
     expect(page.jsonLd[0]).not.toHaveProperty('inLanguage');
     expect(almanacCalendarProdId()).toBe('-//Zodiacs.org//2027 Almanac 1.0//EN');
@@ -456,6 +460,51 @@ describe.each(TRANSLATED)('the %s edition, composed', (locale: Translated) => {
     // A gift or reopen link belongs to the checkout, which speaks English: it never points at a translated page.
     expect(giftCardUrl('Z27G-0000-0000-0000-0000', locale)).toBe(giftCardUrl('Z27G-0000-0000-0000-0000'));
     expect(reopenUrl('Z27S-0000-0000-0000-0000', locale)).toBe(reopenUrl('Z27S-0000-0000-0000-0000'));
+  });
+});
+
+/** What a drawn page shows or says aloud: its text, and its labels, alt texts, titles and placeholders. */
+function shownText(html: string): string[] {
+  const decode = (text: string) => text.replace(/&(amp|lt|gt|quot|#39|apos|nbsp);/gu, (_, name: string) => ({ amp: '&', lt: '<', gt: '>', quot: '"', '#39': '’', apos: '’', nbsp: ' ' })[name] ?? ' ');
+  const said = [...html.matchAll(/\s(?:aria-label|alt|title|placeholder)="([^"]*)"/gu)].map((match) => match[1]);
+  const text = html.replace(/<(script|style)\b[^>]*>[\s\S]*?<\/\1>/gu, ' ').split(/<[^>]+>/u);
+  return [...said, ...text].map((line) => decode(line).replace(/\s+/gu, ' ').trim()).filter((line) => /\p{L}{2}/u.test(line));
+}
+
+describe('the almanac as its page draws it', () => {
+  const retrogrades = refineRetrogradeWindows(skyData.retrogrades);
+  const sky = (locale: AlmanacLocale) => generalSky({ eclipses: ECLIPSES, retrogrades, ingresses: INGRESSES }, almanacSiteLocale(locale), 2027);
+  const marks = { eclipses: eclipseMarks(ECLIPSES), loops: retrogradeLoops(retrogrades) };
+  const ignore = () => {};
+  const book = (locale: AlmanacLocale) => renderHtml(h(AlmanacBook, {
+    edition: editions.get(locale)!, sky: marks, dedication: '', onDedication: ignore, status: '', onCalendar: ignore, onPrint: ignore, origin: 'https://zodiacs.org',
+  }));
+  const chooser = (locale: AlmanacLocale) => renderHtml(h(Yearbook2027, {
+    ...(locale === 'en' ? {} : { locale: locale as Translated }), eclipses: ECLIPSES.filter((eclipse) => eclipse.peak.startsWith('2027')), ingresses: INGRESSES, retrogrades: sky(locale).retrogrades, general: sky(locale).moments,
+  }));
+
+  // A view that is not handed its words says English ones: this is what a missing `words` looks like on a page.
+  it.each(TRANSLATED)('draws the book and the chooser in %s with no English line left in them', (locale: Translated) => {
+    const english = new Set([...shownText(book('en')), ...shownText(chooser('en'))]);
+    const shown = [...shownText(book(locale)), ...shownText(chooser(locale))];
+    expect(shown.length).toBeGreaterThan(80);
+    // Two words or more: a planet or a month can share its name with English, a label or a sentence cannot.
+    expect(shown.filter((line) => /\p{L}\s+\p{L}/u.test(line) && english.has(line))).toEqual([]);
+    for (const line of shown) {
+      expect(line, line).not.toMatch(ENGLISH_LEFTOVER);
+      expect(line, line).not.toMatch(SELLING_ANY);
+      expect(line, line).not.toMatch(SELLING[locale]);
+    }
+  });
+
+  it('adds nothing to the script files every page of the site shares: no almanac view uses a Preact context', () => {
+    // createContext and useContext are not in the site's shared Preact files; one use here would put them on every page.
+    const files = [
+      ...readdirSync(resolve('src/components/yearbook')).map((name) => `src/components/yearbook/${name}`),
+      ...readdirSync(resolve('src/islands')).filter((name) => name.startsWith('Yearbook2027')).map((name) => `src/islands/${name}`),
+    ].filter((file) => /\.(?:tsx?|astro)$/u.test(file));
+    expect(files.length).toBeGreaterThan(12);
+    for (const file of files) expect(readFileSync(resolve(file), 'utf8'), file).not.toMatch(/\b(?:createContext|useContext)\b/u);
   });
 });
 

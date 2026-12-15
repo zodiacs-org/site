@@ -13,10 +13,12 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren } from 'preact';
 import type { PreparedChartCard } from '../../lib/share-card-save';
-import { useAlmanacWords } from './words';
+import type { AlmanacShareWords } from '../../lib/yearbook/copy';
 import '../../styles/story-share.css';
 
 interface Props {
+  /** The panel's words, in the page's language. Every translated language fills them (locales.test.ts). */
+  words: AlmanacShareWords;
   /** Draws the card. Called when the reader asks for it, and again whenever `cardKey` changes. */
   prepare: () => Promise<PreparedChartCard>;
   /** Changes when the cover does, so an old card is never shared for a new one. */
@@ -33,9 +35,7 @@ interface Props {
 
 type State = 'idle' | 'preparing' | 'ready' | 'error';
 
-export default function CoverShare({ prepare, cardKey, pageUrl, shareText, heading, lede, placeholder }: Props) {
-  // Only a translated page draws this panel, and every translated language fills these words (locales.test.ts).
-  const S = useAlmanacWords().shareCard!;
+export default function CoverShare({ words: S, prepare, cardKey, pageUrl, shareText, heading, lede, placeholder }: Props) {
   const [state, setState] = useState<State>('idle');
   const [status, setStatus] = useState(S.note);
   const card = useRef<PreparedChartCard | null>(null);

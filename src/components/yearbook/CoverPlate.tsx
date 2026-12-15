@@ -8,7 +8,7 @@
  * scale (ALMANAC_WORDS.coverTier, true of either edition). The reading's
  * confidence sits in the basis line under them, beside what the reading is
  * read from, never beside the score or the tier (docs/positioning/site.md).
- * Its words are the island's language (./words.ts); the note under the basis
+ * Its words are its edition's language (almanacWords); the note under the basis
  * is the site's own (src/lib/reading-confidence-note.ts) in English.
  *
  * It arrives as the almanac's own arrival, "locking your 2027 sky", in five
@@ -19,8 +19,8 @@
  * stroke-dashoffset only; drawn finished under reduced motion and in print.
  */
 import type { AlmanacEdition } from '../../lib/yearbook/compose';
+import { almanacWords } from '../../lib/yearbook/copy';
 import AlmanacEmblemPrint, { type EmblemMarks } from './AlmanacEmblemPrint';
-import { useAlmanacWords } from './words';
 
 interface Props {
   edition: AlmanacEdition;
@@ -31,7 +31,7 @@ interface Props {
 }
 
 export default function CoverPlate({ edition, paces, dedication, marks }: Props) {
-  const W = useAlmanacWords();
+  const W = almanacWords(edition.locale);
   const signs = W.coverSigns(edition.signs);
   const line = dedication.trim();
   return (

@@ -179,8 +179,11 @@ own panel, which says them itself.
 
 **In the browser.** The island is one component. `Yearbook2027{Es,Pt,Fr,It}.tsx`
 each import their language's words and re-export it, so a page ships only its
-own language. The components read their words from a context
-(`src/components/yearbook/words.ts`, `useAlmanacWords`). The English page keeps
+own language. Each view is handed its words as a prop (`words`), or reads them
+from its edition's language (`almanacWords(edition.locale)`). None uses a
+Preact context: a context would add Preact's context code to the two script
+files every page of the site shares, and the almanac changes no page but its
+own (`locales.test.ts` holds this). The English page keeps
 the site's share panel (`StoryCardShare`); a translated page draws the same
 panel from its own words (`CoverShare.tsx`) and links to its own address, with
 no result link, because the share function's pages are English.

@@ -1533,7 +1533,7 @@ describe('the checkout switch', () => {
   it('loads the cover card’s drawing only on request and leaves the tools, the card and the shortcuts out of print', () => {
     const island = strip(readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8'));
     const book = island.slice(island.indexOf('export function AlmanacBook('), island.indexOf('export default function Yearbook2027('));
-    const months = book.indexOf('{shownMonths.map((month) => <MonthSpreadView key={month.key} month={month} />)}');
+    const months = book.indexOf('{shownMonths.map((month) => <MonthSpreadView key={month.key} month={month} words={W} />)}');
     expect(months).toBeGreaterThan(-1);
     expect(months).toBeLessThan(book.indexOf('{offer}'));
     expect(book.indexOf('{offer}')).toBeLessThan(book.indexOf('data-yearbook-tools'));

@@ -26,10 +26,9 @@
  * uses the entrance runtime's marks, since it is part of a result.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
-import type { MonthCharacter } from '../../lib/yearbook/copy';
+import { ALMANAC_WORDS, type AlmanacWords, type MonthCharacter } from '../../lib/yearbook/copy';
 import { MONTH_SEASON_SIGNS } from '../../lib/yearbook/edition';
 import { splinePath } from '../../lib/yearbook/sky-marks';
-import { useAlmanacWords } from './words';
 
 export interface RibbonMonth {
   index: number;
@@ -49,6 +48,8 @@ interface Props {
   loops: readonly { start: number; end: number }[];
   /** Goes to a month: its page in the almanac, or its chapter below. */
   onPick: (index: number) => void;
+  /** The ribbon's words, in the page's language; English without them. */
+  words?: AlmanacWords;
 }
 
 const WIDTH = 720;
@@ -85,8 +86,7 @@ function runs(months: readonly RibbonMonth[]): RibbonMonth[][] {
   return out;
 }
 
-export default function CadenceRibbon({ months, eclipses, loops, onPick }: Props) {
-  const W = useAlmanacWords();
+export default function CadenceRibbon({ months, eclipses, loops, onPick, words: W = ALMANAC_WORDS }: Props) {
   const held = months.filter((month) => month.score !== null);
   const groups = runs(months);
   const drawn = groups.length === 1 && groups[0].length === 1 ? 420 : DRAW_MS;

@@ -78,8 +78,10 @@
  *
  * Language: the island takes the page's `locale` (English without one). Every
  * word comes from that language's almanac words (src/lib/yearbook/copy.ts and
- * ./copy-{es,pt,fr,it}.ts), handed down the tree (src/components/yearbook/
- * words.ts); a translated page loads its words through a wrapper island
+ * ./copy-{es,pt,fr,it}.ts). Each view is handed its words, or reads them from
+ * its edition's language; none uses a Preact context, so the Preact files
+ * every page of the site shares stay as they are (locales.test.ts). A
+ * translated page loads its words through a wrapper island
  * (Yearbook2027Es.tsx and its siblings), so each page carries one language.
  * The checkout speaks English only, so on a translated page it is never built
  * in, whatever the switch says: that page is the January edition, and no
@@ -144,7 +146,6 @@ import ChapterCrest from '../components/yearbook/ChapterCrest';
 import CoverPlate from '../components/yearbook/CoverPlate';
 import CoverShare from '../components/yearbook/CoverShare';
 import RhythmStrip from '../components/yearbook/RhythmStrip';
-import { AlmanacLanguage, useAlmanacWords } from '../components/yearbook/words';
 import SharingBirthForm from './SharingBirthForm';
 import CalculationReload, { calculationError } from './CalculationReload';
 
@@ -306,8 +307,7 @@ function DayList({ days, empty, kind }: { days: { date: string; when: string; ve
  * year is open, or "Working out the year…" while it is read. All three share
  * one grid cell, so the button keeps one width and its arrow never moves.
  */
-function OpenLabel({ busy, unlocked }: { busy: boolean; unlocked: boolean }) {
-  const W = useAlmanacWords();
+function OpenLabel({ busy, unlocked, words: W }: { busy: boolean; unlocked: boolean; words: AlmanacWords }) {
   const shown = busy ? W.working : unlocked ? W.openFull : W.open;
   return <span class="yb-chooser__label">
     {[W.open, W.openFull, W.working].map((label) => <span key={label} data-on={label === shown ? '' : undefined} aria-hidden={label === shown ? undefined : 'true'}>{label}</span>)}
@@ -353,15 +353,14 @@ export function TurnTrack({ month, turn }: { month: number; turn: Pick<AlmanacTu
  * the month, never beside its pace. While it is new (data-settle) its crest,
  * strip and tracks draw in once (src/styles/yearbook-plate.css).
  */
-export function MonthSpreadView({ month }: { month: AlmanacMonth }) {
-  const W = useAlmanacWords();
+export function MonthSpreadView({ month, words: W = ALMANAC_WORDS }: { month: AlmanacMonth; words?: AlmanacWords }) {
   const spread = month.spread!;
   const days = typeof spread.days === 'object' ? spread.days : null;
   const sign = MONTH_SEASON_SIGNS[month.index];
   return <section class="yb-month" aria-labelledby={`yb-month-${month.key}`} data-character={spread.character} data-settle style={`--crest:var(--sign-${sign});--crest-ink:${SEASON_INKS[sign]}`}>
     <header class="yb-month__head">
       <p class="yb-month__running" aria-hidden="true"><span>{W.runningHead}</span><span>{W.monthTitle(month.name)}</span></p>
-      <ChapterCrest index={month.index} title={W.monthTitle(month.name)} titleId={`yb-month-${month.key}`} />
+      <ChapterCrest index={month.index} title={W.monthTitle(month.name)} titleId={`yb-month-${month.key}`} season={W.season(sign)} />
       <div class="yb-month__line">
         <p class="yb-month__character">{W.character[spread.character]}</p>
         <p class="yb-month__pace">{W.pace(W.decimal(spread.score.toFixed(1)))}</p>
@@ -415,8 +414,7 @@ export function MonthSpreadView({ month }: { month: AlmanacMonth }) {
  * printed after January, never shown on screen. With checkout on, and its
  * words arrived, the lede says what the full almanac adds.
  */
-export function RestOfYear({ months, offerWords = null }: { months: readonly AlmanacMonth[]; offerWords?: CheckoutWords | null }) {
-  const W = useAlmanacWords();
+export function RestOfYear({ months, offerWords = null, words: W = ALMANAC_WORDS }: { months: readonly AlmanacMonth[]; offerWords?: CheckoutWords | null; words?: AlmanacWords }) {
   return <section class="yb-appendix" aria-labelledby="yb-appendix-title">
     <h2 id="yb-appendix-title" class="display yb-appendix__title">{W.appendixTitle}</h2>
     <p class="yb-month__lede">{CHECKOUT_BUILT && offerWords ? offerWords.appendixLede : W.appendixLede}</p>
@@ -440,7 +438,7 @@ export function printAlmanac(edition: Pick<AlmanacEdition, 'complete'> | null, v
  * one grid cell, so the year finishing moves nothing.
  */
 export function AlmanacExports({ edition, onCalendar, onPrint }: { edition: AlmanacEdition; onCalendar: () => void; onPrint: () => void }) {
-  const W = useAlmanacWords();
+  const W = almanacWords(edition.locale);
   const waiting = edition.complete ? undefined : 'yb-tools-waiting';
   return <>
     <div class="yb-tools__actions">
@@ -476,19 +474,19 @@ export function AlmanacShare({ edition, paces, marks, origin }: {
   const cover = yearbookCover({ signs: edition.signs, score: edition.score, confidence: edition.confidence, paces });
   if (!cover) return null;
   const share = yearbookCoverShare(cover);
+  const panel = {
+    cardKey: share ? yearbookCoverQuery(share) : `${cover.score.toFixed(1)}|${cover.paces.join(',')}|${cover.confidence}`,
+    prepare: async () => (await loadCoverCard()).prepareYearbookCoverCard(cover, marks, locale),
+    // The share page speaks English too, so a translated cover's link is its own almanac page.
+    pageUrl: locale === 'en' ? yearbookCoverShareUrl(origin, cover) ?? almanacUrl('en') : almanacUrl(locale),
+    shareText: yearbookCoverShareText(cover, locale),
+    heading: W.shareTitle,
+    lede: W.shareLede,
+    placeholder: <AlmanacEmblemPrint class="yb-share__emblem" paces={paces} year={cover.score} marks={marks} size={140} />,
+  };
   // The site's own share panel speaks English; a translated page draws the almanac's, in its language.
-  const Panel = locale === 'en' ? StoryCardShare : CoverShare;
   return <div id="yb-share" class="yb-share" data-yearbook-share>
-    <Panel
-      cardKey={share ? yearbookCoverQuery(share) : `${cover.score.toFixed(1)}|${cover.paces.join(',')}|${cover.confidence}`}
-      prepare={async () => (await loadCoverCard()).prepareYearbookCoverCard(cover, marks, locale)}
-      // The share page speaks English too, so a translated cover's link is its own almanac page.
-      pageUrl={locale === 'en' ? yearbookCoverShareUrl(origin, cover) ?? almanacUrl('en') : almanacUrl(locale)}
-      shareText={yearbookCoverShareText(cover, locale)}
-      heading={W.shareTitle}
-      lede={W.shareLede}
-      placeholder={<AlmanacEmblemPrint class="yb-share__emblem" paces={paces} year={cover.score} marks={marks} size={140} />}
-    />
+    {locale === 'en' ? <StoryCardShare {...panel} /> : <CoverShare {...panel} words={W.shareCard!} />}
   </div>;
 }
 
@@ -514,7 +512,7 @@ export function AlmanacBook({ edition, sky, dedication, onDedication, status, on
   offerWords?: CheckoutWords | null;
   bookRef?: Ref<HTMLElement>;
 }) {
-  const W = useAlmanacWords();
+  const W = almanacWords(edition.locale);
   const paces = editionPaces(edition);
   const shownMonths = edition.months.filter((month) => month.open && month.spread && month.spread.days !== 'pending');
   const pendingMonth = edition.months.find((month) => month.open && month.spread?.days === 'pending') ?? null;
@@ -544,11 +542,11 @@ export function AlmanacBook({ edition, sky, dedication, onDedication, status, on
       <div class="yb-overview__block">
         <h3>{W.paceTitle}</h3>
         <p class="yb-month__lede">{edition.unlocked ? W.paceLede : W.paceLedeJanuary}</p>
-        <CadenceRibbon months={ribbonMonths(edition, W)} eclipses={sky.eclipses} loops={sky.loops} onPick={goToMonth} />
+        <CadenceRibbon months={ribbonMonths(edition, W)} eclipses={sky.eclipses} loops={sky.loops} onPick={goToMonth} words={W} />
       </div>
     </div>
 
-    {shownMonths.map((month) => <MonthSpreadView key={month.key} month={month} />)}
+    {shownMonths.map((month) => <MonthSpreadView key={month.key} month={month} words={W} />)}
 
     <p class="yb-filling" role="status">{edition.unlocked && pendingMonth ? W.fillingMonth(pendingMonth.name, shownMonths.length) : ''}</p>
 
@@ -571,7 +569,7 @@ export function AlmanacBook({ edition, sky, dedication, onDedication, status, on
 
     <AlmanacShare edition={edition} paces={paces} marks={sky} origin={origin} />
 
-    {!edition.unlocked && <RestOfYear months={edition.months} offerWords={offerWords} />}
+    {!edition.unlocked && <RestOfYear months={edition.months} offerWords={offerWords} words={W} />}
     <p class="yb-colophon" aria-hidden="true"><span>{W.runningHead}</span><span>{edition.unlocked ? W.fullLabel : W.januaryLabel}</span><span>zodiacs.org{almanacPath(edition.locale)}</span></p>
   </article>;
 }
@@ -1162,7 +1160,7 @@ export default function Yearbook2027({ locale = 'en', eclipses, ingresses, retro
   // A code arriving in a link greets the reader in the chooser, by its kind, until a chart is open.
   const welcome = CHECKOUT_ENABLED && C && V && arrival === 'code' && unlock && !edition ? (unlock.kind === 'gift' ? C.giftOpenTitle : C.codeOpenTitle) : null;
 
-  return <AlmanacLanguage.Provider value={W}><div class="yb">
+  return <div class="yb">
     <form class="yb-chooser" onSubmit={submit} aria-busy={busy} data-yearbook-chooser>
       <h2 class="yb-chooser__title">{W.chooserTitle}</h2>
       {welcome && <p class="yb-chooser__welcome" data-yearbook-welcome>{welcome}</p>}
@@ -1172,7 +1170,7 @@ export default function Yearbook2027({ locale = 'en', eclipses, ingresses, retro
           {charts.length > 1 && <select id="yb-chart" class="field__input yb-chooser__select" aria-label={W.chooserSaved} value={chosen?.id ?? ''} onChange={(event) => { choose(); clear(); setSelected(event.currentTarget.value); }}>
             {charts.map((chart) => <option key={chart.id} value={chart.id}>{chart.name}</option>)}
           </select>}
-          <button class="btn btn--primary" disabled={busy} data-yearbook-open><OpenLabel busy={busy} unlocked={unlocked} /><span class="orb" aria-hidden="true">↗</span></button>
+          <button class="btn btn--primary" disabled={busy} data-yearbook-open><OpenLabel busy={busy} unlocked={unlocked} words={W} /><span class="orb" aria-hidden="true">↗</span></button>
           {busy && <button class="btn btn--ghost" type="button" onClick={clear}>{W.cancel}</button>}
         </div>
       </> : !entering ? <>
@@ -1183,7 +1181,7 @@ export default function Yearbook2027({ locale = 'en', eclipses, ingresses, retro
       </> : <>
         <SharingBirthForm locale={site} entry={entry} warm={engine} onChange={(patch) => { choose(); clear(); setEntry((current) => ({ ...current, ...patch })); }} />
         <div class="yb-chooser__actions">
-          <button class="btn btn--primary" disabled={busy} data-yearbook-open><OpenLabel busy={busy} unlocked={unlocked} /><span class="orb" aria-hidden="true">↗</span></button>
+          <button class="btn btn--primary" disabled={busy} data-yearbook-open><OpenLabel busy={busy} unlocked={unlocked} words={W} /><span class="orb" aria-hidden="true">↗</span></button>
           {busy && <button class="btn btn--ghost" type="button" onClick={clear}>{W.cancel}</button>}
           {charts.length > 0 && !busy && <button class="btn btn--ghost" type="button" onClick={() => { choose(); clear(); setEntering(false); }}>{W.useSaved}</button>}
         </div>
@@ -1231,5 +1229,5 @@ export default function Yearbook2027({ locale = 'en', eclipses, ingresses, retro
       offerWords={C}
       bookRef={bookRef}
     />}
-  </div></AlmanacLanguage.Provider>;
+  </div>;
 }
