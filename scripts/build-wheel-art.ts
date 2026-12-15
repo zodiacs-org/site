@@ -46,6 +46,11 @@
  *   (1640 px at (640, 180): 120 px clear on the right, and its top and bottom
  *   inside the phone's 4:3 crop). It is the page's largest first-screen
  *   picture, so AVIF too.
+ * - `public/assets/art/learn-cover-anatomy-{es,pt,fr,it}-{720,1200}.{avif,webp}`
+ *   (ZOD-548), the same cover with its four labels in Spanish, Portuguese,
+ *   French and Italian (src/data/learn-cover-art.mjs). Same canvas, wheel and
+ *   dots as the English cover, which is left as published; draw only these
+ *   with `--only learn-cover-anatomy-`.
  *
  *   npx vite-node --script scripts/build-wheel-art.ts [--only <name part>] [--masters <dir>]
  *
@@ -85,6 +90,7 @@ import { renderTransitOverlay } from '../src/islands/transit/renderTransitOverla
 import { TRANSIT_ORB } from '../src/lib/transits';
 import { SIGNS } from '../src/lib/signs';
 import developerDemo from '../src/data/developer-demo.json';
+import { LEARN_COVER_LOCALES, LEARN_COVER_WORDS } from '../src/data/learn-cover-art.mjs';
 
 const require = createRequire(import.meta.url);
 const { chromium } = require('playwright');
@@ -131,6 +137,31 @@ interface Picture {
   /** The hero layout `--masters` draws instead of `wheels`. */
   hero?: readonly PlacedWheel[];
 }
+/** The Learn cover with a language's words in place of the English ones. */
+function learnCover(locale: (typeof LEARN_COVER_LOCALES)[number]): Picture {
+  const words = LEARN_COVER_WORDS[locale];
+  return {
+    output: `public/assets/art/learn-cover-anatomy-${locale}`,
+    canvas: { width: 2400, height: 2000 },
+    widths: [720, 1200],
+    formats: ['avif', 'webp'],
+    glow: { hue: SIGNS.find((sign) => sign.slug === 'libra')!.hue, cx: 1460, cy: 1000, r: 960, opacity: 0.16 },
+    wheels: [
+      { slug: BIRTH_CHART, size: 1640, left: 640, top: 180 },
+    ],
+    callouts: {
+      left: 80,
+      size: 128,
+      items: [
+        { word: words.signs, target: { kind: 'sign', name: 'Cancer' } },
+        { word: words.planets, target: { kind: 'transit', body: 'Mars' } },
+        { word: words.houses, target: { kind: 'house', number: '12' } },
+        { word: words.aspects, target: { kind: 'aspect', y: 1246, within: 0.29 } },
+      ],
+    },
+  };
+}
+
 const PICTURES: readonly Picture[] = [
   // The chart twins card (owner-chosen, 2026-12-03): two published charts that
   // share a Sun and a Moon sign, the same size, side by side.
@@ -267,6 +298,11 @@ const PICTURES: readonly Picture[] = [
       ],
     },
   },
+  // The Learn cover in the four released languages (ZOD-548): the English
+  // cover's wheel, canvas, callout positions and dots, byte for byte the same
+  // layout, with the labels in that language's words (src/data/learn-cover-art.mjs).
+  // English is not drawn again.
+  ...LEARN_COVER_LOCALES.map((locale): Picture => learnCover(locale)),
   // The assistant cards' two wheel pieces (0.7.0), centred, beside the cards'
   // photographs in public/assets/card-art/photo/. Chart twins: two published
   // charts with the same Sun and Moon signs, linked. The fallback for chart

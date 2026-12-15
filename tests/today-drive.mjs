@@ -679,7 +679,7 @@ async function drive(BASE, browser) {
   if (OUT) await returningPhone.screenshot({ path: `${OUT}/today-stored-sign-390.png` });
   // The dial is at rest at the top of the page and has turned well round
   // after the first 170px of scrolling; with reduced motion the card keeps
-  // its one still painting.
+  // its painting still, including the separate portrait layer.
   const dialTurn = async (y) => {
     await returningPhone.evaluate((top) => window.scrollTo(0, top), y);
     await returningPhone.waitForTimeout(150);
@@ -721,14 +721,52 @@ async function drive(BASE, browser) {
   );
   await returningPhone.emulateMedia({ reducedMotion: 'reduce' });
   const stillArt = await returningPhone.evaluate(() => {
-    const card = document.querySelector('.today-cards__row[data-sign="leo"] .today-cards__card');
-    return { art: getComputedStyle(card, '::before').backgroundImage, figure: getComputedStyle(card, '::after').backgroundImage };
+    const [first, second] = document.querySelectorAll('.today-cards__row[data-sign="leo"] .today-cards__card');
+    const dial = getComputedStyle(first, '::before');
+    const portrait = getComputedStyle(first, '::after');
+    const trace = getComputedStyle(first.querySelector('.today-cards__who'), '::after');
+    return {
+      dial: dial.backgroundImage,
+      portrait: portrait.backgroundImage,
+      animations: [dial.animationName, portrait.animationName, trace.animationName],
+      trace: trace.display,
+      remainingArt: getComputedStyle(second, '::before').backgroundImage,
+      remainingFigure: getComputedStyle(second, '::after').backgroundImage,
+    };
   });
   check(
     '390px stored Sun sign keeps its still painting with reduced motion',
-    stillArt.art.includes('/assets/sign-card/leo-720.webp') && stillArt.figure === 'none',
+    stillArt.dial.includes('/assets/sign-card/leo-dial-900.webp')
+      && stillArt.portrait.includes('/assets/sign-card/leo-figure-720.webp')
+      && stillArt.animations.every(name => name === 'none')
+      && stillArt.trace === 'none'
+      && stillArt.remainingArt.includes('/assets/sign-card/leo-720.webp')
+      && stillArt.remainingFigure === 'none',
     JSON.stringify(stillArt),
   );
+  const firstReading = returningPhone.locator('.today-cards__row[data-sign="leo"] .today-cards__card').first();
+  const portraitWidth = await firstReading.evaluate(card => card.offsetWidth);
+  const reason = firstReading.locator('.card-why > summary');
+  await reason.press('Enter');
+  const revealed = await firstReading.evaluate(card => {
+    const map = card.querySelector('.card-why__map');
+    const figures = [...map.querySelectorAll('span')];
+    const same = map.querySelector('i').textContent === 'Same sign';
+    return card.querySelector('.card-why').open && map.offsetWidth > 0
+      && getComputedStyle(card, '::after').display === 'none'
+      && figures.length === (same ? 1 : 2) && figures[0].textContent === 'Leo'
+      && figures.every(fig => getComputedStyle(fig).animationName === 'none'
+        && getComputedStyle(fig, '::before').backgroundImage.includes('-figure-720.webp'));
+  });
+  await reason.press('Enter');
+  check('The reason opens with still figures and closes from the keyboard',
+    revealed && !await firstReading.locator('.card-why__map').isVisible());
+  await returningPhone.locator('.today-sign[href="#today-sun-sign-gemini"]').click();
+  const selected = returningPhone.locator('.today-cards__row[data-sign="gemini"]');
+  await selected.waitFor({ state: 'visible' });
+  check('Switching from a remembered sign to Gemini keeps one full-width reading',
+    !await returningPhone.locator('#today-sun-sign-reading').isVisible()
+      && await selected.evaluate(row => row.querySelector('article').offsetWidth) === portraitWidth);
   await returningPhone.close();
 
   // Next and Done move the row one card at a time; the ending card counts
