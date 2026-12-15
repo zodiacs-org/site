@@ -181,6 +181,9 @@ describe('breadcrumb names on translated pages (ZOD-495)', () => {
     // Russian takes the names of the pages it builds, never the translated-only ones.
     expect(breadcrumbLabelForLocale('big-three', 'ru')).toBe('Ваше Солнце, Луна и асцендент');
     expect(localBreadcrumbLabel('seasons', 'ru')).toBeUndefined();
+    // Russian today (ZOD-511) names its crumb as its page does, not "Today".
+    expect(breadcrumbLabelForLocale('today', 'ru')).toBe('Сегодня');
+    expect(breadcrumbLabelForLocale('horoscopes', 'ru')).toBe('Гороскопы');
   });
 
   it('leaves the catalogue keys to the catalogue and English untouched', () => {

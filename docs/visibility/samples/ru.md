@@ -15,51 +15,51 @@ Please mark each section and note any line you would rewrite (quote it, then you
 
 The English beside each text is the reading built from the same computed facts. The localized text is written from the facts, so it is not meant to match sentence by sentence.
 
-## Лев: гороскоп на завтра, 2 декабря
+## Лев: гороскоп на завтра, 15 декабря
 
 H1: Лев: гороскоп на завтра
 
-Description: Гороскоп для Льва на завтра, 2 декабря. Составлен по точному расчёту неба: положения планет, фазы Луны и точные даты. Дома отсчитываются от вашего солнечного знака.
+Description: Гороскоп для Льва на завтра, 15 декабря. Составлен по точному расчёту неба: положения планет, фазы Луны и точные даты. Дома отсчитываются от вашего солнечного знака.
 
-Завтра Луна будет в Деве, в вашем втором доме. На первый план выходят ценности, самооценка и чувство устойчивости. Спросите себя, что для вас сейчас действительно важно, и берегите это. Льву легче проявить себя, когда суть дела готова раньше эффектной подачи.
+Завтра Луна будет в Рыбах, в вашем восьмом доме. На первый план выходят общие ресурсы, обязательства и глубокое доверие. Разделите, что ваше, что общее и какие обязательства на вас лежат. Льву легче проявить себя, когда суть дела готова раньше эффектной подачи.
 
-> English: Decide tonight what tomorrow can cost in money, time, and attention, using the lead time to prepare the conditions around the decision before tomorrow begins. As the last quarter Moon develops, tomorrow’s foreground shifts toward your money, possessions, and priorities. For Leo, the useful test is to choose the contribution you would still value without applause.
+> English: Separate the shared obligation from the part that remains yours alone, using the lead time to prepare the conditions around the decision before tomorrow begins. As the first quarter Moon develops, tomorrow’s foreground shifts toward shared finances, debts, intimacy, and trust.
 
-Завтра Меркурий будет в Скорпионе, в вашем четвёртом доме. Посмотрите, что вам нужно дома, и найдите на это время, прежде чем соглашаться на что-то ещё.
+Завтра Меркурий будет в Стрельце, в вашем пятом доме. Выделите время на занятие для удовольствия, не думая о результате.
 
-> English: Decide which home condition is essential and which preference can remain flexible; Mercury in Scorpio is one of the conditions shaping home, family, and your private life.
+> English: Pick the invitation, person, or draft you will meet with full attention; Mercury in Sagittarius is one of the conditions shaping creativity, romance, children, and enjoyment.
 
-К концу дня полезно соединить две сферы. С одной стороны, это ценности, самооценка и чувство устойчивости. С другой стороны, семья, домашние дела и личная жизнь. Прежде чем брать на себя обязательство, спросите себя, будет ли этот выбор иметь смысл через неделю. Оставьте в расписании запас на непредвиденное.
+К концу дня полезно соединить две сферы. С одной стороны, это общие ресурсы, обязательства и глубокое доверие. С другой стороны, радость, романтика и творчество. Немного неловкий разговор о доверии и общих обязательствах избавит от многих подозрений. Оставьте в расписании запас на непредвиденное.
 
-> English: Connect your money, possessions, and priorities with home, family, and your private life; choose the contribution you would still value without applause.
+> English: Keep both areas in one plan, starting with shared commitments and intimacy: separate your obligation from someone else’s before tomorrow’s joint decision. Choose the contribution you would still value without applause.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
-## Лев: гороскоп на неделю с 30 ноября по 6 декабря
+## Лев: гороскоп на неделю с 14 по 20 декабря
 
 H1: Лев: гороскоп на неделю
 
-Description: Гороскоп для Льва на неделю с 30 ноября по 6 декабря. Составлен по точному расчёту неба: положения планет, фазы Луны и точные даты. Дома отсчитываются от вашего солнечного знака.
+Description: Гороскоп для Льва на неделю с 14 по 20 декабря. Составлен по точному расчёту неба: положения планет, фазы Луны и точные даты. Дома отсчитываются от вашего солнечного знака.
 
-Неделя с 30 ноября по 6 декабря начинается с Луны во Льве, и в центре внимания оказываются ваш образ и начинания. Ближе к четвергу Луна переходит в знак Весов и выводит на первый план темы общения, повседневных дел и ближнего круга. К концу недели Луна приходит в сферу семьи, домашних дел и личной жизни. Льву легче проявить себя, когда суть дела готова раньше эффектной подачи.
+Неделя с 14 по 20 декабря начинается с Луны в Водолее, и в центре внимания оказываются партнёрство, брак и договоры. К четвергу Луна уже в Рыбах и выводит на первый план темы общих ресурсов, обязательств и глубокого доверия. К концу недели Луна находится в сфере карьеры, репутации и положения в обществе. Льву легче проявить себя, когда суть дела готова раньше эффектной подачи.
 
-> English: Give the week a center without making every moment orbit it. The week opens with your identity and how you present yourself, moves through messages, errands, siblings, and your local community by Thursday, and closes on home, family, and your private life. Give identity and first moves the first concrete move instead of asking one choice to settle all three areas at once.
+> English: Give the week a center without making every moment orbit it. The week opens with partners and one-to-one relationships, moves through shared finances, debts, intimacy, and trust by Thursday, and closes on career, reputation, and public responsibilities. Give partnerships and agreements the first concrete move instead of asking one choice to settle all three areas at once.
 
-В первые дни недели на первый план выходят ваш образ и начинания. Скажите, что хотите начать, прежде чем откликаться на чужие предложения.
+В первые дни недели на первый план выходят партнёрство, брак и договоры. Говорите с партнёром прямо и спрашивайте, а не додумывайте.
 
-> English: Early in the week, turn toward your identity and how you present yourself: make your own position visible before reacting to the room, then decide what you want to begin, and what you are willing to be known for beginning. Keep the identity and first moves adjustment small enough to see what it changes before adding another.
+> English: Early in the week, turn toward partners and one-to-one relationships: put the agreement or disagreement directly on the table, then state the term that is still vague and give the other person a real chance to answer it. Keep the partnerships and agreements adjustment small enough to see what it changes before adding another.
 
-В середине недели внимание переходит к темам общения, повседневных дел и ближнего круга. Ответьте на сообщение, которое давно ждёт, и запишите, о чём договорились.
+В середине недели внимание переходит к темам общих ресурсов, обязательств и глубокого доверия. Разделите, что ваше, что общее и какие обязательства на вас лежат.
 
-> English: By midweek, attention shifts to messages, errands, siblings, and your local community: clarify the message, route, or conversation closest to hand, then write the message plainly, confirm the route, and ask the question that would prevent avoidable confusion.
+> English: By midweek, attention shifts to shared finances, debts, intimacy, and trust: name what is shared, owed, private, or difficult to divide, then list what is shared, what is owed, and what must remain private before making the next commitment.
 
-30 ноября в 06:05 UTC Солнце образует трин с Сатурном. Здесь затронуты темы радости, романтики и творчества. Им отвечают темы поездок, учёбы и убеждений. Между ними всё идёт легко: хорошее время, чтобы двигаться без нажима.
+18 декабря в 21:21 UTC Солнце образует трин с Юпитером. Здесь затронуты темы радости, романтики и творчества. Им отвечают темы вашего образа и начинаний. Всё идёт легко: хорошее время, чтобы двигаться без нажима.
 
-> English: At the exact contact, notice whether pleasure or creative work received time rather than good intentions. Sun trine Saturn connects creativity, romance, children, and enjoyment with travel, learning, beliefs, and long-term plans.
+> English: At the exact contact, notice whether pleasure or creative work received time rather than good intentions. Sun trine Jupiter connects creativity, romance, children, and enjoyment with your identity and how you present yourself.
 
-Неделя завершается в сфере семьи, домашних дел и личной жизни. Посмотрите, что вам нужно дома, и найдите на это время, прежде чем соглашаться на что-то ещё. Подводя итоги в воскресенье, отметьте одну вещь, которая сработала, и одну, которую вы бы изменили.
+Неделя завершается в сфере карьеры, репутации и положения в обществе. Доведите до конца то, что увидят другие, и дайте понять, чья это работа. Подводя итоги в воскресенье, отметьте одну вещь, которая сработала, и одну, которую вы бы изменили.
 
-> English: The week closes with home, family, and your private life: protect the conditions that make home and private life workable, then before agreeing to another plan, check what you need at home and make time for it. For Leo, the final review is to choose the contribution you would still value without applause.
+> English: The week closes with career, reputation, and public responsibilities: choose what should be visible in your work and public role, then choose the finished work, standard, or responsibility you are prepared to make visible. For Leo, the final review is to choose the contribution you would still value without applause.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
@@ -67,15 +67,15 @@ Description: Гороскоп для Льва на неделю с 30 ноябр
 
 H1: Лев: любовный гороскоп
 
-Description: Любовный гороскоп для Льва на 1 декабря. Составлен по точному расчёту неба: положения планет, фазы Луны и точные даты. Дома отсчитываются от вашего солнечного знака.
+Description: Любовный гороскоп для Льва на 14 декабря. Составлен по точному расчёту неба: положения планет, фазы Луны и точные даты. Дома отсчитываются от вашего солнечного знака.
 
-Венера находится в Весах, в вашем третьем доме. Простой разговор сейчас значит больше, чем широкий жест. В любви Лев расцветает, когда восхищение взаимно.
+Венера находится в Скорпионе, в вашем четвёртом доме. Спокойствие дома служит опорой: позаботьтесь о пространстве, которое вы делите. В любви Лев расцветает, когда восхищение взаимно.
 
-> English: Let a specific conversation replace assumptions. For Leo, warmth lands best when admiration travels in both directions. Venus brings messages, errands, siblings, and your local community into the relationship foreground.
+> English: Make emotional safety tangible in the shared environment. For Leo, warmth lands best when admiration travels in both directions. Venus brings home, family, and your private life into the relationship foreground.
 
-Луна находится в Деве, в вашем втором доме. Чувства сейчас тянутся к темам ценностей, самооценки и чувства устойчивости. Выполненное обещание ценнее нового.
+Луна находится в Водолее, в вашем седьмом доме. Чувства сейчас тянутся к темам партнёрства, брака и договоров. Выполненное обещание ценнее нового.
 
-> English: Notice whether care is supported by consistent values and effort. Judge the response by consistent effort and shared values, not by reassurance alone. The Moon shifts the emotional weather toward your money, possessions, and priorities.
+> English: Treat reciprocity as an observable practice. Compare what was offered with what was returned instead of translating the response into a hidden riddle. The Moon shifts the emotional weather toward partners and one-to-one relationships.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
@@ -83,15 +83,15 @@ Description: Любовный гороскоп для Льва на 1 декаб
 
 H1: Лев: деловой гороскоп
 
-Description: Деловой гороскоп для Льва на 1 декабря. Составлен по точному расчёту неба: положения планет, фазы Луны и точные даты. Дома отсчитываются от вашего солнечного знака.
+Description: Деловой гороскоп для Льва на 14 декабря. Составлен по точному расчёту неба: положения планет, фазы Луны и точные даты. Дома отсчитываются от вашего солнечного знака.
 
-Сатурн находится в Овне, в вашем девятом доме, и движется ретроградно. Обучение, публикация или выход к новой аудитории приносят плоды со временем. В работе заметность помогает Льву, когда за ней стоит прочная основа.
+Сатурн находится в Овне, в вашем девятом доме. Обучение, публикация или выход к новой аудитории приносят плоды со временем. В работе заметность помогает Льву, когда за ней стоит прочная основа.
 
-> English: Connect the task to training, publishing, travel, or a wider field. For Leo, visibility helps when the work underneath it is ready. Saturn retrograde brings travel, learning, beliefs, and long-term plans into the work picture.
+> English: Connect the task to training, publishing, travel, or a wider field. For Leo, visibility helps when the work underneath it is ready. Saturn brings travel, learning, beliefs, and long-term plans into the work picture.
 
 Солнце находится в Стрельце, в вашем пятом доме. Ещё одна сфера, которая требует внимания: радость, романтика и творчество. Оставьте в текущем проекте место для собственной идеи. Отметьте, на чём остановились, прежде чем переключаться.
 
-> English: Give authorship and creative risk an appropriate share of the schedule. Give the draft a review point before visibility turns an experiment into a fixed promise. The Sun widens the frame to creativity, romance, children, and enjoyment.
+> English: Give authorship and creative risk an appropriate share of the schedule; the Sun in Sagittarius widens the frame to creativity, romance, children, and enjoyment. Give the draft a review point before visibility turns an experiment into a fixed promise.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
@@ -109,25 +109,25 @@ Description: Гороскоп для Льва на 2027 год. Составле
 
 **С января по март: ценности и устойчивость**
 
-Этот квартал делает акцент на темах ценностей, самооценки и чувства устойчивости. 10 января Марс становится ретроградным в Деве. Время пересмотреть темы ценностей, самооценки и чувства устойчивости, прежде чем браться за новое. 6 февраля происходит солнечное затмение в Водолее. Поворотный момент для партнёрства, брака и договоров: в этот день лучше ничего не решать окончательно. 8 февраля Уран становится директным в Близнецах. Темы друзей, сообществ и планов на будущее понемногу набирают ход. 9 февраля Меркурий становится ретроградным в Рыбах. Пока планета движется назад, вернитесь к старым вопросам в сфере общих ресурсов, обязательств и глубокого доверия. 20 февраля происходит лунное затмение в Деве. В сфере ценностей, самооценки и чувства устойчивости обозначается перемена: не торопите выводы. 3 марта Меркурий становится директным в Водолее. То, что стояло на месте в сфере партнёрства, брака и договоров, снова приходит в движение. Прежде чем брать на себя обязательство, спросите себя, будет ли этот выбор иметь смысл через неделю.
+В эти месяцы в центре внимания окажутся ценности, самооценка и чувство устойчивости. 10 января Марс становится ретроградным в Деве. Время пересмотреть темы ценностей, самооценки и чувства устойчивости, прежде чем браться за новое. 6 февраля происходит солнечное затмение в Водолее. Поворотный момент для партнёрства, брака и договоров: в этот день лучше ничего не решать окончательно. 8 февраля Уран становится директным в Близнецах. Темы друзей, сообществ и планов на будущее понемногу набирают ход. 9 февраля Меркурий становится ретроградным в Рыбах. Пока планета движется назад, вернитесь к старым вопросам в сфере общих ресурсов, обязательств и глубокого доверия. 20 февраля происходит лунное затмение в Деве. В сфере ценностей, самооценки и чувства устойчивости обозначается перемена: не торопите выводы. 3 марта Меркурий становится директным в Водолее. То, что стояло на месте в сфере партнёрства, брака и договоров, снова приходит в движение. Прежде чем брать на себя обязательство, спросите себя, будет ли этот выбор иметь смысл через неделю.
 
 > English: January to March · Money and self-worth. The first quarter is for sorting money and self-worth from partnerships and agreements instead of letting whichever feels urgent set the whole pace. Choose a center for each season and allow supporting work to remain supporting work. January 10, 2027 begins a review of your money, possessions, and priorities as Mars stations retrograde in Virgo; check the budget of time, attention, and material resources. Mark February 6, 2027 for a review of partners and one-to-one relationships with the solar eclipse in Aquarius; identify a beginning worth defining and state the term that is still vague and give the other person a real chance to answer it. By February 8, 2027, movement around friends, groups, and plans for the future deserves a second look as Uranus stations direct in Gemini; ask which friendship, group, or future plan still has momentum. February 9, 2027 begins a review of shared finances, debts, intimacy, and trust as Mercury stations retrograde in Pisces; list what is shared, what is owed, and what must remain private before making the next commitment. Use the lunar eclipse in Virgo on February 20, 2027 as a checkpoint for your money, possessions, and priorities: look for a result or limit worth naming, then check the budget of time, attention, and material resources. By March 3, 2027, movement around partners and one-to-one relationships deserves a second look as Mercury stations direct in Aquarius; state the term that is still vague and give the other person a real chance to answer it.
 
 **С апреля по июнь: образ и начинания**
 
-В этом квартале всё вращается вокруг тем вашего образа и начинаний. 1 апреля Марс становится директным во Льве. Задержки в сфере вашего образа и начинаний постепенно уходят. 13 апреля Юпитер становится директным во Льве. То, что стояло на месте в сфере вашего образа и начинаний, снова приходит в движение. 8 мая Плутон становится ретроградным в Водолее. Не спеша вернитесь ко всему, что касается партнёрства, брака и договоров. 10 июня Меркурий становится ретроградным в Раке. Темы отдыха, уединения и скрытых дел просят второго взгляда и неспешных поправок. Небольшая перемена в том, как вы себя подаёте, скажет больше громкого заявления.
+Этот квартал делает акцент на темах вашего образа и начинаний. 1 апреля Марс становится директным во Льве. Задержки в сфере вашего образа и начинаний постепенно уходят. 13 апреля Юпитер становится директным во Льве. То, что стояло на месте в сфере вашего образа и начинаний, снова приходит в движение. 8 мая Плутон становится ретроградным в Водолее. Не спеша вернитесь ко всему, что касается партнёрства, брака и договоров. 10 июня Меркурий становится ретроградным в Раке. Темы отдыха, уединения и скрытых дел просят второго взгляда и неспешных поправок. Небольшая перемена в том, как вы себя подаёте, скажет больше громкого заявления.
 
 > English: April to June · Identity and first moves. Spring tests how identity and first moves can move without weakening partnerships and agreements; make one decision concrete enough to revisit. A progress check for your identity and how you present yourself arrives on April 1, 2027, when Mars stations direct in Leo; decide what you want to begin, and what you are willing to be known for beginning. By April 13, 2027, movement around your identity and how you present yourself deserves a second look as Jupiter stations direct in Leo; make your own position visible before reacting to the room. May 8, 2027 begins a review of partners and one-to-one relationships as Pluto stations retrograde in Aquarius; state the term that is still vague and give the other person a real chance to answer it. Circle June 10, 2027 for a second look at rest, privacy, and unfinished matters: Mercury stations retrograde in Cancer, so leave time for rest and finishing something privately.
 
 **С июля по сентябрь: учёба и горизонты**
 
-В эти месяцы в центре внимания окажутся поездки, учёба и убеждения. 4 июля Меркурий становится директным в Близнецах. Задержки в сфере друзей, сообществ и планов на будущее постепенно уходят. 9 июля Нептун становится ретроградным в Овне. Темы поездок, учёбы и убеждений просят второго взгляда и неспешных поправок. 18 июля происходит лунное затмение в Козероге. Для повседневной работы, привычек и распорядка дня закрывается или открывается этап: сначала понаблюдайте, потом действуйте. 26 июля Юпитер входит в знак Девы. Начинается год, важный для ценностей, самооценки и чувства устойчивости. 2 августа происходит солнечное затмение во Льве. Для вашего образа и начинаний это заметная веха: отметьте её и вернитесь к ней через неделю. 9 августа Сатурн становится ретроградным в Овне. Пока планета движется назад, вернитесь к старым вопросам в сфере поездок, учёбы и убеждений. 17 августа происходит лунное затмение в Водолее. Что-то меняется в сфере партнёрства, брака и договоров, и решать сразу не нужно. 15 сентября Уран становится ретроградным в Близнецах. Время пересмотреть темы друзей, сообществ и планов на будущее, прежде чем браться за новое. Новая идея становится ценнее, когда вы проверяете её на практике.
+Три месяца подряд на первом плане будут поездки, учёба и убеждения. 4 июля Меркурий становится директным в Близнецах. Задержки в сфере друзей, сообществ и планов на будущее постепенно уходят. 9 июля Нептун становится ретроградным в Овне. Темы поездок, учёбы и убеждений просят второго взгляда и неспешных поправок. 18 июля происходит лунное затмение в Козероге. Для повседневной работы, привычек и распорядка дня закрывается или открывается этап: сначала понаблюдайте, потом действуйте. 26 июля Юпитер входит в знак Девы. Начинается год, важный для ценностей, самооценки и чувства устойчивости. 2 августа происходит солнечное затмение во Льве. Для вашего образа и начинаний это заметная веха: отметьте её и вернитесь к ней через неделю. 9 августа Сатурн становится ретроградным в Овне. Пока планета движется назад, вернитесь к старым вопросам в сфере поездок, учёбы и убеждений. 17 августа происходит лунное затмение в Водолее. Что-то меняется в сфере партнёрства, брака и договоров, и решать сразу не нужно. 15 сентября Уран становится ретроградным в Близнецах. Время пересмотреть темы друзей, сообществ и планов на будущее, прежде чем браться за новое. Новая идея становится ценнее, когда вы проверяете её на практике.
 
 > English: July to September · Study and wider horizons. The third quarter puts several close-set checkpoints between study and wider horizons and friends and future plans; give the first area priority without losing sight of the second. By July 4, 2027, movement around friends, groups, and plans for the future deserves a second look as Mercury stations direct in Gemini; ask which friendship, group, or future plan still has momentum. July 9, 2027 begins a review of travel, learning, beliefs, and long-term plans as Neptune stations retrograde in Aries; choose the course, journey, publication, or conversation that could test the larger idea in real life. Use the lunar eclipse in Capricorn on July 18, 2027 as a checkpoint for daily work, health routines, and responsibilities: look for a result or limit worth naming, then choose one change that would make your daily work easier. From July 26, 2027, Jupiter enters Virgo and keeps your money, possessions, and priorities in the longer-range plan, so put a number beside the cost, the available capacity, and the value you expect in return. Use the solar eclipse in Leo on August 2, 2027 as a checkpoint for your identity and how you present yourself: look for a beginning worth defining, then make your own position visible before reacting to the room. Circle August 9, 2027 for a second look at travel, learning, beliefs, and long-term plans: Saturn stations retrograde in Aries, so choose the course, journey, publication, or conversation that could test the larger idea in real life. Use the lunar eclipse in Aquarius on August 17, 2027 as a checkpoint for partners and one-to-one relationships: look for a result or limit worth naming, then put the agreement or disagreement directly on the table. September 15, 2027 begins a review of friends, groups, and plans for the future as Uranus stations retrograde in Gemini; choose one friendship or group plan to follow up on, and agree on a time for the next step.
 
 **С октября по декабрь: общение и ближний круг**
 
-Этот квартал делает акцент на темах общения, повседневных дел и ближнего круга. 7 октября Меркурий становится ретроградным в Скорпионе. Пока планета движется назад, вернитесь к старым вопросам в сфере семьи, домашних дел и личной жизни. 18 октября Плутон становится директным в Водолее. Темы партнёрства, брака и договоров понемногу набирают ход. 28 октября Меркурий становится директным в Весах. К отложенным решениям в сфере общения, повседневных дел и ближнего круга можно вернуться. 15 декабря Нептун становится директным в Овне. В сфере поездок, учёбы и убеждений снова можно двигаться вперёд. 24 декабря Сатурн становится директным в Овне. То, что стояло на месте в сфере поездок, учёбы и убеждений, снова приходит в движение. Перечитайте то, что отправляете: одно неудачное слово может стоить целого вечера.
+В этом квартале всё вращается вокруг тем общения, повседневных дел и ближнего круга. 7 октября Меркурий становится ретроградным в Скорпионе. Пока планета движется назад, вернитесь к старым вопросам в сфере семьи, домашних дел и личной жизни. 18 октября Плутон становится директным в Водолее. Темы партнёрства, брака и договоров понемногу набирают ход. 28 октября Меркурий становится директным в Весах. К отложенным решениям в сфере общения, повседневных дел и ближнего круга можно вернуться. 15 декабря Нептун становится директным в Овне. В сфере поездок, учёбы и убеждений снова можно двигаться вперёд. 24 декабря Сатурн становится директным в Овне. То, что стояло на месте в сфере поездок, учёбы и убеждений, снова приходит в движение. Перечитайте то, что отправляете: одно неудачное слово может стоить целого вечера.
 
 > English: October to December · Study and wider horizons. The final quarter consolidates what you have learned about study and wider horizons in relation to messages and learning; keep only the response you can maintain instead of staging a last-minute reinvention. October 7, 2027 begins a review of home, family, and your private life as Mercury stations retrograde in Scorpio; before agreeing to another plan, check what you need at home and make time for it. A progress check for partners and one-to-one relationships arrives on October 18, 2027, when Pluto stations direct in Aquarius; put the agreement or disagreement directly on the table. By October 28, 2027, movement around messages, errands, siblings, and your local community deserves a second look as Mercury stations direct in Libra; write the message plainly, confirm the route, and ask the question that would prevent avoidable confusion. Use December 15, 2027 to decide what can resume around travel, learning, beliefs, and long-term plans: Neptune stations direct in Aries, so test the larger belief against study, distance, or direct experience. A progress check for travel, learning, beliefs, and long-term plans arrives on December 24, 2027, when Saturn stations direct in Aries; choose the course, journey, publication, or conversation that could test the larger idea in real life.
 
@@ -181,7 +181,7 @@ Description: Гороскоп для Льва на 2027 год. Составле
 
 **Точные аспекты**
 
-4 декабря в 07:02 UTC Меркурий образует квадратуру с Юпитером. Аспект связывает две сферы. Первая: семья, домашние дела и личная жизнь. Вторая: ваш образ и начинания. Две сферы задевают друг друга: подстройте одну, прежде чем давить на другую. 4 декабря в 19:28 UTC Марс образует квадратуру с Ураном. Здесь затронуты темы ценностей, самооценки и чувства устойчивости. Им отвечают темы друзей, сообществ и планов на будущее. Две сферы задевают друг друга: подстройте одну, прежде чем давить на другую. 7 декабря в 10:15 UTC Меркурий образует трин с Нептуном. Здесь затронуты темы радости, романтики и творчества. Им отвечают темы поездок, учёбы и убеждений. Между ними всё идёт легко: хорошее время, чтобы двигаться без нажима. 8 декабря в 10:29 UTC Меркурий образует оппозицию с Ураном. С одной стороны, это радость, романтика и творчество. С другой стороны, друзья, сообщества и планы на будущее. Две сферы тянут в разные стороны: ищите золотую середину.
+4 декабря в 07:02 UTC Меркурий образует квадратуру с Юпитером. С одной стороны, это семья, домашние дела и личная жизнь. С другой стороны, ваш образ и начинания. Напряжение требует настройки, а не напора. 4 декабря в 19:28 UTC Марс образует квадратуру с Ураном. Аспект связывает две сферы. Первая: ценности, самооценка и чувство устойчивости. Вторая: друзья, сообщества и планы на будущее. Лучше поправить деталь, чем давить сильнее. 7 декабря в 10:15 UTC Меркурий образует трин с Нептуном. Аспект соединяет сферу радости, романтики и творчества со сферой поездок, учёбы и убеждений. Дела складываются проще обычного: воспользуйтесь этим, чтобы продвинуться. 8 декабря в 10:29 UTC Меркурий образует оппозицию с Ураном. Здесь затронуты темы радости, романтики и творчества. Им отвечают темы друзей, сообществ и планов на будущее. Вместо того чтобы выбирать сторону, ищите то, что устроит обе.
 
 **В завершение месяца**
 

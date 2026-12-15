@@ -144,7 +144,7 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
 );
 ---
 <div class="nav-wrap">
-  <nav class:list={['nav', { 'nav--localized': locale !== 'en', 'nav--without-search': locale === 'ru', 'nav--with-today': links.some((link) => link.href === '/today/') }]} aria-label={t(locale, 'navPrimary')} data-nav>
+  <nav class:list={['nav', { 'nav--localized': locale !== 'en', 'nav--without-search': locale === 'ru', 'nav--with-today': links.some((link) => link.href === '/today/'), 'nav--today-ru': locale === 'ru' }]} aria-label={t(locale, 'navPrimary')} data-nav>
     <a {...homeEnglishOnly} class="nav__mark" href={localizePath(locale, '/')} aria-label="Zodiacs.org">
       <TiltedRing width={34} class="nav__ring" />
       <span class="nav__name" aria-hidden="true"><span class="nav__word">Zodiacs</span><span class="nav__sep">·</span><span class="nav__dim">org</span></span>
@@ -508,6 +508,12 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
   }
   .nav--without-search .nav__links {
     grid-template-columns: 136px 84px repeat(2, minmax(0, 1fr));
+  }
+  /* Russian "Сегодня" is about 80px wide where "Hoy" fits 52px, and its links
+     column is a fixed 546px: Today, Основы (EN) and Гороскопы (EN) take their
+     own widths and the last track keeps the rest (ZOD-511). */
+  .nav--localized.nav--with-today.nav--today-ru .nav__links {
+    grid-template-columns: 128px 82px 84px 108px minmax(0, 1fr);
   }
 
   .nav__link {

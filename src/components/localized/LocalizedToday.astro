@@ -245,6 +245,8 @@ const goFurther = c.tools.map((tool) => ({ ...tool, href: local(tool.href), icon
 const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.startsWith('/')
   ? {}
   : { hreflang: 'en', title: englishOnlyCue(locale)?.aria });
+// The visible half of the same cue, read after the label (src/lib/i18n/english-only.ts).
+const englishSuffix = (href: string) => ('hreflang' in englishAttrs(href) ? cue?.suffix ?? '' : '');
 ---
 <Base
   noindex={isHeldPreview(locale, '/today/')}
@@ -273,7 +275,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
           )}
         </p>
         <div class="btn-row tdl-hero__actions">
-          <a class="btn btn--primary btn--lg" href={local('/transits/')} {...englishAttrs(local('/transits/'))}>{c.cta} <span class="orb" aria-hidden="true">↗</span></a>
+          <a class="btn btn--primary btn--lg" href={local('/transits/')} {...englishAttrs(local('/transits/'))}>{c.cta}{englishSuffix(local('/transits/'))} <span class="orb" aria-hidden="true">↗</span></a>
           <a class="btn btn--glass btn--lg" href="#signs"><span>{c.yourSign}<span data-edition-current-only> {c.todayWord}</span></span></a>
         </div>
         <p class="reassure tdl-hero__note">{c.reassure}</p>
@@ -317,7 +319,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
           <h2 id="tdl-lights-heading" class="h-2">{c.lightsTitle}</h2>
           <p>{c.lightsLede}</p>
         </div>
-        <a class="textlink only-desktop" href={local('/moon-phase/')} {...englishAttrs(local('/moon-phase/'))}>{c.moonLink} <span class="arr" aria-hidden="true">→</span></a>
+        <a class="textlink only-desktop" href={local('/moon-phase/')} {...englishAttrs(local('/moon-phase/'))}>{c.moonLink}{englishSuffix(local('/moon-phase/'))} <span class="arr" aria-hidden="true">→</span></a>
       </div>
       <div class="tdl-lights">
         <article class="tdl-light" style={`--sign:${sunSign.hue}`}>
@@ -382,7 +384,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
           <h2 id="tdl-signs-heading" class="h-2">{t(locale, 'todayBySignTitle')}</h2>
           <p>{c.signsLede}</p>
         </div>
-        <a class="textlink only-desktop" href={local('/horoscopes/')} {...englishAttrs(local('/horoscopes/'))}>{c.allHoroscopes} <span class="arr" aria-hidden="true">→</span></a>
+        <a class="textlink only-desktop" href={local('/horoscopes/')} {...englishAttrs(local('/horoscopes/'))}>{c.allHoroscopes}{englishSuffix(local('/horoscopes/'))} <span class="arr" aria-hidden="true">→</span></a>
       </div>
       <nav class="tdl-picker" aria-label={c.signsAria}>
         {SIGNS.map((entry) => (
@@ -403,8 +405,8 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
             </header>
             <DailyLocaleReading locale={locale} reading={reading} headingId={`${entry.slug}-title`} />
             <p class="tdl-sign__links">
-              <a href={local(`/horoscopes/${entry.slug}/`)} {...englishAttrs(local(`/horoscopes/${entry.slug}/`))}>{c.horoscopeLink(sign(entry.slug))}</a>
-              <a href={local(`/${entry.slug}/`)} {...englishAttrs(local(`/${entry.slug}/`))}>{c.guideLink(sign(entry.slug))}</a>
+              <a href={local(`/horoscopes/${entry.slug}/`)} {...englishAttrs(local(`/horoscopes/${entry.slug}/`))}>{c.horoscopeLink(sign(entry.slug))}{englishSuffix(local(`/horoscopes/${entry.slug}/`))}</a>
+              <a href={local(`/${entry.slug}/`)} {...englishAttrs(local(`/${entry.slug}/`))}>{c.guideLink(sign(entry.slug))}{englishSuffix(local(`/${entry.slug}/`))}</a>
             </p>
           </article>
         ))}
@@ -415,7 +417,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
           <p>{c.personalBody}</p>
         </div>
         <div class="tdl-personal__actions">
-          <a class="btn btn--primary" href={local('/birth-chart/')} {...englishAttrs(local('/birth-chart/'))}>{t(locale, 'getBirthChart')} <span class="orb" aria-hidden="true">↗</span></a>
+          <a class="btn btn--primary" href={local('/birth-chart/')} {...englishAttrs(local('/birth-chart/'))}>{t(locale, 'getBirthChart')}{englishSuffix(local('/birth-chart/'))} <span class="orb" aria-hidden="true">↗</span></a>
           <a class="textlink" href="/today/" hreflang="en" title={cue?.aria}>{c.personalCompare}{cue?.suffix} <span class="arr" aria-hidden="true">↗</span></a>
         </div>
       </div>
@@ -470,7 +472,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
         </ol>
         <div class="tdl-events__foot">
           {eclipseAhead && <span>{c.nextEclipse(c.eclipseShort(eclipseType(eclipseAhead.type), eclipseKind(eclipseAhead.kind)), shortDate(eclipseAhead.peak, true))}</span>}
-          <a class="textlink" href={local('/sky-calendar/')} {...englishAttrs(local('/sky-calendar/'))}>{c.calendarLink} <span class="arr" aria-hidden="true">→</span></a>
+          <a class="textlink" href={local('/sky-calendar/')} {...englishAttrs(local('/sky-calendar/'))}>{c.calendarLink}{englishSuffix(local('/sky-calendar/'))} <span class="arr" aria-hidden="true">→</span></a>
         </div>
       </div>
     </section>
@@ -484,7 +486,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
             ? <><span data-edition-current-only>{c.todayWord}</span><span data-edition-dated-only>{c.onDate(dateLabel)}</span></>
             : part))}</p>
         </div>
-        <a class="textlink only-desktop" href={local('/retrogrades/')} {...englishAttrs(local('/retrogrades/'))}>{c.rxLink} <span class="arr" aria-hidden="true">→</span></a>
+        <a class="textlink only-desktop" href={local('/retrogrades/')} {...englishAttrs(local('/retrogrades/'))}>{c.rxLink}{englishSuffix(local('/retrogrades/'))} <span class="arr" aria-hidden="true">→</span></a>
       </div>
       <div class="tdl-rt" role="table" aria-label={c.rxTableAria(rangeWords(locale, shortDate(timeline.from, true), windowEndLabel))} style={`--tdl-at:${timeline.todayAt}%`}>
         <div class="tdl-rt__row tdl-rt__head" role="row">
@@ -573,13 +575,13 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
           <h2 id="tdl-further-heading" class="h-2">{c.furtherTitle}</h2>
           <p>{c.furtherLede}</p>
         </div>
-        <a class="textlink only-desktop" href={local('/tools/')} {...englishAttrs(local('/tools/'))}>{c.allTools} <span class="arr" aria-hidden="true">→</span></a>
+        <a class="textlink only-desktop" href={local('/tools/')} {...englishAttrs(local('/tools/'))}>{c.allTools}{englishSuffix(local('/tools/'))} <span class="arr" aria-hidden="true">→</span></a>
       </div>
       <div class="grid-4 tdl-tools">
         {goFurther.map((tool) => (
           <a class="kcard tdl-tool" href={tool.href} {...englishAttrs(tool.href)}>
             <ToolIcon name={tool.icon} size={48} />
-            <h3 class="h-4">{tool.title}</h3>
+            <h3 class="h-4">{tool.title}{englishSuffix(tool.href)}</h3>
             <p>{tool.promise}</p>
             <span class="kcard__go" aria-hidden="true">→</span>
           </a>
@@ -609,7 +611,7 @@ const englishAttrs = (href: string) => (href.startsWith(`/${locale}/`) || !href.
           <p>{c.provenanceBefore}<time datetime={daily.date}>{dateLabel}</time>{c.provenanceAfter}</p>
         </EvidenceDisclosure>
         <p class="tdl-method__links">
-          <a class="textlink" href={local('/methodology/')} {...englishAttrs(local('/methodology/'))}>{c.methodLink} <span class="arr" aria-hidden="true">→</span></a>
+          <a class="textlink" href={local('/methodology/')} {...englishAttrs(local('/methodology/'))}>{c.methodLink}{englishSuffix(local('/methodology/'))} <span class="arr" aria-hidden="true">→</span></a>
           <a class="textlink" href="/methodology/#daily-publication" hreflang="en" title={cue?.aria}>{c.publicationLink}{cue?.suffix} <span class="arr" aria-hidden="true">→</span></a>
           <a class="textlink" href="/corrections/" hreflang="en" title={cue?.aria}>{c.correctionsLink}{cue?.suffix} <span class="arr" aria-hidden="true">→</span></a>
         </p>

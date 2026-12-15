@@ -104,6 +104,7 @@ const RU_BREADCRUMB_LABELS: Readonly<Record<string, string>> = Object.freeze({
   'birth-chart': 'Натальная карта',
   compatibility: 'Совместимость',
   disclosure: 'Раскрытие информации',
+  horoscopes: 'Гороскопы',
   methodology: 'Методология',
   markets: 'Маршрут Terminal к торговой площадке',
   'moon-phase': 'Фаза Луны',
@@ -117,6 +118,7 @@ const RU_BREADCRUMB_LABELS: Readonly<Record<string, string>> = Object.freeze({
   'saturn-return': 'Возвращение Сатурна',
   astrofolio: 'Astrofolio',
   terminal: 'Terminal',
+  today: 'Сегодня',
   tools: 'Астроинструменты',
   transits: 'Транзиты',
 });

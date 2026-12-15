@@ -1377,6 +1377,17 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_TODAY_LINK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-03');
   }
+  // Russian release batch 1 (ZOD-511), on the day of the daily edition it was built with (2026-12-15): Today, the
+  // zodiac dates page and the twelve sign guides are released in Russian, their text without dashes, and the Today
+  // links on the Russian home, birth chart page and tools hub now go to /ru/today/ with a plain label (the tools hub
+  // also describes that row in Russian).
+  const RU_RELEASE_BATCH_1_PAGES = new Set([
+    '/ru/', '/ru/birth-chart/', '/ru/tools/', '/ru/learn/zodiac-dates/',
+    ...SIGNS.map((sign) => `/ru/${sign.slug}/`),
+  ]);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (RU_RELEASE_BATCH_1_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-15');
+  }
   // French and Italian daily horoscopes were released (ZOD-419, 2026-12-03): the season pages' and the released
   // full Moon pages' horoscope links now go to the translated pages, without the English-only cue. French dates
   // print the first of a month as "1er" (formatDate, src/lib/i18n/dates.ts), on the eclipse, full Moon calendar
