@@ -12,6 +12,9 @@
  * today's card" opens a sheet that sends the day's picture for the sign
  * (src/lib/today/send-card.js, fetched on the tap).
  */
+import { signCardDialUrl, signCardFigureUrl } from '../lib/sign-card-glide.mjs';
+import { readingReason } from '../lib/today/reading-reason';
+import daily from '../data/daily.json';
 import EditionText from './EditionText.astro';
 import { PLANET_GLYPH } from '../lib/glyphs/paths';
 import { editionDateLabel } from '../lib/edition-freshness';
@@ -57,16 +60,34 @@ const ringClass = (index: number) => [
       data-sign={row.slug}
       role="group"
       aria-label={`${row.name}, the day’s reading in three parts`}
-      style={`--sign:${row.hue};--disc:url('/assets/zodiac-icons/128/${row.slug}.webp');--today-art:url('/assets/sign-card/${row.slug}-720.webp?v=vespro')`}
+      style={{
+        '--sign': row.hue,
+        '--disc': `url('/assets/zodiac-icons/128/${row.slug}.webp')`,
+        '--today-art': `url('/assets/sign-card/${row.slug}-720.webp?v=vespro')`,
+        '--sign-card-figure': `url('${signCardFigureUrl(row.slug)}')`,
+        '--sign-card-dial': `url('${signCardDialUrl(row.slug)}')`,
+      }}
     >
       {row.sections.slice(0, 3).map((section, index) => {
         const { lead, rest } = leadAndRest(section.body);
         const id = `today-card-${row.slug}-${index + 1}`;
         const next = row.sections[index + 1]?.heading;
+        const why = readingReason(row.slug, section.planet, daily.bodies);
         return (
           <article class="today-cards__card" id={id} tabindex="-1" aria-labelledby={`${id}-h`}>
             <span class="today-cards__ticks" aria-hidden="true">{[0, 1, 2].map((tick) => <i class={tick <= index ? 'on' : undefined} />)}</span>
             <p class="today-cards__who"><span class="today-cards__disc" aria-hidden="true" /><span class="today-cards__name">{row.name}</span><span class="today-cards__count">{index + 1} of 3</span></p>
+            {why && (
+              <div class="card-why__map" aria-hidden="true"
+                style={{
+                  '--why-end': `url('${signCardFigureUrl(why.end.slug)}')`,
+                  '--why-dial': `url('${signCardDialUrl(why.end.slug)}')`,
+                }}>
+                <span>{row.name}</span>
+                {why.end.slug !== row.slug && <span>{why.end.name}</span>}
+                <i>{why.place.charAt(0).toUpperCase() + why.place.slice(1)}</i>
+              </div>
+            )}
             <h3 class="today-cards__part" id={`${id}-h`}>{section.heading}</h3>
             <p class="today-cards__basis">
               {section.planet && (section.planet.sign
@@ -74,8 +95,20 @@ const ringClass = (index: number) => [
                 : <span class="today-cards__planet today-cards__planet--glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={PLANET_GLYPH[section.planet.body] ?? ''} />{section.planet.title}</span>)}
               <span class="today-cards__confidence">{confidence}</span>
             </p>
-            <p class="today-cards__lead">{lead}</p>
+            {why ? (
+              <button class="today-cards__lead" type="button" data-why-lead aria-controls={`${id}-why`} aria-expanded="false">{lead}</button>
+            ) : <p class="today-cards__lead">{lead}</p>}
             {rest && <p class="today-cards__rest">{rest}</p>}
+            {why && (
+              <details id={`${id}-why`} class="card-why">
+                <summary>Why this reading?</summary>
+                <p>{why.reason}</p>
+                {why.exact && <details class="card-why__exact">
+                  <summary>Exact positions</summary>
+                  <p>{datedLabel} · Noon UTC<br />{why.exact}</p>
+                </details>}
+              </details>
+            )}
             <p class="today-cards__foot">
               <button type="button" class="today-cards__go" data-today-cards-go aria-label={next ? `Next: ${next}` : 'Done'}>
                 {next ? 'Next' : 'Done'}<span class="today-cards__orb" aria-hidden="true">→</span>
