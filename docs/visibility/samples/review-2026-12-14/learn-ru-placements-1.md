@@ -42,7 +42,7 @@ Against the drafts, 13 to 46 percent of body words changed per article (median 3
 
 - **Sun (12).** Heaviest repairs were the «ты» register and the FAQ answers that compare the Sun sign with the same sign rising («Асцендент во Льве…», «Асцендент в Раке…», «Асцендент в Скорпионе…»), which had lost their verbs. Leo keeps its title «Солнце во Льве: созданы, чтобы их видели».
 - **Moon (12).** Second pass rebuilt about 50 sentences, mostly bare «X это Y» predicates and noun-phrase gaps, and replaced a run of bare «значит» with «означает». Intro links to the Moon were checked against the English (Capricorn had lost one and got it back). The italic asides in Pisces were checked and are valid.
-- **Mercury (12).** The English's workplace and group-chat jokes were rendered by meaning, not literally (the "roast", "anything alphabetical" and "report to the incident channel" lines). The Taurus FAQ's "an Aries Sun with Mercury in Taurus" reads as a Sun sign. The Capricorn title's "executive summary" is «резюме для руководства».
+- **Mercury (12).** The English's workplace and group-chat jokes were rendered by meaning, not literally (the "roast", "anything alphabetical" and "report to the incident channel" lines). The Taurus FAQ's "an Aries Sun with Mercury in Taurus" reads as a Sun sign. The Capricorn title's "executive summary" is «краткая сводка для руководства».
 - **Mars (12).** Mars is the old «малый малефик», but none of the 12 English files raises that, so the Russian adds no gloss and no malefic language. Two units were localized: "five more pounds a month" became «плюс пара килограммов в месяц» (Taurus), and "a quote that begins «you know what?»" was set in the «вы» register («А знаете что?»).
 
 ### Facts the Russian preserves from the English
@@ -75,3 +75,16 @@ Nothing below was softened or strengthened in Russian; each is a decision for Di
 - Scan script (scratch, not committed), for each of the 48 files: no em dash or en dash; no «ты» forms or imperatives; no «в Льве»; no «квадрат» as an aspect; no banned terms («тригон», «конъюнкция», «противостояние», «гарантирует»); no capital «Вы» mid-sentence; `draft: true`, `locale: ru`; title at most 60 and description at most 155 characters; at least 3 FAQ items; no stray Latin script; candidate «ё» list reviewed by hand. All pass.
 - Structure check against the English twins: heading count, link count and FAQ count equal in all 48 files; planet and sign keys match; no trailing spaces; files end with one newline.
 - Full gates as run on this branch (`npm ci`, `npm run build`, `npm run check`, `npm test`, `node scripts/check-dist.mjs`) are in the pull request description.
+
+## Follow-up (2026-12-15)
+
+After the independent review of `d1bd8aac` (READY, with language notes for the native read), main `f191a501` was merged in and four of its notes were applied, since each was a clear error rather than a matter of taste:
+
+- `moon-in-cancer.mdx` description: «забота, которой нужно, куда идти» was not grammatical; now «забота, которой нужен адресат».
+- `mercury-in-aquarius.mdx` description: «мышление образцами» (a calque of "patterns") is now «мышление закономерностями», as the body says.
+- `mercury-in-capricorn.mdx` title: «резюме для руководства» is now «краткая сводка для руководства».
+- `moon-in-libra.mdx`: «сохраняет воздух гладким» is now «не создаёт ряби», and «предпочтения служат сведениями, нужными отношениям для работы, а не помехами…» is now «предпочтения не помехи, которыми надо управлять, а сведения, без которых отношениям не обойтись».
+
+Still for Dias: the «(пока по-английски)» cue on the twelve `/mercury-retrograde/` links (decide it once with the approved Mercury page) and the `published:` dates, which differ from batch 2 (2026-12-14 here, 2026-11-15 there). All 48 files stay `draft: true`.
+
+The Phase 1 acceptance captures were retaken on this branch: the screenshot receipt hashes `src/content.config.ts`, which the base branch (#1441) edits to accept `ru`, so the stored manifest no longer matched and five CI jobs failed on that one test. Nothing on the captured pages changes.
