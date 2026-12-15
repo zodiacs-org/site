@@ -1104,24 +1104,37 @@ async function drive(BASE, browser) {
       );
       check(`${size}: the comparison opens without animation`, opened.moving.every((name) => name === 'none'), JSON.stringify(opened.moving));
       // Opening one panel closes the other in the details element's toggle
-      // event, which the browser fires as a task after the key press; give it
-      // that turn (on Node's own clock, since the page's clock is installed)
-      // before reading the state, so a busy runner does not read too early.
-      const toggled = () => new Promise((settle) => setTimeout(settle, 150));
-      await firstCard.locator('.card-why > summary').press('Enter');
-      await toggled();
-      const reasonOpen = await firstCard.evaluate((card) => [card.querySelector('.card-why').open, card.querySelector('.card-since').open]);
-      await sinceSummary.press('Enter');
-      await toggled();
-      const sinceOpen = await firstCard.evaluate((card) => [card.querySelector('.card-why').open, card.querySelector('.card-since').open]);
-      await sinceSummary.press('Enter');
-      await toggled();
+      // event, a task after the key press. Each step focuses the summary,
+      // confirms it holds focus, presses Enter, then waits (up to 3 s) for
+      // the state it expects before reading it; a step that never gets there
+      // is read as it stands and fails below, with what held focus.
+      const cardHandle = await firstCard.elementHandle();
+      const panels = () => firstCard.evaluate((card) => [card.querySelector('.card-why').open, card.querySelector('.card-since').open]);
+      const step = async (summary, expected) => {
+        await summary.focus();
+        const handle = await summary.elementHandle();
+        await sincePhone.waitForFunction((node) => document.activeElement === node, handle, { timeout: 2000 }).catch(() => {});
+        const focused = await sincePhone.evaluate(() => {
+          const node = document.activeElement;
+          return node ? `${node.tagName.toLowerCase()}${node.parentElement?.className ? ` in .${String(node.parentElement.className).split(' ')[0]}` : ''}` : 'none';
+        });
+        await sincePhone.keyboard.press('Enter');
+        await sincePhone.waitForFunction(({ card, want }) => (
+          card.querySelector('.card-why').open === want[0] && card.querySelector('.card-since').open === want[1]
+        ), { card: cardHandle, want: expected }, { timeout: 3000 }).catch(() => {});
+        return { state: await panels(), focused };
+      };
+      const reason = await step(firstCard.locator('.card-why > summary'), [true, false]);
+      const since = await step(sinceSummary, [false, true]);
+      const closing = await step(sinceSummary, [false, false]);
+      const reasonOpen = reason.state;
+      const sinceOpen = since.state;
       const bothClosed = await firstCard.evaluate((card) => [card.querySelector('.card-why').open, card.querySelector('.card-since').open, card.querySelector('.today-cards__rest') ? getComputedStyle(card.querySelector('.today-cards__rest')).display : 'block']);
       check(
         `${size}: the reason and the comparison take turns, and closing gives the passage back`,
         JSON.stringify(reasonOpen) === '[true,false]' && JSON.stringify(sinceOpen) === '[false,true]'
           && bothClosed[0] === false && bothClosed[1] === false && bothClosed[2] !== 'none',
-        JSON.stringify({ reasonOpen, sinceOpen, bothClosed }),
+        JSON.stringify({ reasonOpen, sinceOpen, bothClosed, focused: [reason.focused, since.focused, closing.focused] }),
       );
       sincePhone.off('request', onRequest);
       check(
