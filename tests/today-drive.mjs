@@ -1426,7 +1426,10 @@ async function drive(BASE, browser) {
 
   // The keyboard: every sign is a tab stop, the arrow keys, Home and End
   // move along the dial with the focused sign in the middle, and only Enter
-  // chooses.
+  // chooses. A hand that touched the dial without turning it (here a
+  // vertical wheel, which scrolls the page and not the dial) must not leave
+  // the next keyboard move able to choose a sign.
+  await dialPhone.locator('.today-sign-picker__grid').dispatchEvent('wheel', { deltaY: 40 });
   await dialPhone.locator('.today-sign[href="#today-sun-sign-libra"]').focus();
   await dialPhone.keyboard.press('ArrowRight');
   await dialPhone.waitForTimeout(700);

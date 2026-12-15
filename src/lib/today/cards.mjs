@@ -440,7 +440,12 @@ function bootSignDial(doc, win, cards, reduced) {
     if (!stop || !isDial()) return;
     let byKeyboard = true;
     try { byKeyboard = stop.matches(':focus-visible'); } catch { /* An older browser: bring it to the middle. */ }
-    if (byKeyboard) turnTo(stop);
+    if (!byKeyboard) return;
+    // A hand may have touched the dial without turning it (a vertical swipe
+    // or wheel scrolls the page, so no turn settles to clear it). The turn
+    // the keyboard starts here must never pick a sign.
+    armed = false;
+    turnTo(stop);
   });
 }
 
