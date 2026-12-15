@@ -1371,9 +1371,9 @@ jobs:
       # The navigation's layout at every tested width, on site and wing pages,
       # in both browsers: the desktop tracks, the phone bar, and no control
       # painting inside another's box. It ran by hand only and went stale
-      # twice. About two minutes in Chromium.
+      # twice. About five minutes for Chromium and WebKit together.
       - name: Navigation layout at every width, site and wing
-        timeout-minutes: 10
+        timeout-minutes: 15
         env:
           OUT_DIR: tests/visual/artifacts/navigation-responsive
         run: node tests/navigation-responsive-drive.mjs
