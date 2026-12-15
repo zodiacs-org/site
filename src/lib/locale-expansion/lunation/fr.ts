@@ -3,12 +3,14 @@
  * catalogue. Les heures de Paris, Bruxelles et Montréal sont tirées de
  * l’instant lui-même, avec le fuseau de chaque lieu (Intl), donc heure
  * d’hiver et heure d’été comprises. Tutoiement, apostrophe typographique,
- * aucun tiret long.
+ * aucun tiret long. Les gabarits écrivent une espace simple avant « : ; ? ! % »,
+ * et frenchSpacing la rend fine et insécable (U+202F), comme dans les
+ * horoscopes et la page du jour.
  */
 import { signBySlug, signName } from '../../signs';
 import { degreeMinutes } from '../../today-sky';
 import { dayMonthYear } from '../horoscope/format';
-import { THEME, of } from '../horoscope/fr';
+import { THEME, frenchSpacing, of } from '../horoscope/fr';
 import type { LunationCopy, LunationFacts } from './types';
 
 const L = 'fr' as const;
@@ -68,7 +70,36 @@ const SIGN_TOPIC: Record<string, string> = {
   pisces: 'la sensibilité, le repos et ce qui reste non dit',
 };
 
-export const fr: LunationCopy = {
+/**
+ * Le premier pas concret que propose la Nouvelle Lune dans chaque signe :
+ * une petite chose à faire tout de suite, liée à ce que le signe met en jeu
+ * (SIGN_TOPIC) sans en reprendre les mots.
+ */
+const FIRST_STEP: Record<string, string> = {
+  aries: 'Pour commencer, choisis une chose que tu repousses depuis longtemps et consacre-lui dix minutes aujourd’hui.',
+  taurus: 'Pour commencer, choisis une habitude simple qui t’apaise et tiens-la pendant une semaine.',
+  gemini: 'Pour commencer, écris aujourd’hui à quelqu’un à qui tu n’as pas parlé depuis longtemps.',
+  cancer: 'Pour commencer, accorde du temps, sans te presser, à ta maison ou à un proche.',
+  leo: 'Pour commencer, reprends une activité que tu aimes et montre le résultat à une personne de confiance.',
+  virgo: 'Pour commencer, choisis une seule tâche en attente et termine-la avant la fin de la journée.',
+  libra: 'Pour commencer, parle calmement d’un point resté en suspens avec une autre personne.',
+  scorpio: 'Pour commencer, dis à un proche une chose que tu gardais pour toi jusqu’ici.',
+  sagittarius: 'Pour commencer, choisis un sujet que tu veux mieux comprendre et trouve un livre ou un cours qui en parle.',
+  capricorn: 'Pour commencer, fixe un cap pour les prochains mois et inscris dans ton agenda la date du premier pas.',
+  aquarius: 'Pour commencer, présente à quelqu’un de ton entourage un projet qui te tient à cœur et écoute son avis.',
+  pisces: 'Pour commencer, garde une heure sans écran ni programme, rien que pour toi.',
+};
+
+/** "une éclipse totale de Soleil", "une éclipse pénombrale de Lune" ; sans le type, "une éclipse de Soleil". */
+const ECLIPSE_KIND: Record<string, string> = {
+  total: 'totale', partial: 'partielle', annular: 'annulaire', penumbral: 'pénombrale', hybrid: 'hybride',
+};
+const eclipseName = (eclipse: NonNullable<LunationFacts['eclipse']>) => {
+  const kind = eclipse.kind && ECLIPSE_KIND[eclipse.kind] ? ` ${ECLIPSE_KIND[eclipse.kind]}` : '';
+  return `une éclipse${kind} de ${eclipse.type === 'solar' ? 'Soleil' : 'Lune'}`;
+};
+
+const copy: LunationCopy = {
   locale: L,
   title: (f) => `${kindName(f)} en ${sign(f.sign)} : ${when(f)}`,
   h1: (f) => `${kindName(f)} en ${sign(f.sign)}`,
@@ -80,30 +111,31 @@ export const fr: LunationCopy = {
     : `La Nouvelle Lune du ${when(f)} est exacte à ${clock(f)}, avec le Soleil et la Lune réunis à ${degree(f)}. Elle ouvre un cycle d’environ quatre semaines, le moment classique pour poser une intention modeste et concrète.`),
   eclipseNote: (f) => (f.eclipse
     ? f.eclipse.type === 'solar'
-      ? 'Cette Nouvelle Lune coïncide avec une éclipse de Soleil : on la lit d’ordinaire comme un départ plus marqué que d’habitude.'
-      : 'Cette Pleine Lune coïncide avec une éclipse de Lune : la clôture qu’elle apporte se lit d’ordinaire comme plus nette que d’habitude.'
+      ? `Cette Nouvelle Lune coïncide avec ${eclipseName(f.eclipse)} : en astrologie, on y lit un départ plus marqué que d’habitude.`
+      : `Cette Pleine Lune coïncide avec ${eclipseName(f.eclipse)} : en astrologie, on y lit une clôture plus nette que d’habitude.`
     : ''),
   factLabels: { exact: 'Moment exact', position: 'Position', phase: 'Phase' },
   meaning: (f) => (f.kind === 'full'
     ? [
-      `En ${sign(f.sign)}, la Pleine Lune met en lumière ${SIGN_TOPIC[f.sign]}. C’est le bon moment pour constater des résultats, finir ce qui traînait et dire tout haut ce que tu sais déjà.`,
+      `En ${sign(f.sign)}, la Pleine Lune met en lumière ${SIGN_TOPIC[f.sign]}. Elle invite à constater des résultats, à finir ce qui traînait et à dire tout haut ce que tu sais déjà.`,
       'Inutile de prendre de grandes décisions le jour même : la Pleine Lune éclaire, et la semaine qui suit sert à ajuster sans hâte.',
     ]
     : [
-      `En ${sign(f.sign)}, la Nouvelle Lune ouvre un cycle pour ${SIGN_TOPIC[f.sign]}. Mieux vaut un premier petit pas qu’une longue liste de bonnes résolutions.`,
-      'Note une seule intention et reviens-y à la Pleine Lune suivante, environ deux semaines plus tard.',
+      `En ${sign(f.sign)}, la Nouvelle Lune met l’accent sur ${SIGN_TOPIC[f.sign]}. ${FIRST_STEP[f.sign]}`,
+      'Note ce que tu décides et reviens-y à la Pleine Lune suivante, une quinzaine de jours plus tard.',
     ]),
   signNotesHeading: 'Comment elle touche chaque signe',
   signNotesIntro: 'Si l’on compte depuis ton signe solaire (maisons solaires en signes entiers), cette Lune tombe dans un domaine différent pour chaque signe.',
   signNote: (sunSign, house) => `${sign(sunSign)} : maison ${house}, ${THEME[house]}.`,
   previous: 'Précédente',
   next: 'Suivante',
-  calendarLink: 'Calendrier des Pleines Lunes',
+  calendarLink: 'Calendrier des pleines lunes',
   moonPhaseLink: 'La phase de la Lune aujourd’hui',
   horoscopesLink: 'Horoscopes',
   confidence: (value) => `Confiance de lecture ${value} %`,
-  confidenceNote: 'Le chiffre dit à quel point les données de la lecture sont spécifiques (ici, le signe solaire seul), pas la probabilité que quelque chose arrive.',
+  confidenceNote: 'Le chiffre dit à quel point les données de la lecture sont détaillées (ici, le signe solaire seul), pas la probabilité que quelque chose arrive.',
   method: 'Le moment exact et la position sont calculés par le moteur astronomique du site. Les heures sont en UTC.',
+  nasaMethod: 'La position est calculée par le moteur astronomique du site. Le moment exact est celui du JPL de la NASA, tiré de ses éphémérides DE441. Les heures sont en UTC.',
   faqHeading: 'Questions fréquentes',
   faq: (f) => [
     {
@@ -120,3 +152,6 @@ export const fr: LunationCopy = {
     },
   ],
 };
+
+/** Le module rendu avec l’espace fine insécable avant « : ; ? ! % ». */
+export const fr: LunationCopy = frenchSpacing(copy);

@@ -75,6 +75,12 @@ describe('hreflang release policy', () => {
     for (const period of ['tomorrow', 'love', 'career', '2027']) {
       expect([...expectedHreflangsForPath(`/horoscopes/aries/${period}/`)]).toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'x-default']);
     }
+    // The full Moon of 2026-12-24 (ZOD-390), the new Moon of 2027-01-07 and the full Moon of 2027-01-22 (ZOD-493) are
+    // released in es, pt, fr and it; the Moon dates after them are held and expect no hreflang block.
+    for (const path of ['/full-moon/2026-12-24/', '/new-moon/2027-01-07/', '/full-moon/2027-01-22/']) {
+      expect([...expectedHreflangsForPath(path)]).toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'x-default']);
+    }
+    for (const path of ['/new-moon/2027-02-06/', '/full-moon/2027-02-20/']) expect([...expectedHreflangsForPath(path)]).toEqual([]);
     // Rising-sign profiles are translated for es, pt, fr and it; Russian links to the English ones.
     expect([...expectedHreflangsForPath('/rising-sign/aries/')])
       .toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'x-default']);

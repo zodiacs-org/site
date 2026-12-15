@@ -1,6 +1,6 @@
 {
   "$comment": "Localized pages added by the 2026-11 locale expansion. A family is published only when released is true and reviewer and reviewedAt are set. Held families are not built. PUBLIC_LOCALE_EXPANSION_PREVIEW=1 in the shell builds them as noindex pages outside the sitemaps for review. See docs/visibility/LOCALE-EXPANSION.md.",
-  "updated": "2026-12-13",
+  "updated": "2026-12-14",
   "entries": {
     "es": {
       "horoscope-tomorrow": {
@@ -43,16 +43,20 @@
         "released": true,
         "reviewType": "ai",
         "reviewer": "AI review",
-        "reviewedAt": "2026-12-01",
+        "reviewedAt": "2026-12-14",
         "paths": [
-          "/full-moon/2026-12-24/"
+          "/full-moon/2026-12-24/",
+          "/full-moon/2027-01-22/"
         ]
       },
       "new-moon": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting an AI review record and a release batch (docs/visibility/RELEASE-PLAN.md)."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-14",
+        "paths": [
+          "/new-moon/2027-01-07/"
+        ]
       },
       "zodiac-dates": {
         "released": true,
@@ -102,16 +106,20 @@
         "released": true,
         "reviewType": "ai",
         "reviewer": "AI review",
-        "reviewedAt": "2026-12-01",
+        "reviewedAt": "2026-12-14",
         "paths": [
-          "/full-moon/2026-12-24/"
+          "/full-moon/2026-12-24/",
+          "/full-moon/2027-01-22/"
         ]
       },
       "new-moon": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting an AI review record and a release batch (docs/visibility/RELEASE-PLAN.md)."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-14",
+        "paths": [
+          "/new-moon/2027-01-07/"
+        ]
       },
       "zodiac-dates": {
         "released": true,
@@ -173,16 +181,20 @@
         "released": true,
         "reviewType": "ai",
         "reviewer": "AI review",
-        "reviewedAt": "2026-12-01",
+        "reviewedAt": "2026-12-14",
         "paths": [
-          "/full-moon/2026-12-24/"
+          "/full-moon/2026-12-24/",
+          "/full-moon/2027-01-22/"
         ]
       },
       "new-moon": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting an AI review record and a release batch (docs/visibility/RELEASE-PLAN.md)."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-14",
+        "paths": [
+          "/new-moon/2027-01-07/"
+        ]
       },
       "zodiac-dates": {
         "released": true,
@@ -244,16 +256,20 @@
         "released": true,
         "reviewType": "ai",
         "reviewer": "AI review",
-        "reviewedAt": "2026-12-01",
+        "reviewedAt": "2026-12-14",
         "paths": [
-          "/full-moon/2026-12-24/"
+          "/full-moon/2026-12-24/",
+          "/full-moon/2027-01-22/"
         ]
       },
       "new-moon": {
-        "released": false,
-        "reviewer": null,
-        "reviewedAt": null,
-        "holdReason": "Awaiting an AI review record and a release batch (docs/visibility/RELEASE-PLAN.md)."
+        "released": true,
+        "reviewType": "ai",
+        "reviewer": "AI review",
+        "reviewedAt": "2026-12-14",
+        "paths": [
+          "/new-moon/2027-01-07/"
+        ]
       },
       "zodiac-dates": {
         "released": true,

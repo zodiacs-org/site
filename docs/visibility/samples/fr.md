@@ -15,51 +15,51 @@ Please mark each section and note any line you would rewrite (quote it, then you
 
 The English beside each text is the reading built from the same computed facts. The localized text is written from the facts, so it is not meant to match sentence by sentence.
 
-## Horoscope Lion de demain, 2 décembre
+## Horoscope Lion de demain, 14 décembre
 
 H1: Horoscope Lion de demain
 
-Description: Horoscope Lion de demain, 2 décembre : écrit à partir du ciel calculé, avec les positions, les lunaisons et les dates exactes. Les maisons sont comptées depuis ton signe solaire.
+Description: Horoscope Lion de demain, 14 décembre : écrit à partir du ciel calculé, avec les positions, les lunaisons et les dates exactes. Les maisons sont comptées depuis ton signe solaire.
 
-Demain, la Lune est en Vierge, dans ta deuxième maison. Cela met au premier plan tes valeurs, ce que tu possèdes et ce qui te rassure. Demande-toi ce qui compte vraiment pour toi en ce moment, et protège-le. Le Lion rayonne davantage quand le fond est prêt avant la mise en scène.
+Demain, la Lune est en Verseau, dans ta septième maison. Cela met au premier plan le couple et les accords d’égal à égal. Parle clairement à l’autre et pose la question au lieu de supposer. Le Lion rayonne davantage quand le fond est prêt avant la mise en scène.
 
-> English: Decide tonight what tomorrow can cost in money, time, and attention, using the lead time to prepare the conditions around the decision before tomorrow begins. As the last quarter Moon develops, tomorrow’s foreground shifts toward your money, possessions, and priorities. For Leo, the useful test is to choose the contribution you would still value without applause.
+> English: Identify the agreement that needs a direct answer before the day gathers speed, using the lead time to prepare the conditions around the decision before tomorrow begins. As the waxing crescent Moon develops, tomorrow’s foreground shifts toward partners and one-to-one relationships.
 
-Demain, Mercure est en Scorpion, dans ta quatrième maison. Regarde ce dont tu as besoin chez toi et prends le temps de t’en occuper avant d’accepter autre chose.
+Mercure est en Sagittaire, dans ta cinquième maison. Accorde-toi un moment pour une activité faite par plaisir, sans viser de résultat.
 
-> English: Decide which home condition is essential and which preference can remain flexible; Mercury in Scorpio is one of the conditions shaping home, family, and your private life.
+> English: Pick the invitation, person, or draft you will meet with full attention; Mercury in Sagittarius is one of the conditions shaping creativity, romance, children, and enjoyment.
 
-Pour finir la journée, relie les deux : d’un côté tes valeurs, ce que tu possèdes et ce qui te rassure, de l’autre le foyer, la famille et ta vie privée. Avant de t’engager, demande-toi si ce choix aura encore du sens dans une semaine. Garde une marge dans ton agenda pour l’imprévu.
+Pour finir, fais le lien entre le couple et la créativité. Un accord juste se reconnaît à ce que chacun sait ce qui lui revient. Garde une marge dans ton agenda pour l’imprévu.
 
-> English: Connect your money, possessions, and priorities with home, family, and your private life; choose the contribution you would still value without applause.
+> English: Keep both areas in one plan, starting with partnerships and agreements: decide which agreement needs a direct question before tomorrow fills with assumptions. Choose the contribution you would still value without applause.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
-## Horoscope Lion de la semaine du 30 novembre
+## Horoscope Lion de la semaine du 7 décembre
 
 H1: Horoscope Lion de la semaine
 
-Description: Horoscope Lion de la semaine du 30 novembre au 6 décembre : écrit à partir du ciel calculé, avec les positions, les lunaisons et les dates exactes. Les maisons sont comptées depuis ton signe solaire.
+Description: Horoscope Lion de la semaine du 7 au 13 décembre : écrit à partir du ciel calculé, avec les positions, les lunaisons et les dates exactes. Les maisons sont comptées depuis ton signe solaire.
 
-La semaine du 30 novembre au 6 décembre s’ouvre avec la Lune en Lion, qui éclaire ton image, tes initiatives et ta façon de te présenter. Vers jeudi, elle passe dans le secteur des échanges, des démarches et de ton entourage proche. La semaine se termine dans le secteur du foyer, de la famille et de ta vie privée. Le Lion rayonne davantage quand le fond est prêt avant la mise en scène.
+La semaine du 7 au 13 décembre s’ouvre avec la Lune en Scorpion, dans le secteur du foyer et de la famille. Jeudi, elle est déjà dans le secteur du quotidien. La semaine s’achève avec la Lune dans le secteur du couple. Le Lion rayonne davantage quand le fond est prêt avant la mise en scène.
 
-> English: Give the week a center without making every moment orbit it. The week opens with your identity and how you present yourself, moves through messages, errands, siblings, and your local community by Thursday, and closes on home, family, and your private life. Give identity and first moves the first concrete move instead of asking one choice to settle all three areas at once.
+> English: Give the week a center without making every moment orbit it. The week opens with home, family, and your private life, moves through daily work, health routines, and responsibilities by Thursday, and closes on partners and one-to-one relationships. Give home and family the first concrete move instead of asking one choice to settle all three areas at once.
 
-Les premiers jours, porte ton attention sur ton image, tes initiatives et ta façon de te présenter. Dis ce que tu veux lancer avant de réagir à ce que proposent les autres.
+Les premiers jours, porte ton attention sur le foyer, la famille et ta vie privée. Regarde ce dont tu as besoin chez toi et prends le temps de t’en occuper avant d’accepter autre chose.
 
-> English: Early in the week, turn toward your identity and how you present yourself: make your own position visible before reacting to the room, then decide what you want to begin, and what you are willing to be known for beginning. Keep the identity and first moves adjustment small enough to see what it changes before adding another.
+> English: Early in the week, turn toward home, family, and your private life: protect the conditions that make home and private life workable, then before agreeing to another plan, check what you need at home and make time for it. Keep the home and family adjustment small enough to see what it changes before adding another.
 
-En milieu de semaine, l’attention se déplace vers les échanges, les démarches et ton entourage proche. Réponds au message en attente et mets par écrit ce qui a été convenu.
+En milieu de semaine, l’attention se déplace vers le travail quotidien, les habitudes et l’organisation. Reprends la liste du jour et retires-en une tâche qui ne te revient pas.
 
-> English: By midweek, attention shifts to messages, errands, siblings, and your local community: clarify the message, route, or conversation closest to hand, then write the message plainly, confirm the route, and ask the question that would prevent avoidable confusion.
+> English: By midweek, attention shifts to daily work, health routines, and responsibilities: choose one change that would make your daily work easier, then remove one repeated snag from the routine before adding another promise to the week.
 
-Le 30 novembre, à 06:05 UTC, le Soleil forme un trigone avec Saturne. Deux domaines sont en jeu : d’un côté le plaisir, les amours et ce que tu crées par goût, de l’autre les voyages, les études et tes convictions. Les choses circulent bien entre les deux : bon moment pour avancer sans forcer.
+Le 7 décembre, à 10:15 UTC, Mercure forme un trigone avec Neptune. Le lien se fait entre le plaisir et les études. Tout s’enchaîne plus facilement que d’habitude : profites-en pour avancer.
 
-> English: At the exact contact, notice whether pleasure or creative work received time rather than good intentions. Sun trine Saturn connects creativity, romance, children, and enjoyment with travel, learning, beliefs, and long-term plans.
+> English: At the exact contact, notice whether pleasure or creative work received time rather than good intentions. Mercury trine Neptune connects creativity, romance, children, and enjoyment with travel, learning, beliefs, and long-term plans.
 
-La semaine se referme sur le foyer, la famille et ta vie privée. Regarde ce dont tu as besoin chez toi et prends le temps de t’en occuper avant d’accepter autre chose. Pour le bilan du dimanche, retiens une chose qui a fonctionné et une autre que tu changerais.
+La semaine se referme sur le couple et les accords d’égal à égal. Parle clairement à l’autre et pose la question au lieu de supposer. Pour le bilan du dimanche, retiens une chose qui a fonctionné et une autre que tu changerais.
 
-> English: The week closes with home, family, and your private life: protect the conditions that make home and private life workable, then before agreeing to another plan, check what you need at home and make time for it. For Leo, the final review is to choose the contribution you would still value without applause.
+> English: The week closes with partners and one-to-one relationships: put the agreement or disagreement directly on the table, then state the term that is still vague and give the other person a real chance to answer it. For Leo, the final review is to choose the contribution you would still value without applause.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
@@ -67,15 +67,15 @@ La semaine se referme sur le foyer, la famille et ta vie privée. Regarde ce don
 
 H1: Horoscope amour Lion
 
-Description: Horoscope amour Lion du 1er décembre : écrit à partir du ciel calculé, avec les positions, les lunaisons et les dates exactes. Les maisons sont comptées depuis ton signe solaire.
+Description: Horoscope amour Lion du 13 décembre : écrit à partir du ciel calculé, avec les positions, les lunaisons et les dates exactes. Les maisons sont comptées depuis ton signe solaire.
 
-Vénus est en Balance, dans ta troisième maison. Une conversation toute simple vaut mieux qu’un grand geste. En amour, le Lion brille quand l’admiration circule dans les deux sens.
+Vénus est en Scorpion, dans ta quatrième maison. Le calme à la maison sert de socle : prends soin de l’espace que vous partagez. En amour, le Lion brille quand l’admiration circule dans les deux sens.
 
-> English: Let a specific conversation replace assumptions. For Leo, warmth lands best when admiration travels in both directions. Venus brings messages, errands, siblings, and your local community into the relationship foreground.
+> English: Make emotional safety tangible in the shared environment. For Leo, warmth lands best when admiration travels in both directions. Venus brings home, family, and your private life into the relationship foreground.
 
-La Lune est en Vierge, dans ta deuxième maison. Le climat affectif se tourne vers tes valeurs, ce que tu possèdes et ce qui te rassure. Regarde si la réponse de l’autre rend l’espace commun plus facile à vivre.
+La Lune est en Verseau, dans ta septième maison. Le climat affectif se tourne vers le couple et les accords d’égal à égal. Écouter l’autre jusqu’au bout compte plus qu’avoir le dernier mot.
 
-> English: Notice whether care is supported by consistent values and effort. Judge the response by consistent effort and shared values, not by reassurance alone. The Moon shifts the emotional weather toward your money, possessions, and priorities.
+> English: Treat reciprocity as an observable practice. Compare what was offered with what was returned instead of translating the response into a hidden riddle. The Moon shifts the emotional weather toward partners and one-to-one relationships.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
@@ -83,15 +83,15 @@ La Lune est en Vierge, dans ta deuxième maison. Le climat affectif se tourne ve
 
 H1: Horoscope travail Lion
 
-Description: Horoscope travail Lion du 1er décembre : écrit à partir du ciel calculé, avec les positions, les lunaisons et les dates exactes. Les maisons sont comptées depuis ton signe solaire.
+Description: Horoscope travail Lion du 13 décembre : écrit à partir du ciel calculé, avec les positions, les lunaisons et les dates exactes. Les maisons sont comptées depuis ton signe solaire.
 
-Saturne est rétrograde en Bélier, dans ta neuvième maison. Te former, publier ou viser un nouveau public porte ses fruits sur la durée. Au travail, la visibilité sert le Lion quand le dossier est solide.
+Saturne est en Bélier, dans ta neuvième maison. Te former, publier ou élargir ton public porte ses fruits sur la durée. Au travail, la visibilité sert le Lion quand le dossier est solide.
 
-> English: Connect the task to training, publishing, travel, or a wider field. For Leo, visibility helps when the work underneath it is ready. Saturn retrograde brings travel, learning, beliefs, and long-term plans into the work picture.
+> English: Connect the task to training, publishing, travel, or a wider field. For Leo, visibility helps when the work underneath it is ready. Saturn brings travel, learning, beliefs, and long-term plans into the work picture.
 
-Le Soleil est en Sagittaire, dans ta cinquième maison. L’autre point d’attention : le plaisir, les amours et ce que tu crées par goût. Garde une place pour une idée à toi dans le projet en cours. Note où tu en es avant de passer à autre chose.
+Le Soleil est en Sagittaire, dans ta cinquième maison. L’autre point d’attention : le plaisir, les amours et ce que tu crées par goût. Garde une place pour une idée à toi dans le projet en cours. Note où tu en es avant de passer à autre chose.
 
-> English: Give authorship and creative risk an appropriate share of the schedule. Give the draft a review point before visibility turns an experiment into a fixed promise. The Sun widens the frame to creativity, romance, children, and enjoyment.
+> English: Give authorship and creative risk an appropriate share of the schedule; the Sun in Sagittarius widens the frame to creativity, romance, children, and enjoyment. Give the draft a review point before visibility turns an experiment into a fixed promise.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
@@ -99,65 +99,65 @@ Le Soleil est en Sagittaire, dans ta cinquième maison. L’autre point d’atte
 
 H1: Horoscope Lion 2027
 
-Description: Horoscope Lion 2027 : écrit à partir du ciel calculé, avec les positions, les lunaisons et les dates exactes. Les maisons sont comptées depuis ton signe solaire.
+Description: Horoscope Lion 2027 : écrit à partir du ciel calculé, avec les positions, les lunaisons et les dates exactes. Les maisons sont comptées depuis ton signe solaire.
 
 **L’année 2027 du Lion**
 
-Cette année t’apprend à distinguer être vu et être reconnu, et met en valeur ce qui aurait du sens même sans public. La première date à noter est le 10 janvier : Mars devient rétrograde en Vierge. Réexamine tes valeurs, ce que tu possèdes et ce qui te rassure, et corrige ce qui doit l’être.
+Cette année t’apprend à distinguer être vu et être reconnu, et met en valeur ce qui aurait du sens même sans public. La première date à noter est le 10 janvier : Mars devient rétrograde en Vierge.
 
 > English: The shape of Leo’s 2027. The question in 2027 is not whether you can command attention. It is what your attention is in service of, and whether the work underneath the presentation deserves a longer life. The practical through-line is simple: creative authority deepens when attention serves a real purpose. Your first dated checkpoint for money and self-worth is Mars stationing retrograde in Virgo on January 10. Jupiter entering Virgo on July 26 changes the longer-range emphasis around money and self-worth, while Saturn stationing direct in Aries on December 24 gives study and wider horizons a final review point. None of those dates assigns an outcome; compare money and self-worth and study and wider horizons with what is actually happening, then keep the choice that fits your circumstances.
 
-**De janvier à mars : valeurs et stabilité**
+**De janvier à mars : valeurs et stabilité**
 
-Ce trimestre met l’accent sur tes valeurs, ce que tu possèdes et ce qui te rassure. Le 10 janvier, Mars devient rétrograde en Vierge. C’est le moment de revoir tes valeurs, ce que tu possèdes et ce qui te rassure avant de t’engager dans du neuf. Le 6 février, une éclipse de Soleil a lieu en Verseau. Un tournant pour le couple et les accords d’égal à égal : mieux vaut ne rien trancher ce jour-là. Le 8 février, Uranus reprend sa marche directe en Gémeaux. L’élan revient pour les amitiés, les groupes et tes projets d’avenir. Le 9 février, Mercure devient rétrograde en Poissons. Réexamine les ressources partagées, les dettes et la confiance intime, et corrige ce qui doit l’être. Le 20 février, une éclipse de Lune a lieu en Vierge. Une étape se ferme ou s’ouvre pour tes valeurs, ce que tu possèdes et ce qui te rassure : observe avant d’agir. Le 3 mars, Mercure reprend sa marche directe en Verseau. Ce qui était à l’arrêt du côté du couple et des accords d’égal à égal se remet en mouvement. Avant de t’engager, demande-toi si ce choix aura encore du sens dans une semaine.
+Ces mois-ci, l’accent porte sur tes valeurs, ce que tu possèdes et ce qui te rassure. Le 10 janvier, Mars devient rétrograde en Vierge, dans ce même secteur. Prends le temps d’y revenir avant d’aller plus loin. Le 6 février, une éclipse de Soleil a lieu en Verseau, dans le secteur du couple. Un tournant s’y prépare ; inutile de trancher dans la foulée. Le 8 février, Uranus reprend sa marche directe en Gémeaux, du côté des amitiés. Ce qui y coinçait peut se débloquer. Le 9 février, Mercure devient rétrograde en Poissons : cela concerne les ressources partagées. Là, mieux vaut vérifier que foncer. Le 20 février, une éclipse de Lune a lieu en Vierge, dans le secteur du trimestre. Quelques jours de recul valent mieux qu’une décision à chaud. Le 3 mars, Mercure reprend sa marche directe en Verseau, à nouveau dans le secteur du couple. Tu peux y reprendre le fil. Avant de t’engager, demande-toi si ce choix aura encore du sens dans une semaine.
 
 > English: January to March · Money and self-worth. The first quarter is for sorting money and self-worth from partnerships and agreements instead of letting whichever feels urgent set the whole pace. Choose a center for each season and allow supporting work to remain supporting work. January 10, 2027 begins a review of your money, possessions, and priorities as Mars stations retrograde in Virgo; check the budget of time, attention, and material resources. Mark February 6, 2027 for a review of partners and one-to-one relationships with the solar eclipse in Aquarius; identify a beginning worth defining and state the term that is still vague and give the other person a real chance to answer it. By February 8, 2027, movement around friends, groups, and plans for the future deserves a second look as Uranus stations direct in Gemini; ask which friendship, group, or future plan still has momentum. February 9, 2027 begins a review of shared finances, debts, intimacy, and trust as Mercury stations retrograde in Pisces; list what is shared, what is owed, and what must remain private before making the next commitment. Use the lunar eclipse in Virgo on February 20, 2027 as a checkpoint for your money, possessions, and priorities: look for a result or limit worth naming, then check the budget of time, attention, and material resources. By March 3, 2027, movement around partners and one-to-one relationships deserves a second look as Mercury stations direct in Aquarius; state the term that is still vague and give the other person a real chance to answer it.
 
-**D’avril à juin : image et initiatives**
+**D’avril à juin : image et initiatives**
 
-Ce trimestre tourne autour de ton image, de tes initiatives et de ta façon de te présenter. Le 1er avril, Mars reprend sa marche directe en Lion. Les décisions reportées sur ton image, tes initiatives et ta façon de te présenter peuvent de nouveau avancer. Le 13 avril, Jupiter reprend sa marche directe en Lion. Ce qui était à l’arrêt du côté de ton image, de tes initiatives et de ta façon de te présenter se remet en mouvement. Le 8 mai, Pluton devient rétrograde en Verseau. Reviens sans te presser sur ce qui touche au couple et aux accords d’égal à égal. Le 10 juin, Mercure devient rétrograde en Cancer. Reviens sans te presser sur ce qui touche au repos, au retrait et à ce qui travaille en silence. Un petit changement dans ta façon de te présenter en dit plus qu’une grande annonce.
+Ce trimestre met l’accent sur ton image, tes initiatives et ta façon de te présenter. Le 1er avril, Mars reprend sa marche directe en Lion, dans ce même secteur. Les décisions en attente y retrouvent de l’élan. Le 13 avril, Jupiter reprend sa marche directe en Lion, toujours dans ce secteur. Le 8 mai, Pluton devient rétrograde en Verseau, ce qui touche au couple. Reprends ce qui y a été fait trop vite. Le 10 juin, Mercure devient rétrograde en Cancer, dans le secteur du repos. Un petit changement dans ta façon de te présenter en dit plus qu’une grande annonce.
 
 > English: April to June · Identity and first moves. Spring tests how identity and first moves can move without weakening partnerships and agreements; make one decision concrete enough to revisit. A progress check for your identity and how you present yourself arrives on April 1, 2027, when Mars stations direct in Leo; decide what you want to begin, and what you are willing to be known for beginning. By April 13, 2027, movement around your identity and how you present yourself deserves a second look as Jupiter stations direct in Leo; make your own position visible before reacting to the room. May 8, 2027 begins a review of partners and one-to-one relationships as Pluto stations retrograde in Aquarius; state the term that is still vague and give the other person a real chance to answer it. Circle June 10, 2027 for a second look at rest, privacy, and unfinished matters: Mercury stations retrograde in Cancer, so leave time for rest and finishing something privately.
 
-**De juillet à septembre : études et horizons**
+**De juillet à septembre : études et horizons**
 
-Ces mois-ci, l’accent porte sur les voyages, les études et tes convictions. Le 4 juillet, Mercure reprend sa marche directe en Gémeaux. Les décisions reportées sur les amitiés, les groupes et tes projets d’avenir peuvent de nouveau avancer. Le 9 juillet, Neptune devient rétrograde en Bélier. Reviens sans te presser sur ce qui touche aux voyages, aux études et à tes convictions. Le 18 juillet, une éclipse de Lune a lieu en Capricorne. Ce jour-là marque un tournant pour le travail quotidien, les habitudes et l’organisation : laisse les décisions mûrir quelques jours. Le 26 juillet, Jupiter entre en Vierge. Une année s’ouvre pour tes valeurs, ce que tu possèdes et ce qui te rassure. Le 2 août, une éclipse de Soleil a lieu en Lion. Quelque chose bascule pour ton image, tes initiatives et ta façon de te présenter, sans qu’il faille décider sur-le-champ. Le 9 août, Saturne devient rétrograde en Bélier. Réexamine les voyages, les études et tes convictions, et corrige ce qui doit l’être. Le 17 août, une éclipse de Lune a lieu en Verseau. Le 15 septembre, Uranus devient rétrograde en Gémeaux. C’est le moment de revoir les amitiés, les groupes et tes projets d’avenir avant de t’engager dans du neuf. Une idée nouvelle prend de la valeur quand tu la mets à l’épreuve dans du concret.
+Sur ces trois mois, tout ramène aux voyages, aux études et à tes convictions. Le 4 juillet, Mercure reprend sa marche directe en Gémeaux, du côté des amitiés. Le 9 juillet, Neptune devient rétrograde en Bélier, dans le secteur du trimestre. Le 18 juillet, une éclipse de Lune a lieu en Capricorne : cela concerne le quotidien. Le 26 juillet, Jupiter entre en Vierge, ce qui touche à tes valeurs. L’accent y reste pendant environ un an. Le 2 août, une éclipse de Soleil a lieu en Lion, dans le secteur de ton image. Le 9 août, Saturne devient rétrograde en Bélier, là encore dans le secteur du trimestre. Le 17 août, une éclipse de Lune a lieu en Verseau, du côté du couple. Le 15 septembre, Uranus devient rétrograde en Gémeaux, à nouveau dans le secteur des amitiés. Une idée nouvelle prend de la valeur quand tu la mets à l’épreuve dans du concret.
 
 > English: July to September · Study and wider horizons. The third quarter puts several close-set checkpoints between study and wider horizons and friends and future plans; give the first area priority without losing sight of the second. By July 4, 2027, movement around friends, groups, and plans for the future deserves a second look as Mercury stations direct in Gemini; ask which friendship, group, or future plan still has momentum. July 9, 2027 begins a review of travel, learning, beliefs, and long-term plans as Neptune stations retrograde in Aries; choose the course, journey, publication, or conversation that could test the larger idea in real life. Use the lunar eclipse in Capricorn on July 18, 2027 as a checkpoint for daily work, health routines, and responsibilities: look for a result or limit worth naming, then choose one change that would make your daily work easier. From July 26, 2027, Jupiter enters Virgo and keeps your money, possessions, and priorities in the longer-range plan, so put a number beside the cost, the available capacity, and the value you expect in return. Use the solar eclipse in Leo on August 2, 2027 as a checkpoint for your identity and how you present yourself: look for a beginning worth defining, then make your own position visible before reacting to the room. Circle August 9, 2027 for a second look at travel, learning, beliefs, and long-term plans: Saturn stations retrograde in Aries, so choose the course, journey, publication, or conversation that could test the larger idea in real life. Use the lunar eclipse in Aquarius on August 17, 2027 as a checkpoint for partners and one-to-one relationships: look for a result or limit worth naming, then put the agreement or disagreement directly on the table. September 15, 2027 begins a review of friends, groups, and plans for the future as Uranus stations retrograde in Gemini; choose one friendship or group plan to follow up on, and agree on a time for the next step.
 
-**D’octobre à décembre : échanges et entourage**
+**D’octobre à décembre : échanges et entourage**
 
-Ce trimestre met l’accent sur les échanges, les démarches et ton entourage proche. Le 7 octobre, Mercure devient rétrograde en Scorpion. Réexamine le foyer, la famille et ta vie privée, et corrige ce qui doit l’être. Le 18 octobre, Pluton reprend sa marche directe en Verseau. L’élan revient pour le couple et les accords d’égal à égal. Le 28 octobre, Mercure reprend sa marche directe en Balance. Les décisions reportées sur les échanges, les démarches et ton entourage proche peuvent de nouveau avancer. Le 15 décembre, Neptune reprend sa marche directe en Bélier. Ce qui était à l’arrêt du côté des voyages, des études et de tes convictions se remet en mouvement. Le 24 décembre, Saturne reprend sa marche directe en Bélier. L’élan revient pour les voyages, les études et tes convictions. Relis ce que tu envoies : un mot mal placé peut coûter un après-midi.
+Ce trimestre tourne autour des échanges, des démarches et de ton entourage proche. Le 7 octobre, Mercure devient rétrograde en Scorpion : cela concerne le foyer et la famille. Le 18 octobre, Pluton reprend sa marche directe en Verseau, ce qui touche au couple. Le 28 octobre, Mercure reprend sa marche directe en Balance, dans le secteur du trimestre. Le 15 décembre, Neptune reprend sa marche directe en Bélier, dans le secteur des études et des voyages. Le 24 décembre, Saturne reprend sa marche directe en Bélier, dans ce même secteur. Relis ce que tu envoies : un mot mal placé peut coûter un après-midi.
 
 > English: October to December · Study and wider horizons. The final quarter consolidates what you have learned about study and wider horizons in relation to messages and learning; keep only the response you can maintain instead of staging a last-minute reinvention. October 7, 2027 begins a review of home, family, and your private life as Mercury stations retrograde in Scorpio; before agreeing to another plan, check what you need at home and make time for it. A progress check for partners and one-to-one relationships arrives on October 18, 2027, when Pluto stations direct in Aquarius; put the agreement or disagreement directly on the table. By October 28, 2027, movement around messages, errands, siblings, and your local community deserves a second look as Mercury stations direct in Libra; write the message plainly, confirm the route, and ask the question that would prevent avoidable confusion. Use December 15, 2027 to decide what can resume around travel, learning, beliefs, and long-term plans: Neptune stations direct in Aries, so test the larger belief against study, distance, or direct experience. A progress check for travel, learning, beliefs, and long-term plans arrives on December 24, 2027, when Saturn stations direct in Aries; choose the course, journey, publication, or conversation that could test the larger idea in real life.
 
 **Amour, amitié et accords clairs**
 
-Dans tes relations, compte ce qui se voit : une demande, un accord revu, un temps protégé. En amour, le Lion brille quand l’admiration circule dans les deux sens. Le 8 mai, Pluton devient rétrograde en Verseau. Réexamine le couple et les accords d’égal à égal, et corrige ce qui doit l’être. Le 4 juillet, Mercure reprend sa marche directe en Gémeaux. Ce qui était à l’arrêt du côté des amitiés, des groupes et de tes projets d’avenir se remet en mouvement.
+Dans tes relations, fie-toi aux actes : une parole tenue, un coup de main, une soirée gardée pour l’autre. En amour, le Lion brille quand l’admiration circule dans les deux sens. À retenir : le 8 mai (station rétrograde de Pluton en Verseau) et le 4 juillet (station directe de Mercure en Gémeaux).
 
 > English: Love, friendship, and clear terms. Warmth lands differently when admiration travels both ways and neither person has to perform for reassurance, for partnerships and agreements, start with what can be observed: a request, changed term, protected time, or respected limit. The first checkpoint arrives on May 8, 2027 with Pluto stationing retrograde in Aquarius, mapped to partners and one-to-one relationships; treat reciprocity as an observable practice. A second checkpoint arrives on July 4, 2027 with Mercury stationing direct in Gemini, mapped to friends, groups, and plans for the future; choose one friendship or group plan to follow up on, and agree on a time for the next step. Between the dates, note what was asked, agreed, and done around friends and future plans; do not score the relationship by one intense day; for Leo, judge reciprocity by follow-through, not by the charge of a single day.
 
-**Travail, argent et autorité qui tient**
+**Travail, argent et autorité durable**
 
-Pour le travail et l’argent, mesure tes forces, les délais et ce que tu livres, pas seulement l’envie. Au travail, la visibilité sert le Lion quand le dossier est solide. Le 10 janvier, Mars devient rétrograde en Vierge. Reviens sans te presser sur ce qui touche à tes valeurs, à ce que tu possèdes et à ce qui te rassure. Le 15 septembre, Uranus devient rétrograde en Gémeaux. Reviens sans te presser sur ce qui touche aux amitiés, aux groupes et à tes projets d’avenir.
+Pour la carrière et l’argent, tiens compte de tes forces, du temps dont tu disposes et de ce que tu livres, pas seulement de l’envie. Au travail, la visibilité sert le Lion quand le dossier est solide. Côté calendrier : le 10 janvier (station rétrograde de Mars en Vierge) et le 15 septembre (station rétrograde d’Uranus en Gémeaux).
 
 > English: Work, money, and sustainable authority. Visibility helps when it reveals authorship, preparation, and a standard you can continue to meet after the first response, measure the capacity, ownership, deadline, and finished handoff attached to money and self-worth. The first checkpoint arrives on January 10, 2027 with Mars stationing retrograde in Virgo, mapped to your money, possessions, and priorities; put a number beside the cost, the available capacity, and the value you expect in return. A second checkpoint arrives on September 15, 2027 with Uranus stationing retrograde in Gemini, mapped to friends, groups, and plans for the future; use the network as a place for contribution, not only exposure. Between them, record what friends and future plans consumed, who could repeat the work, and whether the priority survived the calendar; for Leo, a plan is sustainable only while capacity and ownership stay visible.
 
-**Foyer, repos et charge privée**
+**Foyer, repos et vie privée**
 
-À la maison et dans le repos, protège l’essentiel : le sommeil, l’espace et du temps sans obligation. Le 2 août, une éclipse de Soleil a lieu en Lion. Le 7 octobre, Mercure devient rétrograde en Scorpion. C’est le moment de revoir le foyer, la famille et ta vie privée avant de t’engager dans du neuf.
+Chez toi, protège l’essentiel : le sommeil, l’espace et du temps sans obligation. Les repères de l’année : le 2 août (éclipse de Soleil en Lion) et le 7 octobre (station rétrograde de Mercure en Scorpion).
 
 > English: Home, rest, and the private load. Not every meaningful act needs an audience; private creative time may protect the quality of what you later share, while handling identity and first moves, protect the private base through sleep, usable rooms, shared obligations, and unclaimed quiet. The first checkpoint arrives on August 2, 2027 with the solar eclipse in Leo, mapped to your identity and how you present yourself; make your own position visible before reacting to the room. A second checkpoint arrives on October 7, 2027 with Mercury stationing retrograde in Scorpio, mapped to home, family, and your private life; before agreeing to another plan, check what you need at home and make time for it. Between them, notice what restores capacity around home and family and what only postpones a harder conversation; for Leo, a sound private structure leaves you more available to your life.
 
 **Ton propre cap**
 
-Sur le plan personnel, grandir n’a de sens que si cela change une décision concrète. Le Lion rayonne davantage quand le fond est prêt avant la mise en scène. Le 2 août, une éclipse de Soleil a lieu en Lion. Le 9 août, Saturne devient rétrograde en Bélier. C’est le moment de revoir les voyages, les études et tes convictions avant de t’engager dans du neuf.
+Sur le plan personnel, grandir n’a de sens que si cela change une décision concrète. Le Lion rayonne davantage quand le fond est prêt avant la mise en scène. Dans ton agenda : le 2 août (éclipse de Soleil en Lion) et le 9 août (station rétrograde de Saturne en Bélier).
 
 > English: Your own direction. Personal growth is most useful when it changes a choice you can see; for Leo, presence is strongest when the point is clearer than the performance, treat identity and first moves as personal practice by choosing one behavior you can try more than once. The first checkpoint arrives on August 2, 2027 with the solar eclipse in Leo, mapped to your identity and how you present yourself; decide what you want to begin, and what you are willing to be known for beginning. A second checkpoint arrives on August 9, 2027 with Saturn stationing retrograde in Aries, mapped to travel, learning, beliefs, and long-term plans; test the larger belief against study, distance, or direct experience. After each marker, compare the study and wider horizons choice with real circumstances, including a quiet or delayed result; for Leo, keep the experiment only if it works under ordinary conditions.
 
 **Trois dates pour faire le point**
 
-Note trois dates pour voir où en est ton année : le 10 janvier (Mars rétrograde en Vierge), le 26 juillet (Jupiter entre en Vierge) et le 24 décembre (Saturne reprend sa marche directe en Bélier). À chacune, écris ce qui a changé et ce que tu veux garder.
+Note trois dates pour voir où en est ton année : le 10 janvier (station rétrograde de Mars en Vierge), le 26 juillet (entrée de Jupiter en Vierge) et le 24 décembre (station directe de Saturne en Bélier). À chacune, écris ce qui a changé et ce que tu veux garder. L’exercice de l’année pour le Lion : soigner ce que tu fais plus que la façon dont on le regarde.
 
 > English: A three-date plan for the year. Measure the year by the contribution you would still value if the applause arrived late or not at all. Put three events in your calendar now (Mars stationing retrograde in Virgo on January 10, Jupiter entering Virgo on July 26, and Saturn stationing direct in Aries on December 24) as a working plan for this principle: creative authority deepens when attention serves a real purpose. At each one, write what changed, what did not, and what you will do next; for Leo, the year’s practice is to choose the contribution you would still value without applause, with the dates providing structure while your decisions and circumstances remain the substance.
 
@@ -165,7 +165,7 @@ Note trois dates pour voir où en est ton année : le 10 janvier (Mars rétrogra
 
 ## Horoscope mensuel Lion, décembre 2026
 
-Décembre 2026 pour le Lion. Ton signe solaire est lu comme la première maison, à la manière des horoscopes mensuels. Le mois tourne autour du plaisir, des amours et de ce que tu crées par goût. Le Lion rayonne davantage quand le fond est prêt avant la mise en scène.
+Décembre 2026 pour le Lion. Les maisons sont comptées depuis ton signe solaire, qui occupe la première maison. Le mois tourne autour du plaisir, des amours et de ce que tu crées par goût. Le Lion rayonne davantage quand le fond est prêt avant la mise en scène.
 
 **Les lunaisons du mois**
 
@@ -177,11 +177,11 @@ Le 10 décembre, Saturne reprend sa marche directe en Bélier. L’élan revient
 
 **Changements de signe**
 
-Le 4 décembre, Vénus entre en Scorpion. Le projecteur se déplace vers le foyer, la famille et ta vie privée. Le 6 décembre, Mercure entre en Sagittaire. Pendant les semaines qui suivent, l’attention se porte sur le plaisir, les amours et ce que tu crées par goût. Le 21 décembre, le Soleil entre en Capricorne. Pendant les semaines qui suivent, l’attention se porte sur le travail quotidien, les habitudes et l’organisation. Le 25 décembre, Mercure entre en Capricorne. Le projecteur se déplace vers le travail quotidien, les habitudes et l’organisation.
+Le 4 décembre, Vénus entre en Scorpion. Les projecteurs se tournent vers le foyer, la famille et ta vie privée. Le 6 décembre, Mercure entre en Sagittaire. Jusqu’au prochain changement de signe, l’accent est mis sur le plaisir, les amours et ce que tu crées par goût. Le 21 décembre, le Soleil entre en Capricorne. Pour quelques semaines, le travail quotidien, les habitudes et l’organisation passent au premier plan. Le 25 décembre, Mercure entre en Capricorne. Pendant quelques semaines, tes journées font plus de place au travail quotidien, aux habitudes et à l’organisation.
 
 **Aspects exacts**
 
-Le 4 décembre, à 07:02 UTC, Mercure forme un carré avec Jupiter. Deux domaines sont en jeu : d’un côté le foyer, la famille et ta vie privée, de l’autre ton image, tes initiatives et ta façon de te présenter. Les deux domaines se frottent : ajuste l’un avant de forcer l’autre. Le 4 décembre, à 19:28 UTC, Mars forme un carré avec Uranus. Deux domaines sont en jeu : d’un côté tes valeurs, ce que tu possèdes et ce qui te rassure, de l’autre les amitiés, les groupes et tes projets d’avenir. Les deux domaines se frottent : ajuste l’un avant de forcer l’autre. Le 7 décembre, à 10:15 UTC, Mercure forme un trigone avec Neptune. Deux domaines sont en jeu : d’un côté le plaisir, les amours et ce que tu crées par goût, de l’autre les voyages, les études et tes convictions. Les choses circulent bien entre les deux : bon moment pour avancer sans forcer. Le 8 décembre, à 10:29 UTC, Mercure s’oppose à Uranus. Deux domaines sont en jeu : d’un côté le plaisir, les amours et ce que tu crées par goût, de l’autre les amitiés, les groupes et tes projets d’avenir. Les deux domaines tirent chacun de leur côté : cherche le juste milieu.
+Le 4 décembre, à 07:02 UTC, Mercure forme un carré avec Jupiter. Deux domaines sont en jeu : d’un côté le foyer, la famille et ta vie privée, de l’autre ton image, tes initiatives et ta façon de te présenter. Une tension demande un réglage plutôt qu’un passage en force. Le 4 décembre, à 19:28 UTC, Mars forme un carré avec Uranus. L’aspect relie tes valeurs, ce que tu possèdes et ce qui te rassure aux amitiés, aux groupes et à tes projets d’avenir. Mieux vaut corriger un détail que pousser plus fort. Le 7 décembre, à 10:15 UTC, Mercure forme un trigone avec Neptune. Le lien se fait entre le plaisir et les études. Tout s’enchaîne plus facilement que d’habitude : profites-en pour avancer. Le 8 décembre, à 10:29 UTC, Mercure s’oppose à Uranus. D’une part le plaisir, les amours et ce que tu crées par goût, d’autre part les amitiés, les groupes et tes projets d’avenir : les deux sont concernés. Plutôt que de choisir un camp, cherche ce qui peut satisfaire l’un et l’autre.
 
 **Pour finir le mois**
 
@@ -189,45 +189,45 @@ Accorde-toi un moment pour une activité faite par plaisir, sans viser de résul
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
-## Pleine Lune en Cancer : 24 décembre 2026
+## Pleine Lune en Cancer : 24 décembre 2026
 
-La Pleine Lune du 24 décembre 2026 est exacte à 01:28 UTC, avec la Lune à 2°13′ du Cancer et le Soleil juste en face. C’est le moment le plus lumineux du cycle : ce qui a commencé à la Nouvelle Lune précédente se voit maintenant clairement.
+La Pleine Lune du 24 décembre 2026 est exacte à 01:28 UTC, avec la Lune à 2°13′ du Cancer et le Soleil juste en face. C’est le moment le plus lumineux du cycle : ce qui a commencé à la Nouvelle Lune précédente se voit maintenant clairement.
 
-En Cancer, la Pleine Lune met en lumière le foyer, le soin des siens et la mémoire familiale. C’est le bon moment pour constater des résultats, finir ce qui traînait et dire tout haut ce que tu sais déjà.
+En Cancer, la Pleine Lune met en lumière le foyer, le soin des siens et la mémoire familiale. Elle invite à constater des résultats, à finir ce qui traînait et à dire tout haut ce que tu sais déjà.
 
-Inutile de prendre de grandes décisions le jour même : la Pleine Lune éclaire, et la semaine qui suit sert à ajuster sans hâte.
+Inutile de prendre de grandes décisions le jour même : la Pleine Lune éclaire, et la semaine qui suit sert à ajuster sans hâte.
 
 **Comment elle touche chaque signe**
 
-- Bélier : maison 4, le foyer, la famille et ta vie privée.
-- Taureau : maison 3, les échanges, les démarches et ton entourage proche.
-- Gémeaux : maison 2, tes valeurs, ce que tu possèdes et ce qui te rassure.
-- Cancer : maison 1, ton image, tes initiatives et ta façon de te présenter.
+- Bélier : maison 4, le foyer, la famille et ta vie privée.
+- Taureau : maison 3, les échanges, les démarches et ton entourage proche.
+- Gémeaux : maison 2, tes valeurs, ce que tu possèdes et ce qui te rassure.
+- Cancer : maison 1, ton image, tes initiatives et ta façon de te présenter.
 
-- **À quelle heure a lieu la Pleine Lune du 24 décembre 2026 ?** Elle est exacte à 01:28 UTC. En France et en Belgique, qui ont à cette date une heure d’avance sur le temps universel (heure d’hiver), il est alors 02:28. Au Québec, qui a cinq heures de retard sur le temps universel (heure d’hiver), il est 20:28, le 23 décembre.
-- **Dans quel signe se trouve la Pleine Lune ?** En Cancer, à 2°13′.
-- **Ai-je besoin de mon thème astral pour la lire ?** Non. Les notes par signe n’utilisent que le signe solaire. Avec ton thème astral, tu vois dans quelle maison elle tombe exactement pour toi.
+- **À quelle heure a lieu la Pleine Lune du 24 décembre 2026 ?** Elle est exacte à 01:28 UTC. En France et en Belgique, qui ont à cette date une heure d’avance sur le temps universel (heure d’hiver), il est alors 02:28. Au Québec, qui a cinq heures de retard sur le temps universel (heure d’hiver), il est 20:28, le 23 décembre.
+- **Dans quel signe se trouve la Pleine Lune ?** En Cancer, à 2°13′.
+- **Ai-je besoin de mon thème astral pour la lire ?** Non. Les notes par signe n’utilisent que le signe solaire. Avec ton thème astral, tu vois dans quelle maison elle tombe exactement pour toi.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
-## Nouvelle Lune en Sagittaire : 9 décembre 2026
+## Nouvelle Lune en Sagittaire : 9 décembre 2026
 
 La Nouvelle Lune du 9 décembre 2026 est exacte à 00:51 UTC, avec le Soleil et la Lune réunis à 16°56′ du Sagittaire. Elle ouvre un cycle d’environ quatre semaines, le moment classique pour poser une intention modeste et concrète.
 
-En Sagittaire, la Nouvelle Lune ouvre un cycle pour le sens des choses, les voyages et les convictions. Mieux vaut un premier petit pas qu’une longue liste de bonnes résolutions.
+En Sagittaire, la Nouvelle Lune met l’accent sur le sens des choses, les voyages et les convictions. Pour commencer, choisis un sujet que tu veux mieux comprendre et trouve un livre ou un cours qui en parle.
 
-Note une seule intention et reviens-y à la Pleine Lune suivante, environ deux semaines plus tard.
+Note ce que tu décides et reviens-y à la Pleine Lune suivante, une quinzaine de jours plus tard.
 
 **Comment elle touche chaque signe**
 
-- Bélier : maison 9, les voyages, les études et tes convictions.
-- Taureau : maison 8, les ressources partagées, les dettes et la confiance intime.
-- Gémeaux : maison 7, le couple et les accords d’égal à égal.
-- Cancer : maison 6, le travail quotidien, les habitudes et l’organisation.
+- Bélier : maison 9, les voyages, les études et tes convictions.
+- Taureau : maison 8, les ressources partagées, les dettes et la confiance intime.
+- Gémeaux : maison 7, le couple et les accords d’égal à égal.
+- Cancer : maison 6, le travail quotidien, les habitudes et l’organisation.
 
-- **À quelle heure a lieu la Nouvelle Lune du 9 décembre 2026 ?** Elle est exacte à 00:51 UTC. En France et en Belgique, qui ont à cette date une heure d’avance sur le temps universel (heure d’hiver), il est alors 01:51. Au Québec, qui a cinq heures de retard sur le temps universel (heure d’hiver), il est 19:51, le 8 décembre.
-- **Dans quel signe se trouve la Nouvelle Lune ?** En Sagittaire, à 16°56′.
-- **Ai-je besoin de mon thème astral pour la lire ?** Non. Les notes par signe n’utilisent que le signe solaire. Avec ton thème astral, tu vois dans quelle maison elle tombe exactement pour toi.
+- **À quelle heure a lieu la Nouvelle Lune du 9 décembre 2026 ?** Elle est exacte à 00:51 UTC. En France et en Belgique, qui ont à cette date une heure d’avance sur le temps universel (heure d’hiver), il est alors 01:51. Au Québec, qui a cinq heures de retard sur le temps universel (heure d’hiver), il est 19:51, le 8 décembre.
+- **Dans quel signe se trouve la Nouvelle Lune ?** En Sagittaire, à 16°56′.
+- **Ai-je besoin de mon thème astral pour la lire ?** Non. Les notes par signe n’utilisent que le signe solaire. Avec ton thème astral, tu vois dans quelle maison elle tombe exactement pour toi.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 

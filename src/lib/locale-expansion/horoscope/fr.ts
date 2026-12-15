@@ -926,7 +926,7 @@ function monthly(ctx: MonthlyContext): LocalizedPassage[] {
 }
 
 /** Une espace fine insécable (U+202F) avant « : ; ? ! % », dans chaque texte que rend le module. */
-function frenchSpacing<T>(value: T): T {
+export function frenchSpacing<T>(value: T): T {
   if (typeof value === 'string') return value.replace(/ ([:;?!%])/gu, '\u202f$1') as T;
   if (Array.isArray(value)) return value.map((item) => frenchSpacing(item)) as T;
   if (typeof value === 'function') {

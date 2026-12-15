@@ -25,7 +25,7 @@
  *  11. No script or page in dist carries a publication record.
  */
 import { HOROSCOPE_TEMPLATE_LASTMOD, SIGN_PAINTING_LASTMOD, laterDate, withSignPainting } from '../src/lib/horoscope-template-revision.mjs';
-import { attr, canonicalHref, renderedLinks, crawlDepths, isDailyLastmodPath, robotsBlocks, robotsGroupBlockFailures, robotsRules, sitemapCanonicalErrors } from './indexing-consistency.mjs';
+import { attr, canonicalHref, renderedLinks, crawlDepths, isDailyLastmodPath, robotsBlocks, robotsGroupBlockFailures, robotsRules, sitemapCanonicalErrors, TRANSLATED_DATED_MOON_PAGE, withoutTodayDatedLinks } from './indexing-consistency.mjs';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -1164,6 +1164,28 @@ const MAX_SITEMAP_DEPTH = 3;
 for (const path of sitemapLocs) {
   const depth = discoveryDepths.get(path);
   if (depth > MAX_SITEMAP_DEPTH) fail(`sitemap.xml: ${path} is ${depth} clicks from the homepage; link it within ${MAX_SITEMAP_DEPTH}`);
+}
+// A translated full or new Moon page stays within three clicks after the Today
+// pages' list of the coming month has moved past its date (ZOD-493): the
+// Spanish full Moon of 2026-12-24 was three clicks away only through
+// /today/ > /full-moon/2026-12-24/, and would have been four from that day's
+// edition. Its own language's Moon phase page lists it (LocalizedMoonDates).
+{
+  const steadyDepths = crawlDepths(withoutTodayDatedLinks(discoveryGraph));
+  let moonPages = 0;
+  let near = 0;
+  for (const path of sitemapLocs) {
+    if (!TRANSLATED_DATED_MOON_PAGE.test(path)) continue;
+    moonPages++;
+    const depth = steadyDepths.get(path);
+    if (depth <= MAX_SITEMAP_DEPTH) {
+      near++;
+    } else {
+      const distance = depth === undefined ? 'out of reach of the homepage' : `${depth} clicks from the homepage`;
+      fail(`sitemap.xml: ${path} is ${distance} without the Today pages' dated links; link it within ${MAX_SITEMAP_DEPTH} from a page that keeps it`);
+    }
+  }
+  console.log(`Translated Moon pages: ${near}/${moonPages} in the sitemap within ${MAX_SITEMAP_DEPTH} clicks without the Today pages' dated links`);
 }
 for (const block of sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
   const loc = block[1].match(/<loc>([^<]+)<\/loc>/)?.[1] ?? '?';

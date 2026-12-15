@@ -14,13 +14,15 @@ import {
 const record = (entry: Record<string, unknown>) => ({ updated: '2026-11-08', entries: { es: { 'horoscope-weekly': entry } } }) as never;
 
 describe('locale expansion publication record', () => {
-  it('is committed with exactly the released batches published (ZOD-390, ZOD-418, ZOD-419, ZOD-433, ZOD-447, ZOD-448, ZOD-492) and every other family held', () => {
+  it('is committed with exactly the released batches published (ZOD-390, ZOD-418, ZOD-419, ZOD-433, ZOD-447, ZOD-448, ZOD-492, ZOD-493) and every other family held', () => {
     // Batch 1: the full Moon of 2026-12-24 in four languages. Batch 2: zodiac dates in four languages
     // and fr/it Today, AI reviewed on 2026-12-01. Batch 3: the fr/it daily horoscopes, AI reviewed on 2026-12-03.
     // Batch 4: the es/pt weekly and monthly horoscopes, AI reviewed on 2026-12-03 (the love family and the other periods stay held).
     // Batch 5: the fr/it weekly and monthly horoscopes, AI reviewed on 2026-12-04.
     // Batch 6: the es/pt tomorrow, love, career and 2027 horoscopes, AI reviewed on 2026-12-04.
     // Batch 7: the fr/it tomorrow, love, career and 2027 horoscopes, AI reviewed on 2026-12-13.
+    // Batch 8: the new Moon of 2027-01-07 and the full Moon of 2027-01-22 in four languages, AI reviewed on 2026-12-14
+    // (the review also covered the 2026-12-24 full Moon's copy, so the full-moon entry carries the new date).
     const batch3 = ['fr/horoscope-daily', 'it/horoscope-daily',
       'es/horoscope-weekly', 'pt/horoscope-weekly', 'es/horoscope-monthly', 'pt/horoscope-monthly'];
     const batch5 = ['fr/horoscope-weekly', 'it/horoscope-weekly', 'fr/horoscope-monthly', 'it/horoscope-monthly'];
@@ -28,9 +30,9 @@ describe('locale expansion publication record', () => {
       .map((family) => `${locale}/${family}`));
     const batch7 = ['fr', 'it'].flatMap((locale) => ['horoscope-tomorrow', 'horoscope-love', 'horoscope-career', 'horoscope-2027']
       .map((family) => `${locale}/${family}`));
-    const batch = ['es/full-moon', 'pt/full-moon', 'fr/full-moon', 'it/full-moon',
-      'es/zodiac-dates', 'pt/zodiac-dates', 'fr/zodiac-dates', 'it/zodiac-dates', 'fr/today', 'it/today',
-      ...batch3, ...batch5, ...batch6, ...batch7];
+    const batch8 = ['es', 'pt', 'fr', 'it'].flatMap((locale) => ['full-moon', 'new-moon'].map((family) => `${locale}/${family}`));
+    const batch = ['es/zodiac-dates', 'pt/zodiac-dates', 'fr/zodiac-dates', 'it/zodiac-dates', 'fr/today', 'it/today',
+      ...batch3, ...batch5, ...batch6, ...batch7, ...batch8];
     const state = expansionState(publication, {});
     expect(state.rows.length).toBeGreaterThan(0);
     expect(state.rows.filter((row) => row.published).map((row) => `${row.locale}/${row.family}`).sort()).toEqual([...batch].sort());
@@ -42,21 +44,24 @@ describe('locale expansion publication record', () => {
           expect(entry.released).toBe(false);
           continue;
         }
-        const reviewedAt = batch7.includes(`${locale}/${family}`) ? '2026-12-13'
+        const reviewedAt = batch8.includes(`${locale}/${family}`) ? '2026-12-14'
+          : batch7.includes(`${locale}/${family}`) ? '2026-12-13'
           : [...batch5, ...batch6].includes(`${locale}/${family}`) ? '2026-12-04'
           : batch3.includes(`${locale}/${family}`) ? '2026-12-03' : '2026-12-01';
         expect(entry).toMatchObject({ released: true, reviewType: 'ai', reviewer: 'AI review', reviewedAt });
-        if (family === 'full-moon') expect(entry.paths).toEqual(['/full-moon/2026-12-24/']);
+        if (family === 'full-moon') expect(entry.paths).toEqual(['/full-moon/2026-12-24/', '/full-moon/2027-01-22/']);
+        else if (family === 'new-moon') expect(entry.paths).toEqual(['/new-moon/2027-01-07/']);
         else expect(entry.paths).toBeUndefined();
       }
     }
     const pages = ['es', 'pt', 'fr', 'it'].flatMap((locale) => [
-      ...(['/learn/zodiac-dates/', '/full-moon/2026-12-24/', '/today/', '/full-moon/2026-11-24/', '/new-moon/2026-12-09/']
+      ...(['/learn/zodiac-dates/', '/full-moon/2026-12-24/', '/full-moon/2027-01-22/', '/new-moon/2027-01-07/', '/today/',
+        '/full-moon/2026-11-24/', '/new-moon/2026-12-09/', '/new-moon/2027-02-06/', '/full-moon/2027-02-20/']
         .filter((path) => publishedLocalesForPath(path, state).includes(locale))
         .map((path) => `/${locale}${path}`)),
     ]);
-    expect(pages).toHaveLength(10);
-    expect(pages.filter((page) => /full-moon\/2026-11-24|new-moon/.test(page))).toEqual([]);
+    expect(pages).toHaveLength(18);
+    expect(pages.filter((page) => /full-moon\/2026-11-24|new-moon\/2026-12-09|new-moon\/2027-02-06|full-moon\/2027-02-20/.test(page))).toEqual([]);
   });
 
   it('refuses a release without a reviewer and a review date', () => {
@@ -156,14 +161,16 @@ describe('locale expansion publication record', () => {
   it('injects exactly the released batch’s routes, and none while every family is held', () => {
     const injected: unknown[] = [];
     localeExpansionRoutes(expansionState(publication, {})).hooks['astro:config:setup']({ injectRoute: (route: unknown) => injected.push(route) });
-    // The committed record releases the ZOD-390, ZOD-418, ZOD-419, ZOD-433, ZOD-447, ZOD-448 and ZOD-492 batches: one
-    // route per locale and family (the daily horoscopes have two, the hub and the sign pages; the weekly, monthly,
-    // tomorrow, love, career and 2027 horoscopes share the period route, whose paths list only the released periods).
+    // The committed record releases the ZOD-390, ZOD-418, ZOD-419, ZOD-433, ZOD-447, ZOD-448, ZOD-492 and ZOD-493
+    // batches: one route per locale and family (the daily horoscopes have two, the hub and the sign pages; the weekly,
+    // monthly, tomorrow, love, career and 2027 horoscopes share the period route, whose paths list only the released
+    // periods; the Moon routes build only the dates their entries list).
     const route = (locale: string, pattern: string, file: string) => ({ pattern: `/${locale}${pattern}`, entrypoint: `./src/locale-pages/${locale}/${file}.astro` });
-    expect(injected).toHaveLength(18);
+    expect(injected).toHaveLength(22);
     expect(injected).toEqual(expect.arrayContaining([
       ...['es', 'pt', 'fr', 'it'].flatMap((locale) => [
         route(locale, '/full-moon/[date]/', 'full-moon'),
+        route(locale, '/new-moon/[date]/', 'new-moon'),
         route(locale, '/learn/zodiac-dates/', 'zodiac-dates'),
       ]),
       route('fr', '/today/', 'today'),

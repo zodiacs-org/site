@@ -16,6 +16,13 @@ export interface LunationFacts {
   at: string;
   /** Degree within the sign, 0 to 30. */
   degree: number;
+  /**
+   * True when `at` is NASA JPL's instant (DE441, src/lib/nasa-event-times-2027.ts)
+   * rather than the engine's: the catalog event carries `committed`, the rule
+   * under which the English page prints "This time is NASA JPL's, from its
+   * DE441 ephemeris." (src/components/events/EventFactsBand.astro).
+   */
+  nasaTime: boolean;
   /** Present when the lunation is also an eclipse. */
   eclipse?: { type: 'solar' | 'lunar'; kind?: string };
 }
@@ -28,6 +35,13 @@ export interface LunationCopy {
   description(facts: LunationFacts): string;
   /** "Luna llena" or "Luna nueva", for the kicker and breadcrumb. */
   kindLabel(kind: LunationKind): string;
+  /**
+   * The UTC day as the page's kicker, fact tile and previous and next links
+   * print it, for a locale whose first of the month differs from the shared
+   * dayMonthYear() ("1° febbraio 2026" in Italian). Without it the page uses
+   * dayMonthYear().
+   */
+  day?(at: string): string;
   /** The hub the page sits under, e.g. the full Moon calendar. */
   crumbsRoot: string;
   /** One opening paragraph with the date, the UTC time and the degree. */
@@ -48,7 +62,15 @@ export interface LunationCopy {
   horoscopesLink: string;
   confidence(value: number): string;
   confidenceNote: string;
+  /** The method line where the exact moment and the position are both the engine's. */
   method: string;
+  /**
+   * The method line where the exact moment is NASA JPL's (facts.nasaTime): the
+   * position from the engine, then the English page's "This time is NASA
+   * JPL's, from its DE441 ephemeris." Written for every released locale; the
+   * page prints whichever applies through lunationMethod() (modules.ts).
+   */
+  nasaMethod?: string;
   faqHeading: string;
   faq(facts: LunationFacts): Array<{ q: string; a: string }>;
 }

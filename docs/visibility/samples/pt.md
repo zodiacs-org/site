@@ -15,51 +15,51 @@ Please mark each section and note any line you would rewrite (quote it, then you
 
 The English beside each text is the reading built from the same computed facts. The localized text is written from the facts, so it is not meant to match sentence by sentence.
 
-## Horóscopo de Leão para amanhã, 2 de dezembro
+## Horóscopo de Leão para amanhã, 14 de dezembro
 
 H1: Horóscopo de Leão para amanhã
 
-Description: O horóscopo de Leão para amanhã, 2 de dezembro, escrito com base no céu calculado: posições, fases da Lua e datas exatas, com as casas contadas a partir do seu signo solar.
+Description: O horóscopo de Leão para amanhã, 14 de dezembro, escrito com base no céu calculado: posições, fases da Lua e datas exatas, com as casas contadas a partir do seu signo solar.
 
-Amanhã a Lua passa por Virgem, na sua segunda casa. Isso traz para o primeiro plano os seus recursos, o que você valoriza e o que traz estabilidade. Anote o que de fato importa para você e o que dá firmeza ao seu dia a dia. Leão brilha mais quando o conteúdo está pronto antes de subir ao palco.
+Amanhã a Lua passa por Aquário, na sua sétima casa. Isso traz para o primeiro plano os relacionamentos e os acordos de igual para igual. Fale com clareza com a outra pessoa e pergunte em vez de supor. Leão brilha mais quando sobe ao palco com o conteúdo já pronto.
 
-> English: Decide tonight what tomorrow can cost in money, time, and attention, using the lead time to prepare the conditions around the decision before tomorrow begins. As the last quarter Moon develops, tomorrow’s foreground shifts toward your money, possessions, and priorities. For Leo, the useful test is to choose the contribution you would still value without applause.
+> English: Identify the agreement that needs a direct answer before the day gathers speed, using the lead time to prepare the conditions around the decision before tomorrow begins. As the waxing crescent Moon develops, tomorrow’s foreground shifts toward partners and one-to-one relationships.
 
-Mercúrio está em Escorpião, na sua quarta casa. Veja do que a casa precisa e reserve tempo para isso antes de aceitar outro compromisso.
+Mercúrio está em Sagitário, na sua quinta casa. Separe um tempo para algo que você faça só porque quer, sem pensar no resultado.
 
-> English: Decide which home condition is essential and which preference can remain flexible; Mercury in Scorpio is one of the conditions shaping home, family, and your private life.
+> English: Pick the invitation, person, or draft you will meet with full attention; Mercury in Sagittarius is one of the conditions shaping creativity, romance, children, and enjoyment.
 
-Com a Lua em Virgem e Mercúrio em Escorpião, o dia termina entre dois assuntos: de um lado, os seus recursos, o que você valoriza e o que traz estabilidade; do outro, o lar, a família e a sua vida privada. Pense no que você valoriza de verdade e deixe isso guiar a próxima escolha. Escolha uma única coisa para terminar até a hora do almoço.
+Com a Lua em Aquário e Mercúrio em Sagitário, o dia se divide entre dois assuntos: de um lado, os relacionamentos e os acordos de igual para igual; do outro, o prazer, o romance e o que você cria por gosto. Um acordo justo se reconhece quando os dois sabem o que cabe a cada um. Defina uma única coisa para terminar até a hora do almoço.
 
-> English: Connect your money, possessions, and priorities with home, family, and your private life; choose the contribution you would still value without applause.
+> English: Keep both areas in one plan, starting with partnerships and agreements: decide which agreement needs a direct question before tomorrow fills with assumptions. Choose the contribution you would still value without applause.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
-## Horóscopo semanal de Leão: 30/11 a 6/12
+## Horóscopo semanal de Leão: 7 a 13 de dezembro
 
 H1: Horóscopo semanal de Leão
 
-Description: O horóscopo de Leão para a semana de 30 de novembro a 6 de dezembro, escrito com base no céu calculado: posições, fases da Lua e datas exatas, com as casas contadas a partir do seu signo solar.
+Description: O horóscopo de Leão para a semana de 7 a 13 de dezembro, escrito com base no céu calculado: posições, fases da Lua e datas exatas, com as casas contadas a partir do seu signo solar.
 
-A semana de 30 de novembro a 6 de dezembro começa com a Lua em Leão, no terreno da sua imagem, dos seus começos e da impressão que você causa; por volta de quinta-feira, passa para as conversas, as mensagens e o seu ambiente próximo; no fim da semana, chega ao lar, à família e à sua vida privada. Leão brilha mais quando o conteúdo está pronto antes de subir ao palco.
+A semana de 7 a 13 de dezembro começa com a Lua em Escorpião, no terreno do lar, da família e da sua vida privada. Na quinta-feira, ela já está em Capricórnio, no terreno do trabalho do dia a dia, dos hábitos e das suas rotinas, e a semana termina com a Lua em Aquário, no terreno dos relacionamentos e dos acordos de igual para igual. Leão brilha mais quando sobe ao palco com o conteúdo já pronto.
 
-> English: Give the week a center without making every moment orbit it. The week opens with your identity and how you present yourself, moves through messages, errands, siblings, and your local community by Thursday, and closes on home, family, and your private life. Give identity and first moves the first concrete move instead of asking one choice to settle all three areas at once.
+> English: Give the week a center without making every moment orbit it. The week opens with home, family, and your private life, moves through daily work, health routines, and responsibilities by Thursday, and closes on partners and one-to-one relationships. Give home and family the first concrete move instead of asking one choice to settle all three areas at once.
 
-Os primeiros dias pedem atenção à sua imagem, aos seus começos e à impressão que você causa. Diga o que você quer começar antes de reagir ao que os outros propõem.
+Os primeiros dias pedem atenção ao lar, à família e à sua vida privada. Veja do que a casa precisa e reserve tempo para isso antes de aceitar outro compromisso.
 
-> English: Early in the week, turn toward your identity and how you present yourself: make your own position visible before reacting to the room, then decide what you want to begin, and what you are willing to be known for beginning. Keep the identity and first moves adjustment small enough to see what it changes before adding another.
+> English: Early in the week, turn toward home, family, and your private life: protect the conditions that make home and private life workable, then before agreeing to another plan, check what you need at home and make time for it. Keep the home and family adjustment small enough to see what it changes before adding another.
 
-No meio da semana, o foco passa para as conversas, as mensagens e o seu ambiente próximo. Responda à mensagem pendente e deixe por escrito o que foi combinado.
+No meio da semana, o foco passa para o trabalho do dia a dia, os hábitos e as suas rotinas. Organize a lista do dia e tire dela uma tarefa que não é sua.
 
-> English: By midweek, attention shifts to messages, errands, siblings, and your local community: clarify the message, route, or conversation closest to hand, then write the message plainly, confirm the route, and ask the question that would prevent avoidable confusion.
+> English: By midweek, attention shifts to daily work, health routines, and responsibilities: choose one change that would make your daily work easier, then remove one repeated snag from the routine before adding another promise to the week.
 
-No dia 30 de novembro, às 06:05 UTC, o Sol faz trígono com Saturno. De um lado, o prazer, o romance e o que você cria por gosto; do outro, as viagens, os estudos e as suas crenças. As coisas fluem entre as duas áreas; bom momento para avançar sem forçar.
+No dia 7 de dezembro, às 10:15 UTC, Mercúrio faz trígono com Netuno. De um lado, o prazer, o romance e o que você cria por gosto; do outro, as viagens, os estudos e as suas crenças. As coisas fluem; bom momento para avançar sem forçar.
 
-> English: At the exact contact, notice whether pleasure or creative work received time rather than good intentions. Sun trine Saturn connects creativity, romance, children, and enjoyment with travel, learning, beliefs, and long-term plans.
+> English: At the exact contact, notice whether pleasure or creative work received time rather than good intentions. Mercury trine Neptune connects creativity, romance, children, and enjoyment with travel, learning, beliefs, and long-term plans.
 
-A semana fecha com o lar, a família e a sua vida privada. Veja do que a casa precisa e reserve tempo para isso antes de aceitar outro compromisso. Na revisão de domingo, fique com uma coisa que funcionou e outra que você mudaria.
+A semana fecha com os relacionamentos e os acordos de igual para igual. Fale com clareza com a outra pessoa e pergunte em vez de supor. Na revisão de domingo, fique com uma coisa que funcionou e outra que você mudaria.
 
-> English: The week closes with home, family, and your private life: protect the conditions that make home and private life workable, then before agreeing to another plan, check what you need at home and make time for it. For Leo, the final review is to choose the contribution you would still value without applause.
+> English: The week closes with partners and one-to-one relationships: put the agreement or disagreement directly on the table, then state the term that is still vague and give the other person a real chance to answer it. For Leo, the final review is to choose the contribution you would still value without applause.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
@@ -67,15 +67,15 @@ A semana fecha com o lar, a família e a sua vida privada. Veja do que a casa pr
 
 H1: Horóscopo do amor de Leão
 
-Description: O horóscopo do amor de Leão para 1º de dezembro, escrito com base no céu calculado: posições, fases da Lua e datas exatas, com as casas contadas a partir do seu signo solar.
+Description: O horóscopo do amor de Leão para 13 de dezembro, escrito com base no céu calculado: posições, fases da Lua e datas exatas, com as casas contadas a partir do seu signo solar.
 
-Vênus está em Libra, na sua terceira casa. Uma conversa simples vale mais que qualquer gesto grandioso. Leão brilha no amor quando a admiração vai nos dois sentidos.
+Vênus está em Escorpião, na sua quarta casa. A calma em casa é a base: cuide do espaço que vocês dividem. Leão brilha no amor quando a admiração vai nos dois sentidos.
 
-> English: Let a specific conversation replace assumptions. For Leo, warmth lands best when admiration travels in both directions. Venus brings messages, errands, siblings, and your local community into the relationship foreground.
+> English: Make emotional safety tangible in the shared environment. For Leo, warmth lands best when admiration travels in both directions. Venus brings home, family, and your private life into the relationship foreground.
 
-A Lua passa por Virgem, na sua segunda casa. O clima afetivo se volta para os seus recursos, o que você valoriza e o que traz estabilidade. O carinho aparece no que é concreto: um gesto, uma ajuda, um tempo dedicado.
+A Lua passa por Aquário, na sua sétima casa. O clima afetivo se volta para os relacionamentos e os acordos de igual para igual. Na relação, escutar antes de responder vale mais do que ter razão.
 
-> English: Notice whether care is supported by consistent values and effort. Judge the response by consistent effort and shared values, not by reassurance alone. The Moon shifts the emotional weather toward your money, possessions, and priorities.
+> English: Treat reciprocity as an observable practice. Compare what was offered with what was returned instead of translating the response into a hidden riddle. The Moon shifts the emotional weather toward partners and one-to-one relationships.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
@@ -83,15 +83,15 @@ A Lua passa por Virgem, na sua segunda casa. O clima afetivo se volta para os se
 
 H1: Horóscopo do trabalho de Leão
 
-Description: O horóscopo do trabalho de Leão para 1º de dezembro, escrito com base no céu calculado: posições, fases da Lua e datas exatas, com as casas contadas a partir do seu signo solar.
+Description: O horóscopo do trabalho de Leão para 13 de dezembro, escrito com base no céu calculado: posições, fases da Lua e datas exatas, com as casas contadas a partir do seu signo solar.
 
-Saturno segue retrógrado em Áries, na sua nona casa. Estudar, publicar ou abrir uma frente nova dá resultado a longo prazo. Na carreira, a visibilidade ajuda Leão quando o que está por trás já está pronto.
+Saturno está em Áries, na sua nona casa. Estudar, publicar ou abrir uma frente nova dá resultado a longo prazo. Na carreira, a visibilidade ajuda Leão quando o que está por trás já está pronto.
 
-> English: Connect the task to training, publishing, travel, or a wider field. For Leo, visibility helps when the work underneath it is ready. Saturn retrograde brings travel, learning, beliefs, and long-term plans into the work picture.
+> English: Connect the task to training, publishing, travel, or a wider field. For Leo, visibility helps when the work underneath it is ready. Saturn brings travel, learning, beliefs, and long-term plans into the work picture.
 
-O Sol está em Sagitário, na sua quinta casa. O trabalho também olha para o prazer, o romance e o que você cria por gosto. Reserve a melhor hora do dia para a parte criativa do trabalho.
+O Sol está em Sagitário, na sua quinta casa. Na vida profissional, também entram em jogo o prazer, o romance e o que você cria por gosto. Reserve a melhor hora do dia para a parte criativa do trabalho.
 
-> English: Give authorship and creative risk an appropriate share of the schedule. Give the draft a review point before visibility turns an experiment into a fixed promise. The Sun widens the frame to creativity, romance, children, and enjoyment.
+> English: Give authorship and creative risk an appropriate share of the schedule; the Sun in Sagittarius widens the frame to creativity, romance, children, and enjoyment. Give the draft a review point before visibility turns an experiment into a fixed promise.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
@@ -103,61 +103,61 @@ Description: O horóscopo de Leão para 2027, escrito com base no céu calculado
 
 **Leão em 2027**
 
-O ano separa ser visto de ser conhecido e valoriza o que faria sentido mesmo sem plateia. A primeira data para marcar é 10 de janeiro: Marte fica retrógrado em Virgem. Vale olhar de novo para os seus recursos, o que você valoriza e o que traz estabilidade e corrigir o que for preciso.
+O ano separa ser visto de ser conhecido e valoriza o que faria sentido mesmo sem plateia. A primeira data para marcar é 10 de janeiro: Marte fica retrógrado em Virgem. Vale olhar de novo para os seus recursos, o que você valoriza e o que traz estabilidade; corrija o que for preciso.
 
 > English: The shape of Leo’s 2027. The question in 2027 is not whether you can command attention. It is what your attention is in service of, and whether the work underneath the presentation deserves a longer life. The practical through-line is simple: creative authority deepens when attention serves a real purpose. Your first dated checkpoint for money and self-worth is Mars stationing retrograde in Virgo on January 10. Jupiter entering Virgo on July 26 changes the longer-range emphasis around money and self-worth, while Saturn stationing direct in Aries on December 24 gives study and wider horizons a final review point. None of those dates assigns an outcome; compare money and self-worth and study and wider horizons with what is actually happening, then keep the choice that fits your circumstances.
 
 **De janeiro a março: valores e estabilidade**
 
-Aqui o peso cai sobre os seus recursos, o que você valoriza e o que traz estabilidade. Em 10 de janeiro, Marte fica retrógrado em Virgem. Hora de revisar os seus recursos, o que você valoriza e o que traz estabilidade antes de assumir qualquer compromisso novo. Em 6 de fevereiro, acontece um eclipse solar em Aquário. Marca uma virada nos relacionamentos e nos acordos de igual para igual; melhor não forçar decisões nesse mesmo dia. Em 8 de fevereiro, Urano retoma o movimento direto em Gêmeos. O impulso volta para as amizades, os grupos e os planos para o futuro. Em 9 de fevereiro, Mercúrio fica retrógrado em Peixes. Vale olhar de novo para o dinheiro compartilhado, as dívidas e a confiança íntima e corrigir o que for preciso. Em 20 de fevereiro, acontece um eclipse lunar em Virgem. Marca uma virada nos seus recursos, no que você valoriza e no que traz estabilidade; melhor não forçar decisões nesse mesmo dia. Em 3 de março, Mercúrio retoma o movimento direto em Aquário. O que estava parado nos relacionamentos e nos acordos de igual para igual volta a andar. Pense no que você valoriza de verdade e deixe isso guiar a próxima escolha.
+O foco destes meses está nos seus recursos, no que você valoriza e no que traz estabilidade. Em 10 de janeiro, Marte fica retrógrado em Virgem, nesse mesmo campo. Em 6 de fevereiro, acontece um eclipse solar em Aquário. Marca uma virada nos relacionamentos e nos acordos de igual para igual; melhor não forçar decisões nesse mesmo dia. Em 8 de fevereiro, Urano retoma o movimento direto em Gêmeos. O impulso volta para as amizades, os grupos e os planos para o futuro. Em 9 de fevereiro, Mercúrio fica retrógrado em Peixes. Hora de revisar o dinheiro compartilhado, as dívidas e a confiança íntima antes de assumir qualquer compromisso novo. Em 20 de fevereiro, acontece um eclipse lunar em Virgem, outra vez na área dos seus recursos. Em 3 de março, Mercúrio retoma o movimento direto em Aquário, o que volta a mexer com os relacionamentos e os acordos. Deixe que as suas prioridades, e não a pressa, guiem a próxima escolha.
 
 > English: January to March · Money and self-worth. The first quarter is for sorting money and self-worth from partnerships and agreements instead of letting whichever feels urgent set the whole pace. Choose a center for each season and allow supporting work to remain supporting work. January 10, 2027 begins a review of your money, possessions, and priorities as Mars stations retrograde in Virgo; check the budget of time, attention, and material resources. Mark February 6, 2027 for a review of partners and one-to-one relationships with the solar eclipse in Aquarius; identify a beginning worth defining and state the term that is still vague and give the other person a real chance to answer it. By February 8, 2027, movement around friends, groups, and plans for the future deserves a second look as Uranus stations direct in Gemini; ask which friendship, group, or future plan still has momentum. February 9, 2027 begins a review of shared finances, debts, intimacy, and trust as Mercury stations retrograde in Pisces; list what is shared, what is owed, and what must remain private before making the next commitment. Use the lunar eclipse in Virgo on February 20, 2027 as a checkpoint for your money, possessions, and priorities: look for a result or limit worth naming, then check the budget of time, attention, and material resources. By March 3, 2027, movement around partners and one-to-one relationships deserves a second look as Mercury stations direct in Aquarius; state the term that is still vague and give the other person a real chance to answer it.
 
 **De abril a junho: imagem e começos**
 
-Este trimestre gira em torno da sua imagem, dos seus começos e da impressão que você causa. Em 1º de abril, Marte retoma o movimento direto em Leão. As decisões adiadas sobre a sua imagem, os seus começos e a impressão que você causa podem avançar. Em 13 de abril, Júpiter retoma o movimento direto em Leão. O que estava parado na sua imagem, nos seus começos e na impressão que você causa volta a andar. Em 8 de maio, Plutão fica retrógrado em Aquário. É tempo de rever os relacionamentos e os acordos de igual para igual, sem pressa. Em 10 de junho, Mercúrio fica retrógrado em Câncer. É tempo de rever o descanso, o recolhimento e o que se move por dentro, sem pressa. Uma mudança pequena no jeito de se apresentar diz mais que um grande anúncio.
+Aqui o peso cai sobre a sua imagem, os seus começos e a impressão que você causa. Em 1º de abril, Marte retoma o movimento direto em Leão, nesse mesmo campo. Em 13 de abril, Júpiter retoma o movimento direto em Leão, também nesse campo. Em 8 de maio, Plutão fica retrógrado em Aquário. É tempo de rever os relacionamentos e os acordos de igual para igual, sem pressa. Em 10 de junho, Mercúrio fica retrógrado em Câncer, na área do descanso. Uma mudança pequena no jeito de se apresentar diz mais que um grande anúncio.
 
 > English: April to June · Identity and first moves. Spring tests how identity and first moves can move without weakening partnerships and agreements; make one decision concrete enough to revisit. A progress check for your identity and how you present yourself arrives on April 1, 2027, when Mars stations direct in Leo; decide what you want to begin, and what you are willing to be known for beginning. By April 13, 2027, movement around your identity and how you present yourself deserves a second look as Jupiter stations direct in Leo; make your own position visible before reacting to the room. May 8, 2027 begins a review of partners and one-to-one relationships as Pluto stations retrograde in Aquarius; state the term that is still vague and give the other person a real chance to answer it. Circle June 10, 2027 for a second look at rest, privacy, and unfinished matters: Mercury stations retrograde in Cancer, so leave time for rest and finishing something privately.
 
 **De julho a setembro: estudos e horizontes**
 
-O foco destes meses está nas viagens, nos estudos e nas suas crenças. Em 4 de julho, Mercúrio retoma o movimento direto em Gêmeos. As decisões adiadas sobre as amizades, os grupos e os planos para o futuro podem avançar. Em 9 de julho, Netuno fica retrógrado em Áries. É tempo de rever as viagens, os estudos e as suas crenças, sem pressa. Em 18 de julho, acontece um eclipse lunar em Capricórnio. Traz uma mudança de rumo no trabalho do dia a dia, nos hábitos e nas suas rotinas; dê alguns dias antes de decidir. Em 26 de julho, Júpiter entra em Virgem. Começa uma fase longa para os seus recursos, o que você valoriza e o que traz estabilidade. Em 2 de agosto, acontece um eclipse solar em Leão. Marca uma virada na sua imagem, nos seus começos e na impressão que você causa; melhor não forçar decisões nesse mesmo dia. Em 9 de agosto, Saturno fica retrógrado em Áries. Vale olhar de novo para as viagens, os estudos e as suas crenças e corrigir o que for preciso. Em 17 de agosto, acontece um eclipse lunar em Aquário. Traz uma mudança de rumo nos relacionamentos e nos acordos de igual para igual; dê alguns dias antes de decidir. Em 15 de setembro, Urano fica retrógrado em Gêmeos. Hora de revisar as amizades, os grupos e os planos para o futuro antes de assumir qualquer compromisso novo. Uma ideia nova vale mais quando você a testa em algo prático.
+Nestes três meses, o destaque vai para as viagens, os estudos e as suas crenças. Em 4 de julho, Mercúrio retoma o movimento direto em Gêmeos. As decisões adiadas sobre as amizades, os grupos e os planos para o futuro podem avançar. Em 9 de julho, Netuno fica retrógrado em Áries, de novo no campo das viagens e dos estudos. Em 18 de julho, acontece um eclipse lunar em Capricórnio. Traz uma mudança de rumo no trabalho do dia a dia, nos hábitos e nas suas rotinas; dê alguns dias antes de decidir. Em 26 de julho, Júpiter entra em Virgem. Começa uma fase longa para os seus recursos, o que você valoriza e o que traz estabilidade. Em 2 de agosto, acontece um eclipse solar em Leão, o que mexe com a sua imagem. Em 9 de agosto, Saturno fica retrógrado em Áries, outra vez na área das viagens e dos estudos. Em 17 de agosto, acontece um eclipse lunar em Aquário, no campo dos relacionamentos e dos acordos. Em 15 de setembro, Urano fica retrógrado em Gêmeos, o que volta a mexer com as amizades e os grupos. Uma ideia nova vale mais quando você a testa em algo prático.
 
 > English: July to September · Study and wider horizons. The third quarter puts several close-set checkpoints between study and wider horizons and friends and future plans; give the first area priority without losing sight of the second. By July 4, 2027, movement around friends, groups, and plans for the future deserves a second look as Mercury stations direct in Gemini; ask which friendship, group, or future plan still has momentum. July 9, 2027 begins a review of travel, learning, beliefs, and long-term plans as Neptune stations retrograde in Aries; choose the course, journey, publication, or conversation that could test the larger idea in real life. Use the lunar eclipse in Capricorn on July 18, 2027 as a checkpoint for daily work, health routines, and responsibilities: look for a result or limit worth naming, then choose one change that would make your daily work easier. From July 26, 2027, Jupiter enters Virgo and keeps your money, possessions, and priorities in the longer-range plan, so put a number beside the cost, the available capacity, and the value you expect in return. Use the solar eclipse in Leo on August 2, 2027 as a checkpoint for your identity and how you present yourself: look for a beginning worth defining, then make your own position visible before reacting to the room. Circle August 9, 2027 for a second look at travel, learning, beliefs, and long-term plans: Saturn stations retrograde in Aries, so choose the course, journey, publication, or conversation that could test the larger idea in real life. Use the lunar eclipse in Aquarius on August 17, 2027 as a checkpoint for partners and one-to-one relationships: look for a result or limit worth naming, then put the agreement or disagreement directly on the table. September 15, 2027 begins a review of friends, groups, and plans for the future as Uranus stations retrograde in Gemini; choose one friendship or group plan to follow up on, and agree on a time for the next step.
 
 **De outubro a dezembro: conversas e entorno**
 
-Aqui o peso cai sobre as conversas, as mensagens e o seu ambiente próximo. Em 7 de outubro, Mercúrio fica retrógrado em Escorpião. Vale olhar de novo para o lar, a família e a sua vida privada e corrigir o que for preciso. Em 18 de outubro, Plutão retoma o movimento direto em Aquário. O impulso volta para os relacionamentos e os acordos de igual para igual. Em 28 de outubro, Mercúrio retoma o movimento direto em Libra. As decisões adiadas sobre as conversas, as mensagens e o seu ambiente próximo podem avançar. Em 15 de dezembro, Netuno retoma o movimento direto em Áries. O que estava parado nas viagens, nos estudos e nas suas crenças volta a andar. Em 24 de dezembro, Saturno retoma o movimento direto em Áries. O impulso volta para as viagens, os estudos e as suas crenças. Releia o que você envia: uma palavra fora do lugar pode custar uma tarde.
+Este trimestre gira em torno das conversas, das mensagens e do seu ambiente próximo. Em 7 de outubro, Mercúrio fica retrógrado em Escorpião, na área do lar e da família. Em 18 de outubro, Plutão retoma o movimento direto em Aquário. O que estava parado nos relacionamentos e nos acordos de igual para igual volta a andar. Em 28 de outubro, Mercúrio retoma o movimento direto em Libra, de novo no campo das conversas e do entorno. Em 15 de dezembro, Netuno retoma o movimento direto em Áries, o que mexe com as viagens e os estudos. Em 24 de dezembro, Saturno retoma o movimento direto em Áries, nesse mesmo campo. Releia o que você envia: uma palavra fora do lugar pode custar uma tarde.
 
 > English: October to December · Study and wider horizons. The final quarter consolidates what you have learned about study and wider horizons in relation to messages and learning; keep only the response you can maintain instead of staging a last-minute reinvention. October 7, 2027 begins a review of home, family, and your private life as Mercury stations retrograde in Scorpio; before agreeing to another plan, check what you need at home and make time for it. A progress check for partners and one-to-one relationships arrives on October 18, 2027, when Pluto stations direct in Aquarius; put the agreement or disagreement directly on the table. By October 28, 2027, movement around messages, errands, siblings, and your local community deserves a second look as Mercury stations direct in Libra; write the message plainly, confirm the route, and ask the question that would prevent avoidable confusion. Use December 15, 2027 to decide what can resume around travel, learning, beliefs, and long-term plans: Neptune stations direct in Aries, so test the larger belief against study, distance, or direct experience. A progress check for travel, learning, beliefs, and long-term plans arrives on December 24, 2027, when Saturn stations direct in Aries; choose the course, journey, publication, or conversation that could test the larger idea in real life.
 
 **Amor, amizade e acordos claros**
 
-Nos afetos, conta o que dá para ver: um pedido, um acordo revisto, um tempo protegido. Leão brilha no amor quando a admiração vai nos dois sentidos. Em 8 de maio, Plutão fica retrógrado em Aquário. Vale olhar de novo para os relacionamentos e os acordos de igual para igual e corrigir o que for preciso. Em 4 de julho, Mercúrio retoma o movimento direto em Gêmeos. O que estava parado nas amizades, nos grupos e nos planos para o futuro volta a andar.
+Nos afetos, conta o que dá para ver: um pedido, um acordo revisto, um tempo protegido. Leão brilha no amor quando a admiração vai nos dois sentidos. As datas que contam aqui são 8 de maio (Plutão fica retrógrado em Aquário) e 4 de julho (Mercúrio retoma o movimento direto em Gêmeos).
 
 > English: Love, friendship, and clear terms. Warmth lands differently when admiration travels both ways and neither person has to perform for reassurance, for partnerships and agreements, start with what can be observed: a request, changed term, protected time, or respected limit. The first checkpoint arrives on May 8, 2027 with Pluto stationing retrograde in Aquarius, mapped to partners and one-to-one relationships; treat reciprocity as an observable practice. A second checkpoint arrives on July 4, 2027 with Mercury stationing direct in Gemini, mapped to friends, groups, and plans for the future; choose one friendship or group plan to follow up on, and agree on a time for the next step. Between the dates, note what was asked, agreed, and done around friends and future plans; do not score the relationship by one intense day; for Leo, judge reciprocity by follow-through, not by the charge of a single day.
 
 **Trabalho, dinheiro e uma autoridade que se sustenta**
 
-No trabalho e no dinheiro, meça a sua capacidade, os prazos e o que você entrega, não só a vontade. Na carreira, a visibilidade ajuda Leão quando o que está por trás já está pronto. Em 10 de janeiro, Marte fica retrógrado em Virgem. É tempo de rever os seus recursos, o que você valoriza e o que traz estabilidade, sem pressa. Em 15 de setembro, Urano fica retrógrado em Gêmeos. É tempo de rever as amizades, os grupos e os planos para o futuro, sem pressa.
+Para o trabalho e o dinheiro, meça a sua capacidade, os prazos e o que você entrega, não só a vontade. Na carreira, a visibilidade ajuda Leão quando o que está por trás já está pronto. As datas que contam aqui são 10 de janeiro (Marte fica retrógrado em Virgem) e 15 de setembro (Urano fica retrógrado em Gêmeos).
 
 > English: Work, money, and sustainable authority. Visibility helps when it reveals authorship, preparation, and a standard you can continue to meet after the first response, measure the capacity, ownership, deadline, and finished handoff attached to money and self-worth. The first checkpoint arrives on January 10, 2027 with Mars stationing retrograde in Virgo, mapped to your money, possessions, and priorities; put a number beside the cost, the available capacity, and the value you expect in return. A second checkpoint arrives on September 15, 2027 with Uranus stationing retrograde in Gemini, mapped to friends, groups, and plans for the future; use the network as a place for contribution, not only exposure. Between them, record what friends and future plans consumed, who could repeat the work, and whether the priority survived the calendar; for Leo, a plan is sustainable only while capacity and ownership stay visible.
 
 **Casa, descanso e a carga que ninguém vê**
 
-Em casa e no descanso, proteja o básico: sono, espaço e tempo sem obrigações. Em 2 de agosto, acontece um eclipse solar em Leão. Traz uma mudança de rumo na sua imagem, nos seus começos e na impressão que você causa; dê alguns dias antes de decidir. Em 7 de outubro, Mercúrio fica retrógrado em Escorpião. Hora de revisar o lar, a família e a sua vida privada antes de assumir qualquer compromisso novo.
+Em casa e no descanso, proteja o básico: sono, espaço e tempo sem obrigações. As datas que contam aqui são 2 de agosto (eclipse solar em Leão) e 7 de outubro (Mercúrio fica retrógrado em Escorpião).
 
 > English: Home, rest, and the private load. Not every meaningful act needs an audience; private creative time may protect the quality of what you later share, while handling identity and first moves, protect the private base through sleep, usable rooms, shared obligations, and unclaimed quiet. The first checkpoint arrives on August 2, 2027 with the solar eclipse in Leo, mapped to your identity and how you present yourself; make your own position visible before reacting to the room. A second checkpoint arrives on October 7, 2027 with Mercury stationing retrograde in Scorpio, mapped to home, family, and your private life; before agreeing to another plan, check what you need at home and make time for it. Between them, notice what restores capacity around home and family and what only postpones a harder conversation; for Leo, a sound private structure leaves you more available to your life.
 
 **O seu próprio rumo**
 
-No plano pessoal, crescer só vale quando muda uma decisão concreta. Leão brilha mais quando o conteúdo está pronto antes de subir ao palco. Em 2 de agosto, acontece um eclipse solar em Leão. Em 9 de agosto, Saturno fica retrógrado em Áries. Hora de revisar as viagens, os estudos e as suas crenças antes de assumir qualquer compromisso novo.
+No plano pessoal, crescer só vale quando muda uma decisão concreta. Leão brilha mais quando sobe ao palco com o conteúdo já pronto. As datas que contam aqui são 2 de agosto (eclipse solar em Leão) e 9 de agosto (Saturno fica retrógrado em Áries).
 
 > English: Your own direction. Personal growth is most useful when it changes a choice you can see; for Leo, presence is strongest when the point is clearer than the performance, treat identity and first moves as personal practice by choosing one behavior you can try more than once. The first checkpoint arrives on August 2, 2027 with the solar eclipse in Leo, mapped to your identity and how you present yourself; decide what you want to begin, and what you are willing to be known for beginning. A second checkpoint arrives on August 9, 2027 with Saturn stationing retrograde in Aries, mapped to travel, learning, beliefs, and long-term plans; test the larger belief against study, distance, or direct experience. After each marker, compare the study and wider horizons choice with real circumstances, including a quiet or delayed result; for Leo, keep the experiment only if it works under ordinary conditions.
 
 **Três datas para revisar o ano**
 
-Marque três datas para ver como o ano está indo: 10 de janeiro (Marte fica retrógrado em Virgem), 26 de julho (Júpiter entra em Virgem) e 24 de dezembro (Saturno retoma o movimento direto em Áries). Em cada uma, anote o que mudou e o que você quer manter.
+Marque três datas para ver como o ano está indo: 10 de janeiro (Marte fica retrógrado em Virgem), 26 de julho (Júpiter entra em Virgem) e 24 de dezembro (Saturno retoma o movimento direto em Áries). Em cada uma, anote o que mudou e o que você quer manter. E uma pergunta pensada para Leão: a quem você deu o crédito que lhe cabia?
 
 > English: A three-date plan for the year. Measure the year by the contribution you would still value if the applause arrived late or not at all. Put three events in your calendar now (Mars stationing retrograde in Virgo on January 10, Jupiter entering Virgo on July 26, and Saturn stationing direct in Aries on December 24) as a working plan for this principle: creative authority deepens when attention serves a real purpose. At each one, write what changed, what did not, and what you will do next; for Leo, the year’s practice is to choose the contribution you would still value without applause, with the dates providing structure while your decisions and circumstances remain the substance.
 
@@ -165,11 +165,11 @@ Marque três datas para ver como o ano está indo: 10 de janeiro (Marte fica ret
 
 ## Horóscopo mensal de Leão: dezembro de 2026
 
-Nos horóscopos mensais, o seu signo solar vale como casa 1; por essa conta, dezembro de 2026 gira em torno do prazer, do romance e do que você cria por gosto. Leão brilha mais quando o conteúdo está pronto antes de subir ao palco.
+Dezembro de 2026 para Leão. As casas são contadas a partir do seu signo solar, que vale como casa 1. Por essa contagem, o mês gira em torno do prazer, do romance e do que você cria por gosto. Leão brilha mais quando sobe ao palco com o conteúdo já pronto.
 
 **Fases da Lua**
 
-No dia 9 de dezembro, às 00:51 UTC, acontece a Lua nova em Sagitário. Bom momento para plantar algo novo no prazer, no romance e no que você cria por gosto. No dia 24 de dezembro, à 01:28 UTC, acontece a Lua cheia em Câncer. Algo que vinha amadurecendo no descanso, no recolhimento e no que se move por dentro chega ao ponto.
+No dia 9 de dezembro, às 00:51 UTC, acontece a Lua nova em Sagitário. Boa data para dar o primeiro passo em relação ao prazer, ao romance e ao que você cria por gosto. No dia 24 de dezembro, à 01:28 UTC, acontece a Lua cheia em Câncer. Algo que vinha amadurecendo no descanso, no recolhimento e no que se move por dentro chega ao auge.
 
 **Planetas que mudam de direção**
 
@@ -177,15 +177,15 @@ No dia 10 de dezembro, Saturno retoma o movimento direto em Áries. O impulso vo
 
 **Mudanças de signo**
 
-No dia 4 de dezembro, Vênus entra em Escorpião. Por algumas semanas, a atenção se volta para o lar, a família e a sua vida privada. No dia 6 de dezembro, Mercúrio entra em Sagitário. Nas próximas semanas, o foco vai para o prazer, o romance e o que você cria por gosto. No dia 21 de dezembro, o Sol entra em Capricórnio. Nas próximas semanas, o foco vai para o trabalho do dia a dia, os hábitos e as suas rotinas. No dia 25 de dezembro, Mercúrio entra em Capricórnio. Por algumas semanas, a atenção se volta para o trabalho do dia a dia, os hábitos e as suas rotinas.
+No dia 4 de dezembro, Vênus entra em Escorpião. Por algumas semanas, a atenção se volta para o lar, a família e a sua vida privada. No dia 6 de dezembro, Mercúrio entra em Sagitário. Até a próxima mudança de signo, ganham espaço o prazer, o romance e o que você cria por gosto. No dia 21 de dezembro, o Sol entra em Capricórnio. Neste trecho do mês, vale dar mais tempo ao trabalho do dia a dia, aos hábitos e às suas rotinas. No dia 25 de dezembro, Mercúrio entra em Capricórnio. O assunto das próximas semanas passa a ser o trabalho do dia a dia, os hábitos e as suas rotinas.
 
 **Aspectos exatos**
 
-No dia 4 de dezembro, às 07:02 UTC, Mercúrio faz quadratura com Júpiter. De um lado, o lar, a família e a sua vida privada; do outro, a sua imagem, os seus começos e a impressão que você causa. Há atrito entre as duas áreas; ajuste uma antes de forçar a outra. No dia 4 de dezembro, às 19:28 UTC, Marte faz quadratura com Urano. De um lado, os seus recursos, o que você valoriza e o que traz estabilidade; do outro, as amizades, os grupos e os planos para o futuro. Há atrito entre as duas áreas; ajuste uma antes de forçar a outra. No dia 7 de dezembro, às 10:15 UTC, Mercúrio faz trígono com Netuno. De um lado, o prazer, o romance e o que você cria por gosto; do outro, as viagens, os estudos e as suas crenças. As coisas fluem entre as duas áreas; bom momento para avançar sem forçar. No dia 8 de dezembro, às 10:29 UTC, Mercúrio faz oposição a Urano. De um lado, o prazer, o romance e o que você cria por gosto; do outro, as amizades, os grupos e os planos para o futuro. As duas áreas puxam para lados opostos; procure o meio-termo.
+No dia 4 de dezembro, às 07:02 UTC, Mercúrio faz quadratura com Júpiter. De um lado, o lar, a família e a sua vida privada; do outro, a sua imagem, os seus começos e a impressão que você causa. Há atrito; ajuste uma coisa antes de forçar outra. No dia 4 de dezembro, às 19:28 UTC, Marte faz quadratura com Urano. O aspecto liga os seus recursos, o que você valoriza e o que traz estabilidade às amizades, aos grupos e aos planos para o futuro. Uma tensão pede um ajuste, não um empurrão. No dia 7 de dezembro, às 10:15 UTC, Mercúrio faz trígono com Netuno. A ligação passa pelo prazer e pelas viagens. As coisas fluem; bom momento para avançar sem forçar. No dia 8 de dezembro, às 10:29 UTC, Mercúrio faz oposição a Urano. Entram em jogo o prazer, o romance e o que você cria por gosto, por um lado, e as amizades, os grupos e os planos para o futuro, por outro. Há dois puxões em sentidos opostos; procure o meio-termo.
 
 **Para fechar o mês**
 
-Separe um tempo para algo que você faz só por gosto, sem pensar no resultado. Antes que o mês termine, decida o que você não vai levar para o próximo.
+Separe um tempo para algo que você faça só porque quer, sem pensar no resultado. Antes que o mês termine, decida o que você não vai levar para o próximo.
 
 - [ ] OK as is    - [ ] Needs changes (notes below)
 
@@ -212,11 +212,11 @@ Não é preciso tomar grandes decisões no mesmo dia: a Lua cheia esclarece, e a
 
 ## Lua nova em Sagitário: 9 de dezembro de 2026
 
-A Lua nova de 9 de dezembro de 2026 é exata às 00:51 UTC, com o Sol e a Lua juntos a 16°56′ de Sagitário. É o começo de um ciclo de cerca de quatro semanas, o momento clássico para definir uma intenção pequena e concreta.
+A Lua nova de 9 de dezembro de 2026 é exata à 00:51 UTC, com o Sol e a Lua juntos a 16°56′ de Sagitário. É o começo de um ciclo de cerca de quatro semanas, o momento clássico para definir uma intenção pequena e concreta.
 
-Em Sagitário, a Lua nova abre um ciclo para o sentido das coisas, as viagens e as crenças. Funciona melhor com um primeiro passo pequeno do que com uma lista longa de metas.
+Em Sagitário, a Lua nova chama a atenção para o sentido das coisas, as viagens e as crenças. Na prática, escolha um assunto que você quer entender melhor e procure um livro ou um curso sobre ele.
 
-Escreva uma única intenção e volte a ela na Lua cheia seguinte, umas duas semanas depois.
+Anote o que você decidir e volte a isso na Lua cheia seguinte, uns quinze dias depois.
 
 **O que ela traz para cada signo**
 
@@ -225,7 +225,7 @@ Escreva uma única intenção e volte a ela na Lua cheia seguinte, umas duas sem
 - Gêmeos: casa 7, os relacionamentos e os acordos de igual para igual.
 - Câncer: casa 6, o trabalho do dia a dia, os hábitos e as suas rotinas.
 
-- **A que horas é a Lua nova de 9 de dezembro de 2026?** Ela é exata às 00:51 UTC. No horário de Brasília (três horas a menos que o UTC, sem horário de verão desde 2019), o relógio marca 21:51 do dia 8 de dezembro. Em Portugal continental (UTC no inverno, uma hora a mais no verão), marca 00:51.
+- **A que horas é a Lua nova de 9 de dezembro de 2026?** Ela é exata à 00:51 UTC. No horário de Brasília (três horas a menos que o UTC, sem horário de verão desde 2019), o relógio marca 21:51 do dia 8 de dezembro. Em Portugal continental (UTC no inverno, uma hora a mais no verão), marca 00:51.
 - **Em que signo está a Lua nova?** Em Sagitário, a 16°56′.
 - **Preciso do meu mapa astral para interpretar esta Lua?** Não. As notas por signo usam só o signo solar. Com o seu mapa astral, você vê em que casa ela cai exatamente para você.
 
