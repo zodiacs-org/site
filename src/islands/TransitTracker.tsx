@@ -19,6 +19,8 @@ import { localizePath, normalizeCatalogLocale, t, type CatalogLocale as Locale }
 import { useEngine, type EngineLoader } from '../lib/hooks/useEngine';
 import { loadModule } from '../lib/module-load';
 import CalculationReload, { calculationError } from './CalculationReload';
+import { visitReading } from '../lib/profile/visit-chart';
+import { explicitSelfChart } from '../lib/profile/read-store';
 import { useProfile } from '../lib/hooks/useProfile';
 import { useProfileAccessGeneration } from '../lib/hooks/useProfileAccessGeneration';
 import type { Engine2NoticeItem } from '../lib/chart-notices';
@@ -203,6 +205,7 @@ export default function TransitTracker({ locale: rawLocale = 'en' }: { locale?: 
   const locale = normalizeCatalogLocale(rawLocale);
   const loadEngine = useEngine();
   const { profile, ready: profileReady } = useProfile();
+  const visit = profileReady ? visitReading()?.chart : null;
   const [slot, setSlot] = useState<SlotState>({
     source: 'form', savedId: '', date: '', time: '', timeKnown: true, city: null,
   });
@@ -277,17 +280,20 @@ export default function TransitTracker({ locale: rawLocale = 'en' }: { locale?: 
   }, []);
 
   useEffect(() => {
-    if (!profileReady || initialProfileReadRef.current) return;
+    if (!profileReady || (initialProfileReadRef.current && !visit)) return;
     initialProfileReadRef.current = true;
-    // One saved chart and nothing picked yet? Preselect it.
-    if (profile.charts.length > 0) {
+    // Never overwrite a manual choice while the profile is opening.
+    const personal = visit ?? explicitSelfChart(profile.charts) ?? profile.charts[0];
+    if (personal) {
       setSlot((s) => (s.source === 'form' && s.savedId === '' && s.date === ''
-        ? { ...s, source: 'saved', savedId: profile.charts[0].id }
+        ? { ...s, source: 'saved', savedId: personal.id }
         : s));
     }
-  }, [profileReady, profile]);
+  }, [profileReady, profile, visit]);
 
-  const charts = profile.charts;
+  const charts = visit
+    ? [{ ...visit, name: t(locale, 'yourChart') }, ...profile.charts]
+    : profile.charts;
 
   const ready = slot.source === 'saved'
     ? charts.some((c) => c.id === slot.savedId)

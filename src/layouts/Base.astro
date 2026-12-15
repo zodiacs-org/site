@@ -5,6 +5,7 @@ import '../styles/prose.css';
 import '../styles/kit.css';
 import ArticleContents from '../components/ArticleContents.astro';
 import SEO from '../components/SEO.astro';
+import VisitNavigation from '../components/VisitNavigation.astro';
 import SiteNav from '../components/SiteNav.astro';
 import SiteFooter from '../components/SiteFooter.astro';
 import SourcesLine, { type SourceLink } from '../components/SourcesLine.astro';
@@ -541,6 +542,7 @@ const rtlDocumentDirection = (direction: 'ltr' | 'rtl') => direction === 'rtl' ?
     <div class="dust" aria-hidden="true"></div>
 
     <SiteNav locale={locale} />
+    <VisitNavigation />
 
     {props.glass && <GlassDefs />}
 
