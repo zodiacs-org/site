@@ -1003,6 +1003,7 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/developers/demo/', '2026-12-11'] as const,
   // Homepage clock, chart invitations and three feature illustrations.
   ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-14'] as const),
+  ['/', '2026-12-15'] as const,
 ]);
 
 function getLastmod(loc: string): string {
