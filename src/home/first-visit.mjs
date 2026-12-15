@@ -1,16 +1,16 @@
 /**
  * First visit gives before it asks (ZOD-470, idea 8 of ZOD-462).
  *
- * The homepage's main action for a first visit is "Tap your sign": twelve
- * plain links, each opening Today on that sign's three cards. They use the
+ * The first visit adds a sign choice after the homepage hero. Its twelve
+ * plain links each open Today on that sign's three cards. They use the
  * hand-off the shared card's landing already uses (`/today/?sun=leo`,
  * src/server/horoscope-landing.ts): Today takes the sign as the one picked
  * there and drops it from the address at once, so it is never copied on.
  * A sign is not a birth detail. Birth date, time and place are asked for
  * after the ending card, never before it.
  *
- * A visitor this device already knows keeps the hero as it was: the free
- * birth chart first, the horoscope beside it. Known means a saved chart (the
+ * Everyone keeps the same hero and both main actions. A known visitor
+ * skips the extra sign choice. Known means a saved chart (the
  * greeting's own first-paint hint from HomeReturningPrepaint, set just
  * before this runs, including a saved profile whose values are still
  * locked) or a sign chosen here before: "Make Leo my sign" on a horoscope

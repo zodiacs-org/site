@@ -165,9 +165,6 @@ try { await withPreview({ port: 8784 }, async baseURL => {
     try {
       await journey('startup-input', page => earlyTyping(page, baseURL, engine));
       await journey('quick-horoscope', async page => {
-        // A first visit leads with the twelve signs (ZOD-470, tests/home-first-visit-drive.mjs);
-        // the horoscope button is the hero of a visitor who picked a sign on Today before.
-        await page.addInitScript(() => localStorage.setItem('zodiacs:today-sun-sign:v1', 'cancer'));
         await page.goto(baseURL);
         await page.getByRole('link', { name: 'See your horoscope', exact: true }).click();
         // A phone lists the twelve signs once; the chip picker is for wider screens.
@@ -184,10 +181,10 @@ try { await withPreview({ port: 8784 }, async baseURL => {
       let savedState;
       await journey('known-time-first-chart', async (page, context) => {
         await page.goto(baseURL);
-        // A first visit's hero offers the chart under the twelve signs (ZOD-470).
-        const chartLink = page.getByRole('link', { name: 'Or get your free birth chart', exact: true });
+        // The hero and the closing panel both offer it; the hero comes first.
+        const chartLink = page.getByRole('link', { name: 'Get your free birth chart', exact: true }).first();
         check(`${engine}: the chart link has a visible decorative arrow`,
-          await chartLink.locator('.arr[aria-hidden="true"]').isVisible());
+          await chartLink.locator('.orb[aria-hidden="true"] svg').isVisible());
         await chartLink.click();
         await calculate(page);
         await page.locator('[data-first-reading-start]').click();

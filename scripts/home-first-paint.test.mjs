@@ -135,25 +135,25 @@ describe('homepage first-paint assets', () => {
     expect(page).not.toContain('class="hero__method"');
   });
 
-  it('gives a first visit the twelve signs and keeps the two buttons for a known visitor (ZOD-470)', async () => {
+  it('keeps the full hero above the first visit’s twelve signs (ZOD-470)', async () => {
     const [css, page] = await Promise.all([
       readFile(resolve(repositoryRoot, 'src/home/home-first-paint.css'), 'utf8'),
       readFile(resolve(repositoryRoot, 'src/pages/index.astro'), 'utf8'),
     ]);
-    // Exactly one of the two is drawn from the first paint, by the head script's attribute.
-    expect(css).toMatch(/:root\[data-home-known\] \.hero__start,\s*:root:not\(\[data-home-known\]\) \.hero__ctas \{ display: none; \}/u);
+    expect(css).toContain(':root[data-home-known] .first-reading');
+    expect(css).not.toMatch(/data-home-known.*\.hero__(?:ctas|sub)/u);
     expect(css).toMatch(/\.hero__start\s*\{[^}]*font-family: 'Instrument Sans Hero'/su);
     // Every sign is a plain link to Today on that sign; the chart stays one tap away.
     expect(page).toContain('<a href={FIRST_VISIT_SIGN_HREF(s.slug)} style={`--sign:${s.hue}`}>');
-    expect(page).toContain('No birth date needed.');
-    expect(page).toMatch(/<a class="textlink hero__chart-link" href="\/birth-chart\/">Or get your free birth chart /u);
-    // The start comes before the buttons, both before the trust line.
-    const start = page.indexOf('<div class="hero__start" data-hero-start>');
-    const buttons = page.indexOf('<div class="hero__ctas">');
-    const trust = page.indexOf('<p class="hero__trust">');
-    expect(start).toBeGreaterThan(0);
-    expect(buttons).toBeGreaterThan(start);
-    expect(trust).toBeGreaterThan(buttons);
+    expect(page).not.toContain('No birth date needed.');
+    const hero = page.indexOf('<section class="hero container">');
+    const end = page.indexOf('</section>', hero);
+    expect(hero).toBeGreaterThan(0);
+    expect(end).toBeGreaterThan(hero);
+    for (const item of ['hero__sub', 'hero__ctas', 'Get your free birth chart', 'See your horoscope', 'hero__trust', 'data-hero-motion-toggle']) {
+      expect(page.slice(hero, end)).toContain(item);
+    }
+    expect(page.indexOf('<div class="hero__start" data-hero-start>')).toBeGreaterThan(end);
     // The discs wait for the poster, and a known visitor never fetches them.
     expect(page).toContain('<SignIcon sign={s.slug} size={28} webpOnly deferred />');
     const lift = [...page.matchAll(/<script is:inline>([\s\S]*?)<\/script>/gu)]

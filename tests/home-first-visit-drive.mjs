@@ -3,7 +3,7 @@
  * production build on small phones (320 by 700 and 360 by 640).
  *
  * A first visit (nothing saved on the device) gets the twelve signs as the
- * hero's main action; a tap opens Today on that sign's three cards, with no
+ * choice below the unchanged hero; a tap opens Today on that sign's three cards, with no
  * birth detail asked for; the exact chart is offered in one line under the
  * cards once the ending card is in view, and not before it. A visitor the device knows (a saved chart, a sign made
  * theirs, a sign picked on Today) keeps the hero's two buttons. Every state
@@ -56,14 +56,15 @@ async function phonePage(browser, viewport, storage = {}) {
   return { context, page: await context.newPage() };
 }
 
-/** Where the hero stands: which of its two actions shows, and the signs' boxes. */
+/** Where the hero stands: the original buttons and caption, and the signs' boxes. */
 const heroState = (page) => page.evaluate(() => {
   const shown = (selector) => Boolean(document.querySelector(selector)?.getClientRects().length);
   const dock = document.querySelector('[data-mobile-dock]');
   return {
     known: document.documentElement.hasAttribute('data-home-known'),
     start: shown('.hero__start'),
-    buttons: shown('.hero__ctas'),
+    buttons: shown('.hero__ctas') && shown('.hero__sub') && shown('.hero__ghost'),
+    heroBottom: document.querySelector('.hero').getBoundingClientRect().bottom + scrollY,
     ghost: document.querySelector('.hero__ghost')?.getAttribute('href'),
     dockTop: dock && dock.getClientRects().length ? dock.getBoundingClientRect().top : innerHeight,
     innerHeight,
@@ -81,7 +82,7 @@ const heroState = (page) => page.evaluate(() => {
       };
     }),
     chartLink: (() => {
-      const link = document.querySelector('.hero__chart-link');
+      const link = document.querySelector('.hero__ctas .btn--primary');
       const box = link.getBoundingClientRect();
       return { href: link.getAttribute('href'), height: box.height, bottom: box.bottom + scrollY };
     })(),
@@ -123,7 +124,7 @@ await withPreview({ port: 0 }, async (base) => {
         const shift = await cls(page);
         await page.screenshot({ path: `${OUT_DIR}/home-first-visit-${size}.png` });
 
-        check(`${size} first visit: the twelve signs show and the two buttons do not`, !state.known && state.start && !state.buttons, JSON.stringify(state));
+        check(`${size} first visit: the twelve signs follow the original caption and buttons`, !state.known && state.start && state.buttons, JSON.stringify(state));
         check(
           `${size} first visit: each sign opens Today on that sign, at its cards, with nothing else in the address`,
           state.links.map((link) => link.href).join() === SIGNS.map((slug) => `/today/?sun=${slug}#signs`).join(),
@@ -135,13 +136,13 @@ await withPreview({ port: 0 }, async (base) => {
           JSON.stringify(state.links.filter((link) => link.width < 44 || link.height < 44 || link.clipped)),
         );
         check(
-          `${size} first visit: all twelve signs are on the first screen, above the tab bar`,
-          state.links.every((link) => link.bottom <= state.dockTop),
-          JSON.stringify({ dockTop: state.dockTop, last: state.links.at(-1) }),
+          `${size} first visit: the sign choice appears below the entire unchanged hero`,
+          state.links.length === 12 && state.links.every((link) => link.top >= state.heroBottom),
+          JSON.stringify({ heroBottom: state.heroBottom, first: state.links[0] }),
         );
         check(
           `${size} first visit: the free birth chart stays one tap away`,
-          state.chartLink.href === '/birth-chart/' && state.chartLink.height >= 44,
+          state.chartLink.href === '/birth-chart/' && state.chartLink.height >= 44 && state.chartLink.bottom <= state.heroBottom,
           JSON.stringify(state.chartLink),
         );
         check(`${size} first visit: no sign disc is fetched while the poster loads`, whileHeld === 0, String(whileHeld));
@@ -337,8 +338,8 @@ await withPreview({ port: 0 }, async (base) => {
       }));
       const shift = await cls(page);
       await page.screenshot({ path: `${OUT_DIR}/home-first-visit-1280x800.png` });
-      check('1280x800 first visit: the signs sit in two rows of six', wide.tops === 2 && !wide.buttons, JSON.stringify(wide));
-      check('1280x800 first visit: the ask names the reading, not the phone cards', wide.ask === 'Tap your sign for today’s reading. No birth date needed.', wide.ask);
+      check('1280x800 first visit: the signs sit in two rows of six', wide.tops === 2 && wide.buttons, JSON.stringify(wide));
+      check('1280x800 first visit: the ask names the reading, not the phone cards', wide.ask === 'Tap your sign for today’s reading.', wide.ask);
       check('1280x800 first visit: loads with exactly zero CLS', shift === 0, String(shift));
       await context.close();
     }
