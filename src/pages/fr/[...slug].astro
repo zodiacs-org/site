@@ -1,7 +1,7 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import { LEARN_TRANSLATION_SECTIONS, learnHubLocales, translatedLearnPaths } from '../../lib/learn-translations';
+import { LEARN_TRANSLATION_SECTIONS, learnHubSections, translatedLearnPaths } from '../../lib/learn-translations';
 import { currentHoroscopeMonth, utcMonth } from '../../lib/horoscope-month.mjs';
 import daily from '../../data/daily.json';
 
@@ -11,11 +11,11 @@ export async function getStaticPaths() {
   const latestMonth = currentHoroscopeMonth(horoscopes.map((h) => h.data.month), utcMonth(daily.date));
   const currentHoroscopes = horoscopes.filter((h) => h.data.month === latestMonth);
 
-  // The four Learn hubs are translated once this language publishes its first article
-  // (learnHubLocales): src/pages/fr/learn/[section]/index.astro. Until then they stay here.
+  // Each Learn hub is translated once this language publishes the first article of its section
+  // (learnHubSections): src/pages/fr/learn/[section]/index.astro. Until then it stays here.
   const staticSlugs = [
     ['learn'],
-    ...(learnHubLocales().includes('fr') ? [] : LEARN_TRANSLATION_SECTIONS.map((section) => ['learn', section])),
+    ...LEARN_TRANSLATION_SECTIONS.filter((section) => !learnHubSections('fr').includes(section)).map((section) => ['learn', section]),
     ['horoscopes'],
   ];
 

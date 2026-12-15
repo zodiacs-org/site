@@ -1,16 +1,16 @@
 ---
 import { getCollection } from 'astro:content';
 import Base from '../../layouts/Base.astro';
-import { LEARN_TRANSLATION_SECTIONS, learnHubLocales, translatedLearnPaths } from '../../lib/learn-translations';
+import { LEARN_TRANSLATION_SECTIONS, learnHubSections, translatedLearnPaths } from '../../lib/learn-translations';
 
 export async function getStaticPaths() {
   const learn = await getCollection('learn', ({ data }) => !data.draft);
 
-  // The four Learn hubs are translated once this language publishes its first article
-  // (learnHubLocales): src/pages/pt/learn/[section]/index.astro. Until then they stay here.
+  // Each Learn hub is translated once this language publishes the first article of its section
+  // (learnHubSections): src/pages/pt/learn/[section]/index.astro. Until then it stays here.
   const staticSlugs = [
     ['learn'],
-    ...(learnHubLocales().includes('pt') ? [] : LEARN_TRANSLATION_SECTIONS.map((section) => ['learn', section])),
+    ...LEARN_TRANSLATION_SECTIONS.filter((section) => !learnHubSections('pt').includes(section)).map((section) => ['learn', section]),
   ];
 
   const dynamicSlugs = [
