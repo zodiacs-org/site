@@ -7,6 +7,7 @@
  */
 import { Actions, artOf, Card, Chips, CopyCard, Data, Facts, FinePrint, Fold, Head, Hero, Keepsake, NextStep, NextSteps, Section, SignDisc, type Fact } from '../card-kit/parts';
 import { hueOf } from '../card-kit/hue';
+import { ChartSigns, SignPair } from './chart-art';
 import { natalChips } from '../card-kit/chips';
 import { capital, clockLabelFor, dateRange, firstSentence, fullDate, list, plain, signName, splitConfidence } from '../card-kit/words';
 import type { NatalChartData } from '../features/natal-chart';
@@ -32,8 +33,8 @@ export function NatalChart({ data }: { data: NatalChartData }) {
   const planets = data.planets.filter((row) => row.body !== 'Sun' && row.body !== 'Moon');
   const text = [title, data.headline ? plain(data.headline) : '', data.moon.sign ? `${signName(data.moon.sign)} Moon` : '', rising ? `${signName(rising)} rising` : '', ...data.unknown, ...data.aspects.map((aspect) => plain(aspect.line)), data.note, 'zodiacs.org/birth-chart'].filter(Boolean).join('\n');
   return <Card hue={hueOf(sun)} hue2={hueOf(moon)} front={sun}>
-    <Keepsake kicker="Birth chart" title={title} art={[{ src: artOf(sun ?? 'chart') }, { src: artOf(moon), flip: true }]}
-      signs={[icon(sun), icon(moon), icon(rising)]}
+    <ChartSigns signs={[sun, moon, rising]} possibleMoon={data.moon.possibleSigns}/>
+    <Keepsake kicker="Birth chart" title={title}
       meta={<>{data.timeKnown ? 'Birth time given' : 'No birth time'}{data.placed ? ', place given' : ''}</>}/>
     <Hero verdict={rising ? `${signName(rising)} rising` : 'Rising sign unknown'} summary={data.headline ? plain(data.headline) : data.sun.meaning ? plain(data.sun.meaning) : data.unknown[0]}/>
     <NextSteps chips={natalChips(data)}/>
@@ -137,17 +138,25 @@ export function Explainer({ data }: { data: ExplainData }) {
     <FinePrint>{plain(data.note)}</FinePrint>
   </Card>;
   const page = data.pages[0];
-  // A Sun-sign pair (leo-scorpio) faces its two signs, as the pair page does.
+  // A Sun-sign pair uses the same orbit illustration as the pair page.
   const pair = data.topic?.match(/^([a-z]+)-([a-z]+)$/u);
   const signs = pair && hueOf(pair[1]) && hueOf(pair[2]) ? [pair[1], pair[2]] : sign ? [sign] : [];
   // A retrograde explainer shows the retrograde pictures the feature cards show: Mercury's own for Mercury (0.7.4).
   const artKey = explainerArt(data.topic, data.query);
-  const art = signs.length === 2 ? [{ src: artOf(signs[0]) }, { src: artOf(signs[1]), flip: true }] : [{ src: artOf(artKey ?? sign ?? 'chart') }];
+  const art = signs.length === 2 ? undefined : [{ src: artOf(artKey ?? sign ?? 'chart') }];
   // The first sentence leads; the rest of the first paragraph sits under it, and every later one in the fold.
-  const opening = plain(data.paragraphs[0] ?? '');
-  const lead = firstSentence(opening);
+  const paragraph = plain(data.paragraphs[0] ?? '');
+  const repeatedTitle = data.title + '. ';
+  const opening = signs.length === 2 && data.title && paragraph.startsWith(repeatedTitle)
+    ? paragraph.slice(repeatedTitle.length).trim() || paragraph : paragraph;
+  const first = firstSentence(opening);
+  // Keep a short pair label such as "Steam." with the line it introduces.
+  const next = firstSentence(opening.slice(first.length));
+  const lead = signs.length === 2 && first.length < 18 && next
+    ? opening.slice(0, opening.indexOf(next, first.length) + next.length) : first;
   return <Card hue={hueOf(signs[0])} hue2={hueOf(signs[1])} front={sign}>
-    <Keepsake kicker="Astrology explained" title={data.title ?? 'Explained'} art={art} signs={signs.map(icon)}/>
+    {signs.length === 2 && <SignPair a={signs[0]} b={signs[1]}/>}
+    <Keepsake kicker="Astrology explained" title={data.title ?? 'Explained'} art={art} signs={signs.length === 2 ? [] : signs.map(icon)}/>
     <Hero verdict={lead} summary={opening.slice(lead.length).trim() || undefined}/>
     <Fold hint={holds(['the rest', data.terms.length > 0 && 'terms', page && 'the page'])}>
       {data.paragraphs.slice(1).map((paragraph, index) => <p class="insight" key={index}>{plain(paragraph)}</p>)}

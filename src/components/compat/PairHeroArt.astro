@@ -1,0 +1,16 @@
+---
+import SignIcon from '../SignIcon.astro';
+import { pairOrbits } from '../../lib/pair-orbits.mjs';
+
+interface Props { a: string; b: string }
+const { a, b } = Astro.props;
+const { svg, discs } = pairOrbits(a, b);
+---
+<div class="ph-orbits" aria-hidden="true">
+  <Fragment set:html={svg} />
+  {discs.map(({ slug, style }, index) => (
+    <div style={style}>
+      <SignIcon sign={slug} size={166} loading="eager" fetchPriority={index === 0 ? 'high' : 'low'} />
+    </div>
+  ))}
+</div>

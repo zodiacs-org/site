@@ -37,15 +37,13 @@ export const ART_CARD_DIR = '/assets/og/v8';
  * dated name: since 2026-12-10 cut from the v6 hero poster, the picture the
  * homepage shows.
  */
-export const HOME_ART_CARD = `${ART_CARD_DIR}/home-20261214.jpg`;
+export const HOME_ART_CARD = `${ART_CARD_DIR}/home-20261210.jpg`;
 
 /**
- * The homepage cards it replaced, kept published byte for byte for links
- * already shared: the 2026-10-19 card with the earlier headline and the
- * 2026-12-07 card with the hero's headline on the earlier poster. They count
- * with the English art cards.
+ * Keep the two earlier clock cards and the Vespro card byte for byte for
+ * existing links. They count with the English art cards.
  */
-export const REPLACED_HOME_ART_CARDS = Object.freeze([`${ART_CARD_DIR}/home-20261019.jpg`, `${ART_CARD_DIR}/home-20261207.jpg`, `${ART_CARD_DIR}/home-20261210.jpg`]);
+export const REPLACED_HOME_ART_CARDS = Object.freeze([`${ART_CARD_DIR}/home-20261019.jpg`, `${ART_CARD_DIR}/home-20261207.jpg`, `${ART_CARD_DIR}/home-20261214.jpg`]);
 
 /** @param {string} slug @param {string} caller */
 function knownSign(slug, caller) {
@@ -114,11 +112,11 @@ export function signArtCard(slug, locale = 'en') {
     : `${ART_CARD_DIR}/${locale}/sign/${sign}${paintingStamp('localizedSign')}.jpg`;
 }
 
-/** The date in the localized homepage cards' names: drawn from the Vespro poster on 2026-12-14. */
-export const LOCALIZED_HOME_ART_CARD_STAMP = '20261214';
+/** The date in the localized homepage cards' names: drawn from the v6 hero poster on 2026-12-10. */
+export const LOCALIZED_HOME_ART_CARD_STAMP = '20261210';
 
 /**
- * A localized homepage's card, and that locale's fallback: `es/home-20261214.jpg`. English keeps HOME_ART_CARD.
+ * A localized homepage's card, and that locale's fallback: `es/home-20261210.jpg`. English keeps HOME_ART_CARD.
  * @param {string} [locale]
  */
 export function homeArtCard(locale = 'en') {
@@ -126,11 +124,9 @@ export function homeArtCard(locale = 'en') {
 }
 
 /**
- * The localized homepage cards on the earlier hero poster, under their plain
- * names, kept published byte for byte for links already shared. They count
- * with the localized cards.
+ * Keep the original and Vespro homepage cards for existing localized links.
  */
-export const REPLACED_LOCALIZED_HOME_ART_CARDS = Object.freeze(ART_CARD_LOCALES.flatMap((locale) => [`${ART_CARD_DIR}/${locale}/home.jpg`, `${ART_CARD_DIR}/${locale}/home-20261210.jpg`]));
+export const REPLACED_LOCALIZED_HOME_ART_CARDS = Object.freeze(ART_CARD_LOCALES.flatMap((locale) => [`${ART_CARD_DIR}/${locale}/home.jpg`, `${ART_CARD_DIR}/${locale}/home-20261214.jpg`]));
 
 /** The locales that publish a daily horoscope page of their own (Spanish and Portuguese). */
 export const HOROSCOPE_ART_CARD_LOCALES = Object.freeze(
@@ -330,13 +326,52 @@ export const HOME_ART_CARD_COPY = Object.freeze({
   subtitle: 'Explore how you come across to other people and what feels familiar to you.',
 });
 
-export const HOME_ART_CARD_ALT = 'Zodiacs homepage preview: a painted ram beside the pastel Aries disc, and the headline “See yourself through your birth chart.”';
+export const HOME_ART_CARD_ALT = 'Zodiacs homepage preview: the zodiac band from the hero film, with its pastel sign discs, and the headline “See yourself through your birth chart.”';
 
-/** The current film poster is inset on the right of every homepage preview. */
-export const HOME_ART_CARD_POSTER = 'public/assets/hero/zodiacs-hero-poster-v7.avif';
-export const HOME_ART_CARD_CROP = Object.freeze({ x: -720, y: 0, width: 1920, height: 1008 });
+/**
+ * The homepage cards' poster and its cut, in the poster's own pixels, for the
+ * English card and the four localized ones alike: the v6 poster (1600 × 900,
+ * the homepage hero's first frame) across its whole width at three quarters,
+ * 1600 × 840 from (-72, 0). The cut starts 72 pixels left of the poster, so
+ * the picture sits 54 pixels to the right, its left edge fading in from the
+ * void over HOME_ART_CARD_FADE pixels. The Sun medallion, the planets, the
+ * discs from Cancer to Scorpio and their figures are all in view; no cut of
+ * the whole width keeps every disc clear of the words, so the discs that come
+ * near them are dimmed where they sit (HOME_ART_CARD_DIMMED).
+ */
+export const HOME_ART_CARD_POSTER = 'public/assets/hero/zodiacs-hero-poster-v6.jpg';
+export const HOME_ART_CARD_CROP = Object.freeze({ x: -72, y: 0, width: 1600, height: 840 });
 /** The card pixels over which the picture's left edge fades in from the void. */
 export const HOME_ART_CARD_FADE = 64;
+
+/** The v6 poster's sign discs, centre and radius in its own pixels (measured 2026-12-10). */
+export const HOME_ART_CARD_DISCS = Object.freeze({
+  taurus: Object.freeze([447, 813, 65]),
+  gemini: Object.freeze([562, 642, 59]),
+  cancer: Object.freeze([703, 500, 55]),
+  leo: Object.freeze([870, 397, 52]),
+  virgo: Object.freeze([1050, 327, 51]),
+  libra: Object.freeze([1243, 293, 50]),
+  scorpio: Object.freeze([1443, 290, 49]),
+});
+
+/**
+ * The discs each homepage card dims where they sit: those whose square box
+ * comes within 12 pixels of the words' ink (the headline, the line under it
+ * and the footer row), measured on each card's own words on 2026-12-10. A
+ * dimmed disc sits as dim as the Cancer disc behind the words of the
+ * 2026-12-07 card, or dimmer; the others keep the picture's own light.
+ */
+export const HOME_ART_CARD_DIMMED = Object.freeze({
+  en: Object.freeze(['taurus', 'gemini']),
+  es: Object.freeze(['taurus', 'gemini', 'cancer']),
+  fr: Object.freeze(['taurus', 'gemini']),
+  it: Object.freeze(['taurus', 'gemini', 'cancer']),
+  pt: Object.freeze(['taurus', 'gemini', 'cancer']),
+});
+/** How dark a dimmed disc's shade is at its middle, and how it eases out: [radius × disc radius, share of that darkness]. */
+export const HOME_ART_CARD_DIM = 0.8;
+export const HOME_ART_CARD_DIM_FALLOFF = Object.freeze([[1, 1], [1.2, 0.8], [1.45, 0.48], [1.7, 0.2], [2, 0]]);
 
 /**
  * A deeper shade behind the homepage cards' words, under the hero's scrim:
@@ -556,15 +591,6 @@ export const ART_PAGE_CARD_SHADE = Object.freeze([
 
 /** The paintings the cards are cut from: each page's own art, at its published size. */
 export const ART_PAGE_PAINTINGS = Object.freeze({
-  astrolabe: Object.freeze({ src: 'public/assets/art/birth-chart-astrolabe-1200.webp', width: 1200, height: 675 }),
-  orrery: Object.freeze({ src: 'public/assets/art/today-orrery-1200.webp', width: 1200, height: 675 }),
-  horizon: Object.freeze({ src: 'public/assets/art/rising-horizon-1200.webp', width: 1200, height: 675 }),
-  lens: Object.freeze({ src: 'public/assets/art/tools-lens-1200.webp', width: 1200, height: 750 }),
-  atlas: Object.freeze({ src: 'public/assets/art/learn-atlas-1200.webp', width: 1200, height: 900 }),
-  sundial: Object.freeze({ src: 'public/assets/art/birthday-sundial-1200.webp', width: 1200, height: 525 }),
-  hourglass: Object.freeze({ src: 'public/assets/card-art/milestones-hero-1200.webp', width: 1200, height: 800 }),
-  skyDial: Object.freeze({ src: 'public/assets/card-art/sky-calendar-hero-1200.webp', width: 1200, height: 800 }),
-  invitation: Object.freeze({ src: 'public/assets/art/profile-invitation-1200.webp', width: 1200, height: 800 }),
   poster: Object.freeze({ src: 'public/assets/hero/zodiacs-hero-poster.jpg', width: 1600, height: 900 }),
   // The 2026-11-28 round's art, made for the cards: three generated photographs
   // (Higgsfield, 2528 × 1696, cut to 1200 px webp) and the compatibility hub's
@@ -926,12 +952,9 @@ export const PAIR_ART_CARDS_MAX_TOTAL_BYTES = 10 * 1024 * 1024;
 export const SIGN_PAINTING_PAIR_ART_CARD_DIR = `${SIGN_PAINTING_ART_CARD_DIR}/pair`;
 export const SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES = 6 * 1024 * 1024;
 
-/** What each sign's figure on the Vespro paintings is, for the alt text. */
-const SIGN_FIGURES = Object.freeze({
-  aries: 'ram', taurus: 'bull', gemini: 'twins', cancer: 'crab', leo: 'lion', virgo: 'maiden with a sheaf of wheat',
-  libra: 'scales', scorpio: 'scorpion', sagittarius: 'centaur archer', capricorn: 'sea-goat',
-  aquarius: 'water bearer', pisces: 'two fish',
-});
+/** Orbits have a new URL. Retain earlier link previews at their original addresses. */
+export const ORBIT_PAIR_DIR = '/assets/og/v11/pair';
+export const ORBIT_PAIR_MAX_TOTAL_BYTES = 6 * 1024 * 1024;
 
 /** The 78 pairs in zodiac order, each written as its page's slug ('aries-leo', 'aries-aries'). */
 export const PAIR_SLUGS = Object.freeze(OG_SIGNS.flatMap((a, i) => OG_SIGNS.slice(i).map((b) => `${a.slug}-${b.slug}`)));
@@ -943,13 +966,15 @@ function pairSigns(slug) {
   return /** @type {[typeof OG_SIGNS[number], typeof OG_SIGNS[number]]} */ ([a, b]);
 }
 
-/** A sign pair page's card: `/assets/og/v10/pair/aries-leo.jpg`. @param {string} slug */
+/** A sign pair page's card: `/assets/og/v11/pair/aries-leo.jpg`. @param {string} slug */
 export function pairArtCard(slug) {
   pairSigns(slug);
-  return `${paintingDir('pair')}/pair/${slug}.jpg`;
+  return `${ORBIT_PAIR_DIR}/${slug}.jpg`;
 }
 
-/** The 78 pair cards the pages show, in SIGN_PAINTING_PAIR_ART_CARD_DIR under its own ceiling. */
+export const VESPRO_PAIR_ART_CARDS = Object.freeze(PAIR_SLUGS.map((slug) => `${SIGN_PAINTING_PAIR_ART_CARD_DIR}/${slug}.jpg`));
+
+/** The current 78 sign pair cards. */
 export const PAIR_ART_CARDS = Object.freeze(PAIR_SLUGS.map((slug) => pairArtCard(slug)));
 
 /** The pair cards on the earlier sign paintings, kept published byte for byte in PAIR_ART_CARD_DIR under its ceiling. */
@@ -962,9 +987,7 @@ export const PAIR_ART_CARD_LINE = 'What works, what strains, what makes it last.
  * A pair's two signs as its card's picture shows them, left to right: the
  * order its band reads them, the shorter way round the zodiac, so Pisces
  * comes before Aries and Aquarius before Gemini (owner-approved 2026-12-10).
- * The lit discs and the figures beneath them both stand in this order; the
- * card's words keep the page's. A sign paired with itself is the same both
- * ways. scripts/lib/pair-art-card.mjs lays the picture out by it.
+ * The headline keeps the page order. Same-sign pairs share one disc.
  * @param {string} slug a pair page's slug, 'aries-leo'
  * @returns {readonly [string, string]}
  */
@@ -975,11 +998,7 @@ export function pairArtLeftToRight(slug) {
 }
 
 /**
- * A pair card's words and alt text: the kicker names the two elements, the
- * headline the two signs on two lines. The alt text then says what the
- * picture shows: one clock face with the pair's discs lit on its band, and
- * the two figures facing each other beneath it, named left to right as they
- * stand (pairArtLeftToRight).
+ * Describe the symbols in the same order as the preview.
  * @param {string} slug
  * @returns {{ a: string, b: string, kicker: string, title: string[], line: string, alt: string }}
  */
@@ -987,7 +1006,9 @@ export function pairArtCardCopy(slug) {
   const [a, b] = pairSigns(slug);
   const kicker = `Compatibility, ${a.element} with ${b.element}`;
   const [left, right] = pairArtLeftToRight(slug).map((part) => OG_SIGNS.find((sign) => sign.slug === part));
-  const picture = `Two fresco panels show the ${left.name} ${SIGN_FIGURES[left.slug]} and the ${right.name} ${SIGN_FIGURES[right.slug]} with their pastel symbols.`;
+  const picture = left.slug === right.slug
+    ? `A single ${left.name} symbol sits inside concentric rings.`
+    : `Overlapping rings frame the ${left.name} and ${right.name} symbols.`;
   return Object.freeze({
     a: a.slug,
     b: b.slug,
@@ -999,7 +1020,7 @@ export function pairArtCardCopy(slug) {
 }
 
 /**
- * The pair template's art since 2026-12-10: one picture of the pair, put
+ * The archived v9 pair template's art: one picture of the pair, put
  * together by scripts/lib/pair-art-card.mjs from the sign paintings' own
  * pieces at twice this size, drawn `width` × `height` from (`left`, `top`),
  * fading in from the left between the two `fade` points and out above the
