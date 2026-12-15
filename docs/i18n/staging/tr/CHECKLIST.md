@@ -104,6 +104,11 @@ names `tr`, nothing under `src/` is touched, and
   `daily-copy` and daily renderer, add held entries to
   `src/data/locale-expansion-publication.json`, and add entry files under
   `src/locale-pages/tr/` previewed with `PUBLIC_LOCALE_EXPANSION_PREVIEW=tr`
+- [x] Runbook step 5, first content batch (2026-12-14, ZOD-550): 12 sign guides
+  and 12 rising profiles written natively as `draft: true` files under
+  `guides/` and `rising/`, with `REVIEW-R1-GUIDES-RISING.md` listing the
+  decisions and the questions for the native reader. Still held: nothing is
+  under `src/`, and the `/tr/` links point at routes that do not exist yet
 - [ ] Runbook step 6 (Native review): review generated sample sheet
   (`scripts/locale-expansion/sample-sheet.ts`) with a native Turkish reader
 - [ ] Runbook step 7 (R2 release): release in small batches per
