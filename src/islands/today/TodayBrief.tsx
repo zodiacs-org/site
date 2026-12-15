@@ -142,6 +142,11 @@ export default function TodayBrief({
   }, []);
 
   const visit = ready ? visitReading()?.chart : null;
+  // The button goes with the reading, so the keyboard keeps its place here.
+  const clearVisit = () => {
+    forgetVisit();
+    document.getElementById('save-moment')?.focus({ preventScroll: true });
+  };
   const chart = useMemo(
     () => {
       if (visit) return visit;
@@ -223,7 +228,7 @@ export default function TodayBrief({
   const chartSourceLine = visit ? (
     <p class="today-reading__source" data-today-chart-source>
       Using the chart you just made. <a href="/birth-chart/" data-visit-open>Open my chart</a>
-      {' · '}<button type="button" class="textlink" onClick={forgetVisit}>Clear</button>
+      {' · '}<button type="button" class="textlink" onClick={clearVisit}>Clear</button>
     </p>
   ) : (
     <p class="today-reading__source" data-today-chart-source>
@@ -335,6 +340,7 @@ export default function TodayBrief({
   return (
     <section
       id="save-moment"
+      tabIndex={-1}
       class="today-card shell tinted"
       style="--sign:var(--sign-cancer)"
       data-today-state={personalized ? 'chart' : ready && !chart ? 'empty' : 'sun-sign'}

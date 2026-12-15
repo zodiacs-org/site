@@ -64,6 +64,8 @@ function click(path: string, options: { modifier?: boolean; dock?: boolean; targ
   expect(element.href).toBe(new URL(path, origin).href);
 }
 function leave() { window.dispatchEvent(new Event('pagehide')); }
+/** Readings waiting in the tab. Its only other entry is the random marker of the current one. */
+const envelopes = () => [...tab.values.keys()].filter(key => key.startsWith('zodiacs.visit-chart.'));
 
 beforeEach(() => {
   allowed = true;
@@ -80,18 +82,18 @@ describe('one reading through same-tab navigation', () => {
     const first = await page('/birth-chart/');
     first.rememberVisit({ chart: personal });
     click('/today/');
-    expect(tab.length).toBe(0);
+    expect(envelopes()).toEqual([]);
     leave();
     const today = await page('/today/');
     expect(today.visitReading()?.chart).toEqual(personal);
-    expect(tab.length).toBe(0);
+    expect(envelopes()).toEqual([]);
     expect(today.resumeChart()).toBe(false);
     click('/birth-chart/');
     leave();
     const back = await page('/birth-chart/');
     expect(back.resumeChart()).toBe(true);
     expect(back.visitReading()?.chart.birth.time).toBeNull();
-    expect(tab.length).toBe(0);
+    expect(envelopes()).toEqual([]);
     expect(device.length).toBe(0);
     const reload = await page('/birth-chart/');
     expect(reload.visitReading()).toBeNull();
@@ -126,12 +128,12 @@ describe('one reading through same-tab navigation', () => {
   it('does not transfer on external, modified, new-tab, special handoff or download routes', async () => {
     const api = await page('/birth-chart/');
     api.rememberVisit({ chart: personal });
-    for (const path of ['https://example.org/today/', '/birth-chart/#h=abc', '/assets/image.png', '/registry/', '/api/']) {
-      click(path); leave(); expect(tab.length).toBe(0);
+    for (const path of ['https://example.org/today/', '/birth-chart/#h=abc', '/assets/image.png', '/registry/', '/api/', '/thesis/', '/archive/']) {
+      click(path); leave(); expect(envelopes()).toEqual([]);
     }
     click('/today/', { modifier: true }); leave();
     click('/today/', { target: '_blank' }); leave();
-    expect(tab.length).toBe(0);
+    expect(envelopes()).toEqual([]);
   });
 
   it('forgets the active visit when cleared or when the profile lease is lost, even if restored', async () => {
@@ -147,7 +149,7 @@ describe('one reading through same-tab navigation', () => {
     window.dispatchEvent(new Event('zodiacs:profile-access'));
     expect(api.visitReading()).toBeNull();
     click('/today/'); leave();
-    expect([...tab.values.entries()]).toEqual([['zodiacs.reading-cleared', '1']]);
+    expect([...tab.values.entries()]).toEqual([['zodiacs.visit-current.v1', '']]);
   });
 
   it('passes a reading on when the reader leaves before the profile opens, and shows it only once admitted', async () => {
@@ -172,7 +174,72 @@ describe('one reading through same-tab navigation', () => {
     await page('/today/');
     device.setItem('zodiacs.account-sync-v2.local-owner.v1', '{}');
     click('/profile/'); leave();
-    expect([...tab.values.keys()].filter(key => key.startsWith('zodiacs.visit-chart.'))).toEqual([]);
+    expect(envelopes()).toEqual([]);
+  });
+
+  it('gives an envelope no extra time while nobody has been allowed to see it', async () => {
+    vi.useFakeTimers();
+    sync = true;
+    const first = await page('/birth-chart/');
+    first.rememberVisit({ chart: personal });
+    click('/today/'); leave();
+    allowed = false;
+    for (const path of ['/today/', '/profile/']) {
+      await page(path);
+      vi.advanceTimersByTime(16000);
+      click(path === '/today/' ? '/profile/' : '/transits/'); leave();
+    }
+    allowed = true;
+    expect((await page('/transits/')).visitReading()).toBeNull();
+  });
+
+  it('lets a page woken by the Back button keep only the reading the tab still holds', async () => {
+    const woken = () => { const event = new Event('pageshow'); Object.defineProperty(event, 'persisted', { value: true }); return event; };
+    // The same module instance stays alive in the back/forward cache.
+    const kept = await page('/today/');
+    kept.rememberVisit({ chart: personal });
+    const keptWindow = window;
+    keptWindow.dispatchEvent(woken());
+    expect(kept.visitReading()?.chart).toEqual(personal);
+
+    const later = await page('/birth-chart/');
+    const corrected = { chart: { ...personal, birth: { ...personal.birth, date: '1991-01-01' } } };
+    later.rememberVisit(corrected);
+    const laterWindow = window;
+    vi.stubGlobal('window', keptWindow);
+    keptWindow.dispatchEvent(woken());
+    expect(kept.visitReading()).toBeNull();
+    // Dropping the old one leaves the newer one current.
+    vi.stubGlobal('window', laterWindow);
+    laterWindow.dispatchEvent(woken());
+    expect(later.visitReading()).toEqual(corrected);
+
+    // Cleared, then calculated again elsewhere: the cleared one stays gone.
+    later.forgetVisit();
+    const again = await page('/birth-chart/');
+    again.rememberVisit({ chart: personal });
+    vi.stubGlobal('window', laterWindow);
+    laterWindow.dispatchEvent(woken());
+    expect(later.visitReading()).toBeNull();
+  });
+
+  it('reloads a woken result page once its reading was cleared, and rejects a replaced envelope', async () => {
+    const result = await page('/birth-chart/');
+    result.rememberVisit({ chart: personal });
+    const resultWindow = window;
+    const reload = vi.fn();
+    vi.stubGlobal('location', Object.assign(Object.create(null), { pathname: '/birth-chart/', origin, reload }));
+    tab.setItem('zodiacs.visit-current.v1', '');
+    const event = new Event('pageshow'); Object.defineProperty(event, 'persisted', { value: true });
+    resultWindow.dispatchEvent(event);
+    expect(result.visitReading()).toBeNull();
+    expect(reload).toHaveBeenCalledOnce();
+
+    const first = await page('/birth-chart/');
+    first.rememberVisit({ chart: personal });
+    click('/today/'); leave();
+    tab.setItem('zodiacs.visit-current.v1', 'a-newer-reading');
+    expect((await page('/today/')).visitReading()).toBeNull();
   });
 
   it('offers the calculator one guarded view and keeps only the latest early result', async () => {
@@ -210,10 +277,10 @@ describe('one reading through same-tab navigation', () => {
     click('/today/'); leave();
     if (reason === 'expired') vi.advanceTimersByTime(31000);
     if (reason === 'wrong owner') device.setItem('zodiacs.account-sync-v2.local-owner.v1', '{}');
-    if (reason === 'malformed') tab.setItem(tab.key(0)!, '{');
+    if (reason === 'malformed') tab.setItem(envelopes()[0]!, '{');
     const dest = await page(reason === 'different page' ? '/profile/' : '/today/');
     expect(dest.visitReading()).toBeNull();
-    expect(tab.length).toBe(0);
+    expect(envelopes()).toEqual([]);
   });
 
   it('lets navigation continue without a transfer when storage is blocked', async () => {

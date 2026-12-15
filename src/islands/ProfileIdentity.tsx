@@ -188,12 +188,15 @@ export default function ProfileIdentity({ accountBound = false }: { accountBound
   // opens the same sign-level big three card as the header's link.
   useEffect(() => {
     const open = () => {
-      if (!self) return;
-      window.location.assign(bigThreeCardHref(self));
+      // The card is made from a saved chart. An unsaved one opens itself,
+      // where it can be saved or sent.
+      const saved = visit ? explicitSelfChart(profile.charts) : self;
+      if (saved) window.location.assign(bigThreeCardHref(saved));
+      else document.querySelector<HTMLElement>('[data-profile-identity] [data-visit-open]')?.click();
     };
     window.addEventListener(OPEN_CARD_EVENT, open);
     return () => window.removeEventListener(OPEN_CARD_EVENT, open);
-  }, [self]);
+  }, [self, visit, profile.charts]);
 
   // Closing a panel hands focus back to the action that opened it.
   useEffect(() => {

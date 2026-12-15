@@ -168,14 +168,108 @@ async function drive(base, width, height, reducedMotion) {
     await wheel();
     await check('saved-chart', true);
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('zodiacs.profile.v1')).charts.length), 1);
+    // The saved chart, corrected here and calculated again, is the one in use.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
+    if (await page.locator('.bc-edit').isVisible()) await page.locator('.bc-edit').click();
+    if (await page.locator('.field__time-switch').first().isChecked()) await page.locator('.field__time-switch').first().uncheck();
+    await page.fill('#birth-time', '18:45');
+    await page.click('.calc__submit');
+    await page.waitForFunction(() => window.zodiacsVisit?.read()?.chart.birth.time === '18:45');
+    await dock('today');
+    await page.locator('[data-today-state="chart"] [data-visit-open]').waitFor();
+    await check('saved-then-corrected', true);
     assert.ok(!privateRequest);
     assert.deepEqual(errors, []);
   } finally { await context.close(); }
+}
+
+// Phones keep recent pages alive for the Back button. Playwright turns that
+// off, so this journey uses a browser with it left on.
+async function backButton(base, width, height, reducedMotion) {
+  const kept = await chromium.launch({
+    executablePath: await findChromium(),
+    args: STABLE_CHROMIUM_ARGS.map(arg => arg.replace(',BackForwardCache', '')),
+    ignoreDefaultArgs: ['--disable-back-forward-cache'],
+  });
+  const origin = new URL(base).origin;
+  const dock = async (page, section) => {
+    await page.evaluate(href => document.querySelector(`[data-mobile-dock] a[href="${href}"]`).click(), '/' + section + '/');
+    await page.waitForURL(base + '/' + section + '/', { waitUntil: 'domcontentloaded' });
+    await page.waitForTimeout(1200);
+  };
+  const back = async (page, section) => {
+    await page.evaluate(() => { setTimeout(() => history.back(), 0); });
+    // A kept page is shown again without loading, so only its address is awaited.
+    await page.waitForURL(base + '/' + section + '/', { waitUntil: 'commit' });
+    await page.waitForTimeout(1500);
+    assert.ok(await page.evaluate(() => window.wokenByBack === true), 'the Back button woke the kept ' + section + ' page');
+  };
+  const enter = async (page, date, time) => {
+    await page.waitForFunction(() => !document.querySelector('astro-island:has(.calc)')?.hasAttribute('ssr'));
+    const edit = page.locator('.bc-edit');
+    if (await edit.isVisible() && await edit.getAttribute('aria-expanded') === 'false') await edit.click();
+    await page.fill('#birth-date', date);
+    await page.fill('#birth-time', time);
+    if (!await page.inputValue('#place')) { await page.fill('#place', 'London'); await page.click('#place-opt-0'); }
+    await page.click('.calc__submit');
+    await page.waitForFunction(expected => window.zodiacsVisit?.read()?.chart.birth.time === expected, time);
+  };
+  const carried = page => page.evaluate(() => ({
+    time: window.zodiacsVisit?.read()?.chart.birth.time ?? null,
+    today: !!document.querySelector('[data-today-state="chart"]'),
+  }));
+  const open = async () => {
+    const context = await kept.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion, serviceWorkers: 'block' });
+    await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
+    await context.addInitScript(() => addEventListener('pageshow', event => { if (event.persisted) window.wokenByBack = true; }));
+    const page = await context.newPage();
+    page.setDefaultTimeout(22000);
+    await page.goto(base + '/birth-chart/', { waitUntil: 'domcontentloaded' });
+    return { context, page };
+  };
+  try {
+    const corrected = await open();
+    await enter(corrected.page, '1990-01-01', '12:30');
+    await dock(corrected.page, 'today');
+    assert.deepEqual(await carried(corrected.page), { time: '12:30', today: true });
+    await dock(corrected.page, 'birth-chart');
+    await corrected.page.locator('.wheel--interactive').first().waitFor({ state: 'attached' });
+    await enter(corrected.page, '1990-01-01', '18:45');
+    await back(corrected.page, 'today');
+    assert.deepEqual(await carried(corrected.page), { time: null, today: false }, 'Back does not bring an older chart back');
+    await corrected.page.evaluate(() => { setTimeout(() => history.forward(), 0); });
+    await corrected.page.waitForURL(base + '/birth-chart/', { waitUntil: 'commit' });
+    await corrected.page.waitForTimeout(1500);
+    assert.equal((await carried(corrected.page)).time, '18:45', 'Forward still holds the corrected chart');
+    await dock(corrected.page, 'today');
+    assert.deepEqual(await carried(corrected.page), { time: '18:45', today: true });
+    await corrected.context.close();
+
+    const cleared = await open();
+    await enter(cleared.page, '1990-01-01', '12:30');
+    await dock(cleared.page, 'today');
+    await cleared.page.locator('[data-today-state="chart"] [data-today-chart-source] button').focus();
+    await cleared.page.keyboard.press('Enter');
+    await cleared.page.waitForFunction(() => !document.querySelector('[data-today-state="chart"]'));
+    assert.equal(await cleared.page.evaluate(() => document.activeElement?.id), 'save-moment', 'Clear keeps the keyboard in place');
+    await dock(cleared.page, 'birth-chart');
+    await enter(cleared.page, '1985-05-05', '07:07');
+    await back(cleared.page, 'today');
+    assert.deepEqual(await carried(cleared.page), { time: null, today: false });
+    await back(cleared.page, 'birth-chart');
+    assert.equal((await carried(cleared.page)).time, null, 'a cleared chart stays gone');
+    await dock(cleared.page, 'today');
+    assert.equal((await carried(cleared.page)).today, false, 'a cleared chart never returns to Today');
+    await cleared.context.close();
+    console.log(width, 'back button: corrected and cleared charts stay gone');
+  } finally { await kept.close(); }
 }
 
 try {
   await withPreview({port:4396}, async base => {
     await drive(base, 390, 844, 'no-preference');
     await drive(base, 360, 640, 'reduce');
+    await backButton(base, 390, 844, 'no-preference');
+    await backButton(base, 360, 640, 'reduce');
   });
 } finally { await browser.close(); }

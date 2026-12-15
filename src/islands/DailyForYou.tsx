@@ -123,7 +123,8 @@ export default function DailyForYou({
           aria-label={`${handle}, ${daily.date}`}
           title={`${handle} · ${daily.date}`}
         >
-          {visit ? labels.forYourChart : 'Saved chart'} · {daily.date}
+          {/* Two pieces of text, as in the placeholder: a third moves the date by a fraction of a pixel. */}
+          {visit ? `${labels.forYourChart} · ` : 'Saved chart · '}{daily.date}
         </span>
       </div>
       <div class="dfy__body">

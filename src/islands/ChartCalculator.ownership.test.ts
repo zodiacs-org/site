@@ -130,17 +130,25 @@ describe('ChartCalculator result ownership', () => {
     await context.runChart({ ...input('1991-06-15'), subjectMode: 'other' }, true);
     await context.runChart({ ...mine, date: '1992-06-15' }, false, 'shared_details');
     await context.runChart({ ...mine, date: '1993-06-15' }, false);
+    // A reopened saved chart whose calendar was never settled is not claimed as checked.
+    await context.runChart({ ...mine, date: '1995-06-15', fromSavedChart: true }, true);
     context.mode = 'moon';
     await context.runChart({ ...mine, date: '1994-06-15' }, true);
     expect(context.visit).toBe(own);
+    // The reader's own saved chart, corrected and calculated again, is their chart now.
+    context.mode = 'full';
+    context.primaryProfileOriginRef.current = true;
+    await context.runChart({ ...mine, time: '18:45', fromSavedChart: true, savedCalendarUnknown: false }, true);
+    expect(context.visit.chart.birth.time).toBe('18:45');
   });
 
-  it.each(['opened', 'edited', 'left'])('resumes this visit’s chart from a plain Chart link once the handoff loads: %s', async (change) => {
+  it.each(['opened', 'edited', 'left', 'typed early'])('resumes this visit’s chart from a plain Chart link once the handoff loads: %s', async (change) => {
     const h = harness(), pending = deferred();
     const place = { name: 'Visit place', admin1: '', country: '', lat: 0, lon: 0, tz: 'UTC' };
     h.context.visit = { chart: { birth: { date: '1988-02-03', time: '09:15', timeKnown: true, place }, summary: { houseSystem: 'whole' } } };
     h.context.resumes = true;
     h.context.visitLoad = pending.promise;
+    h.context.formRef = { current: { querySelectorAll: () => [{ value: change === 'typed early' ? '1990-06-15' : '', defaultValue: '' }] } };
     h.context.window.addEventListener = () => {};
     h.modules.set('../lib/profile/profile-chart-handoff', Promise.resolve({ loadProfileChartRunInput: () => null, loadSelfChartId: () => null }));
     const close = h.context.initialize();

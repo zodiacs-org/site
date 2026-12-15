@@ -18,8 +18,10 @@ function profileAccessAllowed() {
   } catch { return false; }
 }
 const MAX_TRANSIT_MS = 30000;
-// One bit of invalidation for a frozen previous page. Never a visitor id.
-const CLEARED = 'zodiacs.reading-cleared';
+// Which reading this tab holds now: a random word for each new one, empty once
+// cleared. The Back button can wake a page that still remembers an earlier
+// reading; it compares this and drops its own. It names no reader or chart.
+const CURRENT = 'zodiacs.visit-current.v1';
 const CHART_PATH = /\/birth-chart\/$/;
 function validVisit(value) {
   const c = value?.chart;
@@ -50,6 +52,11 @@ function sameOwner(data) {
   } catch { return false; }
 }
 
+/** The tab's latest reading, and not one replaced or cleared on another page. */
+function isCurrent(data) {
+  return typeof data.id === 'string' && data.id !== '' && data.id === sessionStorage.getItem(CURRENT);
+}
+
 function receive() {
   try {
     let raw;
@@ -67,7 +74,7 @@ function receive() {
     const age = Date.now() - data.at;
     if (data.path !== location.pathname || !(age >= 0 && age < MAX_TRANSIT_MS)
       || !sameOwner(data) || typeof data.resume !== 'boolean'
-      || (data.visit !== null && !validVisit(data.visit))) return null;
+      || (data.visit !== null && (!validVisit(data.visit) || !isCurrent(data)))) return null;
     return data;
   } catch { return null; }
 }
@@ -91,22 +98,28 @@ function syncHint() {
   window.dispatchEvent(new Event('zodiacs:visit-chart'));
 }
 
-export function forgetVisit() {
-  if (!active) return;
-  try { sessionStorage.setItem(CLEARED, '1'); } catch {}
+/** This page lets go of its reading. The tab's current one is not affected. */
+function drop() {
   active = null;
   admitted = false;
   syncHint();
+}
+
+export function forgetVisit() {
+  if (!active) return;
+  try { sessionStorage.setItem(CURRENT, ''); } catch {}
+  drop();
 }
 
 export function rememberVisit(visit) {
   forgetVisit();
   if (!profileAccessAllowed() || !validVisit(visit)) return;
   try {
-    sessionStorage.removeItem(CLEARED);
+    const id = crypto.randomUUID();
+    sessionStorage.setItem(CURRENT, id);
     admitted = true;
     active = {
-      visit, path: location.pathname, resume: false, at: Date.now(),
+      id, visit, path: location.pathname, resume: false, at: Date.now(),
       owner: localStorage.getItem(ACCOUNT_V2_LOCAL_OWNER_KEY),
       retained: localStorage.getItem(ACCOUNT_V2_RETAINED_OWNER_KEY),
     };
@@ -143,7 +156,8 @@ export function installVisitNavigation() {
     const url = new URL(link.href);
     if (url.origin !== location.origin || !url.pathname.endsWith('/') || url.search
       || (url.hash && (url.pathname === location.pathname || url.hash.includes('=')))
-      || /^\/(?:api|registry|terminal|astrofolio|sdk|developers|precision-preview)\//.test(url.pathname)) return;
+      // Pages without this script would leave the envelope unread in the tab.
+      || /^\/(?:api|archive|astrofolio|developers|embed|precision-preview|registry|sdk|terminal|thesis)\//.test(url.pathname)) return;
     const resume = CHART_PATH.test(url.pathname) && !url.hash
       && (!!active?.visit || !!link.closest('[data-mobile-dock], [data-nav], [data-visit-open], .mobile-menu'));
     if (resume || active?.visit) next = { path: url.pathname, resume, at: Date.now() };
@@ -154,12 +168,13 @@ export function installVisitNavigation() {
     if (!destination || Date.now() - destination.at >= MAX_TRANSIT_MS) return;
     // A quick second tap can leave before this page has opened the profile.
     // The reading was never shown here; pass the same owner's envelope on,
-    // and the next page's account guard still decides whether to show it.
+    // still on its first 30 seconds, and the next page's account guard
+    // decides whether to show it.
     const visit = admitted ? visitReading() : (active && sameOwner(active) ? active.visit : null);
     if (!visit && !destination.resume) return;
     try {
       const data = {
-        ...destination, visit, at: Date.now(),
+        ...destination, id: active?.id, visit, at: visit && !admitted ? active.at : Date.now(),
         owner: localStorage.getItem(ACCOUNT_V2_LOCAL_OWNER_KEY),
         retained: localStorage.getItem(ACCOUNT_V2_RETAINED_OWNER_KEY),
       };
@@ -169,9 +184,12 @@ export function installVisitNavigation() {
   window.addEventListener('pageshow', event => {
     if (!event.persisted || !active) return;
     try {
-      if (active.visit && sessionStorage.getItem(CLEARED)) {
-        forgetVisit();
-        if (CHART_PATH.test(location.pathname)) location.reload();
+      if (active.visit && !isCurrent(active)) {
+        // Cleared since: nothing of it stays on screen. Replaced since: the
+        // newer one is the reader's, so this page stops carrying the old one.
+        const cleared = sessionStorage.getItem(CURRENT) === '';
+        drop();
+        if (cleared && CHART_PATH.test(location.pathname)) location.reload();
         return;
       }
     } catch { return forgetVisit(); }

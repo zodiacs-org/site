@@ -1447,13 +1447,16 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
 
     // An explicit shared, saved or dated link always wins. Direct visits and
     // reloads still open a blank form. The Chart tab resumes only this
-    // reader, and never over an edit made while the handoff was loading.
+    // reader, and never over an edit made while the handoff was loading or
+    // typed before this form woke up.
     if (!hash && !window.location.search) {
       const untouched = profileHandoffIdRef.current;
+      const typedEarly = [...(formRef.current?.querySelectorAll<HTMLInputElement>('#birth-date, #birth-time, #place') ?? [])]
+        .some((field) => field.value !== field.defaultValue);
       let close = () => {};
       let live = true;
       void visitLoaded.then(() => {
-        if (live && untouched === profileHandoffIdRef.current && resumeChart()) close = openProfileChart(null);
+        if (live && untouched === profileHandoffIdRef.current && !typedEarly && resumeChart()) close = openProfileChart(null);
       });
       return () => { live = false; close(); };
     }
@@ -1794,8 +1797,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       // the visit reading. Shared receivers, imports and saved people cannot
       // replace it. Returning through the dock is not another calculation.
       if (mode === 'full' && focusAfterCompute && source === 'fresh'
-        && input.subjectMode === 'self' && !input.name && !input.fromSavedChart
-        && (!requiresProfileAccess || visitReading())) {
+        && input.subjectMode === 'self' && !input.name
+        && (!input.fromSavedChart || (input.savedCalendarUnknown !== undefined && !input.calendarUnverified))) {
         const { name, admin1, country, lat, lon, tz } = input.city;
         const now = new Date().toISOString();
         rememberVisit({
@@ -2225,7 +2228,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         : '/birth-chart/someone-else/'
       : '/birth-chart/someone-else/'
     : '/birth-chart/someone-else/';
-  const onAnotherChartClick = subjectMode === 'self' && shareInput && !primaryProfileOriginRef.current
+  const onAnotherChartClick = subjectMode === 'self' && shareInput
+    && (!primaryProfileOriginRef.current || (resumed && !primaryProfileChartIdRef.current))
     ? (event: MouseEvent) => followWithHandoff(event, () => someoneElseHandoffPath(shareInput))
     : undefined;
 
