@@ -1,7 +1,7 @@
 import type { HouseSystem } from '../engine/types';
 import type { City } from '../geo/search';
 import { calendarUnknownCanApply, hasVerifiedSavedCalendarFlags } from '../time/saved-calendar';
-import { loadProfile } from './read-store';
+import { explicitSelfChart, loadProfile } from './read-store';
 import type { SavedChart } from './schema';
 
 export interface ProfileChartRunInput {
@@ -41,6 +41,10 @@ export function profileChartRunInput(
       savedCalendarUnknown: calendarUnknownCanApply(chart.birth.date) && chart.summary.flags.includes('calendar-unknown'),
     } : {}),
   };
+}
+
+export function loadSelfChartId(): string | null {
+  return explicitSelfChart(loadProfile().charts)?.id ?? null;
 }
 
 export function loadProfileChartRunInput(chartId: string): ProfileChartRunInput | null {

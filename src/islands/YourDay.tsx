@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { useProfile } from '../lib/hooks/useProfile';
+import { explicitSelfChart } from '../lib/profile/read-store';
+import { visitReading } from '../lib/profile/visit-chart';
 import type { CalendarChoice } from './BirthFields';
 import { GatedBirthFields, birthDateOpen, checkedBirthDate, useBirthDateCheck } from './GatedBirthFields';
 import CalculationReload, { calculationError } from './CalculationReload';
@@ -87,6 +90,28 @@ export default function YourDay() {
   const [copy, setCopy] = useState<CopyLinkState>('idle');
   const revision = useRef(0);
   const resultRef = useRef<HTMLElement>(null);
+  const { profile, ready: profileReady } = useProfile();
+  const visit = profileReady ? visitReading() : null;
+  const personal = visit?.chart ?? (profileReady ? explicitSelfChart(profile.charts) : null);
+  const filledFrom = useRef<string | null>(null);
+  const touched = useRef(false);
+  useEffect(() => {
+    const key = personal ? personal.id + '/' + personal.updatedAt : null;
+    if (filledFrom.current && key !== filledFrom.current) {
+      filledFrom.current = null;
+      clear();
+      setDate(''); setTime(''); setCity(null);
+      setTimeKnown(true); setCalendar('gregorian');
+    }
+    if (touched.current || filledFrom.current || !personal?.birth.place || !key) return;
+    filledFrom.current = key;
+    const { birth } = personal;
+    setDate(visit?.writtenJulianDate ?? birth.date);
+    setCalendar(visit?.writtenJulianDate ? 'julian' : 'gregorian');
+    setTimeKnown(birth.timeKnown);
+    setTime(birth.time ?? '');
+    setCity({ ...personal.birth.place, pop: 0 });
+  }, [profileReady, personal?.id, personal?.updatedAt]);
 
   // The day defaults to today on this device's clock, read after the page loads so the server's clock never shows.
   useEffect(() => {
@@ -157,11 +182,11 @@ export default function YourDay() {
             <GatedBirthFields
               locale="en" dateId="yd-date" timeId="yd-time" placeId="yd-place"
               date={date} check={check} time={time} timeKnown={timeKnown} city={city}
-              onDateChange={(value) => { clear(); setDate(value); }}
-              calendar={calendar} onCalendarChange={(value) => { clear(); setCalendar(value); }}
-              onTimeChange={(value) => { clear(); setTime(value); }}
-              onTimeKnownChange={(known) => { clear(); setTimeKnown(known); }}
-              onCityChange={(value) => { clear(); setCity(value); }}
+              onDateChange={(value) => { touched.current = true; clear(); setDate(value); }}
+              calendar={calendar} onCalendarChange={(value) => { touched.current = true; clear(); setCalendar(value); }}
+              onTimeChange={(value) => { touched.current = true; clear(); setTime(value); }}
+              onTimeKnownChange={(known) => { touched.current = true; clear(); setTimeKnown(known); }}
+              onCityChange={(value) => { touched.current = true; clear(); setCity(value); }}
               timeHelp="Without a birth time the natal Moon, rising degree and Midheaven are left out."
               placeHelp="The birthplace sets the clock the birth time was read on."
             />

@@ -26,9 +26,11 @@ export function useProfile(): ProfileState {
       setReady(true);
     };
     sync();
+    window.addEventListener('zodiacs:visit-chart', sync);
     window.addEventListener('zodiacs:profile', sync);
     window.addEventListener('zodiacs:profile-access', sync);
     return () => {
+      window.removeEventListener('zodiacs:visit-chart', sync);
       window.removeEventListener('zodiacs:profile', sync);
       window.removeEventListener('zodiacs:profile-access', sync);
     };

@@ -172,7 +172,7 @@ async function chartContext(overrides: Record<string, unknown> = {}) {
     chartContextIdRef: { current: 0 }, HTMLElement: class {}, document: { activeElement: null },
     crypto: { randomUUID: () => '44444444-4444-4444-8444-444444444444' },
     requestAnimationFrame: () => {},
-    profileAccessAllowed, track: vi.fn(), publishPostChartContext: vi.fn(), loadPushOptIn: vi.fn(),
+    profileAccessAllowed, track: vi.fn(), publishPostChartContext: vi.fn(), loadPushOptIn: vi.fn(), forgetVisit: vi.fn(),
     setA2hsHint: vi.fn(), t: (_locale: string, key: string) => key,
     importModule: (path: string) => path === '../lib/account-v2/profile-access-request'
       ? import('../lib/account-v2/profile-access-request')
