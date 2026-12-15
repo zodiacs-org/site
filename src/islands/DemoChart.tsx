@@ -10,7 +10,7 @@
  * wheel and the guide sit in the page's own grid.
  */
 import ActionArrow from '../components/ActionArrow';
-import Wheel from '../lib/wheel/Wheel';
+import Wheel from '../lib/wheel/LocalizedWheel';
 import { degreeInSign, formatLongitude, SIGNS, signEssence, signForLongitude, signName } from '../lib/signs';
 import { signTagline } from '../lib/sign-display';
 import { localizePath, t, type CatalogLocale } from '../lib/i18n';
@@ -277,6 +277,7 @@ export default function DemoChart({ locale = 'en' }: { locale?: CatalogLocale })
         <span class="demo__sample-badge">{l10n ? l10n.badge : 'Sample chart · Frida Kahlo'}</span>
         <div class="demo__wheel-stage">
           <Wheel
+            locale={locale}
             bodies={bodies}
             asc={asc}
             mc={demo.angles.mc}
