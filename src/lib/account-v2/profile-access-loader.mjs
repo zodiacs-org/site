@@ -45,6 +45,12 @@ export const PROFILE_ACCESS_LOADER_BODY = `
       Promise.resolve(load(src)).catch(function () { started = false; });
     } catch (error) { started = false; }
   };
+  try {
+    var tab = window.sessionStorage;
+    for (var i = 0; tab && i < tab.length; i++) {
+      if ((tab.key(i) || '').indexOf('zodiacs.visit-chart.v1.') === 0) { start(); break; }
+    }
+  } catch (error) {}
   var marked = function (name) { return name !== null && keys.indexOf(name) >= 0; };
   try {
     var storage = window.localStorage;

@@ -16,9 +16,14 @@
  * first paint is already the right one and nothing moves when the island
  * takes over. It mirrors the island's rules: the chart must be the one
  * chart marked as yours; the sign is the one Today's picker remembers, or
- * the one a guide's ?sun= link is about to store. The root carries only the
- * state, that sign's slug (a sign, never a birth detail) and whether this
- * browser keeps anything for the page at all. Nothing is written.
+ * the one a guide's ?sun= link is about to store. A chart made on this site
+ * moments ago and not saved also opens the chart state: it reaches this page
+ * once, in this tab (src/lib/profile/visit-navigation.js), and only the
+ * name of its key is looked at here, never what it holds, as the shared
+ * handoff script does (VisitNavigation.astro). The root carries only the
+ * state, that sign's slug (a sign, never a birth detail), whether such a
+ * chart is on its way and whether this browser keeps anything for the page
+ * at all. Nothing is written.
  */
 interface Props {
   home?: boolean;
@@ -56,12 +61,25 @@ const { home = false } = Astro.props;
         var sign = signs.test(requested || '') ? requested : signs.test(remembered || '') ? remembered : null;
         var circle = read(localStorage.getItem('zodiacs.circle.v1'));
         var me = read(localStorage.getItem('zodiacs.me.v1'));
-        if (own.length === 1) {
+        /* The handoff is one use: a reload never brings it back. */
+        var visit = root.hasAttribute('data-visit-chart');
+        var navigation = window.performance && performance.getEntriesByType
+          ? performance.getEntriesByType('navigation')[0] : null;
+        try {
+          for (var i = 0; !visit && i < sessionStorage.length; i++) {
+            var key = sessionStorage.key(i);
+            if (key && key.indexOf('zodiacs.visit-chart.v1.') === 0
+              && !(navigation && navigation.type === 'reload')) visit = true;
+          }
+        } catch (e) {}
+        if (visit) root.setAttribute('data-pf-visit', '');
+        if (own.length === 1 || visit) {
           root.setAttribute('data-pf-me', 'chart');
           /* Today's line for this chart is the Moon's house line, which needs
-             less room than an aspect line (profile-home-states.css). */
-          var summary = own[0].summary;
-          if (own[0].birth && own[0].birth.timeKnown === true && summary
+             less room than an aspect line (profile-home-states.css). A chart
+             on its way keeps the larger room: its details are not read here. */
+          var summary = own.length === 1 ? own[0].summary : null;
+          if (!visit && own[0].birth && own[0].birth.timeKnown === true && summary
             && summary.angles && summary.houseSystem === 'whole') root.setAttribute('data-pf-lead', 'house');
           /* The head's rings and wheel show this chart's signs at 128px. Ask
              for all twelve now, in zodiac order, before any island runs: the

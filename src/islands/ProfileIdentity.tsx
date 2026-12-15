@@ -30,6 +30,7 @@ import type { ComponentChildren, ComponentType } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import Initial from '../components/Initial';
 import { chartPlacements, type Placement } from '../components/PlacementList';
+import { forgetVisit, loadVisit, visitReading } from '../lib/profile/visit-chart';
 import { useProfile } from '../lib/hooks/useProfile';
 import { useCircle, useMe } from '../lib/hooks/useMe';
 import { explicitSelfChart } from '../lib/profile/read-store';
@@ -187,17 +188,38 @@ function useDocumentIdentity(chart: SavedChart | null, name: string | null, hue:
 }
 
 /** The root marks ProfilePrepaint set before the first paint, kept in step with the island. */
-function useRootMarks(state: HomeState | null, sun: Sign | null, kept: boolean, houseLead: boolean) {
+function useRootMarks(state: HomeState | null, sun: Sign | null, kept: boolean, houseLead: boolean, visit: boolean) {
   useEffect(() => {
     if (!state) return;
     const root = document.documentElement;
+    root.toggleAttribute('data-pf-visit', visit);
     root.setAttribute('data-pf-me', state);
     if (state === 'sun' && sun) root.setAttribute('data-pf-sun', sun.slug);
     else root.removeAttribute('data-pf-sun');
     root.toggleAttribute('data-pf-kept', kept);
     if (houseLead) root.setAttribute('data-pf-lead', 'house');
     else root.removeAttribute('data-pf-lead');
-  }, [state, sun?.slug, kept, houseLead]);
+  }, [state, sun?.slug, kept, houseLead, visit]);
+}
+
+/**
+ * Whether this page's chart handoff has been read. ProfilePrepaint marks the
+ * root when one is on its way (data-pf-visit); the state waits for it, so the
+ * page never opens on another state and then changes. Otherwise nothing
+ * waits and no handoff module is asked for.
+ */
+function useVisitRead(): boolean {
+  const [read, setRead] = useState(false);
+  useEffect(() => {
+    if (!document.documentElement.hasAttribute('data-pf-visit')) {
+      setRead(true);
+      return;
+    }
+    let alive = true;
+    void loadVisit().then(() => { if (alive) setRead(true); });
+    return () => { alive = false; };
+  }, []);
+  return read;
 }
 
 /** Whether today's line for this chart is the Moon's house line (todayReading's rule). */
@@ -337,8 +359,12 @@ export default function ProfileIdentity({
   const [changingSign, setChangingSign] = useState(false);
   const changeButton = useRef<HTMLButtonElement>(null);
   const changePicker = useRef<HTMLDivElement>(null);
-  const ready = profileReady && surface && signRead;
-  const self = useMemo(() => (ready ? explicitSelfChart(profile.charts) : null), [ready, profile.charts]);
+  const visitRead = useVisitRead();
+  const ready = profileReady && surface && signRead && visitRead;
+  // A chart made on this site moments ago and not saved is yours for this
+  // visit, ahead of a saved one (src/lib/profile/visit-chart.ts).
+  const visit = ready ? visitReading()?.chart ?? null : null;
+  const self = useMemo(() => visit ?? (ready ? explicitSelfChart(profile.charts) : null), [visit, ready, profile.charts]);
   const state: HomeState | null = ready ? (self ? 'chart' : sun ? 'sun' : 'none') : null;
   const savedName = resolvedDisplayName(me, self?.name ?? null);
   const hue = self ? savedChartSunHue(self) : null;
@@ -358,7 +384,8 @@ export default function ProfileIdentity({
   const closedPanel = useRef<Panel>(null);
   // A card waiting at the top of the page holds the one white action.
   const inboxHoldsPrimary = useInboxHoldsPrimary();
-  const yearAhead = useYearAheadLead(self?.id ?? null);
+  // An unsaved chart has no year ahead yet: the scan is kept only for saved ones.
+  const yearAhead = useYearAheadLead(visit ? null : self?.id ?? null);
   const savedReadings = useSavedReadings();
   // The edition's lines say "today" only on their own UTC day; the server
   // and the guard (EditionFreshnessGuard) date them otherwise, and so does this.
@@ -366,7 +393,9 @@ export default function ProfileIdentity({
   const signLine = (slug: string) => (editionCurrent ? sunSignLines[slug] : datedSunSignLines[slug]) ?? '';
 
   useDocumentIdentity(self, savedName, hue);
-  useRootMarks(state, sun, kept, leadsWithHouse(self));
+  // An unsaved chart keeps the lead row's larger room: the root mark was set
+  // before its details could be read (ProfilePrepaint).
+  useRootMarks(state, sun, kept, !visit && leadsWithHouse(self), Boolean(visit));
 
   useEffect(() => {
     const sync = () => {
@@ -386,12 +415,15 @@ export default function ProfileIdentity({
   // opens the same sign-level big three card as the header's button.
   useEffect(() => {
     const open = () => {
-      if (!self) return;
-      window.location.assign(bigThreeCardHref(self));
+      // The card is made from a saved chart. An unsaved one opens itself,
+      // where it can be saved or sent.
+      const saved = visit ? explicitSelfChart(profile.charts) : self;
+      if (saved) window.location.assign(bigThreeCardHref(saved));
+      else document.querySelector<HTMLElement>('[data-profile-identity] [data-visit-open]')?.click();
     };
     window.addEventListener(OPEN_CARD_EVENT, open);
     return () => window.removeEventListener(OPEN_CARD_EVENT, open);
-  }, [self]);
+  }, [self, visit, profile.charts]);
 
   // Closing a panel hands focus back to the action that opened it.
   useEffect(() => {
@@ -430,6 +462,11 @@ export default function ProfileIdentity({
     requestAnimationFrame(() => {
       changePicker.current?.querySelector<HTMLElement>('[aria-current="true"]')?.focus({ preventScroll: true });
     });
+  };
+  // Clear lets the unsaved chart go; the page falls back to what is kept.
+  const clearVisit = () => {
+    forgetVisit();
+    requestAnimationFrame(() => titleRef.current?.focus({ preventScroll: true }));
   };
   const keepSign = () => {
     setChangingSign(false);
@@ -586,25 +623,38 @@ export default function ProfileIdentity({
                 <ul class="pf-home__rows pf-home__rows--lead">
                   <Row
                     href="/today/"
-                    kicker="Today for your chart"
+                    kicker={visit ? 'Today for the chart you just made' : 'Today for your chart'}
                     attrs={lead ? { 'data-today-lead': '' } : undefined}
                     confidence={lead ? lead.confidenceLabel : ''}
                   >
                     {state !== 'chart' ? '' : lead ? lead.text : 'See where today’s sky falls in your chart.'}
                   </Row>
                 </ul>
-                <div class="pf-home__actions">
-                  <a class={`btn ${inboxHoldsPrimary ? 'btn--ghost' : 'btn--primary'}`} href={self ? openChartHref(self) : '/birth-chart/'}>
-                    <span>Open my chart</span>
-                  </a>
-                  <a
-                    class="btn btn--ghost pf-me__share-action"
-                    href={self ? bigThreeCardHref(self) : '/big-three/'}
-                    {...(self ? { 'data-card-share-toggle': '' } : {})}
-                  >
-                    <span>Send my card</span>
-                  </a>
-                </div>
+                {visit ? (
+                  /* Unsaved: the chart page keeps it for this visit, where it
+                     can be saved or sent; Clear lets it go, as on Today. */
+                  <div class="pf-home__actions">
+                    <a class={`btn ${inboxHoldsPrimary ? 'btn--ghost' : 'btn--primary'}`} href="/birth-chart/" data-visit-open>
+                      <span>Open my chart</span>
+                    </a>
+                    <button class="btn btn--ghost" type="button" onClick={clearVisit}>
+                      <span>Clear</span>
+                    </button>
+                  </div>
+                ) : (
+                  <div class="pf-home__actions">
+                    <a class={`btn ${inboxHoldsPrimary ? 'btn--ghost' : 'btn--primary'}`} href={self ? openChartHref(self) : '/birth-chart/'}>
+                      <span>Open my chart</span>
+                    </a>
+                    <a
+                      class="btn btn--ghost pf-me__share-action"
+                      href={self ? bigThreeCardHref(self) : '/big-three/'}
+                      {...(self ? { 'data-card-share-toggle': '' } : {})}
+                    >
+                      <span>Send my card</span>
+                    </a>
+                  </div>
+                )}
               </div>
             )}
           </>
@@ -647,9 +697,15 @@ export default function ProfileIdentity({
               ? `${people.length === 1 ? 'One person' : `${people.length} people`} to compare with`
               : 'Add someone to compare with'}
           </Row>
-          <Row href="#year-ahead" kicker="Ahead">
-            {yearAhead ? yearAhead.line ?? 'Nothing major on your chart’s horizon in the next twelve months.' : 'The next twelve months for your chart.'}
-          </Row>
+          {visit ? (
+            <Row href="/birth-chart/" kicker="Ahead" attrs={{ 'data-visit-open': '' }}>
+              Save this chart to see the next twelve months.
+            </Row>
+          ) : (
+            <Row href="#year-ahead" kicker="Ahead">
+              {yearAhead ? yearAhead.line ?? 'Nothing major on your chart’s horizon in the next twelve months.' : 'The next twelve months for your chart.'}
+            </Row>
+          )}
           <Row
             href={savedReadings && savedReadings.count > 0 ? '#living-chart' : '/today/#save-moment'}
             kicker="Your saved readings"

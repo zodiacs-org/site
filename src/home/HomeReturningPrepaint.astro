@@ -34,6 +34,10 @@ const pair = {
         return;
       }
       root.removeAttribute('data-home-access-pending');
+      if (root.hasAttribute('data-visit-chart')) {
+        root.setAttribute('data-home-returning', 'chart');
+        return;
+      }
       const profile = JSON.parse(localStorage.getItem('zodiacs.profile.v1') || 'null');
       if (profile?.version !== 1 || !Array.isArray(profile.charts)) return;
       const charts = profile.charts.filter(chart => Array.isArray(chart?.summary?.bodies)
@@ -45,6 +49,7 @@ const pair = {
     } catch {}
   }
   syncHomeGreeting(true);
+  window.addEventListener('zodiacs:visit-chart', syncHomeGreeting);
   window.addEventListener('zodiacs:profile', syncHomeGreeting);
   window.addEventListener('zodiacs:profile-access', syncHomeGreeting);
   window.addEventListener('zodiacs:home-access-decided', () => {

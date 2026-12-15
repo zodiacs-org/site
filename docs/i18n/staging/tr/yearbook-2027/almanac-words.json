@@ -1,0 +1,309 @@
+{
+  "_about": "Turkish draft of ALMANAC_WORDS (src/lib/yearbook/copy.ts). Functions become {placeholder} templates. Decimal scores print with a comma (6,6). Month names, weekdays and day lists come from Intl 'tr-TR', never hard-coded. No dashes, no suffix attached to a placeholder.",
+  "draft": true,
+  "locale": "tr",
+  "pageTitle": "2027 almanağın: kişisel zamanlama ve takvim",
+  "pageDescription": "Doğum haritandan 2027 almanağın: ocak ayının odak günleri, dönüm noktaları ve toparlanma günleri; takvim dosyası ve baskı sürümü dahil, tarayıcında.",
+  "kicker": "2027 almanağı",
+  "heroTitle": "2027 almanağın",
+  "heroLede": "Ocak 2027 için kişisel bir zamanlama takvimi: bir şeylere başlamak için uygun günler, haritana denk gelen dönüm noktaları ve yavaşlayıp toparlanman için ayrılmış günler. Kendi doğum haritandan okunur ve tarayıcında hesaplanır; takvim uygulaman ya da kâğıt için hazırdır.",
+  "heroCta": "Ocak 2027 yorumunu aç: ücretsiz, tarayıcında hesaplanır",
+  "noscript": "Almanak sayfanın içinde hesaplanır ve JavaScript ister. Aşağıdaki on iki bölüm JavaScript olmadan da çalışır.",
+  "chooserTitle": "Kimin yılı?",
+  "chooserSaved": "Kayıtlı harita",
+  "savedLede": {
+    "withName": "Kayıtlı haritandan: {name}.",
+    "withoutName": "Kayıtlı haritalarından birini seç."
+  },
+  "enterOther": "Başka doğum bilgileri gir",
+  "useSaved": "Kayıtlı haritayı kullan",
+  "enterLede": "O haritanın yılını açmak için bir doğum tarihi gir; biliyorsan saati ve yeri de ekle.",
+  "enterButton": "Doğum bilgilerini gir",
+  "open": "Ocak ayını aç",
+  "openFull": "2027 almanağımı aç",
+  "working": "Yıl hesaplanıyor…",
+  "cancel": "Vazgeç",
+  "error": "Almanak hesaplanamadı. Bilgileri kontrol edip tekrar dene.",
+  "savedRemoved": "Yıl okunurken o kayıtlı harita değişti. Tekrar dene.",
+  "saveHint": "Bir haritayı kaydedersen bilgileri yeniden yazmadan geri dönebilirsin.",
+  "saveChart": "Bir harita kaydet",
+  "privacy": "Almanağın bu cihazda hesaplanır. Doğum bilgilerin gönderilmez, saklanmaz ve hiçbir bağlantıya konmaz.",
+  "coverTitle": "2027 yılın",
+  "coverSigns": {
+    "sun": "Güneş: {sign}",
+    "moon": "Ay: {sign}",
+    "rising": "Yükselen: {sign}",
+    "joiner": " · ",
+    "note": "Colon labels keep the bare sign name, so no case suffix depends on the runtime value (no signInTr needed)."
+  },
+  "yearScoreLabel": "Yıl puanı",
+  "outOfTen": "/ 10",
+  "coverTier": {
+    "open": "Yavaş gezegenlerin çoğu 2027 boyunca haritanı destekliyor. Gelenek böyle bir yılı bir şeylere başlamak ve inşa etmek için iyi bir pencere olarak okur.",
+    "supportive": "2027 boyunca yavaş gezegenlerin havası haritana baskı kurmaktan çok destek veriyor. Zaten işleyen şeylerin üzerine inşa etmek için iyi bir yıl.",
+    "balanced": "2027 boyunca destek ve baskı yaklaşık eşit ölçüde geliyor; her biri kendi aylarında öne çıkıyor.",
+    "pressure": "2027'de yavaş gezegenler haritandan verdiklerinden fazlasını istiyor. Astroloji bunu sabır ve takip yılı olarak okur: düzenli çalışma, sade planlar ve ciddiye alınan dinlenme.",
+    "heavy-pressure": "2027'de yavaş gezegenler haritana ağır bir baskı kuruyor. Gelenek bunu zorlu bir yıl olarak okur: taahhütlerini net tut, inşayı sabırlı çalışmaya bırak."
+  },
+  "yearScoreNote": "0 ile 10 arasında puanlanır; 5 sıradan bir yıldır.",
+  "coverBasisTimeKnown": "2027 boyunca yavaş gezegenlerin Güneş'inle, Ay'ınla, Merkür'ünle, Venüs'ünle ve Mars'ınla kurduğu temaslardan okundu. Yorum netliği %{confidence}.",
+  "coverBasisTimeUnknown": "2027 boyunca yavaş gezegenlerin Güneş'inle, Merkür'ünle, Venüs'ünle ve Mars'ınla kurduğu temaslardan okundu. Yorum netliği %{confidence}.",
+  "unknownTime": "Doğum saati olmadan harita, doğum tarihinin öğle saatine göre kurulur; bu yüzden tarihler bir gün kayabilir, Ay, yükselen derecesi ve evler dışarıda kalır.",
+  "briefTitle": "Yıla kısa bakış",
+  "allYearTitle": "Yıl boyunca",
+  "paceTitle": "Aylara göre tempo",
+  "paceLede": "Her ay 0 ile 10 arasında. 6,5'in üstünde gökyüzünün daha büyük kısmı destek verir; 3,5'in altında daha büyük kısmı baskı kurar.",
+  "paceLedeJanuary": "Her ay 0 ile 10 arasında, 5 sıradan bir ay; 2027'nin tutulmaları ve Merkür retrolarıyla birlikte. Ocak sayfası aşağıda; diğer ayların herkesle ortak tarihleri için o ayı seç.",
+  "ribbonLabel": "2027 boyunca aylara göre tempo, yılın tutulmaları ve Merkür retrolarıyla",
+  "ribbonMonths": "2027'nin ayları",
+  "ribbonMonth": "{name}: tempo 10 üzerinden {score}, {character}",
+  "ribbonShared": "{name}: herkesle ortak tarihler",
+  "ribbonKey": {
+    "focus": "Odak ayı",
+    "even": "Dengeli ay",
+    "reset": "Toparlanma ayı",
+    "solar": "Güneş tutulması",
+    "lunar": "Ay tutulması",
+    "mercury": "Merkür retrosu"
+  },
+  "season": "{sign} burcu mevsimi",
+  "dedicationToggle": "Basılı kapağa hediye notu ekle (isteğe bağlı)",
+  "dedicationLabel": "Basılı kapak için bir not",
+  "dedicationHelp": "İsteğe bağlı, basılı bir hediye için. Yalnızca kapağa yazılır.",
+  "dedicationPlaceholder": "Ayşe için",
+  "januaryLabel": "Ocak sürümü",
+  "fullLabel": "Tam sürüm",
+  "jumpLabel": "Kısayollar",
+  "jumpCalendar": "Takvime ekle",
+  "jumpPrint": "Yazdır / PDF",
+  "jumpShare": "Kapağı paylaş",
+  "toolsTitle": "Takvim ve baskı",
+  "calendarButton": {
+    "full": "2027'yi takvimime ekle",
+    "january": "Ocak ayını takvimime ekle"
+  },
+  "printButton": "Yazdır ya da PDF olarak kaydet",
+  "calendarNote": "Dosyanın adı {filename}. Çoğu takvim uygulaması dosyayı çift dokunuşla ya da içe aktar menüsünden alır. Odak günlerinin, toparlanma günlerinin ve dönüm noktalarının her birinde bir önceki güne kurulu bir hatırlatıcı vardır.",
+  "calendarDone": "Takvim dosyası kaydedildi. Etkinlikleri takvim uygulamana eklemek için aç.",
+  "toolsWaiting": {
+    "full": "Takvim dosyası ve baskı sürümü, her ayın günleri hesaplandığında hazır olur.",
+    "january": "Takvim dosyası ve baskı sürümü, ocak ayının günleri hesaplandığında hazır olur."
+  },
+  "printNote": {
+    "full": "Baskı sürümü beyaz kâğıt için hazırlanır: önce kapak, sonra her ay ayrı bir sayfada.",
+    "january": "Baskı sürümü beyaz kâğıt için hazırlanır: önce kapak, sonra ocak ayı ayrı bir sayfada, ardından yılın geri kalanında herkesle ortak tarihler."
+  },
+  "fileNote": "Takvim dosyasında da baskı sürümünde de doğum tarihi, saati ya da yeri bulunmaz; kapak notu da yalnızca sen yazarsan basılır.",
+  "shareTitle": "2027 kapağını paylaş",
+  "shareLede": "2027 puanın, gökyüzü amblemin ve burçlarınla bir kapak kartı; paylaşmaya ya da göndermeye hazır. İsim, hediye notu ya da doğum bilgisi göstermez.",
+  "shareText": "2027 almanağım: 10 üzerinden {score}, {tier}",
+  "shareImageKicker": "2027 almanağı",
+  "shareImageTitle": "Benim 2027'm",
+  "shareBasis": "2027 boyunca yavaş gezegenler · {confidence}",
+  "monthTitle": "{name} 2027",
+  "character": {
+    "focus": "Odak ayı",
+    "balanced": "Dengeli ay",
+    "reset": "Toparlanma ayı"
+  },
+  "pace": "Tempo 10 üzerinden {score}",
+  "turnsTitle": "Dönüm noktaları",
+  "turnsEmpty": "Bu ay haritana büyük bir şey denk gelmiyor. Ortak gökyüzü yine de geçerli.",
+  "sharedTag": "Ortak gökyüzü",
+  "focusTitle": "Odak günleri",
+  "focusLede": "Bir şeylere başlamak ya da ilerletmek için en net günler, gün seçmenin geleneksel kurallarına göre.",
+  "focusEmpty": "Bu ay hiçbir gün başlangıç için açıkça iyi görünmüyor; gelenek daha iyi bir pencereyi beklerdi.",
+  "resetTitle": "Toparlanma günleri",
+  "resetLede": "Gelenek yeni başlangıçları bu günlerden uzak tutar. Gözden geçirme, dinlenme ve bitirme için uygundur.",
+  "resetEmpty": "Bu ay uzak durulacak bir gün öne çıkmıyor.",
+  "daysPending": "Bu ayın günleri hesaplanıyor…",
+  "fillingMonth": "{name} hesaplanıyor: 12 aydan {done} tanesi hazır.",
+  "daysFailed": "Bu ay için odak ve toparlanma günleri hesaplanamadı. Ayın geri kalanı geçerli.",
+  "reflectionTitle": "Ay için bir soru",
+  "mechanicsTitle": "{name} ayının arkasındaki gökyüzü",
+  "underWay": "Yıl açılırken sürüyor",
+  "runningHead": "2027 almanağın",
+  "plateMonths": "2027'nin on iki ayı",
+  "plateRest": "2027 tek bir plakada: on iki mevsim, {eclipses} tutulma, Merkür'ün {loops} retrosu ve yavaş gezegenler. Bir ay seç.",
+  "specimenChip": "Örnek",
+  "specimenKicker": "Almanaktan",
+  "specimenLabel": "Almanaktan örnek bir Ocak 2027",
+  "specimenBasis": "{signs}. Yorum netliği %{confidence}.",
+  "appendixTitle": "2027'nin geri kalanı",
+  "appendixLede": "Şubattan aralığa herkesle ortak tarihler, senin saatinle.",
+  "chaptersLede": "Ocak ayı şunları içerir: ayın temposu, haritana denk gelen dönüm noktaları, odak ve toparlanma günleri ve ay için bir soru. Her ayın altında herkesle ortak tarihler UTC gününe göre yazılır; almanağının içinde bunlar kendi saatine kayar.",
+  "chapterOpen": "Senin: yukarıdan aç",
+  "chapterQuiet": "Ortak gökyüzünde sakin bir ay.",
+  "faq": [
+    {
+      "q": "Ocak 2027 sürümünde neler var?",
+      "a": "Ocak ayının tamamı: ayın tempo puanı, haritana denk gelen dönüm noktaları, üç odak günü, toparlanma günleri, ay için bir soru, bir takvim dosyası ve bir baskı sürümü."
+    },
+    {
+      "q": "Doğum bilgilerim bu cihazdan çıkıyor mu?",
+      "a": "Hayır. Almanağın bu cihazda, bu tarayıcıda kayıtlı bir haritadan ya da yazdığın bilgilerden hesaplanır. Doğum bilgilerin gönderilmez, saklanmaz ve hiçbir bağlantıya konmaz."
+    },
+    {
+      "q": "Doğum saatimi bilmiyorsam ne olur?",
+      "a": "Yalnızca doğum tarihiyle aç. Doğum saati olmadan harita, doğum tarihinin öğle saatine göre kurulur; bu yüzden tarihler bir gün kayabilir, Ay, yükselen derecesi ve evler dışarıda kalır."
+    },
+    {
+      "q": "Yazdırabilir ya da takvimime ekleyebilir miyim?",
+      "a": "Evet. Tarayıcından yazdırabilir ya da PDF olarak kaydedebilirsin; sayfa beyaz kâğıt için hazırlanır: önce kapak, sonra ocak ayı ayrı bir sayfada, ardından yılın geri kalanında herkesle ortak tarihler. Takvim dosyası ocak ayının temposunu, odak günlerini, toparlanma günlerini ve dönüm noktalarını takvim uygulamana koyar. İkisinde de doğum tarihi, saati ya da yeri bulunmaz."
+    },
+    {
+      "q": "Bu bir olay tahmini mi?",
+      "a": "Hayır. Yılı, astrolojinin zamanlamayı okuduğu gibi okur: gelenek hangi günleri bir şeylere başlamak için uygun sayar, hangi haftaları yavaşlamak için daha uygun bulur. Sağlık, fiyat ya da tek bir olay hakkında hüküm vermez; pratik olan her zaman önce gelir."
+    },
+    {
+      "q": "Yorum netliği ne demek?",
+      "a": "Yorum netliği, yorumda ne kadar doğum bilgisi kullanıldığını gösterir: yalnızca Güneş burcu için %40, yalnızca doğum tarihi için %55, tarih, saat ve yer için %70. Bir şeyin gerçekleşme olasılığı değildir. 1° içindeki bir temas beş puan ekler."
+    }
+  ],
+  "yearScoreSection": {
+    "title": "Ocak 2027 almanağın",
+    "text": "bu puanı Ocak ayı için okur; haritana denk gelen dönüm noktalarını, odak ve toparlanma günlerini, bir takvim dosyasını ve bir baskı sürümünü ekler. Hepsi tarayıcında hesaplanır."
+  },
+  "monthComposer": {
+    "_about": "Parallel to characterSentence, leadSentence, daysSentence and reflection in copy.ts. {month} is the Intl month name; every sentence says 'ayı' after it so no suffix hangs on the placeholder.",
+    "characterQuiet": "{month} ayı yavaş gezegenler açısından sakin: hiçbiri Güneş'ine, Ay'ına, Merkür'üne, Venüs'üne ya da Mars'ına dokunmuyor.",
+    "characterFocus": "{month} ayı destekleyici ilerliyor: yavaş gezegenlerin havası baskı kurmaktan çok yardım ediyor.",
+    "characterReset": "{month} ayı daha yavaş bir tempo istiyor: yavaş gezegenlerin havası yardım etmekten çok baskı kuruyor.",
+    "characterBalanced": "{month} ayı dengeli: yavaş gezegenler uzun süre ne destek veriyor ne baskı kuruyor.",
+    "pointObject": {
+      "Sun": "yön duygunu",
+      "Moon": "ev yaşamını ve ruh hâllerini",
+      "Mercury": "planlarını ve konuşmalarını",
+      "Venus": "yakınlıklarını ve değer verdiğin şeyleri",
+      "Mars": "enerjini ve motivasyonunu"
+    },
+    "verb": {
+      "meets": "karşılıyor",
+      "supports": "destekliyor",
+      "stretches": "esnetiyor",
+      "pressesOn": "sıkıştırıyor",
+      "pullsAgainst": "ters yönden çekiyor"
+    },
+    "leadPattern": "{planet} {object} {verb}: {phrase}.",
+    "leadPhrase": {
+      "Jupiter": {
+        "support": "büyümeye alan ve kolay gelen yardım",
+        "mixed": "ölçülü olmayı isteyen bir büyüme",
+        "pressure": "ölçülü olmayı isteyen bir büyüme"
+      },
+      "Saturn": {
+        "support": "kalıcı olan düzenli çalışma",
+        "mixed": "kalıcı olan düzenli çalışma",
+        "pressure": "sabrı ve sonuna kadar götürmeyi ödüllendiren bir dönem"
+      },
+      "Uranus": {
+        "support": "seçtiğin değişiklikler için açılan kapılar",
+        "mixed": "planları esnek tutan bir değişim",
+        "pressure": "planlarını esnek tutmanı isteyen bir değişim"
+      },
+      "Neptune": {
+        "support": "daha yumuşak, hayal gücüne açık bir dönem",
+        "mixed": "bir kez daha bakılmak isteyen ayrıntılar",
+        "pressure": "söz vermeden önce bir kez daha bakılmak isteyen ayrıntılar"
+      },
+      "Pluto": {
+        "support": "temelden gelen kararlı bir dönüşüm",
+        "mixed": "zamanını alan derin bir değişim",
+        "pressure": "artık uymayanı bırakma zamanı"
+      }
+    },
+    "daysBoth": "Bir şeylere başlamak için en net günlerin {focus}; {reset} günlerini gözden geçirmeye ve dinlenmeye ayır.",
+    "daysFocusOnly": "Bir şeylere başlamak için en net günlerin {focus}.",
+    "daysResetOnly": "{reset} günlerini gözden geçirmeye ve dinlenmeye ayır.",
+    "dayListNote": "{days} {month}, for example '6, 12 ve 25 Ocak': the days join with 've' (Intl.ListFormat('tr-TR')) and the month name follows once.",
+    "reflection": {
+      "Sun": {
+        "support": "Zamanlamaya güvensen bu ay hangi işin altına adını koyardın?",
+        "mixed": "Hangi konuda büyük bir adımdan çok küçük bir adım işine yarar?",
+        "pressure": "Hangi tek taahhüt düzenli emeği hak ediyor, hangisi bekleyebilir?"
+      },
+      "Moon": {
+        "support": "Şu an evi rahat hissettiren ne, bundan daha fazlasını nasıl koruyabilirsin?",
+        "mixed": "Bu ay evde iyi bir akşam nasıl görünür?",
+        "pressure": "Nerede daha fazla dinlenmeye ihtiyacın var, bunun için neyi boşaltabilirsin?"
+      },
+      "Mercury": {
+        "support": "Hangi konuşma ya da plan ilerlemeye hazır?",
+        "mixed": "Hangi plan ilerlemeden önce bir konuşma daha istiyor?",
+        "pressure": "Göndermeden önce neyi bir kez daha okumalısın?"
+      },
+      "Venus": {
+        "support": "Zamanının daha çoğunu kime ya da neye ayırmak istiyorsun?",
+        "mixed": "Hoşlandığın hangi şeyi ertelemiş durumdasın?",
+        "pressure": "Zaman kısıtlıyken korumaya değer bulduğun şey ne?"
+      },
+      "Mars": {
+        "support": "Bu ay enerjin en çok nerede işe yarayacak?",
+        "mixed": "Hangi konuda düzenli bir tempo, bir koşudan daha iyi?",
+        "pressure": "Zorlamak yerine emeğini nerede yayabilirsin?"
+      },
+      "none": {
+        "support": "Hangi küçük alışkanlık bu ayı daha dengeli hissettirir?",
+        "mixed": "Bu ay hangi iş bir başlangıcı, hangisi bir bitişi hak ediyor?",
+        "pressure": "Yer açmak için bu ay neyi bırakabilirsin?"
+      }
+    }
+  },
+  "mechanics": {
+    "pace": "Tempo 10 üzerinden {score}: yavaş gezegenlerin Güneş'inle, Ay'ınla, Merkür'ünle, Venüs'ünle ve Mars'ınla kurduğu günlük temaslardan. Ortalama destek {support}, ortalama baskı {pressure}. Sıradan bir ay yaklaşık 5 alır.",
+    "leadWithSpan": "En güçlü temas: {title}; orb içinde {from} ile {to} arası, en yakın olduğu gün {peak}.",
+    "leadNoSpan": "En güçlü temas: {title}.",
+    "noLead": "Bu ay hiçbir yavaş gezegen Güneş'inle, Ay'ınla, Merkür'ünle, Venüs'ünle ya da Mars'ınla orb içine girmiyor.",
+    "personal": "Haritan, Ay'ın o günkü burcunun Güneş burcunla ilişkisini ekler; ayrıca Venüs, Mars, Jüpiter ve Satürn'ün Güneş'inle ve Venüs'ünle, doğum saati biliniyorsa Ay'ınla kurduğu tam temasları.",
+    "zone": "Günler kendi saatinle, {zone} saat diliminde sayılır.",
+    "turns": "Yavaş gezegenler tam tarihin iki yanında haftalarca yakın kalır; bu yüzden her dönüm noktasını bir tepe noktası olan bir mevsim gibi oku."
+  },
+  "page": {
+    "_about": "Static page sections from src/pages/2027-yearbook/index.astro that are not in ALMANAC_WORDS.",
+    "chaptersHeading": "On iki bölüm",
+    "methodHeading": "Almanak nasıl hazırlanıyor",
+    "methodLead": "Almanak, sitenin zaten yayımladığı üç hesabı tek bir haritayla karşılaştırır: her ayın temposu için {yearScore}, dönüm noktaları için {sky2027}, odak ve toparlanma günleri için {goodDays}.",
+    "methodNames": {
+      "yearScore": "Önündeki Yıl Puanı",
+      "sky2027": "2027 gökyüzün",
+      "goodDays": "iyi gün bulucu"
+    },
+    "methodSecond": "Her ay sade bir özetle açılır. Arkasındaki gezegenler, hesabı kontrol etmek isteyenler için bir dokunuş daha içeride, \"Ayın arkasındaki gökyüzü\" başlığının altında durur.",
+    "methodDetailsSummary": "Tarihler nereden geliyor",
+    "methodDetails": [
+      "Ortak gökyüzündeki burç geçişleri ve retro durakları, sitenin etkinlik sayfalarında yazdığı NASA JPL Horizons zamanlarıdır.",
+      "Kendi tarihlerin, puanların ve günlerin bu cihazda, sitenin harita motoruyla, haritandaki gezegen konumlarından hesaplanır.",
+      "Bir ayın temposu, Jüpiter'den Plüton'a yavaş gezegenlerin Güneş'inle, Ay'ınla, Merkür'ünle, Venüs'ünle ve Mars'ınla buluşmasından gelir; odak ve toparlanma günleri ise Ay'ın evresinden ve burcundan, rotasız Ay'dan, retrolardan, tutulmalardan ve o günkü Ay temaslarından, üzerine kendi haritan eklenerek çıkar."
+    ],
+    "moreNavLabel": "2027 hakkında daha fazlası",
+    "moreHeading": "2027 hakkında daha fazlası",
+    "moreLinks": [
+      {
+        "path": "/tr/your-2027-sky/",
+        "label": "2027 gökyüzün: yılın büyük anları, haritana göre"
+      },
+      {
+        "path": "/tr/year-score/",
+        "label": "Önümüzdeki on iki ay için Yıl Puanı",
+        "flag": "PUBLIC_YEAR_SCORE_ENABLED"
+      },
+      {
+        "path": "/tr/good-days/",
+        "label": "İyi gün bulucu",
+        "flag": "PUBLIC_GOOD_DAYS_ENABLED"
+      },
+      {
+        "path": "/tr/eclipses/2027/",
+        "label": "2027 tutulmaları"
+      },
+      {
+        "path": "/tr/mercury-retrograde/2027/",
+        "label": "2027'de Merkür retrosu"
+      },
+      {
+        "path": "/tr/transits/",
+        "label": "Transit takibi, gün gün"
+      }
+    ]
+  }
+}

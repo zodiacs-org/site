@@ -5,6 +5,7 @@
  * from the synastry math. The ephemeris never loads; visitors without a
  * saved chart see nothing at all.
  */
+import { visitReading } from '../lib/profile/visit-chart';
 import { useProfile } from '../lib/hooks/useProfile';
 import { findInterAspects } from '../lib/engine/synastry';
 import { TRANSIT_ORB, transitLine } from '../lib/transits';
@@ -47,7 +48,8 @@ export default function DailyForYou({
   transitsHref = '/transits/',
 }: Props) {
   const { profile, ready } = useProfile();
-  const chart = profile.charts
+  const visit = ready ? visitReading()?.chart : null;
+  const chart = (visit ? [visit] : profile.charts)
     .filter((candidate) => (
       typeof candidate?.name === 'string'
       && typeof candidate.updatedAt === 'string'
@@ -98,7 +100,8 @@ export default function DailyForYou({
   }
 
   const natal = chart.summary.bodies
-    .filter((body) => body && typeof body.body === 'string' && Number.isFinite(body.lon))
+    .filter((body) => body && typeof body.body === 'string' && Number.isFinite(body.lon)
+      && (!visit || visit.birth.timeKnown || body.body !== 'Moon'))
     .map(({ body, lon }) => ({ body, lon }));
   const sky = daily.bodies
     .filter((b) => MOVERS.has(b.body))
@@ -108,7 +111,7 @@ export default function DailyForYou({
   const hits = aspects.filter((a) => a.orb <= TRANSIT_ORB).slice(0, 3);
   const nearest = aspects[0] ?? null;
 
-  const handle = chart.name.split('·')[0].trim() || chart.name;
+  const handle = visit ? labels.forYourChart : chart.name.split('·')[0].trim() || chart.name;
   const sunSign = sign ? signBySlug(sign) : null;
 
   return (
@@ -120,7 +123,8 @@ export default function DailyForYou({
           aria-label={`${handle}, ${daily.date}`}
           title={`${handle} · ${daily.date}`}
         >
-          Saved chart · {daily.date}
+          {/* Two pieces of text, as in the placeholder: a third moves the date by a fraction of a pixel. */}
+          {visit ? `${labels.forYourChart} · ` : 'Saved chart · '}{daily.date}
         </span>
       </div>
       <div class="dfy__body">
