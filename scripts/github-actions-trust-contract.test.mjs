@@ -401,6 +401,336 @@ describe('GitHub Actions trust boundaries', () => {
     expect(body).toContain('printf \'**Independent review** of %s (verdict: %s)\\n\\n\' "$SHA" "$verdict"');
   });
 
+  it("lets the dependency audit read main's code and write one issue, and nothing else", async () => {
+    const body = await readFile(resolve(workflowsRoot, 'dependency-advisories.yml'), 'utf8');
+    // Its own schedule and a manual run, on main only; never a pull request's code.
+    expect(body).toMatch(/^on:\n {2}schedule:\n {4}- cron: "41 12 \* \* \*" #[^\n]*\n {4}- cron: "41 19 \* \* \*" #[^\n]*\n {2}workflow_dispatch:\n\n/mu);
+    expect(body).not.toMatch(/^\s*(?:push|pull_request|pull_request_target|repository_dispatch|workflow_run|workflow_call|deployment_status)\s*:/mu);
+    expect(body).toContain("    if: github.ref == 'refs/heads/main'\n");
+    // Least privilege: read at the top, issues in its one job, no secret.
+    expect(body).toContain('permissions:\n  contents: read\n\n');
+    expect(body.match(/^ {4}permissions:\n {6}contents: read\n {6}issues: write\n {4}steps:\n/gmu)).toHaveLength(1);
+    expect(body.match(/^\s*permissions:/gmu)).toHaveLength(2);
+    expect(body.match(/: write$/gmu)).toHaveLength(1);
+    expect(body).not.toMatch(/secrets\.|environment:/u);
+    expect(body).toContain('persist-credentials: false');
+    // The same audit as Build & Check, command for command, on the same tree,
+    // installed without running any package's install script; here workflow
+    // commands stay off while npm prints advisory titles, and come back on
+    // however the audit ends.
+    const gate = (text) => text.match(/\n {6}- name: Dependency advisories stay at zero\n[\s\S]*?\n {8}run: \|\n((?: {10}.+\n)+)/u)?.[1];
+    const siteCheck = await readFile(resolve(workflowsRoot, 'site-check.yml'), 'utf8');
+    const guard = [
+      '          token=$(openssl rand -hex 16)\n',
+      '          trap \'echo "::$token::"\' EXIT\n',
+      '          echo "::stop-commands::$token"\n',
+    ].join('');
+    expect(gate(body)).toBe(`${guard}          node scripts/audit-with-retry.mjs --omit=dev\n          node scripts/audit-with-retry.mjs --audit-level=high\n`);
+    expect(gate(body).slice(guard.length)).toBe(gate(siteCheck));
+    expect(body).toContain('        run: npm ci --ignore-scripts\n');
+    expect(body.match(/\bnpm (?:ci|install|i)\b/gu)).toHaveLength(1);
+    // It reports. It never fixes, commits, pushes, dispatches or touches a pull request.
+    expect(body).not.toMatch(/audit fix|git (?:push|commit)|gh (?:pr|workflow|api|run|release)\b|publish-through-pr|contents: write/u);
+    const ghCalls = [...body.matchAll(/\bgh (\w+ \w+)/gu)].map((match) => match[1]);
+    expect([...new Set(ghCalls)].sort()).toEqual(['issue close', 'issue comment', 'issue create', 'issue edit', 'issue list', 'issue view']);
+    // Every value from the run reaches the issue step through its environment,
+    // and nothing from npm's reports becomes a step output or an environment
+    // value: the report step writes one of three fixed words, and the
+    // fingerprint travels in a file.
+    const issueStep = body.match(/\n {6}- name: Open, update or close the advisory issue\n[\s\S]*?\n {8}run: \|\n([\s\S]*?)\n\n {6}- name:/u)?.[1] ?? '';
+    expect(issueStep).not.toContain('${{');
+    const script = issueStep.replace(/^ {10}/gmu, '');
+    expect(body.match(/GITHUB_OUTPUT/gu)).toHaveLength(1);
+    expect(body).toContain('            findings|clean|unreadable) echo "state=$state" >> "$GITHUB_OUTPUT" ;;\n');
+    expect(body).not.toMatch(/GITHUB_ENV|GITHUB_PATH|outputs\.fingerprint|set-output/u);
+    expect(body).toContain('          FINGERPRINT_FILE: ${{ runner.temp }}/advisories.fingerprint\n');
+    const runBlock = (name) => (body.match(new RegExp(`\\n {6}- name: ${name}\\n[\\s\\S]*?\\n {8}run: \\|\\n((?: {10}.*\\n|\\n)+)`, 'u'))?.[1] ?? '')
+      .replace(/^ {10}/gmu, '');
+
+    // Run that step with a stand-in gh that keeps one issue list and logs each call.
+    const dir = await mkdtemp(resolve(tmpdir(), 'dependency-advisories-'));
+    try {
+      const gh = resolve(dir, 'gh');
+      await writeFile(gh, [
+        '#!/usr/bin/env bash',
+        'printf "%s\\n" "$*" >> "$FAKE_LOG"',
+        'case "$1 $2" in',
+        '  "issue list") while [ "$#" -gt 0 ]; do [ "$1" = "--jq" ] && { shift; exec jq -r "$1" <<< "$FAKE_ISSUES"; }; shift; done ;;',
+        '  "issue view") while [ "$#" -gt 0 ]; do [ "$1" = "--jq" ] && { shift; exec jq -r "$1" <<< "$FAKE_VIEW"; }; shift; done ;;',
+        'esac',
+        'exit 0',
+        '',
+      ].join('\n'));
+      await chmod(gh, 0o755);
+      const bodyFile = resolve(dir, 'advisories.md');
+      await writeFile(bodyFile, 'text\n<!-- dependency-advisories: css-what:GHSA-4x64-245j-54h4 -->\n');
+      const title = 'Dependency advisories will block the next daily edition';
+      let n = 0;
+      const fingerprintFile = resolve(dir, 'advisories.fingerprint');
+      const step = async ({ state, fingerprint = '', issues = [], view = '' }) => {
+        const log = resolve(dir, `log-${n++}`);
+        await writeFile(log, '');
+        await writeFile(fingerprintFile, fingerprint ? `${fingerprint}\n` : '');
+        const run = spawnSync('bash', ['-e', '-o', 'pipefail', '-c', script], {
+          encoding: 'utf8',
+          env: {
+            PATH: `${dir}:${process.env.PATH}`,
+            FAKE_LOG: log,
+            FAKE_ISSUES: JSON.stringify(issues),
+            FAKE_VIEW: JSON.stringify({ body: view }),
+            STATE: state,
+            FINGERPRINT_FILE: fingerprintFile,
+            BODY_FILE: bodyFile,
+            SHA: 'abc123',
+            RUN_URL: 'https://github.com/o/r/actions/runs/9',
+          },
+        });
+        expect(run.status, run.stderr).toBe(0);
+        const calls = (await readFile(log, 'utf8')).trim().split('\n').filter(Boolean);
+        // It looks only among issues the workflow token opened.
+        expect(calls[0]).toBe(`issue list --state open --search in:title "${title}" author:app/github-actions --json number,title,author --jq map(select(.title == "${title}" and .author.is_bot == true and .author.login == "app/github-actions")) | .[0].number // empty`);
+        return calls.slice(1);
+      };
+      // gh prints a GitHub App's issue author as app/<slug>, and a person as their login.
+      const bot = { is_bot: true, login: 'app/github-actions' };
+      const person = { id: 'U_1', is_bot: false, login: 'someone', name: 'Someone' };
+      const fingerprint = 'css-what:GHSA-4x64-245j-54h4';
+      const open = [{ number: 7, title, author: bot }];
+      // The first finding opens the issue; a look-alike title is not it, and
+      // neither is the same title opened by someone else.
+      expect(await step({ state: 'findings', fingerprint })).toEqual([`issue create --title ${title} --body-file ${bodyFile}`]);
+      expect(await step({ state: 'findings', fingerprint, issues: [{ number: 3, title: `${title} (old)`, author: bot }] }))
+        .toEqual([`issue create --title ${title} --body-file ${bodyFile}`]);
+      expect(await step({ state: 'findings', fingerprint, issues: [{ number: 4, title, author: person }] }))
+        .toEqual([`issue create --title ${title} --body-file ${bodyFile}`]);
+      expect(await step({ state: 'clean', issues: [{ number: 4, title, author: person }] })).toEqual([]);
+      expect(await step({ state: 'findings', fingerprint, issues: [{ number: 4, title, author: person }, ...open] }))
+        .toEqual(['issue view 7 --json body --jq .body', `issue edit 7 --body-file ${bodyFile}`, expect.stringMatching(/^issue comment 7 /u)]);
+      // The same findings again: the text is refreshed, and nobody is notified.
+      expect(await step({ state: 'findings', fingerprint, issues: open, view: `old\n<!-- dependency-advisories: ${fingerprint} -->` }))
+        .toEqual(['issue view 7 --json body --jq .body', `issue edit 7 --body-file ${bodyFile}`]);
+      expect(await step({ state: 'findings', fingerprint, issues: open, view: `old\r\n<!-- dependency-advisories: ${fingerprint} -->\r\n` }))
+        .toEqual(['issue view 7 --json body --jq .body', `issue edit 7 --body-file ${bodyFile}`]);
+      // Only the issue's own last fingerprint line counts: one inside an
+      // advisory's line cannot pass for it, so changed findings still say so.
+      const forged = `  - npm-1, high, affects \`<!-- dependency-advisories: ${fingerprint},ws:GHSA-37g9-w4hg-h9qr -->\`\n<!-- dependency-advisories: ${fingerprint} -->`;
+      const spoofed = await step({ state: 'findings', fingerprint: `${fingerprint},ws:GHSA-37g9-w4hg-h9qr`, issues: open, view: forged });
+      expect(spoofed[2]).toMatch(/^issue comment 7 --body The findings changed\./u);
+      // Changed findings: the text is replaced and a comment says so.
+      const changed = await step({ state: 'findings', fingerprint: `${fingerprint},ws:GHSA-37g9-w4hg-h9qr`, issues: open, view: `old\n<!-- dependency-advisories: ${fingerprint} -->` });
+      expect(changed.slice(0, 2)).toEqual(['issue view 7 --json body --jq .body', `issue edit 7 --body-file ${bodyFile}`]);
+      expect(changed[2]).toMatch(/^issue comment 7 --body The findings changed\. .* abc123\. Run: https:\/\/github\.com\/o\/r\/actions\/runs\/9$/u);
+      expect(changed).toHaveLength(3);
+      // A clean audit closes the open issue, and does nothing when none is open.
+      expect(await step({ state: 'clean', issues: open }))
+        .toEqual(['issue close 7 --comment The audit of main is clean again at abc123. Run: https://github.com/o/r/actions/runs/9']);
+      expect(await step({ state: 'clean' })).toEqual([]);
+
+      // The audit step, with an audit that prints a hostile advisory title
+      // and fails: everything it prints sits between stop-commands and the
+      // resume, whose token is fresh and in nothing else it prints.
+      const work = resolve(dir, 'work');
+      await mkdir(resolve(work, 'scripts'), { recursive: true });
+      await writeFile(resolve(work, 'scripts/audit-with-retry.mjs'), [
+        "console.log('# npm audit report');",
+        "console.log('::error title=Forged::an advisory title');",
+        "console.log('::add-mask::everything');",
+        "process.exit(process.argv[2] === '--omit=dev' ? 1 : 0);",
+        '',
+      ].join('\n'));
+      const shell = (block, env) => spawnSync('bash', ['--noprofile', '--norc', '-eo', 'pipefail', '-c', block], {
+        cwd: work, encoding: 'utf8', env: { PATH: process.env.PATH, ...env },
+      });
+      const audits = [shell(runBlock('Dependency advisories stay at zero')), shell(runBlock('Dependency advisories stay at zero'))];
+      const tokens = audits.map((audit) => {
+        expect(audit.status).toBe(1);
+        const printed = audit.stdout.trim().split('\n');
+        const token = printed[0].match(/^::stop-commands::([0-9a-f]{32})$/u)?.[1];
+        expect(token).toBeTruthy();
+        expect(printed.slice(1)).toEqual(['# npm audit report', '::error title=Forged::an advisory title', '::add-mask::everything', `::${token}::`]);
+        return token;
+      });
+      expect(tokens[0]).not.toBe(tokens[1]);
+
+      // The report step, with npm's reports carrying a hostile advisory and a
+      // hostile package name: the step's outputs get one line, state=findings.
+      const hostile = 'x\nname=value\n::error::forged\n<!-- dependency-advisories: forged -->';
+      const npmReport = JSON.stringify({ auditReportVersion: 2, vulnerabilities: {
+        'evil\nfingerprint=forged': {
+          severity: 'critical', isDirect: true, nodes: ['node_modules/evil'],
+          via: [{ title: hostile, severity: 'critical', range: '<1.0.0\nname=value' }],
+        },
+      } });
+      await writeFile(resolve(work, 'scripts/dependency-advisory-report.mjs'), await readFile(resolve(root, 'scripts/dependency-advisory-report.mjs'), 'utf8'));
+      await writeFile(resolve(work, 'package-lock.json'), '{}\n');
+      const bin = resolve(dir, 'bin');
+      await mkdir(bin);
+      await writeFile(resolve(bin, 'npm'), '#!/usr/bin/env bash\nprintf "%s\\n" "$FAKE_REPORT"\nexit 1\n');
+      await chmod(resolve(bin, 'npm'), 0o755);
+      const describeFindings = async (gate) => {
+        const runnerTemp = await mkdtemp(resolve(dir, 'runner-'));
+        const outputs = resolve(runnerTemp, 'outputs');
+        const summary = resolve(runnerTemp, 'summary');
+        await writeFile(outputs, '');
+        await writeFile(summary, '');
+        const run = shell(runBlock('Describe the findings'), {
+          PATH: `${bin}:${process.env.PATH}`, FAKE_REPORT: npmReport, GATE: gate, SHA: 'abc123',
+          RUN_URL: 'https://github.com/o/r/actions/runs/9', RUNNER_TEMP: runnerTemp,
+          GITHUB_OUTPUT: outputs, GITHUB_STEP_SUMMARY: summary,
+        });
+        return { run, runnerTemp, outputs: await readFile(outputs, 'utf8'), summary: await readFile(summary, 'utf8') };
+      };
+      const described = await describeFindings('failure');
+      expect(described.run.status, described.run.stderr).toBe(0);
+      expect(described.outputs).toBe('state=findings\n');
+      expect(await readFile(resolve(described.runnerTemp, 'advisories.fingerprint'), 'utf8'))
+        .toMatch(/^unnamed-package-[0-9a-f]{12}:advisory-[0-9a-f]{12}\n$/u);
+      const summaryLines = described.summary.trimEnd().split('\n');
+      expect(summaryLines.filter((line) => /^\s*(?:::|name=|fingerprint=|<!--)/u.test(line))).toEqual([summaryLines.at(-1)]);
+      expect(summaryLines.at(-1)).toMatch(/^<!-- dependency-advisories: unnamed-package-[0-9a-f]{12}:advisory-[0-9a-f]{12} -->$/u);
+      // A report that fails writes no output at all, and fails the step.
+      const refused = await describeFindings('skipped');
+      expect(refused.run.status).not.toBe(0);
+      expect(refused.outputs).toBe('');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("ends Build & Check with the merge gate on main's edition, and leaves publishing's runs as they were", async () => {
+    const body = await readFile(resolve(workflowsRoot, 'site-check.yml'), 'utf8');
+    // No separate workflow: the gate is part of a required check.
+    expect((await workflows()).map(({ name }) => name)).not.toContain('edition-merge-gate.yml');
+    // The triggers and the required job's name and shape are unchanged:
+    // publishing dispatches this workflow with scope_base and waits for the
+    // required context "Build & Check" by that name.
+    expect(body).toMatch(/^on:\n {2}push:\n {4}branches:\n {6}- main\n(?: {2}#.*\n)* {2}pull_request:\n {2}workflow_dispatch:\n {4}inputs:\n {6}scope_base:\n/mu);
+    expect(body).toContain('\n  build-check:\n    name: Build & Check\n    runs-on: ubuntu-latest\n    timeout-minutes: 90\n    steps:\n');
+    // The gate is the job's last step, under its exact condition: an ordinary
+    // pull request, whatever its base (one into another branch can be
+    // retargeted to main without a new run), never a push, a dispatch, a
+    // publish/ head or a cancelled run.
+    const job = body.slice(body.indexOf('\n  build-check:\n'), body.indexOf('\n  legacy-drift:\n'));
+    const stepNames = [...job.matchAll(/\n {6}- name: (.+)/gu)].map((match) => match[1]);
+    expect(stepNames.at(-1)).toBe("Today's edition is on main (merge gate)");
+    const step = job.slice(job.lastIndexOf("\n      - name: Today's edition is on main (merge gate)\n"));
+    expect(step).toContain("\n        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'publish/') && !cancelled()\n");
+    expect(step).not.toMatch(/base_ref|GITHUB_BASE_REF/u);
+    expect(step).toContain('\n        timeout-minutes: 2\n');
+    expect(step).not.toMatch(/continue-on-error|working-directory|\n {8}env:/u);
+    expect(body.match(/--strict/gu)).toHaveLength(1);
+    const runStep = step.match(/\n {8}run: \|\n((?: {10}.*\n)+)/u)?.[1] ?? '';
+    expect(runStep).toContain('          if node scripts/verify-daily-freshness.mjs --max-age 0 --strict --daily "$main_daily"; then\n');
+    expect(runStep).not.toContain('${{');
+    expect(runStep).not.toMatch(/[\u2013\u2014]/u);
+    // It needs no write scope and no secret: the workflow stays read-only.
+    expect(body).toContain('\npermissions:\n  contents: read\n\n');
+    expect(body).not.toMatch(/: write\b|secrets\./u);
+
+    // Publishing never sees the step: publish-through-pr.sh waits only for the
+    // base branch's required checks, matched by name, counts a skipped run as
+    // passed, and dispatches no workflow but these three; its runs of this
+    // workflow are dispatches, where the step is skipped.
+    const publish = await readFile(resolve(root, 'scripts/publish-through-pr.sh'), 'utf8');
+    expect(publish).toContain('.protection.required_status_checks.contexts[]?');
+    expect(publish).toContain('copies=$(jq -c --arg name "$context" \'[.[] | select(.name == $name)]\' <<<"$runs")');
+    expect(publish).toContain('(.conclusion | IN("success", "skipped", "neutral") | not)');
+    expect([...new Set([...publish.matchAll(/gh workflow run (\S+)/gu)].map((match) => match[1]))].sort())
+      .toEqual(['site-check.yml', 'site-publish.yml', 'sitemap-dates.yml']);
+    expect(publish).toContain('branch="publish/${slug}-');
+    expect(publish).not.toMatch(/merge gate|--strict/u);
+
+    // Run the step in a clone whose own daily.json is stale, against an origin
+    // whose main moves, as a re-run after the edition lands would see it.
+    const script = runStep.replace(/^ {10}/gmu, '');
+    const dir = await mkdtemp(resolve(tmpdir(), 'merge-gate-'));
+    const git = (cwd, ...args) => {
+      const result = spawnSync('git', ['-c', 'user.name=test', '-c', 'user.email=test@example.invalid', ...args], { cwd, encoding: 'utf8' });
+      expect(result.status, result.stderr).toBe(0);
+    };
+    try {
+      const origin = resolve(dir, 'origin');
+      const work = resolve(dir, 'work');
+      await mkdir(resolve(origin, 'src/data'), { recursive: true });
+      git(origin, 'init', '-q', '-b', 'main');
+      const land = async (date) => {
+        await writeFile(resolve(origin, 'src/data/daily.json'), JSON.stringify({ date }));
+        git(origin, 'add', '.');
+        git(origin, 'commit', '-q', '-m', date);
+      };
+      await land('2026-08-01');
+      git(dir, 'clone', '-q', origin, work);
+      for (const path of ['scripts/verify-daily-freshness.mjs', 'scripts/horoscope-freshness-lib.mjs', 'src/lib/horoscope-month.mjs']) {
+        await mkdir(dirname(resolve(work, path)), { recursive: true });
+        await writeFile(resolve(work, path), await readFile(resolve(root, path)));
+      }
+      // The checkout's own edition is older still: the step must not read it.
+      await writeFile(resolve(work, 'src/data/daily.json'), JSON.stringify({ date: '2026-07-30' }));
+      const gate = (at, pullRequest = {}) => spawnSync('bash', ['-e', '-o', 'pipefail', '-c', script], {
+        cwd: work,
+        encoding: 'utf8',
+        env: {
+          PATH: process.env.PATH,
+          HOME: dir,
+          RUNNER_TEMP: dir,
+          GITHUB_ACTIONS: 'true',
+          GITHUB_EVENT_NAME: 'pull_request',
+          GITHUB_HEAD_REF: 'claude/some-fix',
+          GITHUB_BASE_REF: 'main',
+          ...pullRequest,
+          ZODIACS_FROZEN_CLOCK: at,
+          NODE_OPTIONS: `--import=${resolve(root, 'scripts/frozen-clock.mjs')}`,
+        },
+      });
+      // A stacked pull request, into a branch that already carries today's
+      // edition: the step still reads main's, not its base's.
+      const stacked = { GITHUB_HEAD_REF: 'claude/stacked-fix', GITHUB_BASE_REF: 'claude/base' };
+      git(origin, 'checkout', '-q', '-b', 'claude/base');
+      await writeFile(resolve(origin, 'src/data/daily.json'), JSON.stringify({ date: '2026-08-02' }));
+      git(origin, 'commit', '-qam', 'base ahead');
+      git(origin, 'checkout', '-q', 'main');
+      const evening = gate('2026-08-01T23:59:00.000Z');
+      expect(evening.status, evening.stderr).toBe(0);
+      expect(evening.stdout).toContain("Main carries today's UTC edition as of ");
+      const late = gate('2026-08-02T00:40:00.000Z');
+      expect(late.status).toBe(1);
+      expect(late.stdout).toContain(
+        "::error title=Today's edition is not on main yet::The daily edition for today, 2026-08-02 UTC, has not landed on main yet: main carries 2026-08-01."
+        + " The steps above and this pull request's other checks are real results. Do not merge until the edition lands."
+        + ' Nothing in this pull request needs fixing. Once the edition has landed, merge main into the branch or re-run this job to clear it.'
+        + ' This step reflects main at the moment it ran.\n',
+      );
+      // Two days old: still late, and still said so.
+      const later = gate('2026-08-03T00:10:00.000Z');
+      expect(later.status).toBe(1);
+      expect(later.stdout).toContain("::error title=Today's edition is not on main yet::The daily edition for today, 2026-08-03 UTC, has not landed on main yet: main carries 2026-08-01.");
+      const stackedLate = gate('2026-08-02T00:45:00.000Z', stacked);
+      expect(stackedLate.status).toBe(1);
+      expect(stackedLate.stdout).toContain("::error title=Today's edition is not on main yet::The daily edition for today, 2026-08-02 UTC, has not landed on main yet: main carries 2026-08-01.");
+      // The edition lands on main: the same step, re-run, reads it, on the
+      // stacked pull request too.
+      await land('2026-08-02');
+      const rerun = gate('2026-08-02T00:50:00.000Z');
+      expect(rerun.status, rerun.stderr).toBe(0);
+      const stackedLanded = gate('2026-08-02T00:50:00.000Z', stacked);
+      expect(stackedLanded.status, stackedLanded.stderr).toBe(0);
+      expect(stackedLanded.stdout).toContain("verify-daily-freshness: PASS");
+      // A failure that is not a late edition is not reported as one.
+      await writeFile(resolve(origin, 'src/data/daily.json'), '{"date":"2026-08-03"}');
+      git(origin, 'commit', '-qam', 'ahead');
+      const ahead = gate('2026-08-02T00:55:00.000Z');
+      expect(ahead.status).toBe(1);
+      expect(ahead.stdout).toContain("::error title=The merge gate could not read main::The gate failed on main's edition (2026-08-03) for a reason other than a late edition");
+      expect(ahead.stdout).not.toContain('has not landed');
+      await rm(origin, { recursive: true, force: true });
+      const unreachable = gate('2026-08-02T01:00:00.000Z');
+      expect(unreachable.status).toBe(1);
+      expect(unreachable.stdout).toContain('::error title=The merge gate could not read main::Reading src/data/daily.json from main failed; re-run this job.');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
   it('pins preview probes to the configured project and team hostname family', async () => {
     const smoke = await readFile(resolve(root, 'scripts/smoke-preview-functions.mjs'), 'utf8');
     expect(smoke).toContain('deploymentProjectId !== expectedProjectId');

@@ -95,6 +95,21 @@ const SHARE_COPY = {
   sendImage: 'Download the picture',
 } as const;
 
+// The card on a comparison opened from a private invite link
+// (/compatibility/invite/). The reader is the one invited; the first side is
+// the inviter's and carries no name, so the card is addressed to the person
+// who invited them, never to the reader's own side.
+const REPLY_COPY = {
+  sendCue: 'Before anything else',
+  sendTitle: 'Send this back to the person who invited you.',
+  sendBody: "They can't see this reading yet. It happened here, on your device. One tap makes a picture of it and a private link that carries both charts as positions, with no birth details, so they can open the same reading.",
+  sendShare: 'Share it back',
+  sendShareText: 'Our charts, read together, from zodiacs.org',
+  sendCopy: 'Copy the private link',
+  sendCopied: 'Link copied. It carries chart positions and the two labels, with no birth details.',
+  sendImage: 'Download the picture',
+} as const;
+
 function download(blob: Blob) {
   const url = URL.createObjectURL(blob);
   const anchor = document.createElement('a');
@@ -119,10 +134,14 @@ export function SendBackCard({
   summary: PairSummary;
   inviterLabel: string;
   onReturned?: (method: SendMethod) => void;
-  /** `return` completes an invitation; `share` offers a plain result to the other person. */
-  variant?: 'return' | 'share';
+  /**
+   * `return` completes an invitation; `share` offers a plain result to the
+   * other person; `reply` sends a result opened from a private invite link back
+   * to the person who sent it.
+   */
+  variant?: 'return' | 'share' | 'reply';
 }) {
-  const wording = variant === 'share' ? SHARE_COPY : COPY;
+  const wording = variant === 'share' ? SHARE_COPY : variant === 'reply' ? REPLY_COPY : COPY;
   const [blob, setBlob] = useState<Blob | null>(null);
   const [state, setState] = useState<ActionState>('preparing');
   const [bigThree, setBigThree] = useState<{

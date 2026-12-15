@@ -32,6 +32,50 @@ export function prestagedEditionDate(env = process.env) {
   return PUBLICATION_BRANCH.exec(branch ?? '')?.[1] ?? null;
 }
 
+// One day of grace, for an ordinary pull request's own checks and nowhere else.
+// From 00:00 UTC until the day's edition lands, main still carries yesterday's
+// edition, so a build of main or of anything branched from it is one UTC day
+// old. Before this grace every pull request then failed the freshness gates,
+// and a fix the late edition needed could not go green without the edition
+// (#1326 on 2026-12-02, #1394 on 2026-12-10). Now a pull request check in
+// GitHub Actions accepts an edition exactly one day old. Everything else stays
+// at the deployment rule, a page labeled as current uses today's UTC edition:
+// every Vercel build (production and preview), a push to main, a dispatched
+// or scheduled run, a local build, and a pull request from a publication
+// branch (publish/...), whose checks run exactly as before, the pre-staged
+// clock above included. Two days old fails everywhere.
+//
+// A pull request in that window is not a safe merge. Main's own checks and
+// the production build stay strict, so a merge then leaves main red and the
+// live site on its previous deploy until the edition lands, and it moves main
+// under a publishing run that is already in flight, which closes its pull
+// request unmerged (refuse_moved_base in scripts/publish-through-pr.sh) and
+// leaves the day's edition to Dias. So on every such pull request, whatever
+// its base, the last step of Site Check's Build & Check, a required check,
+// runs the daily gate with --strict (allowedEditionAge below) on main's
+// edition as main is when the step runs, and keeps that check red meanwhile;
+// the grace gives every other step and check its real result.
+const PUBLICATION_BRANCH_PREFIX = 'publish/';
+
+export function pullRequestEditionGraceDays(env = process.env) {
+  if (env.VERCEL || env.VERCEL_ENV) return 0;
+  if (env.GITHUB_ACTIONS !== 'true' || env.GITHUB_EVENT_NAME !== 'pull_request') return 0;
+  const head = env.GITHUB_HEAD_REF ?? '';
+  if (!head || head.startsWith(PUBLICATION_BRANCH_PREFIX)) return 0;
+  return 1;
+}
+
+/**
+ * The largest edition age a gate accepts here: its own maximum, or a pull
+ * request's one day. `strict` refuses the grace wherever the gate runs:
+ * Build & Check's last step, "Today's edition is on main (merge gate)"
+ * (.github/workflows/site-check.yml), asks it, so that required check stays
+ * red while main's edition is a day old.
+ */
+export function allowedEditionAge(maxAge = 0, env = process.env, { strict = false } = {}) {
+  return strict ? maxAge : Math.max(maxAge, pullRequestEditionGraceDays(env));
+}
+
 export function publicationClock(editionDate, now = new Date(), env = process.env) {
   if (!editionDate || prestagedEditionDate(env) !== editionDate) return now;
   const start = new Date(`${editionDate}T00:00:00.000Z`);
@@ -99,6 +143,7 @@ export function hasCompleteLiveHoroscopeMonth(monthlyEntries, month) {
 
 export function assertHoroscopePackageFreshness({
   now = new Date(),
+  maxAge = 0,
   daily,
   publication,
   manifest,
@@ -108,6 +153,12 @@ export function assertHoroscopePackageFreshness({
 }) {
   const currentDate = utcDate(now);
   const currentMonth = currentDate.slice(0, 7);
+  // At max age 0 every part of the package is dated today. A pull request's
+  // day of grace (allowedEditionAge) lets the package be the day before
+  // instead, still all of one date; the monthly edition below always follows
+  // the real month.
+  const packageDate = maxAge === 0 ? currentDate : daily?.date;
+  if (maxAge !== 0) assertEditionAge(packageDate, now, maxAge);
   const aligned = [
     ['daily facts', daily?.date],
     ['daily publication', publication?.date],
@@ -115,8 +166,10 @@ export function assertHoroscopePackageFreshness({
     ['horoscope program', program?.anchorDate],
   ];
   for (const [label, date] of aligned) {
-    if (date !== currentDate) {
-      throw new Error(`${label} date ${String(date)} does not match current UTC date ${currentDate}`);
+    if (date !== packageDate) {
+      throw new Error(maxAge === 0
+        ? `${label} date ${String(date)} does not match current UTC date ${currentDate}`
+        : `${label} date ${String(date)} does not match daily edition ${packageDate}`);
     }
   }
   if (transits?.month !== currentMonth) {

@@ -10,16 +10,19 @@ structured data, the Year Ahead Score page's link or the assistant's site
 guide (`docs/positioning/site.md`: "With checkout off, no price appears
 anywhere a visitor or a search engine reads. A free month is a gift, not a
 teaser."). With it on, January stays free and the other eleven months open
-with a $12 one-time unlock, for yourself or as a gift; a gift prints as a
-one-page card with a QR code, and anyone can preview the card with a sample
-code before buying. Track B (Simastry Web and iOS sync) is parked and not
-touched here.
+with a $12 one-time unlock, for yourself or as a gift; a gift is sent as a
+link or printed as a one-page card with a QR code, and anyone can preview the
+card with a sample code before buying. The price appears only after the
+reader's January has been read, never in the hero or before a chart is open
+(ZOD-461). Track B (Simastry Web and iOS sync) is parked and not touched here.
 
 Every word that turns on the switch lives in one place:
 `src/lib/yearbook/copy.ts` keeps `ALMANAC_WORDS`, which any build may show,
 apart from `CHECKOUT_WORDS` in `src/lib/yearbook/copy-checkout.ts`, which only
 a build with checkout on shows (the island fetches that module behind the
-switch, so a build with checkout off neither fetches nor bundles it), and
+switch, so a build with checkout off neither fetches nor bundles it; the same
+goes for the checkout's views, `src/islands/Yearbook2027Checkout.tsx`, and
+for `src/lib/yearbook/keep-chart.ts`), and
 `src/lib/yearbook/page.ts` (`almanacPage`, `almanacYearScoreSection`) picks
 the page's words, questions and structured data from the switch alone. With
 checkout off the structured data marks the page `isAccessibleForFree` and
@@ -64,13 +67,21 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
   `privateSurface`, `clientUi`), the static "twelve chapters" of the shared sky,
   the method note and the questions, with its switched words from
   `src/lib/yearbook/page.ts`.
-- `src/islands/Yearbook2027.tsx`: chooser, almanac and tools in every build;
-  the offer, the code box and the gift card only with checkout on. Print and
-  the calendar file wait, disabled and saying why, until every open month has
-  its days (`AlmanacExports`, `printAlmanac`), so neither holds part of the
-  year. A month's
-  "Reading confidence" sits in the summary of "The sky behind" that month,
-  beside the reading's basis, not beside its pace.
+- `src/islands/Yearbook2027.tsx`: chooser, almanac (`AlmanacBook`) and tools
+  in every build. Print and the calendar file wait, disabled and saying why,
+  until every open month has its days (`AlmanacExports`, `printAlmanac`), so
+  neither holds part of the year. A month's "Reading confidence" sits in the
+  summary of "The sky behind" that month, beside the reading's basis, not
+  beside its pace. The hero's button (`data-yearbook-start`) jumps to the
+  chooser without a script; once the island runs, the same click opens the
+  birth details, or brings a saved chart's Open button forward.
+- `src/islands/Yearbook2027Checkout.tsx`: the checkout's views, loaded only
+  behind the switch: `CodeBox` (the quiet "Already have a gift or unlock
+  code?" under the chooser), `AlmanacOffer` (the reader's February and the
+  offer, after January), `UnlockPanel` (the open year and the code to keep)
+  and `GiftCard`.
+- `src/lib/yearbook/keep-chart.ts`: with checkout on, the opt-in save of a
+  typed chart and the note of which saved chart to open after paying.
 - `src/components/yearbook/AlmanacEmblem.tsx`: the inline SVG mark (horizon,
   meridian, ecliptic at 23.44°, twelve month marks in the season sign hues;
   each mark grows with the month's pace and the horizon leans with the year),
@@ -78,13 +89,14 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
   "What it looks like" below.
 - `src/lib/yearbook/`: `edition.ts`, `copy.ts`, `copy-checkout.ts`, `page.ts`,
   `guards.ts`, `compose.ts`, `compute.ts`, `calendar.ts`, `unlock.ts`,
-  `checkout-client.ts`, `checkout-api.ts`, `gift-card.ts`, `qr.ts`,
+  `checkout-client.ts`, `checkout-api.ts`, `keep-chart.ts`, `gift-card.ts`, `qr.ts`,
   `sky-marks.ts`, `specimen.ts`, `share.ts`, `emblem.ts`, `cover-card.ts`,
   and their tests (`yearbook.test.ts`, `checkout-api.test.ts`, `qr.test.ts`,
   `sky-marks.test.ts`, `specimen.test.ts`, `share.test.ts`,
   `cover-card.test.ts`). `yearbook.test.ts` renders the island built both ways
   (`vi.stubEnv`) and holds each build's page words, questions and structured
-  data.
+  data; it also bundles the island with esbuild, the switch off, and fails on
+  any `$12`, "checkout", "stripe" or "In the full almanac" in it.
 - `src/styles/yearbook.css`: the page, the chooser, the almanac's text, the
   offer, the gift card and the print edition; `src/styles/yearbook-plate.css`:
   the instruments and their motion.
@@ -102,7 +114,8 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
   (`src/lib/year-sky/copy.ts`) and a short section on `/year-score/`
   (`almanacYearScoreSection`), which names January alone while checkout is off.
 - `src/pages/sitemap.xml.ts` (the page and both pages that link to it,
-  2026-12-08; the terms 2026-12-07; the privacy page 2026-12-07 and
+  2026-12-08, and the page again 2026-12-10 for ZOD-461; the terms
+  2026-12-07; the privacy page 2026-12-07 and
   2026-12-08), `scripts/check-dist.mjs` (sitemap total 1541, and the
   checkout-off guard on the built page),
   `api/_assistant/context.ts` (regenerated from the checkout-off description),
@@ -123,16 +136,33 @@ year, stays sharp in print and is held to the data by tests.
 | --- | --- | --- |
 | The Meridian Plate: stars, an engraved bezel, the seasons, Jupiter, Saturn and Uranus on their true 2027 paths, Neptune and Pluto still, the five eclipses and Mercury's three retrogrades, and a year cursor that turns once in 90 s, each eclipse glinting as it passes. Pointing at a season or using its twelve month links shows that month's shared dates and goes to its page or chapter | Hero | `src/components/yearbook/MeridianPlate.tsx`, `scenes/meridian-plate.ts` |
 | The example folio: one true January 2027 for an example chart, marked "An example" | Hero | `src/components/yearbook/SpecimenFolio.astro` |
-| The cover plate, centred in a double rule, with the reader's own plate (the horizon leaning with the year, each open month's ray grown with its pace) | The almanac's first page | `src/components/yearbook/CoverPlate.tsx`, `AlmanacEmblemPrint.tsx` |
-| The cadence ribbon: pace by month as one line over the ordinary month, washed in each season's hue, with the eclipses above and Mercury's retrogrades below | "Pace by month" | `src/components/yearbook/CadenceRibbon.tsx` |
-| Each month's crest and rhythm strip (focus days as filled discs, reset days as rings, a planet over each turning point), and a track under each turning point for the window it spans | Each month's page; the crest on each chapter | `ChapterCrest.tsx`, `RhythmStrip.tsx`, `TurnTrack` in the island |
+| The cover plate, centred in a double rule, with the reader's own plate (the horizon leaning with the year, every month's ray grown with its pace, in either edition) | The almanac's first page | `src/components/yearbook/CoverPlate.tsx`, `AlmanacEmblemPrint.tsx` |
+| The cadence ribbon: pace by month for all twelve months as one line over the ordinary month, washed in each season's hue, with the eclipses above, Mercury's retrogrades below and a bar under each month in its character's ink (solid for focus, a hairline for even, dotted for reset, as its key draws them); a two-line readout over it names one month at a time | "Pace by month" | `src/components/yearbook/CadenceRibbon.tsx` |
+| Each month's crest (a ringed season disc and a hairline in its hue to the season's name, nothing behind the name) and rhythm strip (focus days as filled discs, reset days as rings, a planet over each turning point, its numbers set in CSS pixels so they read on a phone), and a track under each turning point for the window it spans | Each month's page; the crest on each chapter | `ChapterCrest.tsx`, `RhythmStrip.tsx`, `TurnTrack` in the island |
 
 The shared sky on the instruments comes from `src/lib/yearbook/sky-marks.ts`:
 each eclipse (from `eclipses.json`) and each retrograde loop (from the page's
 NASA-refined table) by its month and how far through it, and the slow
-planets' paths read from the engine at build time. With checkout off the
-ribbon draws January's number and line and, for the other months, only the
-dates everyone shares; nothing says why.
+planets' paths read from the engine at build time. Every edition holds all
+twelve paces (the Year Ahead Score works them out on the device, and
+/year-score/ shows them free), so the cover, the ribbon and the cover card
+draw the year's whole shape; a month's spread (turning points, days and
+question) stays with the months that are open, and choosing a closed month
+on the ribbon goes to its chapter. The chapters carry a short key to their
+marks (solar eclipse, lunar eclipse, Mercury retrograde).
+
+The page reads first. On a phone the hero stacks the words and the button,
+the example January, then the plate. The almanac runs: the cover with its
+shortcuts ("Share cover", and with the year open "Add to calendar" and
+"Print / PDF"), the year in brief and all year long, pace by month, the open
+month spreads, then (checkout on, year closed) the reader's February and the
+offer, then the calendar and print tools (the cover line behind a closed
+"Add a gift line to the printed cover (optional)") and the cover card to
+share. The floating Guide button stays off the page's screens up to 900px.
+A focus day prints no "A good day for it" (only the finder's caution, "A
+mixed day", when it has one); the cover sums up its tier in the almanac's
+own words (`ALMANAC_WORDS.coverTier`) with "Scored from 0 to 10, where 5 is
+an ordinary year."
 
 The example folio's words are the composer's own: `src/lib/yearbook/specimen.ts`
 runs the island's steps for a published People chart (birth time unknown,
@@ -186,7 +216,8 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
   `s` the Sun sign, `m` the Moon sign only when the chart settles it, `r` the
   rising sign only with the Moon (the big three's rule), `v` the year score as
   the cover prints it, `p` each pace the edition holds as a whole number
-  from 0 to 10: January's alone (`p=7`), or all twelve, comma separated, and
+  from 0 to 10: all twelve, comma separated, in either edition (links made
+  before ZOD-461 may carry January's alone, `p=7`, which still reads), and
   `c` the reading's confidence as the cover's basis prints it: `55` for a
   birth date, `70` with a birth time and place (`DAY_CONFIDENCES`,
   `src/ai-tools/reading-confidence.ts`). A rising sign takes a birth time and
@@ -240,6 +271,31 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
   "self" chart by default, read through `useProfile`, which never writes) or
   birth details typed into the existing `SharingBirthForm`. Birth details stay
   in the island's memory for the reading and are dropped when it is cleared.
+  With checkout on, the offer shows typed readers one unticked choice above
+  "Unlock for myself", "Save this chart so your full year opens automatically
+  when you return"; only when it is ticked, and only on that button, is the
+  chart saved through the site's own saved charts (`saveChart`), as any "Save
+  this chart" on the site does. Nothing typed is stored otherwise.
+- Before paying for yourself from a saved chart (or one just saved on
+  request), the page notes that chart's id, and nothing else, in this tab's
+  session storage (`zodiacs.almanac-2027.return`). Each "Unlock for myself"
+  replaces the note, or clears it when there is no chart to note (unticked,
+  or a save the browser or the account's access check refused, such as a full
+  list of saved charts), so a note from an earlier visit to the payment page
+  never opens another chart; paying goes ahead either way. Once the payment
+  is confirmed, the note waits, unread, until this tab may read its saved
+  charts: with account sync on, every page load starts with them locked until
+  the account's access check decides, which can be after the payment is
+  confirmed. When access is granted (`zodiacs:profile-access`), the page
+  reads the note once, removes it and opens that chart with all twelve
+  months; when the check settles without access, the note is removed and
+  nothing opens. If the reader opens, picks or starts typing a chart of their
+  own first, the note is removed and nothing opens over their choice
+  (`openReturnChart` in `src/lib/yearbook/keep-chart.ts`).
+- After a payment or a code, the code is shown to keep, with Copy code and
+  "Email code to myself": a `mailto:` with no address whose subject and body
+  hold only the code and its reopen link (`#gift=<code>`, either kind of
+  code; `reopenUrl`, `codeEmailHref`).
 - A birth date under 13, or still to come, is refused before anything loads
   (`src/lib/birth-date-policy.ts`); the good day finder refuses it again. A
   birth date under 18 gets no romantic wording (`src/lib/reading-guards.ts`).
@@ -265,10 +321,20 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
   code after `#gift=` in the fragment, which browsers never send to a server,
   or the page's `#redeem` on the sample card. The For, From and note lines
   are printed on the paper only: never stored, sent or put in the code.
-- A scanned card's `#gift=` fragment leaves the address as the page opens
+- A `#gift=` fragment (a scanned card, a sent gift or a reopen link, with a
+  gift's code or a buyer's own) leaves the address as the page opens
   (`takeGiftHash`, `history.replaceState`), in every build, so the code is kept
-  neither in the address bar nor in history; with checkout on, a valid code
-  fills the code box, and with it off nothing is said.
+  neither in the address bar nor in history; with checkout on, the page
+  checks the code by itself, shows no price, offer or buy button while it
+  does, greets the reader in the chooser ("Your 2027 almanac gift is open"),
+  which the panel under it then does not repeat, and opens the birth details;
+  a code that opens nothing fills the code box. With checkout off nothing is
+  said.
+- An unlock a code opened here (from a link, a scanned card or the code box)
+  is kept marked `redeemed`, on this device only; one a payment made here
+  opened is not. Only an unmarked gift is the buyer's to send, so a gift's
+  recipient never sees "Send the gift" or "Your code and gift card", after a
+  reload too; an unlock kept before the mark existed reads as before.
 - The calendar file and the print edition carry no birth detail, but their
   dates come from the chart, so whoever has them may be able to work out the
   birthday; the privacy page says so in every build (dated 8 December 2026).
@@ -312,7 +378,15 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
   the terms do. While the answer cannot be had (offline, 429, 5xx, an answer
   the device cannot read) the id stays in the address, so a reload asks
   again, and the page offers Try again (`confirmReturnedSession` in
-  `src/lib/yearbook/checkout-client.ts`).
+  `src/lib/yearbook/checkout-client.ts`). No element answers to `#unlock`, so
+  the page opens at its top while the panel under the chooser fills in below
+  the first screen, then scrolls to it. A payment for yourself from a chart
+  saved here opens that chart with all twelve months by itself, once this tab
+  may read its saved charts, and never over a chart the reader chose while
+  the payment was being confirmed (see "Privacy" above); a gift's
+  buyer is led with "Send the gift" (the phone's share sheet, else the
+  `#gift=` link copied, with words that name no one and no price) and "Print
+  or save gift card", the almanac itself a quiet link.
 - `token` is an HMAC-SHA256 signed pass (`base64url(payload).base64url(mac)`,
   payload edition, kind and day issued) that the device keeps under
   `zodiacs.almanac-2027.v1`. `giftCode` (`Z27S-…` for yourself, `Z27G-…` for a
@@ -329,11 +403,13 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
 
 ## The gift card
 
-- In the offer, "Preview the gift card" opens the card with the sample code
-  `Z27G-SAMPLE-2027`, which is not a code's shape and opens nothing, marked as
-  a sample on screen and on paper, and a QR code to the page's `#redeem`. Once
-  a gift is unlocked on this device, "Make the gift card" opens the same card
-  with the real `Z27G-` code and a QR code to `#gift=<code>`.
+- In the offer, "Preview the gift card" opens the card, inside the offer,
+  with the sample code `Z27G-SAMPLE-2027`, which is not a code's shape and
+  opens nothing, marked as a sample on screen and on paper, and a QR code to
+  the page's `#redeem` (which opens the code box). Once a gift bought on this
+  device is unlocked here, "Print or save gift card" opens the same card
+  under the chooser with the real `Z27G-` code and a QR code to
+  `#gift=<code>`, which opens the 2027 almanac directly when scanned.
 - The QR code comes from `src/lib/yearbook/qr.ts`, loaded when the card opens:
   an ISO/IEC 18004 encoder (byte mode, level M, Reed-Solomon, all eight masks
   with the penalty rules, the four-module quiet zone, one SVG path), tested
@@ -375,15 +451,21 @@ their limitation of liability no longer calls the whole service free.
    `PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1`, `STRIPE_SECRET_KEY=sk_test_…` and
    `YEARBOOK_UNLOCK_SECRET` (`openssl rand -base64 48`). Redeploy, because the
    public flag is read at build time too.
-4. On the preview: open January, press "Unlock for myself", pay with Stripe's
-   test card `4242 4242 4242 4242`, and check that the page returns with the
-   session id, removes it from the address, unlocks, shows a `Z27S-` code and
+4. On the preview: open January from a saved chart, read the February bridge
+   and the offer after it, press "Unlock for myself", pay with Stripe's test
+   card `4242 4242 4242 4242`, and check that the page returns with the
+   session id, removes it from the address, unlocks, shows a `Z27S-` code with
+   Copy code and Email code to myself, opens the saved chart by itself and
    fills the eleven months in order, with Print and the calendar file
-   disabled until the twelfth is in. Cut the network before the return once:
+   disabled until the twelfth is in. Repeat from typed details with the save
+   choice ticked (the chart opens by itself) and unticked (nothing is saved;
+   the chooser asks again). Cut the network before the return once:
    the id must stay in the address and Try again must confirm it once the
-   network is back. Repeat with "Give it as a gift" and
-   redeem the `Z27G-` code in a private window. Check that a tampered code is
-   refused and that the calendar file for the full year imports.
+   network is back. Repeat with "Give it as a gift": the page leads with
+   "Send the gift" and "Print or save gift card"; open the sent `#gift=` link
+   in a private window and check that it opens by itself with no price shown.
+   Check that a tampered code is refused (it fills the code box) and that the
+   calendar file for the full year imports.
 5. Optional: a Vercel Firewall rate-limit rule on `/api/yearbook/` (the
    handler does not count requests itself; codes are 56-bit signatures).
 6. For **Production**, only with Dias's yes: the same three variables with a

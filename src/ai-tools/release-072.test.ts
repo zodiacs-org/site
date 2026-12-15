@@ -198,18 +198,18 @@ describe('Zodiacs 0.7.2', () => {
 
   it('serves each panel at its new address, and every earlier address still', async () => {
     // 0.7.3 moved only the features panel on, to features-v5, and 0.7.4 moves every panel but sky-events on (./release-074.test.ts):
-    // the 0.7.2 addresses are each still served, now first among the earlier ones.
-    expect([WIDGET_URI, LEGACY_HOROSCOPE_URIS[0], LEGACY_STUDIO_URIS[0], LEGACY_OCCASIONS_URIS[0], LEGACY_READINGS_URIS[0], LEGACY_READINGS_SKY_EVENTS_URIS[0], LEGACY_FEATURES_URIS[1]]).toEqual([
+    // the 0.7.2 addresses are still served after the chat artwork update.
+    expect([WIDGET_URI, LEGACY_HOROSCOPE_URIS[0], LEGACY_STUDIO_URIS[0], LEGACY_OCCASIONS_URIS[1], LEGACY_READINGS_URIS[1], LEGACY_READINGS_SKY_EVENTS_URIS[1], LEGACY_FEATURES_URIS[2]]).toEqual([
       'ui://zodiacs/sky-events-v7.html', 'ui://zodiacs/horoscopes-v9.html', 'ui://zodiacs/chart-studio-v8.html', 'ui://zodiacs/occasions-v12.html',
       'ui://zodiacs/readings-v11.html', 'ui://zodiacs/readings-v12.html', 'ui://zodiacs/features-v4.html',
     ]);
     expect(LEGACY_WIDGET_URIS[0]).toBe('ui://zodiacs/sky-events-v6.html');
     expect(LEGACY_HOROSCOPE_URIS[1]).toBe('ui://zodiacs/horoscopes-v8.html');
     expect(LEGACY_STUDIO_URIS[1]).toBe('ui://zodiacs/chart-studio-v7.html');
-    expect(LEGACY_OCCASIONS_URIS[1]).toBe('ui://zodiacs/occasions-v11.html');
-    expect(LEGACY_READINGS_URIS[1]).toBe('ui://zodiacs/readings-v9.html');
-    expect(LEGACY_READINGS_SKY_EVENTS_URIS[1]).toBe('ui://zodiacs/readings-v10.html');
-    expect(LEGACY_FEATURES_URIS[2]).toBe('ui://zodiacs/features-v3.html');
+    expect(LEGACY_OCCASIONS_URIS[2]).toBe('ui://zodiacs/occasions-v11.html');
+    expect(LEGACY_READINGS_URIS[2]).toBe('ui://zodiacs/readings-v9.html');
+    expect(LEGACY_READINGS_SKY_EVENTS_URIS[2]).toBe('ui://zodiacs/readings-v10.html');
+    expect(LEGACY_FEATURES_URIS[3]).toBe('ui://zodiacs/features-v3.html');
     const resources = new Set(((await rpc('resources/list', {})).result.resources as { uri: string }[]).map((resource) => resource.uri));
     for (const uri of [WIDGET_URI, ...LEGACY_WIDGET_URIS, HOROSCOPE_URI, ...LEGACY_HOROSCOPE_URIS, STUDIO_URI, ...LEGACY_STUDIO_URIS, OCCASIONS_URI, ...LEGACY_OCCASIONS_URIS, READINGS_URI, ...LEGACY_READINGS_URIS, FEATURES_URI, ...LEGACY_FEATURES_URIS]) {
       expect(resources.has(uri), uri).toBe(true);

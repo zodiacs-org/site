@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { SIGN_PAINTING_REDRAWN } from '../src/lib/og-art-cards.mjs';
+import * as artCards from '../src/lib/og-art-cards.mjs';
+
+const { SIGN_PAINTING_REDRAWN } = artCards;
 
 const generator = readFileSync(new URL('./build-og-void.mjs', import.meta.url), 'utf8');
 const section = (flag) => {
@@ -33,8 +35,37 @@ describe('cards kept on the earlier sign paintings', () => {
     expect(run).not.toMatch(/^\s*\.\.\.SIGNS\.(?:map|flatMap)\(/m);
   });
 
-  it('are skipped by every run that draws the pair family', () => {
-    expect(generator).toContain("if (name === 'pair' && !onNewPaintings('pair', 'sign pair art cards')) return { count: 0, written: 0 };");
-    expect(generator).toContain('if (SIGN_PAINTING_REDRAWN[family]) return true;');
+  // The generator takes the cards' module in one destructured import. A name
+  // it reads without taking it there parses, and throws only when a run reaches
+  // the line: the guard below did, on SIGN_PAINTING_REDRAWN, in a first draft.
+  it('reads nothing from the art cards module that the generator has not imported', () => {
+    const end = generator.indexOf("} = await import(pathToFileURL(resolve(root, 'src/lib/og-art-cards.mjs')).href);");
+    expect(end).toBeGreaterThan(-1);
+    const start = generator.lastIndexOf('const {', end);
+    const imported = new Set(generator.slice(start, end).match(/[A-Za-z_$][\w$]*/g));
+    const code = (generator.slice(0, start) + generator.slice(end))
+      .replace(/\/\*[\s\S]*?\*\//g, '')
+      .replace(/^\s*\/\/.*$/gm, '');
+    const declared = (name) => new RegExp(`(?:const|let|function|async function)\\s+${name}\\b`).test(code);
+    const missing = Object.keys(artCards).filter(
+      (name) => !imported.has(name) && !declared(name) && new RegExp(`(?<![\\w$.'"\`-])${name}(?![\\w$'"\`-])`).test(code),
+    );
+    expect(missing).toEqual([]);
+    expect(imported.has('SIGN_PAINTING_REDRAWN')).toBe(true);
+  });
+});
+
+describe('the orbit previews', () => {
+  it('draws all 78 pairs with the same geometry and icon library as the pages', () => {
+    expect(generator).toContain('pairOrbits(left, right)');
+    expect(generator).not.toContain('composePairArt');
+    expect(generator).not.toContain('--sign-art-cache');
+    expect(generator).toContain('ceiling: () => [PAIR_ART_CARDS, ORBIT_PAIR_MAX_TOTAL_BYTES],');
+    expect(artCards.PAIR_ART_CARDS).toHaveLength(78);
+    for (const path of artCards.PAIR_ART_CARDS) {
+      expect(path.startsWith('/assets/og/v11/pair/')).toBe(true);
+      expect(artCards.VESPRO_PAIR_ART_CARDS).not.toContain(path);
+      expect(artCards.REPLACED_PAIR_ART_CARDS).not.toContain(path);
+    }
   });
 });

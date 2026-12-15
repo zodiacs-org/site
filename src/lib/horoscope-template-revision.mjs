@@ -1,3 +1,5 @@
+import { OG_SIGNS } from '../strings/seo.signs.mjs';
+
 /**
  * The last day the shared horoscope page template changed what every reading
  * page shows (2026-12-03: each reading prints its reading confidence label,
@@ -11,12 +13,16 @@
  * (SIGN_PAINTING_LASTMOD below); the sitemap and
  * scripts/check-dist.mjs both read it from here.
  */
-export const HOROSCOPE_TEMPLATE_LASTMOD = '2026-12-03';
+export const SHARED_HOROSCOPE_TEMPLATE_LASTMOD = '2026-12-03';
+
+// English HoroscopeProgramPage now draws its chart action arrow inline.
+// Its localized counterparts use their own templates and keep the shared date.
+export const HOROSCOPE_TEMPLATE_LASTMOD = '2026-12-11';
 
 /**
  * The last day a sign's painting (src/lib/sign-art.ts) changed what the pages
- * that show it say, by sign (2026-12-09: the Libra painting shows scales
- * alone, and its alt text says so in every language). A page that shows a
+ * that show it say, by sign. The Vespro paintings and their descriptions
+ * replace all twelve on the 13 December edition. A page that shows a
  * sign's painting last changed no earlier than its sign's day here: the
  * sign's guide, season page and reading pages, its pairs and its birthday
  * dates, and for Libra the rising sign pages, whose worked example is Libra
@@ -24,7 +30,9 @@ export const HOROSCOPE_TEMPLATE_LASTMOD = '2026-12-03';
  * from here.
  * @type {Readonly<Record<string, string>>}
  */
-export const SIGN_PAINTING_LASTMOD = Object.freeze({ libra: '2026-12-09' });
+export const SIGN_PAINTING_LASTMOD = Object.freeze(
+  Object.fromEntries(OG_SIGNS.map(({ slug }) => [slug, '2026-12-13'])),
+);
 
 /**
  * The later of a page's own date and the day its sign's painting last changed.

@@ -1,13 +1,16 @@
 ---
+import ActionArrow from '../components/ActionArrow';
 import Base from '../layouts/Base.astro';
 import { homeTrustFaq } from '../lib/home-trust';
 import ArtFrame from '../components/ArtFrame.astro';
 import Motion from '../components/Motion.astro';
 import AstroTerm from '../components/AstroTerm.astro';
+import PillarArt from '../components/art/PillarArt.astro';
 import SignIcon from '../components/SignIcon.astro';
 import ToolIcon from '../components/ToolIcon.astro';
 import SkyTicker from '../islands/SkyTicker';
 import DemoChart from '../islands/DemoChart';
+import MoonComparison from '../islands/MoonComparison';
 import WelcomeBack from '../islands/WelcomeBack';
 import HomeReturningPrepaint from '../home/HomeReturningPrepaint.astro';
 import glassMaps from '../data/glass-maps.json';
@@ -115,16 +118,12 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   imageAlt={HOME_ART_CARD_ALT}
   jsonLd={jsonLd}
 >
-  <!-- The posters are the hero film's own first frame
-       (scripts/build-hero-film.mjs), so the film fades in over them without a
-       change. Portrait phones take the narrow cut: the middle of the frame, the
-       window a frame up to 479px wide shows of the film. Wider phones take the
-       middle 4:3 cut. -->
+  <!-- The phone posters use the middle of the film's opening frame. -->
   <link
     slot="head"
     rel="preload"
     as="image"
-    href="/assets/hero/zodiacs-hero-poster-mobile-narrow-v5.avif"
+    href="/assets/hero/zodiacs-hero-poster-mobile-narrow-v6.avif"
     media="(max-width: 479px)"
     fetchpriority="high"
   />
@@ -132,7 +131,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     slot="head"
     rel="preload"
     as="image"
-    href="/assets/hero/zodiacs-hero-poster-mobile-v5.avif"
+    href="/assets/hero/zodiacs-hero-poster-mobile-v6.avif"
     media="(min-width: 480px) and (max-width: 719px)"
     fetchpriority="high"
   />
@@ -140,7 +139,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     slot="head"
     rel="preload"
     as="image"
-    href="/assets/hero/zodiacs-hero-poster-v5.avif"
+    href="/assets/hero/zodiacs-hero-poster-v6.avif"
     media="(min-width: 720px)"
     fetchpriority="high"
   />
@@ -192,17 +191,17 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
       <picture>
         <source
           media="(max-width: 479px)"
-          srcset="/assets/hero/zodiacs-hero-poster-mobile-narrow-v5.avif"
+          srcset="/assets/hero/zodiacs-hero-poster-mobile-narrow-v6.avif"
           type="image/avif"
         />
         <source
           media="(max-width: 719px)"
-          srcset="/assets/hero/zodiacs-hero-poster-mobile-v5.avif"
+          srcset="/assets/hero/zodiacs-hero-poster-mobile-v6.avif"
           type="image/avif"
         />
         <img
           class="hero__poster"
-          src="/assets/hero/zodiacs-hero-poster-v5.avif"
+          src="/assets/hero/zodiacs-hero-poster-v6.avif"
           width="1600"
           height="900"
           loading="eager"
@@ -223,15 +222,15 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
         tabindex="-1"
         data-hero-video
       >
-        <source data-src="/assets/hero/zodiacs-hero-v5-av1.mp4" type='video/mp4; codecs="av01.0.08M.08"' />
-        <source data-src="/assets/hero/zodiacs-hero-v5.mp4" type="video/mp4" />
+        <source data-src="/assets/hero/zodiacs-hero-v6-av1.mp4" type='video/mp4; codecs="av01.0.08M.08"' />
+        <source data-src="/assets/hero/zodiacs-hero-v6.mp4" type="video/mp4" />
       </video>
       <div class="hero__scrim" aria-hidden="true"></div>
       <div class="hero__content">
         <h1 class="hero__title">See yourself through your birth chart.</h1>
         <p class="hero__sub">Explore how you come across to other people and what feels familiar to you. Your chart starts with the positions of the planets on the day you were born.</p>
         <div class="hero__ctas">
-          <a class="btn btn--primary" href="/birth-chart/"><span>Get your free birth chart</span><span class="orb">↗</span></a>
+          <a class="btn btn--primary" href="/birth-chart/"><span>Get your free birth chart</span><ActionArrow /></a>
           <a class="btn btn--ghost hero__ghost" href="/horoscopes/"><span>See your horoscope</span></a>
         </div>
         <p class="hero__trust">Free · No signup · Calculated in your browser</p>
@@ -243,9 +242,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
       </button>
     </div>
     <script is:inline>
-      // The poster is the LCP and the complete reduced-motion / constrained-data
-      // experience. Mobile video remains detached until the first interaction;
-      // desktop preserves its released autoplay. Offscreen ambient work pauses.
+      // Let the high-priority poster paint before requesting the muted film.
       (function () {
         var v = document.querySelector('[data-hero-video]');
         var p = document.querySelector('[data-hero-poster]');
@@ -253,7 +250,6 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
         var frame = v.closest('.hero__frame');
         var connection = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
         var reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
-        var compactViewport = window.matchMedia('(max-width: 719px)').matches;
         var constrained = connection && (
           connection.saveData ||
           ['slow-2g', '2g'].indexOf(connection.effectiveType) !== -1
@@ -261,15 +257,16 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
         var manuallyPaused = false;
         try { manuallyPaused = sessionStorage.getItem('zodiacs:motion-paused') === '1'; } catch (_) {}
         var toggle = document.querySelector('[data-hero-motion-toggle]');
-        var visible = true;
-        var interacted = false;
+        var visible = false;
         var playbackRequested = false;
+        v.muted = true;
         var playPending = false;
         var posterFallback = false;
         var playAttempt = 0;
         var abortRetried = false;
 
         var detachSources = function () {
+          v.classList.remove('is-playing');
           playAttempt += 1;
           playPending = false;
           v.querySelectorAll('source[data-src]').forEach(function (source) {
@@ -341,6 +338,15 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
               }
               return;
             }
+            if (error && error.name === 'NotAllowedError') {
+              // Low Power Mode can block muted playback. Leave the play control usable.
+              manuallyPaused = true;
+              if (toggle) toggle.setAttribute('aria-pressed', 'true');
+              p.dataset.heroMotion = 'static';
+              v.dataset.heroPlayback = 'paused';
+              detachSources();
+              return;
+            }
             usePosterFallback();
           });
         };
@@ -359,16 +365,6 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
           tryPlay();
         };
 
-        var beginPlayback = function () {
-          if (interacted) return;
-          interacted = true;
-          v.dataset.heroInteracted = 'true';
-          if (constrained || reducedQuery.matches) return;
-          if (playbackRequested) return;
-          playbackRequested = true;
-          tryPlay();
-        };
-
         if (toggle && manuallyPaused) toggle.setAttribute('aria-pressed', 'true');
         toggle && toggle.addEventListener('click', function () {
           manuallyPaused = !manuallyPaused;
@@ -376,42 +372,38 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
           toggle.setAttribute('aria-pressed', String(manuallyPaused));
           v.dataset.heroMotion = manuallyPaused || reducedQuery.matches ? 'static' : 'drift';
           p.dataset.heroMotion = v.dataset.heroMotion;
-          if (manuallyPaused) { playAttempt += 1; playPending = false; v.pause(); v.classList.remove('is-playing'); v.dataset.heroPlayback = 'paused'; }
+          if (manuallyPaused) { playAttempt += 1; playPending = false; v.pause(); v.dataset.heroPlayback = 'paused'; }
           else { playbackRequested = true; tryPlay(); }
         });
         v.dataset.heroMotion = reducedQuery.matches || manuallyPaused ? 'static' : 'drift';
         p.dataset.heroMotion = v.dataset.heroMotion;
         v.dataset.heroPlayback = 'poster';
 
-        // Preserve the released desktop experience. The interaction gate is for
-        // compact viewports, where the poster must remain the LCP surface.
-        var startDesktopPlayback = function () {
-          if (!compactViewport && !constrained && !reducedQuery.matches) {
-            playbackRequested = true;
-            tryPlay();
-          }
+        // A missing poster must not prevent playback. Visibility, data savings,
+        // motion preferences and a saved pause are checked again inside tryPlay.
+        var startFilm = function () {
+          playbackRequested = true;
+          tryPlay();
         };
-
-        ['pointerdown', 'touchstart', 'keydown'].forEach(function (eventName) {
-          window.addEventListener(eventName, beginPlayback, { once: true, passive: true, capture: true });
-        });
+        var afterPoster = function () {
+          requestAnimationFrame(function () { requestAnimationFrame(startFilm); });
+        };
+        if (p.complete) afterPoster();
+        else {
+          p.addEventListener('load', afterPoster, { once: true });
+          p.addEventListener('error', afterPoster, { once: true });
+        }
 
         // The observer's first report, right after the first layout, is the
         // frame's starting visibility. Reading the frame's rect here instead
         // laid the whole page out mid-parse, ahead of the poster's paint.
         if (frame && 'IntersectionObserver' in window) {
-          var observed = false;
           var observer = new IntersectionObserver(function (entries) {
             setVisible(entries[0] && entries[0].isIntersecting);
-            if (!observed) {
-              observed = true;
-              startDesktopPlayback();
-            }
           }, { threshold: 0.01 });
           observer.observe(frame);
         } else {
           setVisible(!frame || frame.getBoundingClientRect().bottom > 0);
-          startDesktopPlayback();
         }
 
         document.addEventListener('visibilitychange', function () {
@@ -429,10 +421,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
             v.dataset.heroPlayback = 'paused';
             return;
           }
-          if ((!compactViewport || interacted) && !constrained && !posterFallback) {
-            playbackRequested = true;
-            tryPlay();
-          }
+          tryPlay();
         });
 
         v.addEventListener('error', function () {
@@ -446,7 +435,6 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
           detachSources();
           window.setTimeout(function () {
             if (posterFallback || !visible) return;
-            attachSources();
             tryPlay();
           }, 0);
         });
@@ -497,7 +485,27 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     <!-- The committed sky receipt has no client interactions or live-clock
          state. Its complete server-rendered markup needs no hydration. -->
     <SkyTicker />
-    <a class="textlink home-sky__link" href="/today/">Today’s sky <span class="arr" aria-hidden="true">→</span></a>
+    <div class="home-sky__actions">
+      <a class="textlink home-sky__link" href="/today/">Today’s sky <span class="arr" aria-hidden="true">→</span></a>
+      <MoonComparison sun={null} guest client:visible />
+      <script is:inline>
+        // A fast first tap can arrive while the comparison is still downloading.
+        (() => {
+          const island = document.currentScript.parentElement.querySelector('astro-island[ssr]');
+          if (!island) return;
+          const button = island.querySelector('.moon-compare');
+          const remember = () => button.setAttribute('aria-busy', 'true');
+          button.addEventListener('click', remember, { once: true });
+          island.addEventListener('astro:hydrate', () => {
+            button.removeEventListener('click', remember);
+            if (!button.hasAttribute('aria-busy')) return;
+            button.removeAttribute('aria-busy');
+            const ready = island.querySelector('.moon-compare');
+            if (ready?.getClientRects().length && !document.hidden) ready.click();
+          }, { once: true });
+        })();
+      </script>
+    </div>
   </section>
 
   <!-- 03 · The quickest need first: pick your Sun sign for today's reading.
@@ -772,21 +780,21 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     </div>
     <div class="grid-3 pillars">
       <article class="pillar">
-        <img class="pillar__art" src="/assets/hero-crops/learn-560.webp" srcset="/assets/hero-crops/learn-360.webp 360w, /assets/hero-crops/learn-560.webp 560w" sizes="(min-width: 860px) 380px, (min-width: 761px) 50vw, 112px" width="560" height="350" alt="Painted water bearer pouring from a jar on a dark zodiac band" loading="lazy" decoding="async" />
+        <PillarArt kind="learn" />
         <span class="kicker">Learn</span>
         <h3 class="h-3">A guide to every sign</h3>
         <p>Twelve sign guides, the <AstroTerm term="big-three" label="big three" surface="home-pillars" /> explained, and plain-language help for reading your chart.</p>
         <a class="textlink" href="/learn/">Learn astrology <span class="arr" aria-hidden="true">→</span></a>
       </article>
       <article class="pillar">
-        <img class="pillar__art" src="/assets/hero-crops/calculate-560.webp" srcset="/assets/hero-crops/calculate-360.webp 360w, /assets/hero-crops/calculate-560.webp 560w" sizes="(min-width: 860px) 380px, (min-width: 761px) 50vw, 112px" width="560" height="350" alt="Ornate brass scrollwork across an engraved clock dial" loading="lazy" decoding="async" />
+        <PillarArt kind="calculate" />
         <span class="kicker">Calculate</span>
         <h3 class="h-3">Free astrology tools</h3>
         <p>Birth chart, moon, rising, compatibility, and <AstroTerm term="transit" label="transits" surface="home-pillars" />, calculated privately in your browser.</p>
         <a class="textlink" href="/tools/">Astrology tools <span class="arr" aria-hidden="true">→</span></a>
       </article>
       <article class="pillar">
-        <img class="pillar__art" src="/assets/hero-crops/keep-560.webp" srcset="/assets/hero-crops/keep-360.webp 360w, /assets/hero-crops/keep-560.webp 560w" sizes="(min-width: 860px) 380px, (min-width: 761px) 50vw, 112px" width="560" height="350" alt="Gilded sun face above a painted band of zodiac figures" loading="lazy" decoding="async" />
+        <PillarArt kind="keep" />
         <span class="kicker">Keep</span>
         <h3 class="h-3">Saved charts</h3>
         <p>Save a chart, return to it, and keep the people you care about close. Sign in only when you want sync.</p>
@@ -816,12 +824,12 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   <!-- 09 · One closing invitation over the hero art. -->
   <section class="kwrap home-close">
     <div class="closing-panel">
-      <img src="/assets/hero/zodiacs-hero-poster-v5.avif" width="1600" height="900" alt="" loading="lazy" decoding="async" />
+      <img src="/assets/art/birth-chart-closing-wheel-720.webp" srcset="/assets/art/birth-chart-closing-wheel-720.webp 720w, /assets/art/birth-chart-closing-wheel-1200.webp 1200w" sizes="(min-width: 1240px) 1200px, 100vw" width="1200" height="675" alt="" loading="lazy" decoding="async" />
       <div>
         <h2 class="h-2">Start with your birth chart.</h2>
         <p>Start with your birth date and place. Add a birth time if you know it.</p>
         <div class="btn-row">
-          <a class="btn btn--primary btn--lg" href="/birth-chart/"><span>Get your free birth chart</span><span class="orb">↗</span></a>
+          <a class="btn btn--primary btn--lg" href="/birth-chart/"><span>Get your free birth chart</span><ActionArrow /></a>
           <a class="textlink" href="/birthday/">Or look up your exact birthday <span class="arr" aria-hidden="true">→</span></a>
         </div>
       </div>
@@ -893,6 +901,12 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     transition: opacity 420ms ease;
   }
   .hero__video.is-playing { opacity: 1; }
+  /* Retire the opening still once the movie covers it. */
+  .hero__frame:has(.hero__video.is-playing) .hero__poster {
+    visibility: hidden;
+    transition: visibility 0s 420ms;
+    animation-play-state: paused;
+  }
   @keyframes hero-poster-drift {
     0% { transform: scale(1.035) translate3d(0, 0, 0); }
     100% { transform: scale(1.06) translate3d(-0.55%, 0.4%, 0); }
@@ -1039,7 +1053,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     /* Phones: the earlier framing of the hero art, centred on the sign band. */
     .hero__poster { object-position: center 42%; }
     .hero__scrim {
-      background: linear-gradient(180deg, rgba(6, 7, 9, 0.58) 0%, rgba(6, 7, 9, 0.34) 30%, rgba(6, 7, 9, 0.22) 56%, rgba(6, 7, 9, 0.70) 88%, rgba(6, 7, 9, 0.88) 100%);
+      background: linear-gradient(180deg, rgba(6, 7, 9, 0.58) 0%, rgba(6, 7, 9, 0.25) 24%, rgba(6, 7, 9, 0.62) 46%, rgba(6, 7, 9, 0.78) 76%, rgba(6, 7, 9, 0.88) 100%);
     }
     .hero__content { padding: calc(clamp(96px, 15svh, 120px) + env(safe-area-inset-top)) 20px 26px; }
     .hero__title { font-size: clamp(2.6rem, 13vw, 3.3rem); }
@@ -1438,16 +1452,6 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
 
   /* ── Pillars ── */
   .home-pillars { padding-bottom: clamp(64px, 8vw, 120px); }
-  .pillar__art {
-    display: block;
-    width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 10;
-    object-fit: cover;
-    border-radius: 16px;
-    background: var(--void-1);
-    filter: brightness(0.9);
-  }
   .pillar .kicker { margin-top: 18px; font-size: 1.05rem; }
   .pillar .h-3 { margin-top: 2px; }
   .pillar p { margin: 10px 0 0; max-width: 38ch; color: var(--muted); font-size: 0.9375rem; line-height: 1.6; }
@@ -1462,7 +1466,6 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
       padding: 18px 0;
       border-top: 1px solid var(--hair-1);
     }
-    .pillar__art { grid-row: 1 / span 4; aspect-ratio: 1; border-radius: 14px; }
     .pillar .kicker { margin-top: 0; font-size: 0.95rem; }
     .pillar .h-3 { font-size: 1.3rem; }
     .pillar p { margin-top: 6px; font-size: 0.875rem; }
@@ -1475,7 +1478,6 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
 
   /* ── Close ── */
   .home-close { padding-bottom: clamp(64px, 8vw, 104px); }
-  .home-close .closing-panel > img { --focus: 30% 85%; }
   .company-note {
     max-width: 620px;
     margin: 34px auto 0;

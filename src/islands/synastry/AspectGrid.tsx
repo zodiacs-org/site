@@ -14,6 +14,12 @@ interface AspectGridProps {
   grid: RelationshipGridData;
   selectedId: string | null;
   onSelect: (contact: RelationshipContact) => void;
+  /**
+   * The words for a selected contact, when the comparison reads the two as
+   * friends, family or colleagues (NotPartnersRead): null shows the receipt
+   * alone. Without it, the partner corpus line or its plain fallback.
+   */
+  readContact?: (contact: RelationshipContact) => { text: string; curated: boolean } | null;
 }
 
 const COPY = {
@@ -68,15 +74,16 @@ export function AspectGrid({
   grid,
   selectedId,
   onSelect,
+  readContact,
 }: AspectGridProps) {
   const c = COPY[locale];
   const selected = selectedId
     ? grid.contacts.find((contact) => relationshipContactId(contact) === selectedId) ?? null
     : null;
-  const curated = selected ? synastryCorpusLine(selected.a, selected.b, selected.type) : null;
-  const reading = selected
-    ? curated ?? contactLine(aLabel, selected.a, bLabel, selected.b, selected.type)
-    : null;
+  const curatedLine = selected && !readContact ? synastryCorpusLine(selected.a, selected.b, selected.type) : null;
+  const reading = !selected ? null
+    : readContact ? readContact(selected)
+    : { text: curatedLine ?? contactLine(aLabel, selected.a, bLabel, selected.b, selected.type), curated: curatedLine !== null };
   const caption = formatRelationshipCopy(c.caption, { a: aLabel, b: bLabel });
 
   return (
@@ -134,7 +141,7 @@ export function AspectGrid({
         </table>
       </div>
 
-      {selected && reading && (
+      {selected && (
         <div class="tring__focus rgrid__detail" role="status" data-grid-detail>
           <span class="tring__focus-receipt mono">
             {aLabel}: <RelationshipContactPoint locale={locale} name={selected.a} />
@@ -142,13 +149,13 @@ export function AspectGrid({
             {' '}{bLabel}: <RelationshipContactPoint locale={locale} name={selected.b} />
             {' · '}{t(locale, 'orb')} {selected.orb.toFixed(1)}°
           </span>
-          {locale === 'en' && (
+          {locale === 'en' && reading && (
             <p
               class="tring__focus-read"
-              data-curated-line={curated ? '' : undefined}
-              data-fallback-line={curated ? undefined : ''}
+              data-curated-line={reading.curated ? '' : undefined}
+              data-fallback-line={reading.curated ? undefined : ''}
             >
-              {reading}
+              {reading.text}
             </p>
           )}
         </div>

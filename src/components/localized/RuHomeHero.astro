@@ -4,7 +4,7 @@
  * homes (src/components/localized/localized-home.css), with its own media
  * contract, which tests/ru-hero-source.test.mjs pins: the reviewed Russian
  * poster files are the LCP, eager and high priority with their intrinsic
- * size, and the film's sources stay detached until a real interaction, on
+ * size. The muted film starts automatically when the frame is visible on
  * every viewport. Reduced motion and constrained data keep the poster.
  */
 import { localizePath } from '../../lib/i18n';
@@ -28,12 +28,12 @@ const { title, sub, cta, horoscope, horoscopeHref, englishCue, trust, credit, pa
     <picture>
       <source
         media="(max-width: 719px)"
-        srcset="/assets/hero/zodiacs-hero-poster-ru-mobile-v5.avif"
+        srcset="/assets/hero/zodiacs-hero-poster-ru-mobile-v6.avif"
         type="image/avif"
       />
       <img
         class="lhero__poster hero-ru__poster"
-        src="/assets/hero/zodiacs-hero-poster-ru-v5.avif"
+        src="/assets/hero/zodiacs-hero-poster-ru-v6.avif"
         width="1440"
         height="810"
         loading="eager"
@@ -54,8 +54,8 @@ const { title, sub, cta, horoscope, horoscopeHref, englishCue, trust, credit, pa
       tabindex="-1"
       data-hero-video-ru
     >
-      <source data-src="/assets/hero/zodiacs-hero-v5-av1.mp4" type='video/mp4; codecs="av01.0.08M.08"' />
-      <source data-src="/assets/hero/zodiacs-hero-v5.mp4" type="video/mp4" />
+      <source data-src="/assets/hero/zodiacs-hero-v6-av1.mp4" type='video/mp4; codecs="av01.0.08M.08"' />
+      <source data-src="/assets/hero/zodiacs-hero-v6.mp4" type="video/mp4" />
     </video>
     <div class="lhero__scrim" aria-hidden="true"></div>
     <div class="lhero__content">
@@ -80,9 +80,7 @@ const { title, sub, cta, horoscope, horoscopeHref, englishCue, trust, credit, pa
     </button>
   </div>
   <script is:inline>
-    // The poster remains the LCP and the complete reduced-motion or
-    // constrained-data experience. Video sources attach only after a real
-    // interaction; offscreen ambient work pauses and resumes safely.
+    // Let the high-priority poster paint before requesting the muted film.
     (function () {
       var v = document.querySelector('[data-hero-video-ru]');
       var p = document.querySelector('[data-hero-poster-ru]');
@@ -97,15 +95,16 @@ const { title, sub, cta, horoscope, horoscopeHref, englishCue, trust, credit, pa
       var manuallyPaused = false;
       try { manuallyPaused = sessionStorage.getItem('zodiacs:motion-paused') === '1'; } catch (_) {}
       var toggle = document.querySelector('[data-hero-motion-toggle]');
-      var visible = true;
-      var interacted = false;
+      var visible = false;
       var playbackRequested = false;
+      v.muted = true;
       var playPending = false;
       var posterFallback = false;
       var playAttempt = 0;
       var abortRetried = false;
 
       var detachSources = function () {
+        v.classList.remove('is-playing');
         playAttempt += 1;
         playPending = false;
         v.querySelectorAll('source[data-src]').forEach(function (source) {
@@ -177,6 +176,15 @@ const { title, sub, cta, horoscope, horoscopeHref, englishCue, trust, credit, pa
             }
             return;
           }
+          if (error && error.name === 'NotAllowedError') {
+            // Low Power Mode can block muted playback. Leave the play control usable.
+            manuallyPaused = true;
+            if (toggle) toggle.setAttribute('aria-pressed', 'true');
+            p.dataset.heroMotion = 'static';
+            v.dataset.heroPlayback = 'paused';
+            detachSources();
+            return;
+          }
           usePosterFallback();
         });
       };
@@ -195,30 +203,32 @@ const { title, sub, cta, horoscope, horoscopeHref, englishCue, trust, credit, pa
         tryPlay();
       };
 
-      var beginPlayback = function () {
-        if (interacted) return;
-        interacted = true;
-        v.dataset.heroInteracted = 'true';
-        if (constrained || reducedQuery.matches) return;
-        playbackRequested = true;
-        tryPlay();
-      };
-
       if (toggle && manuallyPaused) toggle.setAttribute('aria-pressed', 'true');
       toggle && toggle.addEventListener('click', function () {
         manuallyPaused = !manuallyPaused;
         try { sessionStorage.setItem('zodiacs:motion-paused', manuallyPaused ? '1' : '0'); } catch (_) {}
         toggle.setAttribute('aria-pressed', String(manuallyPaused));
         p.dataset.heroMotion = manuallyPaused || reducedQuery.matches ? 'static' : 'drift';
-        if (manuallyPaused) { playAttempt += 1; playPending = false; v.pause(); v.classList.remove('is-playing'); v.dataset.heroPlayback = 'paused'; }
+        if (manuallyPaused) { playAttempt += 1; playPending = false; v.pause(); v.dataset.heroPlayback = 'paused'; }
         else { playbackRequested = true; tryPlay(); }
       });
       p.dataset.heroMotion = reducedQuery.matches || manuallyPaused ? 'static' : 'drift';
       v.dataset.heroPlayback = 'poster';
 
-      ['pointerdown', 'touchstart', 'keydown'].forEach(function (eventName) {
-        window.addEventListener(eventName, beginPlayback, { once: true, passive: true, capture: true });
-      });
+      // A missing poster must not prevent playback. Visibility, data savings,
+      // motion preferences and a saved pause are checked again inside tryPlay.
+      var startFilm = function () {
+        playbackRequested = true;
+        tryPlay();
+      };
+      var afterPoster = function () {
+        requestAnimationFrame(function () { requestAnimationFrame(startFilm); });
+      };
+      if (p.complete) afterPoster();
+      else {
+        p.addEventListener('load', afterPoster, { once: true });
+        p.addEventListener('error', afterPoster, { once: true });
+      }
 
       // The observer's first report, right after the first layout, is the
       // frame's starting visibility; reading the frame's rect here would lay
@@ -247,10 +257,7 @@ const { title, sub, cta, horoscope, horoscopeHref, englishCue, trust, credit, pa
           v.classList.remove('is-playing');
           return;
         }
-        if (interacted && !constrained && !posterFallback) {
-          playbackRequested = true;
-          tryPlay();
-        }
+        tryPlay();
       });
 
       v.addEventListener('error', function () {
@@ -264,7 +271,6 @@ const { title, sub, cta, horoscope, horoscopeHref, englishCue, trust, credit, pa
         detachSources();
         window.setTimeout(function () {
           if (posterFallback || !visible) return;
-          attachSources();
           tryPlay();
         }, 0);
       });

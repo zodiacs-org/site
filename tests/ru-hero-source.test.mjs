@@ -16,26 +16,28 @@ describe('hidden Russian homepage hero media contract', () => {
     expect(page).toContain('<LocalizedHome locale="ru"');
     expect(page).toContain('<LocalizedHomeHead slot="head" locale="ru" />');
     expect(home).toMatch(/\{locale === 'ru' \? \(\s*<RuHomeHero\b/u);
-    expect(head).toContain('href="/assets/hero/zodiacs-hero-poster-ru-mobile-v5.avif" media="(max-width: 719px)" fetchpriority="high"');
-    expect(head).toContain('href="/assets/hero/zodiacs-hero-poster-ru-v5.avif" media="(min-width: 720px)" fetchpriority="high"');
+    expect(head).toContain('href="/assets/hero/zodiacs-hero-poster-ru-mobile-v6.avif" media="(max-width: 719px)" fetchpriority="high"');
+    expect(head).toContain('href="/assets/hero/zodiacs-hero-poster-ru-v6.avif" media="(min-width: 720px)" fetchpriority="high"');
   });
 
   it('keeps the poster as LCP and every video source detached initially', () => {
-    expect(source).toContain('src="/assets/hero/zodiacs-hero-poster-ru-v5.avif"');
-    expect(source).toContain('srcset="/assets/hero/zodiacs-hero-poster-ru-mobile-v5.avif"');
+    expect(source).toContain('src="/assets/hero/zodiacs-hero-poster-ru-v6.avif"');
+    expect(source).toContain('srcset="/assets/hero/zodiacs-hero-poster-ru-mobile-v6.avif"');
     expect(source).toContain('media="(max-width: 719px)"');
     expect(source).toContain('data-hero-poster-ru');
     expect(source).toContain('width="1440"');
     expect(source).toContain('height="810"');
     expect(source).not.toMatch(/<video[^>]*\sposter=/);
     expect(source).toContain('preload="none"');
-    expect(source).toContain('data-src="/assets/hero/zodiacs-hero-v5-av1.mp4"');
-    expect(source).toContain('data-src="/assets/hero/zodiacs-hero-v5.mp4"');
+    expect(source).toContain('data-src="/assets/hero/zodiacs-hero-v6-av1.mp4"');
+    expect(source).toContain('data-src="/assets/hero/zodiacs-hero-v6.mp4"');
     expect(source).not.toMatch(/<(?:video|source)[^>]*\ssrc="\/assets\/hero\/zodiacs-hero/);
   });
 
-  it('attaches playback only through interaction and respects constrained modes', () => {
-    expect(source).toContain("['pointerdown', 'touchstart', 'keydown']");
+  it('starts muted playback after the poster and respects constrained modes', () => {
+    expect(source).not.toContain('beginPlayback');
+    expect(source).toContain('v.muted = true');
+    expect(source).toContain('requestAnimationFrame(startFilm)');
     expect(source).toContain('connection.saveData');
     expect(source).toContain("['slow-2g', '2g']");
     expect(source).toContain("window.matchMedia('(prefers-reduced-motion: reduce)')");

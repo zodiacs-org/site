@@ -12,12 +12,14 @@ quiet, dark, literate, trustworthy, and slightly cinematic. It is not a crypto
 landing page, not a generic astrology app, and not a loud SaaS funnel.
 
 The approved homepage opening now follows the Ploy-style pattern:
-one rounded cinematic video surface, a very large headline over the footage, a
-short caption, and two clear buttons.
+one rounded video surface with the headline over the shaded part of the painting,
+a short caption and two clear buttons. On phones the figure sits above the
+headline in the same frame. Fit the painting and type to the visible height
+so the primary action clears the navigation on short screens.
 
-What plays in the frame and what the headline says follow
-docs/positioning/site.md: the frame shows a result being made, and the
-headline names what the visitor gets. This file decides how it looks.
+The headline names the result the visitor gets, following
+`docs/positioning/site.md`. For this release the owner selected the twelve
+animated signs as the opening film. The chart preview remains interactive.
 
 ## Visual System
 
@@ -106,10 +108,16 @@ The homepage, the twelve sign guides and their horoscopes share as art cards
 names and the homepage headline in EB Garamond and the lockup in the footer
 row.
 
-- The homepage card cuts the hero film's poster at full size, the sign discs
-  from Virgo to Aquarius running across the top, under the hero's scrim, with
-  the hero's headline and the first half of its caption. Every page without a
-  card of its own shows it too.
+- The homepage card keeps the full width of the v6 poster at three
+  quarters of its size, nudged right so its left edge fades in from the void,
+  the Sun medallion and the planets at the top, the sign discs from Cancer to
+  Scorpio climbing to the top right with their figures above them, under the
+  hero's scrim, with the hero's headline and the first half of its caption.
+  A disc that comes within 12 px of a letter is dimmed where it sits, as the
+  scrim dims the discs behind the words of the 2026-12-07 card, and a deeper
+  shade lies behind the words; the discs clear of them keep their light. The
+  localized cards use the same cut in their own words, each dimming the discs
+  near its own words. Every page without a card of its own shows it too.
 - A sign guide's card is its hero: the sign's art panel on the right in the
   hero's shade, and on the left the sign's pastel disc, drawn large (144 px,
   the owner's call, so it reads when a chat app shows the card small), the
@@ -122,7 +130,7 @@ row.
 - JPEGs under 300 KB, because the art fills the picture, in
   `/assets/og/v8/` (`npm run data:og -- --only-art-cards`). Their paths,
   words, crop and the heroes' art and shade live in `src/lib/og-art-cards.mjs`,
-  and a test holds them to the two heroes. The v2 homepage, sign and horoscope
+  and tests pin the published crops and shading. The v2 homepage, sign and horoscope
   cards stay published for links already shared.
 - The Spanish, French, Italian and Portuguese homepages, sign guides and
   (Spanish and Portuguese) daily horoscopes have the same cards in their own
@@ -157,9 +165,8 @@ Avoid:
 Preserve the approved top hero structure:
 
 1. Fixed nav pill above the hero.
-2. Large rounded video frame. The footage shows a chart being drawn or a
-   dated sky, not an abstract dial; the current file is named in
-   `src/pages/index.astro`.
+2. Large rounded video frame. The astronomical clock shows the planets,
+   zodiac figures and sign discs together. The source is named in `src/pages/index.astro`.
 3. Poster fallback, a frame of the same film.
 4. H1: one promise about the result the visitor gets. The words live in
    `src/pages/index.astro` and are pinned by
@@ -281,12 +288,29 @@ Story pictures (owner's picks, 2026-10-18): each share link's page offers
 the top and fades into the void; the lockup sits at 28px in a pill under the
 apps' top bar (296px down); the words end 380px above the bottom, clear of
 the reply bar, with the way to try it and the address. Compatibility shows
-the score as a trophy (A: both panels facing, the discs, a 400px ring, the
+the score as a trophy (linked wheels, the discs, a 400px ring, the
 verdict, the two Sun signs); the sky calendar shows its event as a quote (B: the
 Sky dial, the event in large italic behind a rule); a date, a birthday and a
 horoscope are keepsakes (C), a date keeping its score small, so a low score
 never headlines a wedding. The drawn arrow stands in for the text arrow,
 which the renderer's fonts lack.
+
+Send today's card (owner-approved 2026-12-10, mockup 3 of ZOD-462): on a
+phone, Today's ending card has one button, a pill in ink with a small arrow
+in a circle, that opens a sheet with the horoscope story picture of the day
+for the reader's sign. Send hands it to the phone's own share sheet (the
+file and the link where the browser can share files, else the link, else
+the link copied); "Save picture" keeps it; "Or send someone theirs" with the
+twelve sign circles switches the sign. The sheet's script and the picture
+load on the tap (`src/lib/today/send-card.js`). The link is the horoscope
+share page's, with the sign and the date and nothing else. That page, for a
+day's reading, is the friend's landing (`src/server/horoscope-landing.ts`):
+the card that was sent (the sign's card painting, its circle, its name,
+"Sent to you", the lead line in large type over the rest of the passage, and
+"Sun-sign reading. Reading confidence 40%."), then "And yours?" with the
+twelve signs in a grid of four, each opening Today on that sign
+(`/today/?sun=leo`, which Today remembers as the picked sign and takes out
+of the address). A week's, month's or year's link keeps the plain page.
 
 Chart twins, a famous chart and a life milestone (owner's picks,
 2026-10-18; built 2026-10-20). Their links carry no birth date: chart twins
@@ -311,12 +335,14 @@ the main action stays on the card's first screen.
 
 Artwork:
 
-- The cards reuse the website redesign's sign panels: the twelve spotlit
-  figures on clockwork dials in `public/assets/sign-art/<sign>-720.webp`.
-  The chart comparison shows both people's Sun signs, the left panel mirrored
-  so the two figures face each other; birthday, famous chart, horoscope and
-  occasions other than weddings show the Sun sign's panel; a cusp birthday
-  shows both signs.
+- Use one painting when a card is about one sign. For a birth chart,
+  show the Sun, Moon and Rising signs with labels. Show the possible Moon
+  signs when birth time matters and leave an unknown Rising sign unknown.
+  A sign pair uses the orbit illustration from the compatibility guide.
+  A comparison of two birth charts and Chart Twins use the linked wheels
+  with the full rims visible above the badges. The wheels are illustrative.
+  A cusp birthday shows candles and both possible sign badges. A solar
+  return shows the Sun. Keep the paintings and their glyphs upright.
 - Where a sign panel does not fit, the cards use their own pieces. Since
   0.7.0 (the owner's picks of 1 December 2026) these are photographs and
   chart wheels in the site's photographic look, not paintings, in
@@ -345,10 +371,9 @@ Artwork:
   photographs, and direct flash still lifes with star stickers for the
   everyday answers. No gold or brass, a near-black ground, the subject
   centred, 3:2, no text, and people only as adults with their faces hidden;
-  the owner's picture of Mercury keeps its own warm colours. The brass
-  pieces they replaced (`wedding-hero`, `sky-calendar-hero`,
-  `milestones-hero`, `twins-hero`) stay published for panels already cached
-  and are no longer used. Sources and job ids are in
+  the owner's picture of Mercury keeps its own warm colours. The October 2026 brass illustrations are retired.
+  Keep them out of designs, previews and future artwork selections.
+  Sources and job ids are in
   `docs/platform/zodiacs-ai/CARD-ART.md`.
 - A photograph has no daylight twin. On the dark host theme it fades into
   the card on every side, as the paintings do. On the light theme a dark
@@ -371,9 +396,7 @@ Artwork:
   There is no plate, radius, hairline, shadow or vignette around the art,
   and no edge of a picture shows. The ramps are set per layout with
   `--fade-l`, `--fade-r`, `--fade-t` and `--fade-b` (shares of the width and
-  height): about a quarter on each side for a single panel; for a pair the
-  outer sides fade wider and the two panels meet across a narrow soft seam,
-  the left one mirrored so the figures face each other. The dark twin is
+  height), about a quarter on each side for a single panel. The dark twin is
   shown at saturate .92 and brightness .86, the daylight twin at saturate
   .94. It is decorative (empty alt, hidden from assistive technology) and
   no text is ever set over it; only the sign discs overlap its faded foot.
@@ -399,19 +422,15 @@ Artwork:
   asynchronously. `node scripts/build-card-art.mjs` still makes the older
   400px and 480px AVIF variants and the dark JPEGs used by share images;
   the current chat panels use the larger published masters.
-- Adding art: generate the dark piece at 1536x1024 (3:2) in the style
-  above, then its daylight twin from it with the same subject, framing and
-  camera, edges calm and low in detail so they fade cleanly. Name them
-  `<key>-source.png` and `<key>-light-source.png`, run
-  `node scripts/build-card-art.mjs --masters <dir>` for the 720px masters,
-  add the key to `CARD_ART_PIECES` in `scripts/build-card-art.mjs` and to the
-  panel that uses it, run `node scripts/build-card-art.mjs`, then
-  `npm run ai:build`, and check both panels stay under budget. Record the
-  prompts in `docs/platform/zodiacs-ai/CARD-ART.md`.
-- Share images are dark, so they use the dark twins. Since the owner's
-  2026-10-18 pick the art runs across the whole picture: one piece, or the
-  two sign panels side by side, the left one mirrored so the figures face
-  each other, meeting across a soft dark seam. Each panel keeps the site's
+- Add a card photograph to `CARD_ART_PHOTOS` in `scripts/build-card-art.mjs`.
+  Use `--photo-masters <dir> --only <key>` and `--photo-share --only <key>`,
+  then check the panel and share image budgets. Document the source in
+  `docs/platform/zodiacs-ai/CARD-ART.md`.
+- Each share image uses one full-width illustration. Use linked wheels
+  for comparisons and invitations, a single wheel for Big Three and cusp
+  birthdays, and individual sign paintings for single-sign readings.
+  On compatibility guides and their link previews the orbit drawing
+  shows each sign once. The full-width share backgrounds keep the site's
   oval spotlight (ArtFrame's radial vignette), and a shade from the left
   (.94 of the void at the edge, .72 at 42% of the width, .1 from three
   quarters on) carries the words. This is the one place type sits over

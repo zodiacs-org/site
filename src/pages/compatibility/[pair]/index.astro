@@ -5,7 +5,7 @@ import { getCollection, render } from 'astro:content';
 import Base from '../../../layouts/Base.astro';
 import { SAVED_RESULT_FORWARD } from '../../../lib/profile/saved-result-link';
 import SignIcon from '../../../components/SignIcon.astro';
-import ArtFrame from '../../../components/ArtFrame.astro';
+import PairHeroArt from '../../../components/compat/PairHeroArt.astro';
 import Motion from '../../../components/Motion.astro';
 import AskGuideLine from '../../../components/AskGuideLine.astro';
 import PairProse from '../../../components/compat/PairProse.astro';
@@ -14,8 +14,7 @@ import SynastryCalculator from '../../../islands/SynastryCalculator';
 import { SIGNS, ELEMENT_LABEL, MODALITY_LABEL, type Sign } from '../../../lib/signs';
 import { signDateRange } from '../../../lib/sign-display';
 import { pairSlug } from '../../../lib/compat';
-import { pairPattern, rulerName, SIGN_ART_DETAIL, SIGN_FIGURE } from '../../../lib/compat-reading';
-import { SIGN_ART_AVIF_MEDIA, signArtAvifSrcset, signArtSrc, signArtSrcset, SIGN_ART_SIZE } from '../../../lib/sign-art';
+import { pairPattern, rulerName } from '../../../lib/compat-reading';
 import ElementMark from '../../../components/ElementMark.astro';
 import '../../../styles/calculator.css';
 import '../../../styles/pair-page.css';
@@ -66,7 +65,6 @@ const otherPairs = (sign: Sign) => SIGNS.map((other) => {
 });
 const elementWord = (sign: Sign) => ELEMENT_LABEL[sign.element];
 const signFacts = (sign: Sign) => `${signDateRange(sign)} · ${ELEMENT_LABEL[sign.element]} · ${MODALITY_LABEL[sign.modality]} · ${sign.ruler}`;
-const detail = (sign: Sign) => SIGN_ART_DETAIL[sign.slug];
 
 const jsonLd = [
   {
@@ -122,48 +120,20 @@ const jsonLd = [
   <Motion />
   <article class="ph" style={`--a:${a.hue};--b:${b.hue}`}>
     <header class="ph-hero">
-      <div class="ph-hero__art">
-        <ArtFrame
-          sign={a.slug}
-          flip
-          eager
-          avif
-          class="ph-pane ph-pane--a"
-          sizes="(max-width: 760px) 128vw, 66vw"
-        />
-        {/* The second painting waits behind the first, the page's largest element. */}
-        <ArtFrame
-          sign={b.slug}
-          eager
-          fetchPriority="low"
-          avif
-          alt={same ? '' : undefined}
-          class="ph-pane ph-pane--b"
-          sizes="(max-width: 760px) 128vw, 66vw"
-        />
-      </div>
-      {/* The discs and the Change pair minis wait behind the first painting too: on a slow link Chrome raises on-screen images to high priority at the first layout unless they ask for low. */}
-      <div class="ph-hero__pair" aria-hidden="true">
-        {people.map((sign) => <SignIcon sign={sign.slug} size={84} loading="eager" fetchPriority="low" class="ph-hero__disc" />)}
-      </div>
+      <PairHeroArt a={a.slug} b={b.slug} />
       <div class="ph-hero__body">
         <span class="kicker"><a href="/compatibility/">Compatibility</a>, {pattern.elementPhrase}</span>
         <h1 class="h-hero">{a.name} <em>and</em> {b.name}</h1>
         <p class="ph-hero__cap">{entry.data.description}</p>
         <div class="btn-row">
-          <a class="btn btn--primary btn--lg" href="#compare"><span>Compare your birth charts</span><span class="orb" aria-hidden="true">↗</span></a>
+          <a class="btn btn--primary btn--lg" href="#compare"><span>Compare your birth charts</span><span class="orb" aria-hidden="true"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M5 19 19 5M6 5h13v13" /></svg></span></a>
           <a class="btn btn--glass btn--lg ph-change" href="#switch">
-            <span class="ph-change__minis" aria-hidden="true">
-              {people.map((sign) => <SignIcon sign={sign.slug} size={22} loading="eager" fetchPriority="low" />)}
-            </span>
             <span>Change pair</span>
             <svg class="ph-change__swap" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h15M15 4l4 4-4 4M20 16H5M9 12l-4 4 4 4" /></svg>
           </a>
         </div>
         <p class="reassure">Free · No scores or verdicts · Private in your browser</p>
       </div>
-      <span class="ph-hero__label ph-hero__label--l">{a.name}, {SIGN_FIGURE[a.slug]} · {signDateRange(a)}</span>
-      {!same && <span class="ph-hero__label ph-hero__label--r">{b.name}, {SIGN_FIGURE[b.slug]} · {signDateRange(b)}</span>}
     </header>
 
     <div class="kwrap ph-pattern">
@@ -204,35 +174,6 @@ const jsonLd = [
         <div class="ph-feature">
           <PairProse id={entry.id}>
             <Content />
-            <div slot="rooms" class="ph-rooms">
-              {[a, b].map((sign, index) => {
-                const point = detail(sign);
-                return (
-                  <figure>
-                    <div class="ph-rooms__art" style={`--spot:${index === 0 ? '60% 46%' : '40% 46%'}`}>
-                      <div class:list={['ph-rooms__flip', index === 0 && 'ph-rooms__flip--x']}>
-                        {/* The hero's AVIF copies too, so these can reuse its download. */}
-                        <picture>
-                          <source type="image/avif" media={SIGN_ART_AVIF_MEDIA} srcset={signArtAvifSrcset(sign.slug)} sizes="(max-width: 760px) 90vw, 680px" />
-                          <img
-                            src={signArtSrc(sign.slug, 1200)}
-                            srcset={signArtSrcset(sign.slug)}
-                            sizes="(max-width: 760px) 90vw, 680px"
-                            width={SIGN_ART_SIZE.width}
-                            height={SIGN_ART_SIZE.height}
-                            alt=""
-                            loading="lazy"
-                            decoding="async"
-                            style={`--z:${point.zoom};--o:${point.x}% ${point.y}%`}
-                          />
-                        </picture>
-                      </div>
-                    </div>
-                    <figcaption><b><SignIcon sign={sign.slug} size={20} />{sign.name}</b>{SIGN_FIGURE[sign.slug]}</figcaption>
-                  </figure>
-                );
-              })}
-            </div>
           </PairProse>
 
           <section class="ph-basis" id="basis" aria-labelledby="basis-title">

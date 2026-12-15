@@ -35,6 +35,7 @@ vi.mock('preact/hooks', () => ({
     if (!(slot in harness.slots)) harness.slots[slot] = { current: initial };
     return harness.slots[slot];
   },
+  useLayoutEffect: (effect: () => void) => effect(),
   useEffect: (effect: () => void | (() => void), dependencies: unknown[]) => {
     const index = harness.effectCursor++;
     const prior = harness.effects[index];
@@ -94,6 +95,49 @@ afterEach(() => {
 });
 
 describe('birthplace search recovery and request ownership', () => {
+  it('ignores stationary mouse events during keyboard scrolling but accepts deliberate hover and taps', async () => {
+    const other = { ...paris, name: 'Parish' };
+    harness.search.mockResolvedValue([paris, other]);
+    query('Par');
+    await vi.advanceTimersByTimeAsync(130);
+    await vi.dynamicImportSettled();
+    const options = () => nodes(render()).filter((node) => node.props.role === 'option');
+    const key = (value: string) => nodes(render()).find((node) => node.props.role === 'combobox')!
+      .props.onKeyDown({ key: value, preventDefault: vi.fn() });
+    const field = nodes(render()).find((node) => node.props.role === 'combobox')!;
+    field.props.onPointerDown?.({ clientX: 195, clientY: 587 });
+    key('ArrowDown');
+    expect(options()[1].props['aria-selected']).toBe(true);
+    options()[0].props.onMouseMove({ clientX: 195, clientY: 587 });
+    expect(options()[1].props['aria-selected']).toBe(true);
+    options()[0].props.onMouseMove({ clientX: 195, clientY: 590 });
+    expect(options()[0].props['aria-selected']).toBe(true);
+    options()[1].props.onClick();
+    expect(onSelect).toHaveBeenLastCalledWith(other);
+  });
+
+  it('keeps keyboard focus on the chosen row when scrolling produces the first mouse event', async () => {
+    const other = { ...paris, name: 'Parish' };
+    harness.search.mockResolvedValue([paris, other]);
+    query('Par');
+    await vi.advanceTimersByTimeAsync(130);
+    await vi.dynamicImportSettled();
+    const key = (value: string) => nodes(render()).find((node) => node.props.role === 'combobox')!
+      .props.onKeyDown({ key: value, preventDefault: vi.fn() });
+    const move = (x: number, movementX: number) => nodes(render()).find((node) => node.props.role === 'option')!
+      .props.onMouseMove({ clientX: x, clientY: 580, movementX, movementY: 0 });
+    key('ArrowDown');
+    move(160, 0);
+    move(160, 0);
+    expect(nodes(render()).find((node) => node.props.role === 'option')!.props['aria-selected']).toBe(false);
+    move(163, 0);
+    expect(nodes(render()).find((node) => node.props.role === 'option')!.props['aria-selected']).toBe(true);
+    key('ArrowDown');
+    move(180, 0);
+    key('Enter');
+    expect(onSelect).toHaveBeenLastCalledWith(other);
+  });
+
   it('leaves the search code unloaded until the field is used', async () => {
     const input = nodes(render()).find((node) => node.props.role === 'combobox')!;
     expect(harness.load).not.toHaveBeenCalled();
@@ -254,7 +298,11 @@ describe('birthplace search recovery and request ownership', () => {
     // The chosen Udaipur keeps the coordinates that told it apart.
     options[2].props.onClick();
     expect(onSelect).toHaveBeenLastCalledWith(shekhawati);
-    const chip = view(shekhawati, true).find((node) => node.type === 'input')!;
+    const selection = view(shekhawati, true);
+    const chip = selection.find((node) => node.type === 'input')!;
+    const label = selection.find((node) => node.props.class === 'place__chip-label')!;
+    expect(label.props.children).toBe(chip.props.value);
+    expect(label.props['aria-hidden']).toBe('true');
     expect(chip.props.value).toBe('Udaipur · Rajasthan, India (27.72° N, 75.47° E)');
     // Off (every other page): the same options and chip as before, with no coordinates and no place id.
     harness.slots = [];

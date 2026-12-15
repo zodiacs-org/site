@@ -21,6 +21,11 @@
  * or to analytics, and nothing is sent anywhere. A birth date under 13 is
  * refused by the finder before anything is worked out.
  *
+ * Each best day for a wedding, a move or a new job links to that day's card
+ * on /occasions/ (src/lib/occasions/good-day-goals.ts): the occasion and the
+ * day after the #, nothing else. The results also point to the 2027 almanac
+ * (src/lib/yearbook/link.ts).
+ *
  * Layout: results fill a slot under the form. The slot takes a full screen of
  * height from the moment of the click (or, for a shared link, from first
  * paint, by the class the page's head script sets), so the days arriving
@@ -34,6 +39,8 @@ import { followUpLink, type PickedDay } from '../lib/good-days/outcomes';
 import { deviceStorage, duePicks, finishPick, rememberPick } from '../lib/good-days/outcome-memory';
 import { pickCalendar } from '../lib/good-days/calendar';
 import { birthDateRefusal, birthDateRefusalLang, birthDateRefusalText, earliestToday } from '../lib/birth-date-policy';
+import { occasionCardForDay } from '../lib/occasions/good-day-goals';
+import { ALMANAC_LINK } from '../lib/yearbook/link';
 
 const loadFinder = () => Promise.all([import('../lib/good-days/find'), import('../lib/occasions/site-clock')]);
 /** The label the site's forecasts carry for a dated reading (src/ai-tools/reading-confidence.ts). */
@@ -332,6 +339,9 @@ export default function GoodDayFinder({ outcomes = false }: { outcomes?: boolean
                   {day.voidOfCourse.length > 0 && (
                     <p class="field__help">Moon void of course: {day.voidOfCourse.map((span) => `${span.from} to ${span.to}`).join('; ')}.</p>
                   )}
+                  {occasionCardForDay(result.goal, day.date) && (
+                    <p class="field__help good-days__occasion"><a href={occasionCardForDay(result.goal, day.date)!} target="_blank" rel="noopener noreferrer">See this day’s sky card</a></p>
+                  )}
                   {outcomes && (picked === day.date ? (
                     <div class="good-days__pick">
                       <p class="field__help">We will ask how it went a week after. Choose how to be reminded; neither keeps your birth date.</p>
@@ -374,6 +384,7 @@ export default function GoodDayFinder({ outcomes = false }: { outcomes?: boolean
             )}
             {result.messages.map((line) => <p class="field__help" key={line}>{line}</p>)}
             <p class="good-days__care">{result.care}</p>
+            <p class="field__help good-days__almanac" data-almanac-link><a href={ALMANAC_LINK.href}>{ALMANAC_LINK.label}</a>{ALMANAC_LINK.rest}</p>
 
             <h3 class="good-days__head">{result.best.length > 0 ? 'Share these days' : 'Share this search'}</h3>
             {result.best.length > 0 && (

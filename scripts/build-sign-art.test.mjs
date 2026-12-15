@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { readFileSync, statSync } from 'node:fs';
 
 const SIGNS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
-const script = readFileSync(new URL('./build-sign-art.mjs', import.meta.url), 'utf8');
+const script = readFileSync(new URL('./build-vespro-panels.mjs', import.meta.url), 'utf8');
 const size = (file) => statSync(new URL(`../public/assets/${file}`, import.meta.url)).size;
 
 describe('the sign paintings', () => {

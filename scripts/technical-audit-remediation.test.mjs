@@ -65,6 +65,7 @@ describe('technical audit remediation contracts', () => {
     expect(cacheFor('/assets/og/v2/share-pastel-wheel-20261019.png')).toBe('public, max-age=31536000, immutable');
     expect(cacheFor('/assets/og/v8/home-20261019.jpg')).toBe('public, max-age=31536000, immutable');
     expect(cacheFor('/assets/og/v8/home-20261207.jpg')).toBe('public, max-age=31536000, immutable');
+    expect(cacheFor('/assets/og/v8/home-20261210.jpg')).toBe('public, max-age=31536000, immutable');
     // `.v1` identifies the archive schema, not immutable content; the file is
     // appended repeatedly and must continue to revalidate.
     expect(cacheFor('/assets/data/registry-market-history.v1.json')).toBe('public, max-age=0, must-revalidate');
@@ -182,8 +183,9 @@ describe('technical audit remediation contracts', () => {
     // analytics sentence and the removed Registry disclosures, on 20 November, and the Vercel Web Analytics
     // activation (GROWTH-2026-09-01), on 28 November, and the anonymous funnel counts (ZOD-428) and Stripe as the
     // 2027 almanac's payment processor, each shown only while its switch is on, on 7 December, and the almanac's
-    // January edition and its calendar file, shown in every build, on 8 December.
-    expect(privacy).toContain("const modifiedAt = '2026-12-08T00:00:00.000Z'");
+    // January edition and its calendar file, shown in every build, on 8 December, and the owner-approved sentence
+    // on the two signs this browser remembers, on 10 December.
+    expect(privacy).toContain("const modifiedAt = '2026-12-10T00:00:00.000Z'");
     expect(sitemap).toContain("['/privacy/', '2026-11-11'] as const,");
     expect(sitemap).toContain("['/privacy/', '2026-11-13'] as const,");
     expect(sitemap).toContain("['/privacy/', '2026-11-22'] as const,");
@@ -191,7 +193,8 @@ describe('technical audit remediation contracts', () => {
     expect(sitemap).toContain("['/privacy/', '2026-11-28'] as const,");
     expect(sitemap).toContain("['/privacy/', '2026-12-07'] as const,");
     expect(sitemap).toContain("['/privacy/', '2026-12-08'] as const,");
-    expect(sitemap.lastIndexOf("['/privacy/', '")).toBe(sitemap.indexOf("['/privacy/', '2026-12-08'] as const,"));
+    expect(sitemap).toContain("['/privacy/', '2026-12-10'] as const,");
+    expect(sitemap.lastIndexOf("['/privacy/', '")).toBe(sitemap.indexOf("['/privacy/', '2026-12-10'] as const,"));
     expect(sitemap).toContain("const ASSISTANT_REF_LASTMOD = '2026-10-14'");
     expect(sitemap).toContain("const MCP_HOST_LOGS_LASTMOD = '2026-10-09'");
     expect(sitemap).toContain("...MCP_HOST_LOGS_ROUTES.map((loc) => [loc, MCP_HOST_LOGS_LASTMOD] as const)");
@@ -209,7 +212,7 @@ describe('technical audit remediation contracts', () => {
     expect(sitemap).toContain("const DELTAT_ATTRIBUTION_ROUTES = ['/methodology/', '/terms/'] as const;");
     expect(sitemap).toContain("'/about/', '/ask/', '/birth-chart/someone-else/', '/methodology/', '/privacy/', '/tools/',");
     for (const [page, path, modified] of [
-      [learn, '/learn/', '2026-11-30T00:00:00.000Z'],
+      [learn, '/learn/', '2026-12-14T00:00:00.000Z'],
       [houses, '/learn/houses/', '2026-10-16T00:00:00.000Z'],
     ]) {
       expect(page).toContain(`...editorialDates('${path}')`);

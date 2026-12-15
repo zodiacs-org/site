@@ -129,6 +129,7 @@ const PYTHON_NON_SITE_WRITERS = new Map([
   ['scripts/accuracy-audit/report.py', { sha256: '693ba59e12b29289e37547c6fc5f7ef70e374e34a6538b7d95c3c17652ae4a4b', reason: 'formats accuracy audit results under docs/accuracy-audit-2026-11/' }],
   ['scripts/accuracy-audit/run_all.py', { sha256: '79cac8915b7055fb13d4bf177007a8f17c1c002487975605363823fec9f6a285', reason: 'orchestrates the accuracy audit under docs/accuracy-audit-2026-11/' }],
   ['scripts/accuracy-audit/truth.py', { sha256: '6a84b2a8b8ba9edc28c8296a728130d5932b59fe35a2b2f78240f4f617621ea6', reason: 'computes NASA reference event instants under docs/accuracy-audit-2026-11/' }],
+  ['scripts/build-hero-clip-cancer.py', { sha256: 'abbba5b555c9c4e2d3e433f6389a3225c9e19556ed097b35410cdd67c74b19ca', reason: 'reads the approved hero clip and the Cancer icon and writes the patched clip and its report outside the repository, for scripts/build-hero-film.mjs' }],
   ['scripts/moon-distances-de421.py', { sha256: 'cf17a0646b98b02f6d6f923dcc05f4eeb0b469d02c7c3a2a88fd86d4cd02701d', reason: 'reads src/data/sky.json and src/data/moon-distances.json and writes the fixture under scripts/fixtures/moon-distances/' }],
   ['scripts/package-ai-integrations.py', { sha256: 'ca4a00cfdce9ce12870484d6ab62e480959dfbae7495056e95d036350ca82093', reason: 'packages review zip archives under integrations/packages/' }],
 ]);
@@ -530,6 +531,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'loads localized Big Three share-card copy modules under src/lib/share-cards/big-three-lines/',
   }],
+  ["src/lib/today/cards.mjs", {
+    exprs: ['import(send.src)'],
+    bindings: [
+      { name: 'send', exact: ['const send = data.send'] },
+    ],
+    reason: 'on the tap of Send today\'s card, loads the static ?url asset for src/lib/today/send-card.js (no imports; DOM, fetch and the Web Share API only), whose address src/pages/today/index.astro writes into the page\'s cards data',
+  }],
   ["src/lib/webmcp/register.ts", {
     exprs: ["import(/* @vite-ignore */ CALCULATOR_RUNTIME_URL)"],
     bindings: [
@@ -592,8 +600,14 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'injects the reviewed DOM-only saved-result hash forwarder',
   }],
   ["src/pages/today/index.astro", {
-    exprs: ["import.meta.glob<{ default: TransitCatalog }>('../../data/transits-*.json', { eager: true })"],
-    reason: 'loads static monthly JSON transit catalogs under src/data/ and renders static planet and aspect SVG glyphs',
+    exprs: [
+      "import.meta.glob<{ default: TransitCatalog }>('../../data/transits-*.json', { eager: true })",
+      "<script type=\"module\" is:inline set:html={`${todayCardsScript}\\nbootTodayCards(document, window);`}>",
+    ],
+    bindings: [
+      { name: 'todayCardsScript', exact: ["import default from '../../lib/today/cards.mjs?raw'"] },
+    ],
+    reason: 'loads static monthly JSON transit catalogs under src/data/, renders static planet and aspect SVG glyphs, and inlines src/lib/today/cards.mjs (Today\'s cards: no imports, DOM, Intl and localStorage only) as text',
   }],
   ["src/precision-preview/app.src.mjs", {
     exprs: ["new Worker(new URL('./worker.mjs', import.meta.url), { type: 'module' })"],

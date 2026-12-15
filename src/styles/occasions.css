@@ -39,6 +39,21 @@
 .occasion-card__brand img { width: 24px; height: 24px; }
 .occasion__actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 18px; }
 
+/* The good day finder's reading of a planned day (src/lib/occasions/timing.ts): under the card, never on it or in its print. */
+.occasion-timing {
+  margin: 18px 0 0;
+  padding: 16px 20px;
+  border: 1px solid var(--hair-1);
+  border-radius: var(--r-md, 14px);
+  background: var(--void-1);
+  color: var(--ink-1);
+}
+.occasion-timing p { margin: 0; }
+.occasion-timing p + p { margin-top: 8px; }
+.occasion-timing__lead { font: 500 20px/1.35 var(--font-serif); color: var(--ink-0); }
+.occasion-timing__basis { color: var(--ink-3); font-size: var(--text-sm, 14px); }
+.occasion-timing__place { margin: 14px 0 0; }
+
 @media print {
   body * { visibility: hidden; }
   .occasion-card, .occasion-card * { visibility: visible; }
@@ -68,3 +83,17 @@
   .due-bar__span { justify-content: center; padding: 0 6px; }
   .due-bar__span span { display: none; }
 }
+
+.occasion .calc__result { scroll-margin-top: 84px; }
+.occasion-picture { max-width: 420px; margin: 24px auto 0; }
+.occasion-picture header {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 12px;
+}
+.occasion-picture h2 { margin: 0; font: 500 clamp(24px, 5vw, 32px)/1.1 var(--font-serif); color: var(--ink-0); }
+.occasion-picture img, .occasion-picture__loading {
+  width: 100%; height: auto; aspect-ratio: 7 / 10; border-radius: 24px; display: block;
+}
+.occasion-picture__loading { display: grid; place-items: center; background: var(--void-1); margin: 0; }
+.occasion-picture a.btn { margin-top: 14px; width: 100%; }
+.occasion-picture .field__help { margin: 12px 0 0; text-align: center; }
+@media print { .occasion-picture { display: none; } }

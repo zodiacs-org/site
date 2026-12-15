@@ -1,7 +1,10 @@
-import { readFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readFile, rm, symlink } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { describe, expect, it } from 'vitest';
+import mdx from '@astrojs/mdx';
+import preact from '@astrojs/preact';
+import { build } from 'astro';
+import { describe, expect, it, vi } from 'vitest';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -38,11 +41,58 @@ describe('public legal identity', () => {
     const support = await source('src/pages/support/index.astro');
     expect(support).toContain('mailto:admin@zodiacs.org');
     expect(support.match(/mailto:[^"']+/gu)!.every((link) => link === 'mailto:admin@zodiacs.org')).toBe(true);
-    for (const link of ['/privacy/', '/app/privacy/', '/terms/', '/developers/ai/', '/developers/support/']) expect(support).toContain(`href="${link}`);
+    for (const link of [
+      '/privacy/', '/privacy/#ai-integrations', '/app/privacy/', '/terms/', '/developers/ai/', '/developers/support/',
+      '/corrections/', '/methodology/', '/developers/', '/.well-known/security.txt', '/apps/chatgpt/',
+    ]) expect(support).toContain(`href="${link}"`);
     expect(support).not.toMatch(/<form\b|<input\b/u);
     expect(support).not.toMatch(/[–—]/u);
-    expect(support).toContain("const updated = '22 November 2026'");
+    expect(support).toContain("const updated = '10 December 2026'");
+    expect(support).toContain("const modifiedAt = '2026-12-10T00:00:00.000Z'");
   });
+
+  it('answers the common questions about Zodiacs in ChatGPT on the support page', async () => {
+    // As one line, so a phrase can be held across the template's line breaks.
+    const support = (await source('src/pages/support/index.astro')).replace(/\s+/gu, ' ');
+    expect(support).toContain('<a href="#chatgpt">');
+    expect(support).toContain('<h3 id="chatgpt">Using Zodiacs in ChatGPT</h3>');
+    expect(support).toContain('without a Zodiacs account or a sign-in');
+    // Two adults: a friend, family or a colleague reads communication, with a question when neither is a famous person;
+    // the overall score is for two adult partners, the default.
+    expect(support).toContain('For two adults, say who the other person is to you: a friend, family or a colleague.');
+    expect(support).toContain('Zodiacs then reads how the two of you tend to communicate and, when neither is a famous person, gives you a question to ask each other.');
+    expect(support).toContain('The overall score out of 100, with attraction and long-term stability, is only for two adults comparing as partners.');
+    expect(support).toContain('If you do not say, Zodiacs reads you as partners.');
+    expect(support).toContain('Name your city or time zone');
+    expect(support).toContain('Whether a card shows depends on your ChatGPT version and device.');
+    // A reply usually carries a zodiacs.org link, not always (the /apps/chatgpt/ FAQ says usually).
+    expect(support).toContain('start a new chat, or open a zodiacs.org link in the reply, if there is one.');
+    expect(support).not.toContain('open the zodiacs.org link');
+    expect(support).toContain('does not store or log them');
+    expect(support).toContain('never carry a birth year, a birth time, a birthplace or the names you give');
+    expect(support).toContain('not directed at children under 13 and gives no reading for a named child under 13');
+  });
+
+  it('keeps support form-free when the privacy footer offers email signup', async () => {
+    const fixture = await mkdtemp(resolve(root, '.support-test-'));
+    try {
+      vi.stubEnv('DAILY_EMAIL_ENABLED', '0');
+      vi.stubEnv('STANDALONE_WEEKLY_EMAIL_ENABLED', '1');
+      vi.stubEnv('EMAIL_PROVIDER', 'buttondown');
+      vi.stubEnv('BUTTONDOWN_API_KEY', 'test-only');
+      await mkdir(resolve(fixture, 'src/pages'), { recursive: true });
+      for (const path of ['content', 'content.config.ts', 'pages/support', 'pages/privacy']) {
+        await symlink(resolve(root, 'src', path), resolve(fixture, 'src', path));
+      }
+      await build({ root: fixture, configFile: false, site: 'https://zodiacs.org', integrations: [mdx(), preact()], logLevel: 'error' });
+      const rendered = (page: string) => readFile(resolve(fixture, 'dist', page, 'index.html'), 'utf8');
+      expect(await rendered('privacy')).toMatch(/<form\b[^>]*data-placement="footer"/i);
+      expect(await rendered('support')).not.toMatch(/<form\b/i);
+    } finally {
+      vi.unstubAllEnvs();
+      await rm(fixture, { recursive: true, force: true });
+    }
+  }, 120_000);
 
   it('dates the changed legal pages to the public release date', async () => {
     const [about, terms, privacy] = await Promise.all([
@@ -72,13 +122,14 @@ describe('public legal identity', () => {
     // Both changed on 7 December, when they gained the 2027 almanac's payment wording (Stripe as its
     // payment processor, the one-time price, delivery and refunds), shown only while its checkout is on.
     // The privacy page changed again on 8 December, when it described the almanac's January edition and its
-    // calendar file, shown in every build.
+    // calendar file, shown in every build, and on 10 December, when it gained the owner-approved sentence on the
+    // two signs this browser remembers: the one picked on Today and the one of the last guide read.
     expect(about).toContain("dateModified: '2026-11-19T00:00:00.000Z'");
     expect(terms).toContain("const updated = '7 December 2026'");
     expect(terms).toContain("const modifiedAt = '2026-12-07T00:00:00.000Z'");
     expect(privacy).toContain('<h2 id="ai-integrations">The Zodiacs app</h2>');
     expect(privacy).not.toContain('AI integration candidates');
-    expect(privacy).toContain("const updated = '8 December 2026'");
-    expect(privacy).toContain("const modifiedAt = '2026-12-08T00:00:00.000Z'");
+    expect(privacy).toContain("const updated = '10 December 2026'");
+    expect(privacy).toContain("const modifiedAt = '2026-12-10T00:00:00.000Z'");
   });
 });

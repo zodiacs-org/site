@@ -19,6 +19,15 @@ interface Props {
   editionDate: string;
   /** How the notes are made, with the reading confidence: the page's static HTML, placed after the picker. */
   about?: ComponentChildren;
+  /**
+   * Today in three cards for each sign (the page's static HTML, Astro's
+   * `cards` slot). First in the brief's source order: on a phone with a
+   * remembered sign the page's stylesheet shows that sign's cards in place of
+   * its note, so nothing above them can arrive later and move them. A sign
+   * picked here shows its own cards, below the picker; wider screens keep the
+   * notes and never show the cards.
+   */
+  cards?: ComponentChildren;
 }
 
 interface PastelSignIconProps {
@@ -119,6 +128,7 @@ export default function SunSignFallback({
   sunSignHouses = {},
   editionDate,
   about,
+  cards,
 }: Props) {
   const [selected, setSelected] = useState<string | null>(null);
   const [hasInteracted, setHasInteracted] = useState(false);
@@ -137,6 +147,17 @@ export default function SunSignFallback({
     if (!chip || !strip || strip.scrollWidth <= strip.clientWidth) return;
     strip.scrollLeft = Math.max(0, chip.offsetLeft - strip.offsetLeft - 12);
   }, [selected]);
+
+  // A sign just picked on a phone opens its cards; the hash jump goes to its
+  // note, which the cards replace there, so bring the cards up instead. On
+  // wider screens the cards are not drawn and the native jump stands.
+  useEffect(() => {
+    if (!selected || !hasInteracted) return;
+    const row = document.querySelector<HTMLElement>(`.today-cards__row[data-sign="${selected}"]`);
+    if (!row || row.offsetParent === null) return;
+    row.scrollLeft = 0;
+    row.scrollIntoView({ block: 'start' });
+  }, [selected, hasInteracted]);
 
   const active = useMemo<Sign | null>(
     () => SIGNS.find((sign) => sign.slug === selected) ?? null,
@@ -162,7 +183,11 @@ export default function SunSignFallback({
   };
 
   return (
-    <div class={`today-fallback${active && dailyLine && hasInteracted ? ' today-fallback--picked' : ''}`}>
+    <div
+      class={`today-fallback${active && dailyLine && hasInteracted ? ' today-fallback--picked' : ''}`}
+      data-today-picked={active && dailyLine && hasInteracted ? active.slug : undefined}
+    >
+      {cards}
       <div class="today-fallback__intro">
         <h3>Start with your Sun sign</h3>
         <p>{introCopy}</p>

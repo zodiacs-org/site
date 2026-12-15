@@ -16,8 +16,11 @@
  * January from the almanac (SpecimenFolio, from src/data/yearbook-specimen.json)
  * and the Meridian Plate, the year's sky on one turning plate (MeridianPlate),
  * whose slow planets' paths are read from the engine here, at build time
- * (src/lib/yearbook/sky-marks.ts). Each of the twelve chapters wears its
- * season's crest and the shared sky's marks.
+ * (src/lib/yearbook/sky-marks.ts). On a phone the example January comes right
+ * after the words, before the plate. The hero's one button jumps to the chart
+ * chooser without a script; once the island runs, the same click opens the
+ * birth details (data-yearbook-start). Each of the twelve chapters wears its
+ * season's crest and the shared sky's marks, which a short key names.
  */
 import Base from '../../layouts/Base.astro';
 import Yearbook2027 from '../../islands/Yearbook2027';
@@ -92,9 +95,7 @@ const moreLinks = [
         <p class="kicker">{W.kicker}</p>
         <h1 class="display yb-hero__title">{W.heroTitle}</h1>
         <p class="yb-hero__lede">{page.heroLede}</p>
-        <ul class="yb-hero__links">
-          {page.links.map((link) => <li><a class={link.quiet ? 'yb-pill yb-pill--quiet' : 'yb-pill'} href={link.href}>{link.label}</a></li>)}
-        </ul>
+        <p class="yb-hero__cta"><a class="btn btn--primary" href={page.cta.href} data-yearbook-start><span>{page.cta.label}</span><span class="orb" aria-hidden="true">↓</span></a></p>
       </div>
       <SpecimenFolio />
       <div class="yb-hero__stage">
@@ -110,6 +111,11 @@ const moreLinks = [
     <section id="chapters" class="yb-chapters" aria-labelledby="yb-chapters-title">
       <h2 id="yb-chapters-title" class="display">The twelve chapters</h2>
       <p class="yb-chapters__lede">{page.chaptersLede}</p>
+      <ul class="yb-chapters__key" aria-hidden="true">
+        <li><svg viewBox="0 0 12 12"><circle class="yb-chapter__solar" cx="6" cy="6" r="4" /><circle class="yb-chapter__core" cx="6" cy="6" r="1.8" /></svg>{W.ribbonKey.solar}</li>
+        <li><svg viewBox="0 0 12 12"><circle class="yb-chapter__lunar" cx="6" cy="6" r="3.4" /></svg>{W.ribbonKey.lunar}</li>
+        <li><svg viewBox="0 0 12 12"><line class="yb-chapter__retro" x1="1" y1="4.5" x2="11" y2="4.5" /><line class="yb-chapter__retro" x1="1" y1="7.5" x2="11" y2="7.5" /></svg>{W.ribbonKey.mercury}</li>
+      </ul>
       <ol class="yb-chapters__grid">
         {chapters.map((lines, index) => (
           <li id={`yb-chapter-${monthKey(index)}`} class="yb-chapter" data-open={index === FREE_MONTH ? '' : undefined}>

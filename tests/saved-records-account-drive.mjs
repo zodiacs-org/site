@@ -149,6 +149,10 @@ const ownerMarker = (page) => page.evaluate((key) => { try { return JSON.parse(l
 const retainedMarker = (page) => page.evaluate((key) => { try { return JSON.parse(localStorage.getItem(key))?.accountId ?? null; } catch { return null; } }, RETAINED_KEY);
 const signedIn = (page) => page.evaluate((key) => localStorage.getItem(key) !== null, AUTH_KEY);
 const zodiacsKeys = (page) => page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)].filter((key) => key.startsWith('zodiacs')).sort());
+// The sign picked on Today and the sign of the last guide read: the Privacy page says clearing this browser removes both.
+const REMEMBERED_SIGNS = { 'zodiacs:today-sun-sign:v1': 'leo', 'zodiacs:last-sign-guide:v1': 'virgo' };
+const rememberSigns = (page) => page.evaluate((signs) => Object.entries(signs).forEach(([key, value]) => localStorage.setItem(key, value)), REMEMBERED_SIGNS);
+const rememberedSigns = (page) => page.evaluate((keys) => Object.fromEntries(keys.map((key) => [key, localStorage.getItem(key)])), Object.keys(REMEMBERED_SIGNS));
 const accountMessage = (page) => page.textContent('#profile-sync .pf-sync__message').catch(() => '');
 /**
  * Under the real coordinator every full navigation starts locked and the
@@ -240,6 +244,7 @@ try {
       assert.equal(await recordCount(page), 1);
       await waitAccountReady(page);
       assert.ok(calls.includes('POST /api/account/bootstrap'), `bootstrap call expected: ${calls.join(', ')}`);
+      await rememberSigns(page);
       await page.click('#profile-sync button:text-is("Sign out · keep this device")');
       // The real sign-out: retained marker, auth session removed, retained grant re-issued by the bootstrap.
       await waitGrant(page, 'retained');
@@ -247,6 +252,7 @@ try {
       assert.equal(await signedIn(page), false);
       assert.equal(await ownerMarker(page), A);
       assert.equal(await retainedMarker(page), A);
+      assert.deepEqual(await rememberedSigns(page), REMEMBERED_SIGNS, 'signing out and keeping this device keeps the remembered signs');
       await page.waitForSelector('[data-records-retained]');
       await waitRecordsReady(page);
       assert.equal(await recordCount(page), 1);
@@ -328,6 +334,7 @@ try {
       await page.click('#profile-sync details.pf-account-v2__delete summary');
       await page.fill('#account-delete-confirmation', 'DELETE');
       assert.equal(await page.isChecked('#profile-sync details.pf-account-v2__delete input[type="checkbox"]'), true, 'browser removal is the default');
+      await rememberSigns(page);
       await page.click('#profile-sync button:text-is("Permanently delete account")');
       const message = await waitAccountMessage(page, /deleted|removed/u);
       assert.doesNotMatch(message, /could not finish/u);
@@ -336,6 +343,9 @@ try {
       await page.waitForFunction((key) => localStorage.getItem(key) === null, AUTH_KEY);
       await waitGrant(page, 'unowned');
       assert.equal(await ownerMarker(page), null);
+      // Removing this account's charts from this browser clears it, and the Privacy page says the remembered signs go too.
+      assert.deepEqual(await rememberedSigns(page), { 'zodiacs:today-sun-sign:v1': null, 'zodiacs:last-sign-guide:v1': null },
+        'browser removal on deletion removes the remembered signs');
       const rows = await durableRows(page);
       assert.deepEqual(rows.records.map((row) => row.ownerKey.split(':')[0]), ['guest'], 'only the deleted account namespace is removed');
       assert.deepEqual(rows.admissions.find((row) => row.target === `account:${A}`), { target: `account:${A}`, generation: 1, status: 'erased' });

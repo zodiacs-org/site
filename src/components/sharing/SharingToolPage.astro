@@ -44,9 +44,11 @@ const personHref = (slug: string) => `/people/${slug}/`;
 // Every chart twins page shows its art card in its own language (owner-chosen
 // 2026-11-26; the Russian one through ruOgImageForPath), and the big three
 // pages the English big three art card they showed in v2 (2026-11-27); the v2
-// cards stay published for links already shared.
-const cardImage = kind === 'twins' ? chartTwinsArtCard(locale) : ({ big: artPageCard('big-three'), invite: '/assets/og/v2/tool/compatibility-private-invite.png', group: artPageCard('group-charts') })[kind];
-const cardAlt = kind === 'twins' ? chartTwinsArtCardCopy(locale).alt : kind === 'group' && locale === 'en' ? artPageCardAlt('group-charts') : s(locale, titleKey);
+// cards stay published for links already shared. The invite pages show the
+// compatibility hub's art card (2026-12-10): the v2 invite card says both
+// people see the reading, and nothing syncs between devices.
+const cardImage = kind === 'twins' ? chartTwinsArtCard(locale) : ({ big: artPageCard('big-three'), invite: artPageCard('compatibility'), group: artPageCard('group-charts') })[kind];
+const cardAlt = kind === 'twins' ? chartTwinsArtCardCopy(locale).alt : kind === 'group' && locale === 'en' ? artPageCardAlt('group-charts') : kind === 'invite' && locale === 'en' ? artPageCardAlt('compatibility') : s(locale, titleKey);
 // English pages that otherwise serve little more than a form get a search title, a description and plain answers in the HTML.
 const explainerKind = locale === 'en' && (kind === 'group' || kind === 'twins') ? kind : null;
 const explainer = explainerKind ? TOOL_EXPLAINERS[explainerKind] : null;

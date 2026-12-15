@@ -3,6 +3,7 @@ import { readFile, readdir } from 'node:fs/promises';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import {
+  allowedEditionAge,
   assertHoroscopePackageFreshness,
   parseMonthlyHoroscopeEntry,
   publicationClock,
@@ -26,6 +27,9 @@ const monthlyEntries = await Promise.all(contentFiles.map(async (name) => (
 
 const result = assertHoroscopePackageFreshness({
   now,
+  // Today's package, or yesterday's in an ordinary pull request's own checks
+  // (pullRequestEditionGraceDays in horoscope-freshness-lib.mjs).
+  maxAge: allowedEditionAge(0),
   daily,
   publication: await readJson('daily-publication.json'),
   manifest: await readJson('daily-publication-manifest.json'),
@@ -35,6 +39,7 @@ const result = assertHoroscopePackageFreshness({
 });
 
 console.log(
-  `verify-horoscope-freshness: PASS — daily ${result.currentDate}; `
+  `verify-horoscope-freshness: PASS — daily ${daily.date}`
+  + `${daily.date === result.currentDate ? '' : ` (pull request grace: the UTC date is ${result.currentDate})`}; `
   + `monthly ${result.currentMonth} with ${result.signCount} live signs`,
 );

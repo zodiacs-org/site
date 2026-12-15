@@ -84,13 +84,15 @@ describe('the privacy page', () => {
     expect(block).not.toMatch(/\b(?:token|crypto|wallet|market)\b/iu);
   });
 
-  // The page took 7 December 2026 for this paragraph, and 8 December 2026 for a later sentence on the 2027 almanac.
-  it('is dated 8 December 2026, in its schema and in the sitemap', () => {
-    expect(page).toContain("const updated = '8 December 2026';");
-    expect(page).toContain("const modifiedAt = '2026-12-08T00:00:00.000Z';");
+  // The page took 7 December 2026 for this paragraph, 8 December 2026 for a later sentence on the 2027 almanac,
+  // and 10 December 2026 for the sentence on the two signs this browser remembers.
+  it('is dated 10 December 2026, in its schema and in the sitemap', () => {
+    expect(page).toContain("const updated = '10 December 2026';");
+    expect(page).toContain("const modifiedAt = '2026-12-10T00:00:00.000Z';");
     const sitemap = read('src/pages/sitemap.xml.ts');
     const evergreen = sitemap.slice(0, sitemap.indexOf('function getLastmod('));
     expect(evergreen).toContain("['/privacy/', '2026-12-07'] as const,");
-    expect(evergreen.lastIndexOf("['/privacy/', '")).toBe(evergreen.indexOf("['/privacy/', '2026-12-08'] as const,"));
+    expect(evergreen).toContain("['/privacy/', '2026-12-08'] as const,");
+    expect(evergreen.lastIndexOf("['/privacy/', '")).toBe(evergreen.indexOf("['/privacy/', '2026-12-10'] as const,"));
   });
 });
