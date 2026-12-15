@@ -1,0 +1,185 @@
+---
+kind: hub
+hub: index
+locale: de
+route: /de/learn/
+english: /learn/
+title: "Astrologie lernen: Sternzeichen, Planeten, Häuser"
+description: "Fünf kurze Lektionen zu Sternzeichen, Planeten, Häusern, Aspekten und deinen großen Drei, dazu die Bibliothek: 12 Zeichen, 10 Planeten, 12 Häuser."
+heading: "Astrologie lernen"
+published: 2026-12-14
+updated: 2026-12-14
+draft: true
+# Source: src/pages/learn/index.astro, src/islands/LearningPath.tsx, src/lib/learn-topics.ts, src/lib/learning-progress.ts.
+# `{n}` and `{count}` are filled in by the page (guide count, glossary count, minutes, progress).
+hero:
+  kicker: "Astrologie lernen"
+  h1: "Was sagt dein Geburtshoroskop über dich?"
+  lede: "Kurze Leitfäden zu Zeichen, Planeten, Häusern und Aspekten. Beginne mit fünf Lektionen und lies dann dein eigenes Horoskop."
+  primary: { label: "Mit Lektion eins beginnen", href: "#start" }
+  secondary: { label: "Oder hol dir dein kostenloses Geburtshoroskop", href: /de/birth-chart/ }
+  facts: ["{n} kurze Leitfäden", "{count} Glossarbegriffe", "Kostenlos, ohne Anmeldung"]
+  coverAlt: "Ein Geburtshoroskop-Rad mit vier beschrifteten Teilen: Zeichen, Planeten, Häuser und Aspekte"
+  coverCaption: "Die vier Teile eines Horoskops: Zeichen, Planeten, Häuser und Aspekte."
+# The five lessons, in the order a chart is read. The ids are the English ones (stored progress uses them).
+path:
+  kicker: "Hier beginnen"
+  heading: "Fünf kurze Lektionen, der Reihe nach"
+  intro: "Neu in der Astrologie? Jede Lektion ist ein paar Minuten Lesen. Zusammen bringen sie dir bei, jedes Geburtshoroskop zu lesen, angefangen mit deinem."
+  progress:
+    ready: "{count} von {total} gelesen"
+    started: " · {started} begonnen"
+    notReady: "{total} Lektionen zum Lesen"
+    barLabel: "Fortschritt im Lernpfad"
+    barValueText: "{count} von {total} Lektionen gelesen"
+    note: "Dein Fortschritt bleibt auf diesem Gerät."
+    pageOnly: "Änderungen auf dieser Seite lassen sich nicht speichern. Wenn du zurückkommst, siehst du vielleicht deinen zuletzt gespeicherten Fortschritt."
+  complete:
+    title: "Jetzt weißt du, wie es weitergeht."
+    text: "Kehre zu deinem Horoskop zurück, wenn du mehr Tiefe willst, oder zu deinem Tageshoroskop für einen kurzen Check-in."
+  states: { read: "Gelesen", started: "Begonnen", startHere: "Hier beginnen", upNext: "Als Nächstes" }
+  srRead: ", gelesen"
+  meta: "{count} Leitfäden · je {minutes} Min."
+  restart: "Den Lernpfad von vorn beginnen"
+  steps:
+    - id: signs
+      title: "Die Sternzeichen"
+      body: "Zwölf Charaktere, und der eine, den du schon kennst. Wie jedes Zeichen ist und welches Element, welche Qualität und welcher Planet dahinterstehen."
+      href: "#signs"
+      reflection: "Ich kann mein Sonnenzeichen und sein Element nennen."
+      art: "Zwölf Tierkreisfiguren"
+    - id: planets
+      title: "Die Planeten"
+      body: "Zehn Teile von dir, jedes mit einer Aufgabe. Die Sonne ist, wer du bist, der Mond, was du brauchst, Venus, wie du liebst."
+      href: /de/learn/planets/
+      reflection: "Ich kann einen Planeten nennen und den Lebensbereich, den er beschreibt."
+    - id: planets-houses
+      title: "Die Häuser"
+      body: "Wo in deinem Leben jeder Planet auftritt: Zuhause, Geld, Arbeit, Liebe, Freunde und das, was du für dich behältst."
+      href: /de/learn/houses/
+      reflection: "Ich kann ein Haus nennen und den Lebensbereich, den es beschreibt."
+      mini: "Zwölf Lebensbereiche, vom Aszendenten aus gezählt"
+    - id: aspects
+      title: "Die Aspekte"
+      body: "Wie die Planeten miteinander sprechen. Ein Winkel kann eine natürliche Begabung beschreiben, eine vertraute Spannung oder eine Entscheidung, die immer wiederkehrt."
+      href: /de/learn/aspects/
+      reflection: "Ich kann beschreiben, wie ein Aspekt zwei Planeten verbindet."
+      mini: "Konjunktion, Sextil, Quadrat, Trigon, Opposition"
+    - id: big-three
+      title: "Deine großen Drei"
+      body: "Setz es zusammen: dein Sonnenzeichen, dein Mondzeichen und dein Aszendent. Warum die Version von dir, die andere treffen, nicht immer zu dem passt, wie du dich innen fühlst."
+      href: /de/big-three/
+      reflection: "Ich habe meine verfügbaren Horoskop-Platzierungen gelesen und kann beschreiben, was eine davon bedeutet."
+      mini: "Sonne, Mond und Aszendent, in Sekunden berechnet"
+  end:
+    heading: "Dann lies dein eigenes Horoskop"
+    text: "Deine Sonne, dein Mond, dein Aszendent, deine Planeten, Häuser und Aspekte, berechnet aus Geburtsdatum, Geburtszeit und Geburtsort. Die Berechnung läuft privat in deinem Browser."
+    cta: { label: "Dein kostenloses Geburtshoroskop", href: /de/birth-chart/ }
+  practice:
+    summary: "Hast du ein gespeichertes Horoskop?"
+    summaryNote: "Übe jede Lektion mit deinen eigenen Platzierungen"
+    heading: "Mit deinem Horoskop lernen"
+    text: "Übe eine Platzierung, ein Haus und einen Aspekt mit einem Horoskop, das auf diesem Gerät gespeichert ist."
+    button: "Gespeichertes Horoskop wählen"
+    busy: "Gespeicherte Horoskope werden geöffnet …"
+    error: "Gespeicherte Horoskope konnten nicht geladen werden. Lade die Seite neu und versuche es noch einmal."
+    reload: "Seite neu laden"
+# The library.
+library:
+  heading: "Die Bibliothek"
+  text: "Jeder Leitfaden auf Zodiacs, so gruppiert, wie ein Horoskop gelesen wird. Steig ein, wo du willst."
+  tocLabel: "Bereiche der Bibliothek"
+  toc: ["Zeichen", "Planeten", "Häuser", "Aspekte", "Platzierungen", "Längere Lektüren", "Glossar"]
+  signs:
+    heading: "Die zwölf Sternzeichen"
+    text: "Jeder Leitfaden behandelt Persönlichkeit, Liebe, Stärken, Mythos und Geschichte und was das Zeichen als dein Sonnen-, Mond- oder Aszendentenzeichen bedeutet."
+    links:
+      - { label: "Daten, Elemente und Herrscher", href: /de/learn/zodiac-dates/ }
+      - { label: "Geboren nahe einem Zeichenwechsel?", href: /de/birthday/ }
+    now: "Die Sonne steht jetzt hier"
+    # Chip and tile text: Krebs, Jungfrau and Waage carry "Sternzeichen" (everyday words), the other nine stay bare.
+    # `tagline` is the German line for the sign's essence (English: SIGN_TAGLINE_OVERRIDES or `essence`).
+    items:
+      - { slug: aries, name: "Widder", href: /de/aries/, tagline: "Als Erster los: direkt, schnell, ohne Angst vor dem Anfang." }
+      - { slug: taurus, name: "Stier", href: /de/taurus/, tagline: "Ruhige Hand, guter Geschmack und ein langes Gedächtnis für Behaglichkeit." }
+      - { slug: gemini, name: "Zwillinge", href: /de/gemini/, tagline: "Schnell, neugierig, gemacht fürs Gespräch." }
+      - { slug: cancer, name: "Sternzeichen Krebs", href: /de/cancer/, tagline: "Fühlt zuerst, erinnert sich an alles, beschützt, was es liebt." }
+      - { slug: leo, name: "Löwe", href: /de/leo/, tagline: "Warmherzig, ausdrucksstark, fürs Rampenlicht geboren." }
+      - { slug: virgo, name: "Sternzeichen Jungfrau", href: /de/virgo/, tagline: "Genau, nützlich, hält still den ganzen Betrieb am Laufen." }
+      - { slug: libra, name: "Sternzeichen Waage", href: /de/libra/, tagline: "Sucht Ausgleich, ist charmant und allergisch gegen Ungerechtigkeit." }
+      - { slug: scorpio, name: "Skorpion", href: /de/scorpio/, tagline: "Intensiv, verschlossen, ganz oder gar nicht." }
+      - { slug: sagittarius, name: "Schütze", href: /de/sagittarius/, tagline: "Rastlos, ehrlich, auf den Horizont gerichtet." }
+      - { slug: capricorn, name: "Steinbock", href: /de/capricorn/, tagline: "Geduldig, ehrgeizig, baut etwas, das bleibt." }
+      - { slug: aquarius, name: "Wassermann", href: /de/aquarius/, tagline: "Unabhängig, erfinderisch, der Zukunft treu." }
+      - { slug: pisces, name: "Fische", href: /de/pisces/, tagline: "Durchlässig, fantasievoll, eingestimmt auf das Unausgesprochene." }
+  planets:
+    heading: "Die Planeten"
+    # English: LEARN_TOPICS description, "Ten planets, ten jobs, from the Sun’s identity to Pluto’s slow excavations."
+    text: "Zehn Planeten, zehn Aufgaben, von der Identität der Sonne bis zu Plutos langsamen Grabungen."
+    facts: ["{n} Leitfäden", "Etwa {minutes} Minuten pro Leitfaden"]
+    link: { label: "Alle Planetenleitfäden", href: /de/learn/planets/ }
+    # The planet rows reuse the `role` lines of planets.mdx; the short form is the part before the first comma, as in English.
+  houses:
+    heading: "Die Häuser"
+    text: "Der Grundriss des Lebens: Geld, Zuhause, Arbeit, Partnerschaft, Ansehen, Alleinsein."
+    wheelLabel: "Die zwölf Häuser um ein Horoskop-Rad, vom Aszendenten links aus gezählt"
+    wheelAsc: "AC"
+    wheelYou: "du"
+    link: { label: "Alle Hausleitfäden", href: /de/learn/houses/ }
+    # House names: "Das erste Haus" to "Das zwölfte Haus"; the theme lines reuse houses.mdx.
+    names: ["Das erste Haus", "Das zweite Haus", "Das dritte Haus", "Das vierte Haus", "Das fünfte Haus", "Das sechste Haus", "Das siebte Haus", "Das achte Haus", "Das neunte Haus", "Das zehnte Haus", "Das elfte Haus", "Das zwölfte Haus"]
+  aspects:
+    heading: "Die Aspekte"
+    text: "Die Winkel zwischen den Planeten, die Verdrahtung des Horoskops, harmonisch wie spannungsreich."
+    link: { label: "Alle Aspektleitfäden", href: /de/learn/aspects/ }
+    # Names: Konjunktion, Sextil, Quadrat, Trigon, Opposition; the theme lines reuse aspects.mdx.
+  placements:
+    heading: "Die Platzierungen"
+    text: "Jeder Planet in jedem Zeichen, und wie sich jede Kombination tatsächlich verhält."
+    facts: ["{placements} Platzierungen", "{rising} Aszendentenzeichen"]
+    link: { label: "Alle Platzierungen ansehen", href: /de/learn/placements/ }
+    # The page picks five examples from today's sky (Sonne, Mond, Merkur, Venus, Mars) and the Aszendent that
+    # matches the Sun's sign. Name pattern: "{planet} {inSign}" (see placements.mdx), "Aszendent {sign}".
+    risingName: "Aszendent {sign}"
+  reads:
+    heading: "Längere Lektüren"
+    text: "Zwei Leitfäden zum Dranbleiben: die Methode, jedes Horoskop zu lesen, und ein Thema, das durch das ganze Horoskop verfolgt wird."
+    items:
+      - kicker: "Die Methode"
+        title: "So liest du ein Geburtshoroskop"
+        text: "Die Methode in vier Schritten: die großen Drei, die Planeten nach Haus, die Aspekte, dann das Wetter."
+        action: "Die Methode lesen"
+        href: /de/learn/how-to-read-a-birth-chart/
+      - kicker: "Ein Thema, durch und durch"
+        title: "Kommunikation"
+        text: "Wie du denkst, was ein Gespräch braucht, um sich richtig anzufühlen, und wie du mit Reibung umgehst, gelesen aus Merkur, Mond und Mars in deinem Geburtshoroskop."
+        action: "Den Leitfaden lesen"
+        href: /de/learn/communication/
+  glossary:
+    heading: "Das Astrologie-Glossar"
+    text: "Die Wörter, die auf der ganzen Seite vorkommen, erklärt anhand der Berechnungen von Horoskop und Zeitpunkten."
+    facts: ["{count} Begriffe", "A bis Z"]
+    link: { label: "Das Glossar öffnen", href: /de/learn/glossary/ }
+    letterLabel: "Glossar nach Buchstaben"
+    # Letter links go to /de/learn/glossary/#letter-{a-z}; the three sample terms (Häuserspitze, Stellium, Rückläufigkeit) come from the glossary file.
+    askLine: "Hängst du an einem Begriff fest, oder fragst du dich, wie ein Teil zu deinem eigenen Horoskop passt?"
+    ask: { label: "Frag den Guide", href: /de/ask/ }
+    sampleSlugs: [cusp, stellium, retrograde]
+# The closing panel.
+closing:
+  kicker: "Wenn du so weit bist"
+  heading: "Lies jetzt dein eigenes Horoskop."
+  text: "Alles in dieser Bibliothek, auf dich angewendet. Geburtsdatum, Geburtszeit und Geburtsort, privat in deinem Browser berechnet."
+  primary: { label: "Dein kostenloses Geburtshoroskop", href: /de/birth-chart/ }
+  secondary: { label: "Finde deinen Aszendenten", href: /de/rising-sign/ }
+  reassure: "Kostenlos · Ohne Anmeldung · Deine Geburtsdaten bleiben auf deinem Gerät"
+jsonLd:
+  collectionName: "Astrologie lernen"
+  collectionDescription: "Fünf kurze Lektionen zu Sternzeichen, Planeten, Häusern, Aspekten und deinen großen Drei, dazu die Bibliothek aller Leitfäden."
+  signListName: "Leitfäden zu den zwölf Sternzeichen"
+  signListNames: ["Widder", "Stier", "Zwillinge", "Sternzeichen Krebs", "Löwe", "Sternzeichen Jungfrau", "Sternzeichen Waage", "Skorpion", "Schütze", "Steinbock", "Wassermann", "Fische"]
+---
+
+Wenn du dein Geburtshoroskop zum ersten Mal siehst, sind es viele Symbole auf einmal. Diese Seite ordnet sie dir. Fünf kurze Lektionen führen durch Zeichen, Planeten, Häuser, Aspekte und deine großen Drei, danach findest du jeden Leitfaden der Seite an einem Ort.
+
+Wenn dir unterwegs ein Wort fremd ist, hilft das [Glossar](/de/learn/glossary/): Es erklärt jeden Begriff in einfachen Worten.
