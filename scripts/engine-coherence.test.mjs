@@ -593,15 +593,11 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'injects the reviewed DOM-only saved-result hash forwarder',
   }],
   ["src/pages/index.astro", {
-    exprs: [
-      "<script slot=\"head\" is:inline set:html={INSTALLED_LAUNCH_SCRIPT} />",
-      "<script slot=\"head\" is:inline set:html={FIRST_VISIT_SCRIPT} />",
-    ],
+    exprs: ["<script slot=\"head\" is:inline set:html={FIRST_VISIT_SCRIPT} />"],
     bindings: [
-      { name: 'INSTALLED_LAUNCH_SCRIPT', exact: ["import INSTALLED_LAUNCH_SCRIPT from '../home/installed-launch.mjs'"] },
       { name: 'FIRST_VISIT_SCRIPT', exact: ["import FIRST_VISIT_SCRIPT from '../home/first-visit.mjs'"] },
     ],
-    reason: 'injects the reviewed DOM-only launch hand-off that sends an installed app\'s launch at / on to /today/, and the reviewed DOM-only first-visit marker (ZOD-470) that reads two saved-sign keys and sets one attribute; neither loads a module',
+    reason: 'injects the reviewed DOM-only first-visit marker (ZOD-470) that reads two saved-sign keys and sets one attribute; it loads no module',
   }],
   ["src/pages/occasions/index.astro", {
     exprs: ["<script slot=\"head\" is:inline set:html={SAVED_RESULT_FORWARD} />"],

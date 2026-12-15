@@ -86,14 +86,12 @@ describe('first visit gives before it asks (ZOD-470)', () => {
     expect(FIRST_VISIT_SIGN_HREF('leo')).toMatch(/^\/today\/\?sun=[a-z]+#signs$/u);
   });
 
-  it('runs in the head after the greeting hint and after the installed app hand-off', () => {
+  it('runs in the head after the greeting hint and before the hero', () => {
     const page = readFileSync(resolve(root, 'src/pages/index.astro'), 'utf8');
-    const installed = page.indexOf('set:html={INSTALLED_LAUNCH_SCRIPT}');
     const greeting = page.indexOf('<HomeReturningPrepaint slot="head" />');
     const firstVisit = page.indexOf('<script slot="head" is:inline set:html={FIRST_VISIT_SCRIPT} />');
     const hero = page.indexOf('<section class="hero container">');
-    expect(installed).toBeGreaterThan(0);
-    expect(greeting).toBeGreaterThan(installed);
+    expect(greeting).toBeGreaterThan(0);
     expect(firstVisit).toBeGreaterThan(greeting);
     expect(hero).toBeGreaterThan(firstVisit);
   });
