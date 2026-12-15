@@ -51,7 +51,7 @@ const result = async (tool: AiToolName, args: Record<string, unknown>) => ({ str
 // the published horoscopes the month's reading is read from.
 const readJson = async (path: string) => JSON.parse(await readFile(new URL(path, import.meta.url), 'utf8'));
 const [months, program] = await Promise.all([readJson('../src/data/horoscope-months.json'), readJson('../src/data/horoscope-program.json')]);
-const ALL_ON = { occasions: true, coverage: true, personal: true, yearScore: true, numerology: true, placeTable: async () => loadPlaceTable(), now: () => NOW,
+const ALL_ON = { occasions: true, solarReturn: true, coverage: true, personal: true, yearScore: true, numerology: true, placeTable: async () => loadPlaceTable(), now: () => NOW,
   horoscopeWindow: async () => window, horoscopeMonths: async () => months, horoscopeProgram: async () => program };
 const card = async (tool: AiToolName, args: Record<string, unknown>) => {
   const answer = await executeAiTool(tool, args, ALL_ON);
@@ -96,6 +96,10 @@ const CARDS: [string, string, () => Promise<{ structuredContent: unknown; _meta:
   ['numerology', FEATURES_HTML, () => card('get_numerology', { birthDate: '1990-05-03' })],
   // The reading cards: a birth chart, a month's horoscope, the Chinese zodiac, an explainer and personal transits.
   ['natal', READINGS_HTML, () => card('get_natal_chart', { birthDate: '1990-05-03', time: '08:30', zone: 'Europe/Madrid', latitude: 40.4168, longitude: -3.7038 })],
+  ['natal-unknown', READINGS_HTML, () => card('get_natal_chart', { birthDate: '1990-05-03' })],
+  ['pair', READINGS_HTML, () => card('explain_astrology', { topic: 'Are Leo and Scorpio compatible?' })],
+  ['same-sign', READINGS_HTML, () => card('explain_astrology', { topic: 'Cancer and Cancer compatibility' })],
+  ['solar-return', FEATURES_HTML, () => card('get_solar_return', { birthDate: '1990-05-03', time: '08:30', zone: 'Europe/Madrid', latitude: 40.4168, longitude: -3.7038 })],
   ['horoscope-period', READINGS_HTML, () => card('get_horoscope_period', { sign: 'leo', period: 'month' })],
   ['chinese-zodiac', READINGS_HTML, () => card('get_chinese_zodiac', { birthDate: '1990-05-03' })],
   ['explainer', READINGS_HTML, () => card('explain_astrology', { topic: 'mercury retrograde' })],
@@ -192,7 +196,7 @@ async function artArrival(page: Page, html: string, value: { structuredContent: 
   const delivered = Date.now();
   await deliver(page, value, theme);
   await page.locator('h1').first().waitFor();
-  await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('.art-frame img')]
+  await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('.art-frame img, .chart-signs img, .chat-orbits img')]
     .filter((img) => getComputedStyle(img).display !== 'none')
     .every((img) => img.complete && img.naturalWidth > 0));
   return Date.now() - delivered;
@@ -224,7 +228,7 @@ try {
         const delivered = Date.now();
         await deliver(page, value, theme);
         await page.locator('h1').first().waitFor();
-        await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('.art-frame img')]
+        await page.waitForFunction(() => [...document.querySelectorAll<HTMLImageElement>('.art-frame img, .chart-signs img, .chat-orbits img')]
           .filter((img) => getComputedStyle(img).display !== 'none')
           .every((img) => img.complete && img.naturalWidth > 0));
         // How long the visible hero art took to arrive, with every art request answered at once from the checkout.
@@ -269,11 +273,11 @@ try {
             // Since 0.7.0 a dark-only photograph alone in its frame sits whole in a rounded frame on the light theme, since a
             // dark picture cannot fade into a light card (src/ai-tools/card-kit/photo-art.css); on the dark theme it fades.
             const photo = !frame.classList.contains('art-twins') && frame.parentElement?.classList.contains('art-1')
-              && [...frame.querySelectorAll('img')].some((img) => img.getAttribute('src')?.includes('/card-art/photo/'));
+              && [...frame.querySelectorAll('img')].some((img) => img.matches('[src*="/card-art/photo/"], [src*="/art/hero/"]'));
             if (photo && theme === 'light') return plain && !/linear-gradient/u.test(mask) && parseFloat(style.borderTopLeftRadius) > 0;
             return (mask.match(/linear-gradient/g) ?? []).length === 2 && plain && parseFloat(style.borderTopLeftRadius) === 0;
           });
-          const visible = [...document.querySelectorAll<HTMLImageElement>('.art-frame img')].filter((img) => getComputedStyle(img).display !== 'none');
+          const visible = [...document.querySelectorAll<HTMLImageElement>('.art-frame img, .chart-signs img, .chat-orbits img')].filter((img) => getComputedStyle(img).display !== 'none');
           const minPixelsPerCssPixel = Math.min(...visible.map((img) => img.naturalWidth / img.getBoundingClientRect().width));
           return { frames: frames.length, textOver, decorative, twin, faded, minPixelsPerCssPixel };
         }, theme);
@@ -325,8 +329,24 @@ try {
         assert.ok(art.decorative, `${card} ${width} ${theme}: hero art is decorative, with its size set`);
         assert.ok(art.twin, `${card} ${width} ${theme}: hero art shows its ${theme} twin, or its one picture, and only that one`);
         assert.ok(art.faded, `${card} ${width} ${theme}: hero art fades into the card on every side with no frame, or, a dark photograph on the light theme, sits whole in its rounded frame`);
-        if (!['horoscope-picker'].includes(card)) assert.ok(art.frames > 0, `${card} ${width} ${theme}: the card has its hero art`);
-        if (art.frames > 0) assert.ok(art.minPixelsPerCssPixel >= 1.3, `${card} ${width} ${theme}: hero art has enough source pixels`);
+        assert.equal(await page.locator('.art-flip, .art-2').count(), 0, 'No mirrored or side-by-side paintings');
+        if (card === 'natal' || card === 'natal-unknown') {
+          assert.deepEqual(await page.locator('.chart-signs dt').allTextContents(), ['Sun', 'Moon', 'Rising']);
+          assert.deepEqual(await page.locator('.chart-signs dd').allTextContents(), card === 'natal'
+            ? ['Taurus', 'Leo', 'Gemini'] : ['Taurus', '?Leo or Virgo', '?Unknown']);
+          assert.equal(await page.locator('.chart-signs img[alt=""]').count(), card === 'natal' ? 3 : 1);
+        } else if (card === 'pair' || card === 'same-sign') {
+          assert.equal(await page.locator('.chat-orbits[aria-hidden="true"] svg').count(), 1);
+          assert.equal(await page.locator('.chat-orbits img[alt=""]').count(), card === 'pair' ? 2 : 1);
+        } else if (card !== 'horoscope-picker') assert.ok(art.frames > 0, `${card} ${width} ${theme}: the card has its hero art`);
+        if (card === 'chart-twins' || card.startsWith('chart-comparison')) {
+          assert.equal(await page.locator('.art-frame img[src*="/photo/chart-twins-"]').evaluate(img => getComputedStyle(img).objectFit), 'contain');
+        }
+        if (card === 'solar-return' || card === 'birthday-cusp') {
+          const key = card === 'solar-return' ? 'sun-limb' : 'birthday-candles';
+          assert.equal(await page.locator('.art-frame img[src*="/art/hero/' + key + '-"]').count(), 1);
+        }
+        if (card !== 'horoscope-picker') assert.ok(art.minPixelsPerCssPixel >= 1.3, `${card} ${width} ${theme}: hero art has enough source pixels`);
         if (['chart-twins', 'milestones', 'sky-calendar'].includes(card)) {
           assert.ok(art.minPixelsPerCssPixel >= 2, `${card} ${width} ${theme}: the restored original supplies at least two pixels per display pixel`);
         }
@@ -336,7 +356,7 @@ try {
         assert.ok(network.every((url) => url.startsWith('https://zodiacs.org/assets/') || url.startsWith('https://zodiacs.org/fonts/')), `${card} ${width} ${theme}: only Zodiacs static art and fonts are requested`);
         if (strict074) {
           if (width === 760) assert.ok(firstScreenHeight <= FIRST_SCREEN(card), `${card} ${width} ${theme}: the first screen is ${firstScreenHeight}px with every fold closed, over the ${FIRST_SCREEN(card)}px budget`);
-          if (art.frames > 0) assert.ok(artMs <= 800, `${card} ${width} ${theme}: the hero art took ${artMs}ms after delivery, over 800ms`);
+          if (card !== 'horoscope-picker') assert.ok(artMs <= 800, `${card} ${width} ${theme}: the hero art took ${artMs}ms after delivery, over 800ms`);
           assert.equal(said.titleIsVerdict, false, `${card} ${width} ${theme}: the title is said again as the verdict`);
           assert.deepEqual(said.repeated, [], `${card} ${width} ${theme}: a first-screen line is said twice`);
           assert.ok(chips.count <= 3, `${card} ${width} ${theme}: ${chips.count} next steps, more than three`);

@@ -1,0 +1,42 @@
+.chat-orbits {
+  --a: var(--accent);
+  --b: var(--accent-2);
+  position: relative;
+  width: min(100%, 354px);
+  justify-self: center;
+}
+.chat-orbits svg > path[fill] { fill: var(--ink); }
+.chat-orbits svg path[stroke] { stroke: var(--ink); }
+.chart-signs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  width: min(100%, 372px);
+  justify-self: center;
+  margin: 4px auto;
+  text-align: center;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--line-soft);
+}
+.chart-signs dt { color: var(--muted); font: 500 14px/1.2 var(--sans); }
+.chart-signs dd { margin: 0; font: 400 20px/1.2 var(--serif); }
+.chart-signs span {
+  display: grid;
+  position: relative;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border: 1px solid var(--line);
+  outline: 1px dashed var(--line);
+  outline-offset: 3px;
+  border-radius: 50%;
+  margin: 13px auto 11px;
+  color: var(--muted);
+  background: var(--tile);
+  font: italic 400 36px/1 var(--serif);
+}
+.chart-signs img { border-radius: 50%; }
+@media (max-width: 359px) {
+  .chart-signs span { width: 62px; height: 62px; }
+  .chart-signs img { width: 48px; height: 48px; }
+  .chart-signs dd { font-size: 17px; }
+}
