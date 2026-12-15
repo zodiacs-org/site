@@ -96,7 +96,11 @@ if (planet !== 'Moon' && !OUTER.includes(planet) && !current && upcoming.length 
   console.warn(`INGRESSES STALE for ${planet} in ${sign.name}: no window ≥ build date — rerun scripts/build-ingresses.mjs`);
 }
 
-const others = PLANET_ORDER.filter((p) => p !== planet);
+// Same sign, another planet: only siblings the live collection publishes.
+const publishedKeys = new Set(
+  (await getCollection('learn', (e) => e.data.kind === 'placement' && !e.data.draft)).map((e) => e.id),
+);
+const others = PLANET_ORDER.filter((p) => p !== planet && publishedKeys.has(`placements/${p.toLowerCase()}-in-${sign.slug}`));
 const signIdx = SIGNS.findIndex((s) => s.slug === sign.slug);
 const prevSign = SIGNS[(signIdx + 11) % 12];
 const nextSign = SIGNS[(signIdx + 1) % 12];
@@ -236,8 +240,9 @@ const jsonLd = [
           <a class="plc-chip" href={`/learn/placements/${pl}-in-${nextSign.slug}/`}>{nextSign.name} →</a>
         </div>
       </div>
+      {others.length > 0 && (
       <div class="plc-more__col">
-        <span class="plc-more__head">More in {sign.name}</span>
+        <span class="plc-more__head">Same sign, another planet</span>
         <div class="plc-more__chips">
           {others.map((p) => (
             <a class="plc-chip" href={`/learn/placements/${p.toLowerCase()}-in-${sign.slug}/`}>
@@ -246,6 +251,7 @@ const jsonLd = [
           ))}
         </div>
       </div>
+      )}
     </nav>
   </article>
 </Base>

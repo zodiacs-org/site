@@ -1582,6 +1582,12 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
     if (url.lastmod && twinDate) url.lastmod = laterDate(url.lastmod, twinDate);
     if (/^\/es\/learn\/placements\/(?:sun|moon)-in-[a-z]+\/$/u.test(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-14');
   }
+  // The "Same sign, another planet" strip (ZOD-523, the 2026-12-15 edition this change was built with) replaces the
+  // placement pages' "More in {sign}" column: a new heading on every English placement page, and on each translated
+  // one the heading and the sibling links, which now reach only the placements published in that language.
+  for (const url of [...urls, ...localizedUrls]) {
+    if (/^(?:\/[a-z]{2})?\/learn\/placements\/[a-z]+-in-[a-z]+\/$/u.test(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-15');
+  }
   // The baby and coming-of-age pages were hidden (src/data/hidden-child-pages.mjs): the occasions page no longer
   // offers those occasions or links the baby pages, the tools hub drops the baby zodiac card, and the Almanac no
   // longer lists the article on a child's chart.
