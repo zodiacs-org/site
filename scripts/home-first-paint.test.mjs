@@ -166,13 +166,18 @@ describe('homepage first-paint assets', () => {
     'builds the first visit with twelve links to Today and no birth details in them',
     async () => {
       const html = await readFile(resolve(repositoryRoot, 'dist/index.html'), 'utf8');
-      const start = html.slice(html.indexOf('data-hero-start'), html.indexOf('class="hero__ctas"'));
+      // The sign choice is a section of its own after the hero, which keeps both buttons.
+      const buttons = html.indexOf('class="hero__ctas"');
+      const choice = html.indexOf('data-hero-start');
+      expect(buttons).toBeGreaterThan(0);
+      expect(choice).toBeGreaterThan(buttons);
+      const start = html.slice(html.lastIndexOf('<section', choice), html.indexOf('</section>', choice));
+      expect(start).toMatch(/^<section class="container first-reading"/u);
       const links = [...start.matchAll(/href="([^"]+)"/gu)].map(([, href]) => href);
-      expect(links.slice(0, 12)).toEqual([
+      expect(links).toEqual([
         'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo',
         'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces',
       ].map((slug) => `/today/?sun=${slug}#signs`));
-      expect(links.slice(12)).toEqual(['/birth-chart/']);
       // No disc is fetched with the page: each waits in data-src for the poster.
       expect(start).not.toMatch(/<img[^>]*\ssrc=/u);
       expect(start.match(/data-src="\/assets\/zodiac-icons\/128\/[a-z]+\.webp"/gu)).toHaveLength(12);
