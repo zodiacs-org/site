@@ -6,11 +6,11 @@
     "script": "tests/phase1-acceptance-drive.mjs",
     "contractVersion": 4
   },
-  "capturedAt": "2026-12-15T04:35:02.327Z",
-  "browser": "Chromium 158.0.8127.107",
+  "capturedAt": "2026-12-15T09:55:54.500Z",
+  "browser": "Chromium 158.0.8127.88",
   "dailyDate": "2026-12-15",
   "publicationCanonicalSha256": "3a63004708daa39bf08b328423f2fef123b5428e3f71b7cfc7669bad117f2bd9",
-  "templateSourceSha256": "10cbd5e2a751f0a6a0b88b560c821e93cedb5f788eeff8c63ea179c98bd12be9",
+  "templateSourceSha256": "7b013fb2a81c031c93b28c383d9d3bab4be00122936599bdc55e219239116514",
   "renderPayloadSha256": {
     "daily": "b70a3b2a9e17985bf270dd52a607dcc8f7b74bb68d1d435d5191e8fa3cb92f35",
     "dailyPublication": "a8d98581de26862d133486241f1d2fce94e98469ce081f4aa1898c30b6ef8376",
@@ -19,8 +19,8 @@
   },
   "buildReceipt": {
     "schema": "zodiacs.phase1-build-receipt.v1",
-    "builtAt": "2026-12-15T04:34:14.917Z",
-    "templateSourceSha256": "10cbd5e2a751f0a6a0b88b560c821e93cedb5f788eeff8c63ea179c98bd12be9",
+    "builtAt": "2026-12-15T09:55:17.580Z",
+    "templateSourceSha256": "7b013fb2a81c031c93b28c383d9d3bab4be00122936599bdc55e219239116514",
     "dailyDate": "2026-12-15",
     "publicationCanonicalSha256": "3a63004708daa39bf08b328423f2fef123b5428e3f71b7cfc7669bad117f2bd9",
     "renderPayloadSha256": {
@@ -41,13 +41,13 @@
       "screenshot": {
         "file": "today-360.png",
         "width": 360,
-        "height": 9761,
-        "sha256": "01f622367fc74df5ffb6907e34dee3b1897c00a4406a059c5429164a6d58f68b"
+        "height": 9806,
+        "sha256": "dfec7e688f943a2e493d758bde5e217c35321ae14f7a116f6d67790eb6adba88"
       },
       "layout": {
         "clientWidth": 360,
         "scrollWidth": 360,
-        "scrollHeight": 9761,
+        "scrollHeight": 9806,
         "contentLength": 7808,
         "overlay": false,
         "guideLauncher": true
@@ -282,7 +282,7 @@
         "file": "monthly-360.png",
         "width": 360,
         "height": 9576,
-        "sha256": "7ff31810c0064543bb217b5a50550e40a8382ce090de7cb7bf59755e459d59ee"
+        "sha256": "67ff9bfadf46fd6b889d6fd2deba857ee0d45af9466eb43e01bdce9c6ecb45a4"
       },
       "layout": {
         "clientWidth": 360,
