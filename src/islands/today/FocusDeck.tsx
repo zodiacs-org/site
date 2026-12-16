@@ -1,11 +1,28 @@
 import { useState } from 'preact/hooks';
-import type { TodayContact } from '../../lib/today/contacts';
+import { rankTodayContacts, type TodayNatalPoint, type TodaySkyBody, type TodayContact } from '../../lib/today/contacts';
 import type { PersonalSkyWeather, SkyWeatherDay } from '../../lib/today/sky-weather';
 import { aspects, dailyFocus, timingFor, scenes, sceneUrl, solarTint } from './focus';
 import StoryShare from '../StoryShare';
 
+type SkySample = { date: string; bodies: TodaySkyBody[] };
+
+export function buildOutlook(natal: TodayNatalPoint[], upcoming: SkySample[], prior: SkySample[], orb: number) {
+  const sample = ({ date, bodies }: SkySample) => ({ date, contacts: rankTodayContacts(natal, bodies, orb) });
+  const days = upcoming.map(sample);
+  const history = prior.map(sample);
+  return {
+    contacts: days[0].contacts.slice(0, 3),
+    outlook: days.map(day => {
+      const focus = dailyFocus(day, history.at(-1), history.slice(0, -1));
+      history.push(day);
+      return { ...focus, timing: timingFor(focus.contact, days) };
+    }),
+  };
+}
+
 interface Props {
   days: (ReturnType<typeof dailyFocus> & { timing: ReturnType<typeof timingFor> })[];
+  chartName?: string;
   sun?: string;
   notice?: string;
   weather?: PersonalSkyWeather | null;
@@ -25,7 +42,7 @@ function receipt(c: TodayContact) {
   return `${c.transiting}${motion(c.transitingRetrograde)} ${aspects[c.type][0]} your ${c.natal}${motion(c.natalRetrograde)} · ${orb}° from exact`;
 }
 
-export default function FocusDeck({ days, sun, notice, weather, saveCalendar }: Props) {
+export default function FocusDeck({ days, chartName, sun, notice, weather, saveCalendar }: Props) {
   const [index, select] = useState(0);
   const [message, announce] = useState('');
   const [instant, setInstant] = useState(false);
@@ -55,12 +72,14 @@ export default function FocusDeck({ days, sun, notice, weather, saveCalendar }: 
             data-visible={name === art ? '' : undefined}
             style={name === scenes.Sun ? { backgroundColor: solarTint } : undefined}
           >
-            <img alt="" src={sceneUrl(name)} />
+            <img alt="" loading="lazy" src={sceneUrl(name)} />
           </span>
         ))}
         <div class="focus-date">
           <div>
-            <span>{days.length === 5 ? 'Five-day outlook' : 'Your chart'}</span>
+            {chartName && chartName !== 'My chart'
+              ? <h3 title={chartName}>For {chartName}</h3>
+              : <span>{days.length === 5 ? 'Five-day outlook' : 'Your chart'}</span>}
             <time dateTime={date}>{label(date, { month: 'short', day: 'numeric' })}</time>
           </div>
           <span class="focus-caption">{art === scenes.sky ? 'Star nursery' : subject}</span>
@@ -162,7 +181,7 @@ export default function FocusDeck({ days, sun, notice, weather, saveCalendar }: 
                         ...forecast,
                         lead: contact ?? null,
                         headline: title,
-                        level: contact ? 'active' : 'quiet',
+                        level: forecast.level === 'peak' ? 'peak' : contact ? 'active' : 'quiet',
                       })
                         ? 'Open the downloaded calendar file to add this reminder.'
                         : 'Could not download a calendar file.',

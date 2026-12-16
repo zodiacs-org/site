@@ -116,6 +116,23 @@ const jsonLd = [
         if (/^(aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)$/.test(sign || '')) {
           document.documentElement.setAttribute('data-your-sign', sign);
         }
+        // Reserve the reading before the picker paints. Only look at key
+        // names until the account boundary has granted profile access.
+        var root = document.documentElement;
+        var pending = root.hasAttribute('data-your-sign');
+        for (var i = 0; !pending && i < localStorage.length; i++) {
+          pending = localStorage.key(i) === 'zodiacs.profile.v1';
+        }
+        for (var j = 0; !pending && j < sessionStorage.length; j++) {
+          pending = (sessionStorage.key(j) || '').startsWith('zodiacs.visit-chart.v1.');
+        }
+        if (pending) {
+          root.setAttribute('data-horo-reading', '');
+          // Keep the ordinary links usable if the module never loads.
+          setTimeout(function () {
+            if (document.querySelector('.horo-personal[hidden]')) root.removeAttribute('data-horo-reading');
+          }, 5000);
+        }
       } catch (error) {}
     })();
   </script>
@@ -136,7 +153,7 @@ const jsonLd = [
         <article data-sun={sign.slug} hidden style={`--sign:${sign.hue}`}>
           <div class="horo-painting" aria-hidden="true">
             <picture>
-              <source media="(max-width: 719px)" srcset={`/assets/sign-art/${sign.slug}-1200.webp`} />
+              <source media="(max-width: 719px)" data-srcset={`/assets/sign-art/${sign.slug}-1200.webp`} />
               <img alt="" width="1200" height="800" />
             </picture>
           </div>
@@ -144,7 +161,7 @@ const jsonLd = [
             <h2>{sign.name}</h2>
             <a href="#choose-sign">Change sign <span aria-hidden="true">↓</span></a>
           </div>
-          <span data-source></span>
+          <span data-source>Sun-sign reading</span>
           <p><EditionText current={sentence} editionDate={program.anchorDate} /></p>
           <a class="horo-read" href={`/horoscopes/${sign.slug}/`}>Read the full horoscope <span aria-hidden="true">→</span></a>
           <nav aria-label={`${sign.name} horoscopes`}>
@@ -160,11 +177,10 @@ const jsonLd = [
       import { loadVisit, visitReading } from '../../lib/profile/visit-chart';
       import { loadProfile, explicitSelfChart } from '../../lib/profile/read-store';
       import { chartPlacements } from '../../components/PlacementList';
-      async function personalize() {
+      function personalize() {
         const host = document.querySelector<HTMLElement>('.horo-personal');
         if (!host) return;
-        host.hidden = true;
-        await loadVisit();
+        let found = false;
         const chart = visitReading()?.chart ?? explicitSelfChart(loadProfile().charts);
         const sun = chart && chartPlacements(chart).find(p => p.label === 'Sun');
         const choice = sun?.slug ?? document.documentElement.dataset.yourSign;
@@ -172,12 +188,24 @@ const jsonLd = [
           article.hidden = article.dataset.sun !== choice;
           if (!article.hidden) {
             article.querySelector('[data-source]')!.textContent = sun ? 'For everyone with your Sun sign' : 'Sun-sign reading';
-            host.hidden = false;
+            found = true;
           }
         }
+        if (found) {
+          // Same request set for every private sign. Guests skip the originals.
+          for (const source of host.querySelectorAll<HTMLSourceElement>('source[data-srcset]')) {
+            source.srcset = source.dataset.srcset!;
+            source.removeAttribute('data-srcset');
+          }
+        }
+        host.hidden = !found;
+        document.documentElement.toggleAttribute('data-horo-reading', found);
       }
-      void personalize();
-      window.addEventListener('pageshow', event => { if (event.persisted) void personalize(); });
+      for (const type of ['zodiacs:profile-access', 'zodiacs:profile', 'zodiacs:visit-chart']) {
+        window.addEventListener(type, personalize);
+      }
+      void loadVisit().then(personalize);
+      window.addEventListener('pageshow', event => { if (event.persisted) personalize(); });
     </script>
     <p class="horo-jump-label">Jump to your sign</p>
     <nav class="horo-picker" aria-label="Choose your horoscope sign">
@@ -247,7 +275,10 @@ const jsonLd = [
 
   @media (max-width: 719px) {
     :global(body:has(.horo-personal:not([hidden])) .zguide-launcher) { display:none; }
-    .horo-personal:not([hidden]) { display:block; }
+    :global(html[data-horo-reading]) .horo-personal { display:block; }
+    :global(html[data-horo-reading]) .horo-personal[hidden] { visibility:hidden; }
+    :global(html[data-horo-reading]) .horo-personal[hidden] article:first-child { display:block; }
+    .horo-personal article p { min-height:3lh; }
     .horo-personal article { background:var(--void-1); border:1px solid var(--hair-2); border-radius:22px; overflow:hidden; padding:0 18px 16px; }
     .horo-painting { aspect-ratio:2; margin:0 -18px -6px; position:relative; overflow:hidden; filter:saturate(.74) brightness(1.06); mask-image:linear-gradient(#000 73%, transparent); }
     /* Load the same set on phones regardless of which birth chart is active. */
@@ -271,21 +302,21 @@ const jsonLd = [
     .horo-personal nav a { display:grid; place-items:center; min-height:44px; border-radius:28px; font-size:.91rem; border:1px solid var(--hair-2); text-decoration:none; }
     .horo-personal nav a:active,.horo-read:active { opacity:.75; }
     .horo-personal > h2 { font-size:1.45rem; margin:32px 0 12px; }
-    .horo-personal:not([hidden]) ~ .horo-jump-label { display:none; }
+    :global(html[data-horo-reading]) .horo-personal ~ .horo-jump-label { display:none; }
     @media (max-height:715px) {
-      section:has(.horo-personal:not([hidden])) .horo-hero { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
-      section:has(.horo-personal:not([hidden])) .horo-hero h1 { font-size:1.85rem; }
-      section:has(.horo-personal:not([hidden])) .horo-hero p.dateline { margin:0; font-size:.84rem; }
+      :global(html[data-horo-reading]) section .horo-hero { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+      :global(html[data-horo-reading]) section .horo-hero h1 { font-size:1.85rem; }
+      :global(html[data-horo-reading]) section .horo-hero p.dateline { margin:0; font-size:.84rem; }
     }
     @media (max-width:360px) {
-      section:has(.horo-personal:not([hidden])) .horo-hero h1 { font-size:1.5rem; white-space:nowrap; }
-      section:has(.horo-personal:not([hidden])) .horo-hero p.dateline { font-size:.78rem; }
-      section:has(.horo-personal:not([hidden])) .horo-hero { margin-bottom:6px; }
+      :global(html[data-horo-reading]) section .horo-hero h1 { font-size:1.5rem; white-space:nowrap; }
+      :global(html[data-horo-reading]) section .horo-hero p.dateline { font-size:.78rem; }
+      :global(html[data-horo-reading]) section .horo-hero { margin-bottom:6px; }
       .horo-personal article { padding-bottom:10px; }
       .horo-personal article p { margin:6px 0 8px; }
       .horo-personal .horo-read { margin-bottom:6px; font-size:.94rem; }
     }
-    .horo-personal:not([hidden]) ~ :is(.horo-grid,.horo-preview-title) { display:none; }
+    :global(html[data-horo-reading]) .horo-personal ~ :is(.horo-grid,.horo-preview-title) { display:none; }
   }
   .horo-hero { max-width: 62ch; margin-bottom: clamp(26px, 5vw, 42px); }
   .horo-jump-label { margin: 0 0 8px; font-size: 13px; color: var(--muted); }

@@ -206,7 +206,7 @@ try { await withPreview({ port: 8784 }, async baseURL => {
         }
         await page.locator('[data-your-page-ready]').waitFor();
         check(`${engine}: save confirmation explains device storage`, (await page.locator('[data-your-page-ready]').textContent()).includes('on this device'));
-        const daily = page.locator('[data-chart-action-dock] [data-saved-today]');
+        const daily = page.locator('.chart-glance__save [data-saved-today]');
         await page.waitForFunction(() => document.activeElement?.matches('[data-saved-today]'));
         check(`${engine}: daily reading follows save above the dock`, await daily.evaluate(el => {
           const box = el.getBoundingClientRect();
@@ -237,9 +237,9 @@ try { await withPreview({ port: 8784 }, async baseURL => {
         const result = await page.locator('.calc__result').textContent();
         check(`${engine}: unknown time omits houses and rising`, /no houses|houses.*(?:omitted|hidden|unknown)|without.*houses/i.test(result), result.slice(0, 600));
         await page.locator('[data-first-reading-dismiss]').click();
-        await page.locator('[data-save-chart]').click();
+        await page.locator('.chart-glance__save [data-chart-reveal-save]').click();
         await page.locator('[data-your-page-ready]').waitFor();
-        await page.locator('[data-primary-action="today"]').click();
+        await page.locator('.chart-glance__save [data-saved-today]').click();
         await page.locator('.today-reading--resolved').waitFor();
         await fits(page, 'Unknown-time Today');
         await shot(page, `${engine}-unknown-time-today`);

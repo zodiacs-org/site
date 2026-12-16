@@ -146,9 +146,9 @@ async function inspectReturningMobile(BASE, browser, fixtureProfile, state, expe
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const reading = document.querySelector('.today-reading--resolved');
       const chartName = document.querySelector('.today-reading__chart-name');
-      const body = reading.querySelector('.today-reading__body');
-      const bodyLast = body.querySelector('.today-lines li:last-child, .today-quiet__baseline');
-      const details = reading.querySelector('.today-method-details');
+      const body = reading.querySelector('.focus-reading');
+      const bodyLast = body.querySelector('.focus-actions');
+      const details = reading.querySelector('.today-private');
       const streak = document.querySelector('.today-streak');
       const count = document.querySelector('.today-streak__count');
       const unit = document.querySelector('.today-streak > span');
@@ -211,10 +211,11 @@ async function inspectReturningMobile(BASE, browser, fixtureProfile, state, expe
   check(
     `360px returning ${scenario}: expected contact state renders`,
     await page.locator('.today-lines li').count() === expectedContacts
-      && (state === 'quiet'
-        ? await page.locator('[data-today-quiet] .today-quiet__baseline').isVisible()
-          && await page.getByText(`${QUIET_SUN.sign} Sun-sign baseline`, { exact: true }).isVisible()
-        : true),
+      && await page.locator('.focus-deck .focus-note').isVisible()
+      && await page.locator('.focus-deck .focus-why summary').isVisible()
+      && await page.locator('.focus-days button[aria-pressed=true]').count() === 1
+      && await page.locator('.focus-days button').count() === 5
+      && await page.locator('.focus-why').textContent().then(text => text.includes('° from exact') === (state === 'active')),
   );
   if (OUT) await page.screenshot({ path: `${OUT}/today-returning-${scenario}-360.png`, fullPage: true });
   await page.close();

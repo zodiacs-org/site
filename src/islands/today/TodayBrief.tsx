@@ -9,15 +9,13 @@ import {
   recordTodayOpen,
   TODAY_STORAGE_KEY,
 } from '../../lib/today/state';
-import { dailyFocus, timingFor, scenes, sceneUrl } from './focus';
-import FocusDeck from './FocusDeck';
 import SunSignFallback from './SunSignFallback';
 import { datedEditionText } from '../../lib/edition-freshness';
 import type { SkyWeatherSamples } from '../../lib/today/sky-weather';
 import { countFunnel } from '../../lib/funnel/count';
 
 type PushOptInModule = typeof import('../PushOptIn');
-type TransitsModule = typeof import('../../lib/transits') & typeof import('../../lib/today/contacts');
+type TransitsModule = typeof import('../../lib/transits') & typeof import('../../lib/today/contacts') & typeof import('./FocusDeck');
 type WeatherModule = typeof import('./TodayWeather');
 type LivingMomentCaptureModule = typeof import('../living-chart/LivingMomentCapture');
 type LivingSelfChartChooserModule = typeof import('../living-chart/LivingSelfChartChooser');
@@ -181,14 +179,15 @@ export default function TodayBrief({
     void Promise.all([
       import('../../lib/transits'),
       import('../../lib/today/contacts'),
+      import('./FocusDeck'),
       // The outlook is optional: if its chunk alone fails, the reading still resolves around its reserved box.
       hasWeatherWindow ? import('./TodayWeather').catch(() => null) : null,
       refreshed,
     ])
-      .then(([transits, contacts, weather]) => {
+      .then(([transits, contacts, deck, weather]) => {
         if (!active) return;
         setWeatherModule(weather);
-        setTransitsModule({ ...transits, ...contacts });
+        setTransitsModule({ ...transits, ...contacts, ...deck });
       })
       .catch(() => {
         if (active) setTransitsFailed(true);
@@ -208,19 +207,8 @@ export default function TodayBrief({
     if (!chart || !transitsModule) return null;
     try {
       const natal = transitsModule.natalPointsForChart(chart);
-      const sample = (day: UpcomingSkyDay) => ({
-        date: day.date,
-        contacts: transitsModule.rankTodayContacts(natal, day.bodies, transitsModule.TRANSIT_ORB),
-      });
-      const days = [{ date: editionDate, bodies }, ...(upcomingDays ?? [])].map(sample);
-      const history = (priorDays ?? []).map(sample);
       return {
-        outlook: days.map(day => {
-          const focus = dailyFocus(day, history.at(-1), history.slice(0, -1));
-          history.push(day);
-          return { ...focus, timing: timingFor(focus.contact, days) };
-        }),
-        contacts: days[0].contacts.slice(0, 3),
+        ...transitsModule.buildOutlook(natal, [{date: editionDate, bodies}, ...(upcomingDays ?? [])], priorDays ?? [], transitsModule.TRANSIT_ORB),
         nearest: transitsModule.nearestTodayContact(natal, bodies),
         weather: weatherModule && upcomingDays?.length
           ? weatherModule.buildPersonalSkyWeather(natal, [{ date: editionDate, bodies }, ...upcomingDays], {
@@ -379,10 +367,14 @@ export default function TodayBrief({
           <>
             <div class="today-returning-chart-placeholder today-reading" aria-label="Saved-chart fallback">
               {!comparisonUnavailable && <div class="focus-pending" role="status">
-                <div class="focus-art" style={{backgroundImage: 'url(' + sceneUrl(scenes.sky) + ')'}}>
+                <div class="focus-art" style={{backgroundImage: 'url(/assets/art/star-nursery-1200.webp)'}}>
                   <time dateTime={editionDate}>{editionLabel}</time>
                 </div>
-                <p>Reading your chart…</p>
+                <div class="focus-days" aria-hidden="true" />
+                <div class="focus-reading">
+                  <div aria-live="polite"><p>Reading your chart…</p></div>
+                  <div class="focus-actions" aria-hidden="true" />
+                </div>
               </div>}
               <div class="today-reading__head">
                 <h3>For your {visit ? '' : 'saved '}chart</h3>
@@ -454,12 +446,6 @@ export default function TodayBrief({
                 ? <LivingSelfChartChooser charts={profile.charts} />
                 : <LivingSelfChartPlaceholder />
             )}
-            {!comparisonUnavailable && !(ready && profile.charts.length) && <div class="focus-guest">
-              <p>Get five days of personal readings from your birth chart, with one thing to try each day.</p>
-              <a class="btn btn--primary" href="/birth-chart/">Make my free chart <span aria-hidden="true">→</span></a>
-              <a class="btn btn--ghost" href="/horoscopes/">Read my Sun sign</a>
-              <small>Calculated in your browser. No account needed.</small>
-            </div>}
             <SunSignFallback
               noChartConfirmed={ready && !chart && profile.charts.length === 0}
               selfChartUnselected={ready && !chart && profile.charts.length > 0}
@@ -492,7 +478,7 @@ export default function TodayBrief({
               {chartSourceLine}
             </div>
 
-            <FocusDeck key={personalized.chart.id + editionDate} days={personalized.reading.outlook}
+            <personalized.transits.default key={personalized.chart.id + editionDate} days={personalized.reading.outlook} chartName={personalized.chart.name}
               sun={chartSunSign?.slug} weather={personalized.reading.weather}
               saveCalendar={weatherModule?.saveCalendarFile}
               notice={personalized.chart.birth?.timeKnown ? undefined : REFERENCE_NOTICE}

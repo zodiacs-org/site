@@ -395,7 +395,7 @@ const monthDay = (iso: string) => ({
           <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page"><span data-edition-current-only>Today</span><span data-edition-dated-only>{publicationLabel}</span></span>
         </nav>
         <p class="kicker today-hero__kicker">{longDate(publication.date)}</p>
-        <h1 class="display"><span class="today-sky-heading"><EditionText current="The sky today" editionDate={publication.date} /></span><span class="today-guest-heading">What’s changing for you?</span></h1>
+        <h1 class="display"><EditionText current="The sky today" editionDate={publication.date} /></h1>
         <p class:list={['today-hero__lede', { 'today-hero__lede--news': Boolean(daySentence) }]}>
           <span class="today-hero__about">Where every planet is, what each placement traditionally stands for, and what comes next on the calendar.</span>{daySentence && (
             <>{' '}<EditionText current={daySentence} editionDate={publication.date} /></>
@@ -2255,7 +2255,7 @@ const monthDay = (iso: string) => ({
     .today-cards__card::before { animation: none; }
   }
 
-  .today-guest-heading, .focus-guest, .focus-deck, .focus-pending { display: none; }
+  .focus-deck, .focus-pending { display: none; }
   @media (max-width: 719px) {
     :root[data-today-saved-chart] .today-hero { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
     :root[data-today-saved-chart] .today-signs > .today-head,
@@ -2267,19 +2267,25 @@ const monthDay = (iso: string) => ({
       padding: 0; background: none; border: 0; overflow: visible;
     }
 
-    .today-reading--resolved { gap: 14px; }
+    .today-reading--resolved, .today-returning-chart-placeholder:has(.focus-pending) { gap: 14px; }
 
 
     :root[data-today-saved-chart] .focus-pending {
       display: block; background: #0d1017; border-radius: 26px; overflow: hidden;
-      min-height: calc(100svh - 210px);
+      padding-bottom:calc(88px + env(safe-area-inset-bottom));
     }
-    .focus-pending p { margin: 18px 22px; font: 500 1.7rem var(--font-serif); }
-    :root[data-today-saved-chart] .focus-pending ~ * { display: none; }
-    body:has(.today-signs) .zguide-launcher, :root:not([data-today-saved-chart]) .today-sky-heading { display:none; }
-    :root:not([data-today-saved-chart]) .today-guest-heading { display:inline; }
-    :root:not([data-today-saved-chart]) .today-hero { padding-bottom:36px; }
-    .today-reading--resolved .today-private { margin-top:12px; }
+    .focus-pending p { padding: 18px 22px; margin:0; font: 500 1.7rem var(--font-serif); }
+    /* Match the calendar, copy and action rows while keeping the device's
+       own type metrics for the reflection, journal and privacy text. */
+    .focus-pending .focus-days { min-height:62px; }
+    .focus-pending .focus-actions { min-height:44px; }
+    .focus-pending .focus-reading { display:flow-root; }
+    :root[data-today-saved-chart] .focus-pending ~ * { visibility:hidden; }
+    :root[data-today-saved-chart] .focus-pending ~ :is(.today-reading__head,.today-reading__body,.today-weather,.today-method-details) { display:none; }
+    body:has(.today-signs) .zguide-launcher { display:none; }
+    :is(.today-reading--resolved, .today-returning-chart-placeholder:has(.focus-pending)) .today-private { margin-top:12px; }
+    .focus-date > div { min-width:0; max-width:100%; }
+    .focus-date h3 { margin:0; font:inherit; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
     .focus-date > div > span { font-size:min(.94rem,5vw); }
     .focus-hero { min-height:5.6rem; }
     .focus-reading { overflow-wrap:anywhere; }
@@ -2299,17 +2305,7 @@ const monthDay = (iso: string) => ({
     .today-light__body { overflow-wrap:anywhere; }
     .focus-why ul { padding-inline-start:18px; font-size:.9rem; color:var(--muted); }
     .today-reading--resolved > .today-method-details { display:none; }
-    .today-reading--resolved > :is(.today-reading__head, .today-weather),
-    :root:not([data-today-saved-chart]) .today-card:has(.focus-guest) .today-fallback,
-    .today-signs > .today-head, .today-card__head { display:none; }
-    :root:not([data-today-saved-chart]) .today-card.shell:has(.focus-guest) > .today-card__core {
-      background: none; padding:0; border:0;
-    }
-    :root:not([data-today-saved-chart]) .focus-guest { display:grid; gap:12px; padding:24px 0; }
-    :root:not([data-today-saved-chart]) .today-hero__lede { display:none; }
-
-    .focus-guest p { margin:0 0 8px; font-size:1.05rem; color:var(--ink-1); }
-    .focus-guest small { text-align:center; color:var(--muted); }
+    .today-reading--resolved > :is(.today-reading__head, .today-weather) { display:none; }
     .focus-deck { display:block; container-type:inline-size; min-width:0; --sky:var(--sign-cancer); }
     .focus-hero, .focus-art { position:relative; height:clamp(90px, 100svh - 536px, 244px); margin-inline:-20px; background:center / cover; }
     .focus-art { margin:0; padding:18px 16px; }
@@ -2362,7 +2358,7 @@ const monthDay = (iso: string) => ({
       .focus-date { padding-top:4px; }
       .focus-date time { font-size:2rem; }
       .focus-days { margin-bottom:17px; gap:4px; }
-      .focus-days button { min-height:50px; }
+      .focus-pending .focus-days, .focus-days button { min-height:54px; }
       .focus-reading h2 { font-size:1.94rem; margin:7px 0; }
       .focus-note { font-size:1rem; line-height:1.32; }
       .focus-actions { margin-top:10px; }

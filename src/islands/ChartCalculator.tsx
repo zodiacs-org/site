@@ -2346,7 +2346,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         .find(link => link.getClientRects().length > 0);
       if (daily) {
         daily.focus({ preventScroll: true });
-        daily.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+        daily.scrollIntoView({ block: daily.closest('.chart-glance') ? 'center' : 'nearest', behavior: 'instant' });
       } else if (returnTarget instanceof HTMLElement && returnTarget.hasAttribute('data-chart-reveal-save')) {
         returnTarget.focus({ preventScroll: true });
         returnTarget.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
