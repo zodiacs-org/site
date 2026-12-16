@@ -33,7 +33,9 @@ const seasonNow = seasonWindow ? signBySlug(seasonWindow.sign) : null;
 
 const cards = SIGNS.map((sign) => {
   const reading = pageReadingFromProgram(program, sign.slug, 'today');
-  return { sign, reading, teaser: horoscopeHubTeaser(reading.sections[0]?.body ?? reading.intro) };
+  const lead = reading.sections[0]?.body || reading.intro;
+  const sentence = new Intl.Segmenter('en', { granularity: 'sentence' }).segment(lead)[Symbol.iterator]().next().value?.segment.trim() || lead;
+  return { sign, reading, sentence, teaser: horoscopeHubTeaser(reading.sections[0]?.body ?? reading.intro) };
 });
 
 // A sign remembered on this device (the one picked on Today) leads the list
@@ -129,6 +131,47 @@ const jsonLd = [
       <span class="horo-hero__stamp">Updated daily · {dateLabel}</span>
     </div>
 
+    <div class="horo-personal" hidden>
+      {cards.map(({sign, sentence}) => (
+        <article data-sun={sign.slug} hidden style={`--sign:${sign.hue};--art:url('/assets/sign-card/${sign.slug}-720.webp?v=vespro')`}>
+          <div class="horo-painting" aria-hidden="true"></div>
+          <div class="horo-title">
+            <h2>{sign.name}</h2>
+            <span data-source></span>
+          </div>
+          <p><EditionText current={sentence} editionDate={program.anchorDate} /></p>
+          <nav aria-label={`${sign.name} horoscopes`}>
+            <a href={`/horoscopes/${sign.slug}/`}>Daily ↗</a>
+            <a href={`/horoscopes/${sign.slug}/weekly/`}>Weekly ↗</a>
+            <a href={`/horoscopes/${sign.slug}/love/`}>Love ↗</a>
+          </nav>
+        </article>
+      ))}
+      <h2>Check another sign</h2>
+    </div>
+    <script>
+      import { loadVisit, visitReading } from '../../lib/profile/visit-chart';
+      import { loadProfile, explicitSelfChart } from '../../lib/profile/read-store';
+      import { chartPlacements } from '../../components/PlacementList';
+      async function personalize() {
+        const host = document.querySelector<HTMLElement>('.horo-personal');
+        if (!host) return;
+        host.hidden = true;
+        await loadVisit();
+        const chart = visitReading()?.chart ?? explicitSelfChart(loadProfile().charts);
+        const sun = chart && chartPlacements(chart).find(p => p.label === 'Sun');
+        const choice = sun?.slug ?? document.documentElement.dataset.yourSign;
+        for (const article of host.querySelectorAll('article')) {
+          article.hidden = article.dataset.sun !== choice;
+          if (!article.hidden) {
+            article.querySelector('[data-source]')!.textContent = sun ? 'Your Sun sign' : 'Your pick';
+            host.hidden = false;
+          }
+        }
+      }
+      void personalize();
+      window.addEventListener('pageshow', event => { if (event.persisted) void personalize(); });
+    </script>
     <p class="horo-jump-label">Jump to your sign</p>
     <nav class="horo-picker" aria-label="Choose your horoscope sign">
       {cards.map(({ sign }) => (
@@ -193,6 +236,22 @@ const jsonLd = [
 </Base>
 
 <style>
+  .horo-personal { display: none; }
+  @media (max-width: 719px) {
+    :global(body:has(.horo-personal:not([hidden])) .zguide-launcher) { display:none; }
+    .horo-personal:not([hidden]) { display:block; }
+    .horo-personal article { background:var(--void-1); border:1px solid var(--hair-2); border-radius:22px; overflow:hidden; padding:0 18px 16px; }
+    .horo-painting { height:clamp(110px, 100svh - 506px, 210px); margin:0 -18px -6px; background:var(--art) center 31% / cover; mask-image:linear-gradient(#000 58%, transparent); }
+    .horo-personal .horo-title { display:flex; align-items:center; justify-content:space-between; position:relative; }
+    .horo-title span { font-size:.875rem; color:var(--sign); }
+    .horo-personal h2 { margin:0; font:500 2.1rem/1.1 var(--font-serif); }
+    .horo-personal p { margin:10px 0 16px; color:var(--ink-1); font-size:1.125rem; line-height:1.35; text-wrap:pretty; }
+    .horo-personal nav { display:grid; grid-template-columns:1fr 1.12fr 1fr; gap:6px; }
+    .horo-personal nav a { display:grid; place-items:center; min-height:44px; border-radius:28px; font-size:.91rem; border:1px solid var(--hair-2); text-decoration:none; }
+    .horo-personal nav a:first-child { background:var(--sign); color:var(--void-0); border:none; font-weight:600; }
+    .horo-personal > h2 { font-size:1.45rem; margin:22px 0 12px; }
+    .horo-personal:not([hidden]) ~ :is(.horo-grid,.horo-preview-title) { display:none; }
+  }
   .horo-hero { max-width: 62ch; margin-bottom: clamp(26px, 5vw, 42px); }
   .horo-jump-label { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
   .horo-preview-title { margin: 28px 0 18px; font-size: 30px; font-weight: 400; }

@@ -83,8 +83,8 @@ export function mobileDockTabs(locale: PageLocale, path: string): MobileDockTab[
       ? tab('today', '/today/', today, (href) => path.startsWith(href))
       : tab('today', '/', copy.home, () => false),
     tab('chart', '/birth-chart/', copy.chart, (href) => path.startsWith(href)),
-    // Signs holds the horoscope pages and the twelve sign guides.
-    tab('signs', '/horoscopes/', t(locale, 'navSigns'), (href) => path.startsWith(href) || signGuides.includes(path)),
+    // The English tab names the reading. Localized Signs tabs also cover sign guides.
+    tab('signs', '/horoscopes/', locale === 'en' ? 'Horoscopes' : t(locale, 'navSigns'), (href) => path.startsWith(href) || (locale !== 'en' && signGuides.includes(path))),
     tab('profile', '/profile/', copy.profile, (href) => path.startsWith(href)),
-  ].filter(item => locale !== 'en' || item.key !== 'signs');
+  ];
 }

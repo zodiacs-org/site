@@ -3,22 +3,86 @@ import type { TodayContact } from '../../lib/today/contacts';
 // A reflection to try, never an additional forecast. The natal point
 // chooses the situation, the aspect chooses the kind of question.
 const prompts: Record<string, [string, string, string, string]> = {
-  Sun: ['Own the room.', 'Say what you want before asking what everyone else wants.', 'Whose goal is it?', 'Drop one thing you’re doing just to impress someone.'],
-  Moon: ['Let them help.', 'Ask for the one small thing that would make tonight easier.', 'Take a minute.', 'Name the feeling before you answer the message.'],
-  Mercury: ['Send the text.', 'Say the thing you’ve rewritten three times. Keep it to one sentence.', 'Read it twice.', 'Ask what they meant before you decide how to reply.'],
-  Venus: ['Make it a date.', 'Pick a time and a place for that “we should catch up.”', 'Skip the hint.', 'Tell them what would actually make you feel appreciated.'],
-  Mars: ['Start messy.', 'Give the idea ten minutes before you give it a verdict.', 'Pick one fight.', 'Which disagreement will still matter next week?'],
-  Jupiter: ['Ask for more.', 'Make the request you’ve been talking yourself out of.', 'Check the yes.', 'What would you have to give up to keep that promise?'],
-  Saturn: ['Keep the streak.', 'Repeat one small thing that worked yesterday.', 'Cut the list.', 'Choose one promise you can keep and renegotiate the rest.'],
-  Uranus: ['Break the pattern.', 'Try a different answer to the question you always get.', 'Leave some room.', 'Keep one part of the plan flexible today.'],
-  Neptune: ['Follow the idea.', 'Record a voice note before the details slip away.', 'Check the story.', 'What do you know for sure, and what are you filling in?'],
-  Pluto: ['Let it go.', 'Retire one rule you’ve outgrown.', 'Loosen your grip.', 'What could you let someone else decide today?'],
-  Ascendant: ['Go first.', 'Introduce yourself to the person you keep noticing.', 'Drop the act.', 'Where could you stop performing and speak plainly?'],
-  Midheaven: ['Take the credit.', 'Show someone what you made before you explain what’s missing.', 'Set a limit.', 'Say what you can finish today. Let the rest wait.'],
+  Sun: [
+    'I keep asking the group chat to vote on a decision I already made.',
+    'I know which answer I’m hoping for.',
+    'I’m very booked for someone who wanted a quiet week.',
+    'Who said yes to all this? Oh.',
+  ],
+  Moon: [
+    'I want someone to bring me soup without having to explain the soup situation.',
+    'Sending my order anyway.',
+    'I thought my life was falling apart. Then I ate lunch.',
+    'Revisiting the crisis after a nap.',
+  ],
+  Mercury: [
+    'Six drafts, two screenshots, one consultation with my best friend.',
+    'The text says “hey”.',
+    'I just read a whole breakup into a full stop.',
+    'Asking before I write season two.',
+  ],
+  Venus: [
+    'We’ve said “we should get coffee” for long enough to grow the beans.',
+    'Thursday at four?',
+    'My flirting technique is getting quieter every time I like someone more.',
+    'Trying actual words today.',
+  ],
+  Mars: [
+    'I spent longer picking the playlist than the thing was going to take.',
+    'One song. Starting now.',
+    'I have an excellent comeback for a conversation that ended on Tuesday.',
+    'It can stay in the shower.',
+  ],
+  Jupiter: [
+    'I’ve talked three friends into applying for jobs I’d talk myself out of.',
+    'Sending my application first.',
+    'I said “I’m free then” like those weren’t my only free hours this week.',
+    'Checking with future me first.',
+  ],
+  Saturn: [
+    'Nobody claps for the fifth boring Tuesday you showed up anyway.',
+    'I’m counting it.',
+    'I said “no rush” and opened the chat again before the screen went dark.',
+    'Next time I’ll give a deadline.',
+  ],
+  Uranus: [
+    'My most out-of-character decision might be the first one I actually wanted.',
+    'Keeping the plot twist.',
+    'I want a completely new life every time my routine gets boring.',
+    'Starting with a different way home.',
+  ],
+  Neptune: [
+    'My best ideas arrive in the shower and leave before I find a towel.',
+    'Voice memo, dripping wet.',
+    'I fell for the version of them I cast in the music video in my head.',
+    'What did they actually say?',
+  ],
+  Pluto: [
+    'I’ve been saving a seat for someone who stopped showing up.',
+    'I know who I want to invite.',
+    'I’m calling it “being helpful” but I’ve already rewritten their entire plan.',
+    'Taking my hands off the keyboard.',
+  ],
+  Ascendant: [
+    'I nearly skipped the thing where I met half my favorite people.',
+    'Going for one hour counts.',
+    'I’m exhausted from being the easiest person in the room to please.',
+    'Actually, I do care where we eat.',
+  ],
+  Midheaven: [
+    'I’ll hype my friends’ work all day and call mine “a little thing I made.”',
+    'Deleting “little” today.',
+    'Somehow “I can help” turned into “I’ll do the whole thing.”',
+    'Giving half of it back.',
+  ],
 };
 export function focusFor(contact?: Pick<TodayContact, 'type' | 'natal'>) {
   const words = contact && prompts[contact.natal];
-  if (!words) return { title: 'Leave space.', line: 'What would you like to do with an hour nobody has claimed?' };
+  if (!words)
+    return {
+      title: 'My calendar has a gap and I’m fighting the urge to give it away.',
+      line: 'Keeping this one for me.',
+    };
   const index = contact?.type === 'square' || contact?.type === 'opposition' ? 2 : 0;
   return { title: words[index], line: words[index + 1] };
 }
@@ -29,7 +93,7 @@ export function reflections<T extends Pick<TodayContact, 'type' | 'natal'>>(cont
   const cards: { focus: ReturnType<typeof focusFor>; reasons: T[] }[] = [];
   for (const contact of contacts) {
     const focus = focusFor(contact);
-    const match = cards.find(card => card.focus.title === focus.title);
+    const match = cards.find((card) => card.focus.title === focus.title);
     if (match) match.reasons.push(contact);
     else cards.push({ focus, reasons: [contact] });
   }

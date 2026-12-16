@@ -19,7 +19,6 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import StoryShare from './StoryShare';
-import { signIcon } from '../lib/sign-icon';
 import Initial from '../components/Initial';
 import PlacementList, { chartPlacements } from '../components/PlacementList';
 import { visitReading } from '../lib/profile/visit-chart';
@@ -248,20 +247,12 @@ export default function ProfileIdentity({ accountBound = false }: { accountBound
 
       {self && placements.length > 0 && panel === null && (
         <section class="identity-story" aria-label="Your sign card">
-          <div class="identity-orbits" aria-hidden="true">
-            <svg viewBox="0 0 360 170" preserveAspectRatio="xMidYMid slice">
-              {[30, 42, 54, 66, 78].map(radius => <ellipse key={radius} cx="180" cy="85" rx="211" ry={radius} transform="rotate(-22 180 85)" />)}
-            </svg>
-            {placements.map((p, i) => (
-              <img key={p.label} src={signIcon(128,p.slug)} width="84" height="84" alt=""
-                style={{ transform: 'translateY(' + ((placements.length - 1) / 2 - i) * 37 + '%)' }} />
-            ))}
+          <StoryShare story={{ signs: placements.map(({label,name,slug}) => ({label,name,slug})) }} />
+          <div class="identity-guides">
+            {placements.map(p => <a key={p.label} href={'/' + p.slug + '/'} style={{'--sign':p.hue}}>
+              <span>{p.label}</span>{p.name}
+            </a>)}
           </div>
-          <h2>{placements.length === 3 ? 'My big three' : 'My signs'}</h2>
-          {placements.map(p => <a class="identity-sign" key={p.label} href={'/' + p.slug + '/'} style={{'--sign':p.hue}}>
-            <span>{p.label}</span><strong>{p.name}</strong><span aria-hidden="true">↗</span>
-          </a>)}
-          <StoryShare story={{ signs: placements.map(({label,name,slug,hue}) => ({label,name,slug,hue})) }} />
         </section>
       )}
       {!self && panel === null && <p class="pf-me__intro">Keep your birth chart and the people you’ve added here. Today uses the chart you mark as yours; your timeline keeps the readings and observations you choose to save.</p>}

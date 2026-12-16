@@ -1265,7 +1265,7 @@ describe('SiteNav phone tab bar: destinations and current tab', () => {
     expect(nav).toContain('aria-current={tab.current}');
     expect(nav).toContain('aria-label={tab.ariaLabel}');
     for (const locale of PAGE_LOCALES) {
-      expect(mobileDockTabs(locale, '/').map((tab) => tab.key)).toEqual(locale === 'en' ? ['today', 'chart', 'profile'] : ['today', 'chart', 'signs', 'profile']);
+      expect(mobileDockTabs(locale, '/').map((tab) => tab.key)).toEqual(['today', 'chart', 'signs', 'profile']);
     }
   });
 
@@ -1273,8 +1273,9 @@ describe('SiteNav phone tab bar: destinations and current tab', () => {
     expect(current(mobileDockTabs('en', '/today/'))).toEqual({ today: 'page' });
     expect(current(mobileDockTabs('en', '/birth-chart/'))).toEqual({ chart: 'page' });
     expect(current(mobileDockTabs('en', '/birth-chart/someone-else/'))).toEqual({ chart: 'true' });
-    expect(current(mobileDockTabs('en', '/horoscopes/'))).toEqual({});
-    expect(current(mobileDockTabs('en', '/horoscopes/leo/'))).toEqual({});
+    expect(current(mobileDockTabs('en', '/horoscopes/'))).toEqual({ signs: 'page' });
+    expect(mobileDockTabs('en', '/')[2]).toMatchObject({ label: 'Horoscopes', href: '/horoscopes/' });
+    expect(current(mobileDockTabs('en', '/horoscopes/leo/'))).toEqual({ signs: 'true' });
     expect(current(mobileDockTabs('en', '/profile/'))).toEqual({ profile: 'page' });
     for (const sign of SIGNS) expect(current(mobileDockTabs('en', `/${sign.slug}/`)), sign.slug).toEqual({});
     for (const path of ['/', '/compatibility/', '/compatibility/aries-and-leo/', '/learn/', '/astrofolio/', '/todayx/']) {
@@ -1334,7 +1335,7 @@ describe('SiteNav phone tab bar: destinations and current tab', () => {
 
   it('keeps the tabs on consumer destinations', () => {
     for (const locale of PAGE_LOCALES) {
-      expect(mobileDockTabs(locale, '/').map((tab) => tab.route).slice(1)).toEqual(locale === 'en' ? ['/birth-chart/', '/profile/'] : ['/birth-chart/', '/horoscopes/', '/profile/']);
+      expect(mobileDockTabs(locale, '/').map((tab) => tab.route).slice(1)).toEqual(['/birth-chart/', '/horoscopes/', '/profile/']);
     }
   });
 });
