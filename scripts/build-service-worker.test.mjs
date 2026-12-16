@@ -1,10 +1,11 @@
 import { describe, expect, it, vi } from 'vitest';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';
-import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdir, mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { runInNewContext } from 'node:vm';
 import { buildServiceWorker, serviceWorkerAssets } from './build-service-worker.mjs';
+import { effectiveHeaders } from './lib/vercel-source-pattern.mjs';
 
 const ROOT = resolve(import.meta.dirname, '..');
 
@@ -25,6 +26,7 @@ function runWorker(source) {
   const networkFetch = vi.fn(async () => ({
     ok: true,
     status: 200,
+    headers: new Headers(),
     clone: () => ({ ok: true, status: 200 }),
   }));
   const caches = {
@@ -45,8 +47,35 @@ function runWorker(source) {
     },
     skipWaiting: vi.fn(async () => {}),
   };
-  runInNewContext(source, { self, URL, Promise, fetch: networkFetch, caches, setTimeout, clearTimeout });
+  // A worker resolves a relative Request against its own origin.
+  class Request {
+    constructor(url, init = {}) {
+      this.url = new URL(url, self.location.origin).href;
+      this.cache = init.cache;
+    }
+  }
+  runInNewContext(source, { self, URL, Promise, Request, fetch: networkFetch, caches, setTimeout, clearTimeout });
   return { caches, handlers, networkFetch, openWindow, self, showNotification };
+}
+
+/** A network answer carrying the given Cache-Control header, or none. */
+function answer(cacheControl) {
+  return {
+    ok: true,
+    status: 200,
+    headers: new Headers(cacheControl ? { 'Cache-Control': cacheControl } : {}),
+    clone: () => ({ ok: true, status: 200 }),
+  };
+}
+
+/** Dispatches one GET through the worker's fetch handler and returns its answer. */
+function request(worker, url, mode = 'navigate') {
+  let completion;
+  worker.handlers.get('fetch')({
+    request: { method: 'GET', mode, url },
+    respondWith: (promise) => { completion = Promise.resolve(promise); },
+  });
+  return completion;
 }
 
 async function dispatchPush(handler, payload, { malformedJson = false, missingData = false } = {}) {
@@ -103,6 +132,127 @@ describe('offline service worker posture', () => {
     });
     await expect(offline).rejects.toThrow('offline');
     expect(worker.caches.open).not.toHaveBeenCalled();
+  });
+
+  it('never caches a page that opts out of the worker, with or without a query string', async () => {
+    // Every page that sets `noServiceWorker`, read from the source, so a new
+    // one cannot be left out. The sign-in callback is the live case: an
+    // active worker kept `/auth/callback/?code=...` in Cache Storage under
+    // its full address, one-time code included, though the page opts out.
+    const pagesDirectory = resolve(ROOT, 'src/pages');
+    const routes = [];
+    for (const file of await readdir(pagesDirectory, { recursive: true })) {
+      if (!file.endsWith('.astro')) continue;
+      if (!/\bnoServiceWorker(?:=\{true\})?(?=[\s/>])/u.test(await readFile(resolve(pagesDirectory, file), 'utf8'))) continue;
+      expect(file, 'an opted-out page with a dynamic route needs its own case').not.toMatch(/\[/u);
+      routes.push(`/${file.replace(/\\/gu, '/').replace(/(?:^|\/)index\.astro$/u, '').replace(/\.astro$/u, '')}/`.replace(/\/+/gu, '/'));
+    }
+    expect(routes.sort()).toEqual(['/auth/callback/', '/developers/precision-preview/']);
+
+    const worker = runWorker(await builtWorker(false));
+    const urls = routes.flatMap((route) => [
+      `https://zodiacs.org${route}`,
+      `https://zodiacs.org${route.slice(0, -1)}`,
+      `https://zodiacs.org${route}index.html`,
+      `https://zodiacs.org${route}?next=%2Fprofile%2F&code=synthetic-one-time-code`,
+      `https://zodiacs.org${route}?error=access_denied&error_description=User+cancelled`,
+    ]);
+    for (const url of urls) await request(worker, url);
+    expect(worker.networkFetch).toHaveBeenCalledTimes(urls.length);
+    expect(worker.caches.open).not.toHaveBeenCalled();
+
+    // Offline is an honest failure, not a stale copy of the callback.
+    worker.networkFetch.mockRejectedValueOnce(new TypeError('offline'));
+    await expect(request(worker, 'https://zodiacs.org/auth/callback/?code=synthetic')).rejects.toThrow('offline');
+    expect(worker.caches.open).not.toHaveBeenCalled();
+  });
+
+  it('never caches an address carrying a sign-in code or session, wherever it lands', async () => {
+    const worker = runWorker(await builtWorker(false));
+    const signIn = [
+      'https://zodiacs.org/?code=synthetic-one-time-code',
+      'https://zodiacs.org/profile/?code=synthetic-one-time-code&next=%2Ftoday%2F',
+      'https://zodiacs.org/profile/#access_token=synthetic.access&expires_in=3600&refresh_token=synthetic&token_type=bearer&type=magiclink',
+      'https://zodiacs.org/profile/#expires_in=3600&refresh_token=synthetic',
+    ];
+    for (const url of signIn) await request(worker, url);
+    expect(worker.networkFetch).toHaveBeenCalledTimes(signIn.length);
+    expect(worker.caches.open).not.toHaveBeenCalled();
+
+    // Other parameters and fragments are not sign-in secrets: those pages keep their offline copy.
+    const cache = { put: vi.fn(async () => {}), match: vi.fn(async () => undefined), keys: vi.fn(async () => []) };
+    worker.caches.open.mockImplementation(async () => cache);
+    const ordinary = [
+      'https://zodiacs.org/profile/',
+      'https://zodiacs.org/developers/?codes=1&mode=code',
+      'https://zodiacs.org/retrogrades/#retrograde-saturn-2026-07-26',
+      'https://zodiacs.org/profile/#error=access_denied&error_code=otp_expired',
+    ];
+    for (const url of ordinary) await request(worker, url);
+    expect(cache.put).toHaveBeenCalledTimes(ordinary.length);
+  });
+
+  it('serves the sign-in callback no-store, so no cache keeps its one-time code', async () => {
+    const config = JSON.parse(await readFile(resolve(ROOT, 'vercel.json'), 'utf8'));
+    for (const path of ['/auth/callback/', '/auth/callback/index.html']) {
+      expect(effectiveHeaders(config, path).get('cache-control'), path).toBe('private, no-store');
+    }
+  });
+
+  it('never writes a no-store response to Cache Storage, on any branch', async () => {
+    const worker = runWorker(await builtWorker(false));
+    const cache = { put: vi.fn(async () => {}), match: vi.fn(async () => undefined), keys: vi.fn(async () => []) };
+    worker.caches.open.mockImplementation(async () => cache);
+    // Invitation pages and email confirmation links are served no-store with
+    // their token in the address; the rest cover the wing's network-first
+    // branch, data and a cache-first asset.
+    const kept = [
+      ['https://zodiacs.org/c/synthetic-invite/', 'navigate'],
+      ['https://zodiacs.org/api/email/confirm?token=synthetic', 'navigate'],
+      ['https://zodiacs.org/thesis/', 'navigate'],
+      ['https://zodiacs.org/data/chart-twins.json', 'cors'],
+      ['https://zodiacs.org/_astro/page.abc123.js', 'script'],
+    ];
+    for (const [url, mode] of kept) {
+      for (const value of ['no-store', 'private, no-store', 'NO-STORE, max-age=0']) {
+        worker.networkFetch.mockResolvedValueOnce(answer(value));
+        const response = await request(worker, url, mode);
+        expect(response.ok, `${url} ${value}`).toBe(true);
+      }
+    }
+    expect(worker.networkFetch).toHaveBeenCalledTimes(kept.length * 3);
+    expect(cache.put).not.toHaveBeenCalled();
+
+    // An answer without no-store is still kept as the offline copy, on each branch.
+    const stored = [
+      ['https://zodiacs.org/today/', 'navigate'],
+      ['https://zodiacs.org/thesis/', 'navigate'],
+      ['https://zodiacs.org/data/chart-twins.json', 'cors'],
+      ['https://zodiacs.org/_astro/page.abc123.js', 'script'],
+    ];
+    for (const [url, mode] of stored) {
+      worker.networkFetch.mockResolvedValueOnce(answer('public, max-age=0, must-revalidate'));
+      await request(worker, url, mode);
+    }
+    expect(cache.put).toHaveBeenCalledTimes(stored.length);
+  });
+
+  it('precaches the shell without keeping a URL the server marks no-store', async () => {
+    const worker = runWorker(await builtWorker(false));
+    const cache = { put: vi.fn(async () => {}), match: vi.fn(), keys: vi.fn(async () => []) };
+    worker.caches.open.mockImplementation(async () => cache);
+    worker.networkFetch.mockImplementation(async ({ url }) => answer(
+      new URL(url).pathname === '/profile/' ? 'private, no-store' : 'public, max-age=0, must-revalidate',
+    ));
+    let installed;
+    worker.handlers.get('install')({ waitUntil: (promise) => { installed = promise; } });
+    await installed;
+    const fetched = worker.networkFetch.mock.calls.map(([entry]) => new URL(entry.url).pathname);
+    const precached = cache.put.mock.calls.map(([entry]) => new URL(entry.url).pathname);
+    expect(fetched).toContain('/profile/');
+    expect(worker.networkFetch.mock.calls.every(([entry]) => entry.cache === 'reload')).toBe(true);
+    expect(precached).toEqual(fetched.filter((path) => path !== '/profile/'));
+    expect(worker.self.skipWaiting).toHaveBeenCalledOnce();
   });
 
   it('never caches or stale-serves Registry authority or any build-time Terminal flag surface', async () => {
