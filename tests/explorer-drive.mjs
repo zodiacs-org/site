@@ -557,6 +557,8 @@ try {
     await pg.waitForSelector('[data-first-reading-prompt], [data-tour-start]', { timeout: 5000 });
     const prompt = pg.locator('[data-first-reading-prompt]');
     if (await prompt.count()) await pg.locator('[data-first-reading-dismiss]').click();
+    const full = pg.locator('.chart-glance__tools [aria-expanded=false]');
+    if (await full.isVisible()) await full.click();
     await pg.waitForSelector('[data-tour-start]', { timeout: 5000 });
   }
 
