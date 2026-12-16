@@ -22,7 +22,7 @@ import StoryShare from './StoryShare';
 import { signIcon } from '../lib/sign-icon';
 import Initial from '../components/Initial';
 import PlacementList, { chartPlacements } from '../components/PlacementList';
-import { visitReading } from '../lib/profile/visit-chart';
+import { visitReading, forgetVisit } from '../lib/profile/visit-chart';
 import { useProfile } from '../lib/hooks/useProfile';
 import { useMe } from '../lib/hooks/useMe';
 import { explicitSelfChart } from '../lib/profile/read-store';
@@ -233,7 +233,7 @@ export default function ProfileIdentity({ accountBound = false, chapter }: { acc
             </button>
           ) : name === null ? (
             <button class="initial initial--unnamed pf-me__add-name" type="button" ref={photoButton} onClick={openPhoto} aria-label="Add profile photo">
-              <PhotoMark />
+              {sun ? <img width="42" height="42" src={signIcon(48, sun.slug)} alt="" /> : <PhotoMark />}
             </button>
           ) : (
             <button class="pf-photo-button" type="button" ref={photoButton} onClick={openPhoto} aria-label="Add profile photo">
@@ -265,7 +265,6 @@ export default function ProfileIdentity({ accountBound = false, chapter }: { acc
               <strong>Read the month <span aria-hidden="true">↗</span></strong>
             </a>
           )}
-          <a class="pf-birth-edit" href="/birth-chart/#edit-details" data-visit-open>Edit birth details <span aria-hidden="true">↗</span></a>
         </section>
       )}
       {!self && panel === null && <p class="pf-me__intro">Keep your birth chart and the people you’ve added here. Today uses the chart you mark as yours; your timeline keeps the readings and observations you choose to save.</p>}
@@ -297,7 +296,18 @@ export default function ProfileIdentity({ accountBound = false, chapter }: { acc
         </div>
       )}
       {panel === 'edit' && (
-        <EditPanel initialName={me.displayName ?? savedName ?? ''} initialPhoto={me.photo} onDraft={setDraft} onClose={close} />
+        <>
+          {self && <div class="pf-chart-settings">
+            <a class="pf-birth-edit" href="/birth-chart/#edit-details" data-visit-open>Edit birth details <span aria-hidden="true">↗</span></a>
+            {visit && <button type="button" class="pf-quiet" onClick={() => {
+              if (window.confirm('Clear this temporary chart? Saved charts will stay on this device.')) {
+                forgetVisit();
+                window.location.reload();
+              }
+            }}>Clear temporary chart</button>}
+          </div>}
+          <EditPanel initialName={me.displayName ?? savedName ?? ''} initialPhoto={me.photo} onDraft={setDraft} onClose={close} />
+        </>
       )}
     </header>
     {!self && profile.charts.length > 0 && <SelfChooser charts={profile.charts} />}

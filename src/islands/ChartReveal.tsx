@@ -17,6 +17,7 @@
  * be fetched for the shown sign alone. Nothing is stored or sent.
  */
 import { useRef, useState } from 'preact/hooks';
+import { ShareIcon } from './StoryShare';
 import PlanetGlyph from '../components/PlanetGlyph';
 import AspectGlyph from '../components/AspectGlyph';
 import { revealCards, type PlacementCard, type PlacementKind } from '../lib/chart-reveal';
@@ -234,8 +235,19 @@ export default function ChartReveal({
       <div class="chart-glance">
         <div class="chart-glance__head">
           <h3>{subject === 'other' ? 'Their birth chart' : 'Your birth chart'}</h3>
-          <button type="button" onClick={onShare} disabled={shareDisabled} aria-label={shareLabel}>Share ↗</button>
+          <button type="button" onClick={onShare} disabled={shareDisabled} aria-label={shareLabel}><ShareIcon /></button>
         </div>
+        {subject !== 'other' && (
+          <div class="chart-glance__save">
+            {saved ? <>
+              <span role="status">Saved on this device</span>
+              <a href="/today/" data-saved-today>See Today <span aria-hidden="true">→</span></a>
+            </> : <>
+              <button type="button" data-chart-reveal-save onClick={event => onSave(event.currentTarget)}>Save on this device</button>
+              <span>Keep your chart for tomorrow.</span>
+            </>}
+          </div>
+        )}
         <div class="chart-glance__choices" role="group" aria-label="Choose a placement">
           {cards.placements.map((card, index) => (
             <button key={card.kind} type="button" aria-pressed={index === selected}
@@ -252,7 +264,6 @@ export default function ChartReveal({
         </div>
       </div>
       <div class="chart-glance__tools">
-        <button type="button" data-chart-reveal-save onClick={event => onSave(event.currentTarget)} disabled={saved}>{saveLabel}</button>
         <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? 'Less detail' : 'Full reading'}</button>
       </div>
       <details class="chart-tour">

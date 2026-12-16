@@ -123,7 +123,7 @@ const jsonLd = [
   <section class="section--tight container container--narrow" data-edition-content="true">
     <div class="horo-hero">
       <h1 class="display">Daily horoscopes</h1>
-      <p class="dateline">Daily edition · {dateLabel}</p>
+      <p class="dateline"><span>Daily edition · </span>{dateLabel}</p>
       <p>
         Find your sign for <EditionText current="today’s" editionDate={program.anchorDate} /> focus, pressure point, and most useful move.
         Read your Sun sign first, and your rising sign too, if you know it.
@@ -137,17 +137,19 @@ const jsonLd = [
           <div class="horo-painting" aria-hidden="true"></div>
           <div class="horo-title">
             <h2>{sign.name}</h2>
-            <span data-source></span>
+            <a href="#choose-sign">Change sign <span aria-hidden="true">↓</span></a>
           </div>
+          <span data-source></span>
           <p><EditionText current={sentence} editionDate={program.anchorDate} /></p>
+          <a class="horo-read" href={`/horoscopes/${sign.slug}/`}>Read the full horoscope <span aria-hidden="true">→</span></a>
           <nav aria-label={`${sign.name} horoscopes`}>
-            <a href={`/horoscopes/${sign.slug}/`}>Daily</a>
             <a href={`/horoscopes/${sign.slug}/weekly/`}>Weekly</a>
+            <a href={`/horoscopes/${sign.slug}/monthly/`}>Monthly</a>
             <a href={`/horoscopes/${sign.slug}/love/`}>Love</a>
           </nav>
         </article>
       ))}
-      <h2>Check another sign</h2>
+      <h2 id="choose-sign" tabindex="-1">Check another sign</h2>
     </div>
     <script>
       import { loadVisit, visitReading } from '../../lib/profile/visit-chart';
@@ -164,7 +166,7 @@ const jsonLd = [
         for (const article of host.querySelectorAll('article')) {
           article.hidden = article.dataset.sun !== choice;
           if (!article.hidden) {
-            article.querySelector('[data-source]')!.textContent = sun ? 'Your Sun sign' : 'Your pick';
+            article.querySelector('[data-source]')!.textContent = sun ? 'For everyone with your Sun sign' : 'Sun-sign reading';
             host.hidden = false;
           }
         }
@@ -237,19 +239,43 @@ const jsonLd = [
 
 <style>
   .horo-personal { display: none; }
+
   @media (max-width: 719px) {
     :global(body:has(.horo-personal:not([hidden])) .zguide-launcher) { display:none; }
     .horo-personal:not([hidden]) { display:block; }
     .horo-personal article { background:var(--void-1); border:1px solid var(--hair-2); border-radius:22px; overflow:hidden; padding:0 18px 16px; }
-    .horo-painting { height:clamp(110px, 100svh - 506px, 210px); margin:0 -18px -6px; background:var(--art) center 31% / cover; mask-image:linear-gradient(#000 58%, transparent); }
+    .horo-painting { aspect-ratio:2; margin:0 -18px -6px; background:var(--art) center var(--crop,26%) / 145% auto; mask-image:linear-gradient(#000 73%, transparent); }
+    .horo-personal :is([data-sun=taurus],[data-sun=cancer],[data-sun=capricorn]) { --crop:23%; }
+    .horo-personal :is([data-sun=libra],[data-sun=pisces],[data-sun=leo]) { --crop:29%; }
+    .horo-hero .dateline span { display:none; }
+    .horo-personal [data-source] { color:var(--sign); font-size:.89rem; }
+    .horo-title a,.horo-read { min-height:44px; display:inline-flex; align-items:center; justify-content:center; gap:6px; font-size:.88rem; color:var(--ink-1); text-decoration:none; }
+    .horo-personal .horo-read { display:flex; margin:4px 0 10px; color:var(--void-0); background:var(--ink-0); border-radius:24px; font-weight:600; font-size:1rem; }
+    #choose-sign { scroll-margin-top:72px; }
+    @media (max-width:360px) { .horo-title a {font-size:.8rem;} .horo-personal .horo-title h2 {font-size:1.75rem;} }
+    @media (max-height:620px) { .horo-personal .horo-painting {aspect-ratio:2.25; background-position:center 31%;} .horo-personal article p {font-size:1rem;} }
     .horo-personal .horo-title { display:flex; align-items:center; justify-content:space-between; position:relative; }
     .horo-title span { font-size:.875rem; color:var(--sign); }
     .horo-personal h2 { margin:0; font:500 2.1rem/1.1 var(--font-serif); }
     .horo-personal p { margin:10px 0 16px; color:var(--ink-1); font-size:1.125rem; line-height:1.35; text-wrap:pretty; }
-    .horo-personal nav { display:grid; grid-template-columns:1fr 1.12fr 1fr; gap:6px; }
+    .horo-personal nav { display:grid; grid-template-columns:repeat(3,1fr); gap:6px; }
     .horo-personal nav a { display:grid; place-items:center; min-height:44px; border-radius:28px; font-size:.91rem; border:1px solid var(--hair-2); text-decoration:none; }
-    .horo-personal nav a:first-child { background:var(--sign); color:var(--void-0); border:none; font-weight:600; }
-    .horo-personal > h2 { font-size:1.45rem; margin:22px 0 12px; }
+    .horo-personal nav a:active,.horo-read:active { opacity:.75; }
+    .horo-personal > h2 { font-size:1.45rem; margin:32px 0 12px; }
+    .horo-personal:not([hidden]) ~ .horo-jump-label { display:none; }
+    @media (max-height:715px) {
+      section:has(.horo-personal:not([hidden])) .horo-hero { display:flex; align-items:center; justify-content:space-between; margin-bottom:12px; }
+      section:has(.horo-personal:not([hidden])) .horo-hero h1 { font-size:1.85rem; }
+      section:has(.horo-personal:not([hidden])) .horo-hero p.dateline { margin:0; font-size:.84rem; }
+    }
+    @media (max-width:360px) {
+      section:has(.horo-personal:not([hidden])) .horo-hero h1 { font-size:1.5rem; white-space:nowrap; }
+      section:has(.horo-personal:not([hidden])) .horo-hero p.dateline { font-size:.78rem; }
+      section:has(.horo-personal:not([hidden])) .horo-hero { margin-bottom:6px; }
+      .horo-personal article { padding-bottom:10px; }
+      .horo-personal article p { margin:6px 0 8px; }
+      .horo-personal .horo-read { margin-bottom:6px; font-size:.94rem; }
+    }
     .horo-personal:not([hidden]) ~ :is(.horo-grid,.horo-preview-title) { display:none; }
   }
   .horo-hero { max-width: 62ch; margin-bottom: clamp(26px, 5vw, 42px); }

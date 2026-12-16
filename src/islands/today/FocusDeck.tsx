@@ -1,84 +1,165 @@
-import { useRef, useState } from 'preact/hooks';
+import { useState } from 'preact/hooks';
 import type { TodayContact } from '../../lib/today/contacts';
-import { editionArt, focusFor } from './focus';
+import type { PersonalSkyWeather, SkyWeatherDay } from '../../lib/today/sky-weather';
+import { dailyFocus, scenes, sceneUrl } from './focus';
 import StoryShare from '../StoryShare';
 
 interface Props {
-  date: string;
+  days: ReturnType<typeof dailyFocus>[];
   sun?: string;
-  contacts: TodayContact[];
+  notice?: string;
+  weather?: PersonalSkyWeather | null;
+  saveCalendar?: (day: SkyWeatherDay) => boolean;
   receipt: (contact: TodayContact) => string;
 }
 
-export default function FocusDeck({ date, sun, contacts, receipt }: Props) {
-  const [pick, choose] = useState(0);
-  const start = useRef<[number, number] | null>(null);
-  const count = contacts.length || 1;
-  const index = pick % count;
-  const step = (by: number) => choose((index + by + count) % count);
-  const contact = contacts[index];
-  const { title, line, why } = focusFor(contact);
-  const aspect = contact ? [contact.transiting, contact.type, contact.natal].join(' ') : 'Quiet day';
-  const label = new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', {
+function label(date: string, options: Intl.DateTimeFormatOptions) {
+  return new Date(date + 'T12:00:00Z').toLocaleDateString('en-US', {
+    ...options,
     timeZone: 'UTC',
-    weekday: 'long',
-    month: 'short',
-    day: 'numeric',
   });
+}
+
+export default function FocusDeck({ days, sun, receipt, notice, weather, saveCalendar }: Props) {
+  const [index, select] = useState(0);
+  const [message, announce] = useState('');
+  const { date, contact, contacts, status, before, title, line, why } = days[index];
+  const aspect = contact ? [contact.transiting, contact.type, contact.natal].join(' ') : 'Quiet day';
+  const art = scenes[contact?.transiting as keyof typeof scenes] ?? scenes.sky;
+  const forecast = weather?.days.find((d) => d.date === date);
+  const next = days[index + 1];
+  const choose = (i: number) => {
+    select(i);
+    announce('');
+  };
   return (
     <section class="focus-deck" aria-label="Your daily reading">
-      <div class="focus-hero" style={{ backgroundImage: 'url(' + editionArt(date, index) + ')' }}>
+      <div class="focus-hero">
+        {Object.values(scenes).map((name) => (
+          <span
+            key={name}
+            aria-hidden="true"
+            class="focus-scene"
+            data-visible={name === art ? '' : undefined}
+            style={{ backgroundImage: 'url(' + sceneUrl(name) + ')' }}
+          />
+        ))}
         <div class="focus-date">
-          <time dateTime={date}>{label}</time>
-          <StoryShare story={{ date, sun, page: index, aspect, title, line }} />
+          <div>
+            <span>{days.length === 5 ? 'Five-day outlook' : 'Your chart'}</span>
+            <time dateTime={date}>{label(date, { month: 'short', day: 'numeric' })}</time>
+          </div>
+          <StoryShare
+            key={date}
+            story={{
+              date,
+              sun,
+              page: Math.floor(Date.parse(date) / 86400000) % 3,
+              aspect,
+              title,
+              line,
+            }}
+          />
         </div>
       </div>
-      <div
-        class="focus-reading"
-        onTouchStart={(e) => {
-          const touch = e.touches[0];
-          start.current = e.touches.length === 1 ? [touch.clientX, touch.clientY] : null;
-        }}
-        onTouchEnd={(e) => {
-          if (!start.current) return;
-          const [x, y] = start.current;
-          start.current = null;
-          const dx = e.changedTouches[0].clientX - x;
-          if (Math.abs(dx) > 48 && Math.abs(dx) > 2 * Math.abs(e.changedTouches[0].clientY - y))
-            step(dx < 0 ? 1 : -1);
-        }}
-      >
+      {days.length > 1 && (
+        <div class="focus-days" role="group" aria-label="Choose a day">
+          {days.map((d, i) => (
+            <button
+              type="button"
+              key={d.date}
+              aria-pressed={i === index}
+              onClick={() => choose(i)}
+              aria-label={label(d.date, {
+                weekday: 'long',
+                month: 'long',
+                day: 'numeric',
+              })}
+            >
+              {i === 0 ? (
+                <>
+                  <span data-edition-current-only>Today</span>
+                  <span data-edition-dated-only>{label(d.date, { weekday: 'short' })}</span>
+                </>
+              ) : (
+                <span>{label(d.date, { weekday: 'short' })}</span>
+              )}
+              <b>{Number(d.date.slice(-2))}</b>
+            </button>
+          ))}
+        </div>
+      )}
+      <div class="focus-reading">
         <div aria-live="polite" aria-atomic="true">
-          <p class="focus-aspect">{aspect}</p>
+          <p class="focus-aspect">
+            {status}
+            {contact && <> · {aspect}</>}
+          </p>
           <h2>{title}</h2>
           <p class="focus-note">{line}</p>
         </div>
-        <div class="focus-controls">
-          <b>Why this matters</b>
-          {count > 1 && (
-            <div class="focus-pages">
-              <button type="button" aria-label="Previous transit" onClick={() => step(-1)}>
-                ←
-              </button>
-              <span>
-                {index + 1} of {count}
-              </span>
-              <button type="button" aria-label="Next transit" onClick={() => step(1)}>
-                →
-              </button>
-            </div>
-          )}
-        </div>
-        <p class="focus-reason">{why}</p>
-        <details class="focus-why" key={index}>
-          <summary>{contact ? 'See the alignment' : 'What was checked'}</summary>
+        {notice && <p class="focus-notice">{notice}</p>}
+        <details class="focus-why" key={date}>
+          <summary>{contact ? 'Why this?' : 'What was checked'}</summary>
+          <p>{why}</p>
           {contact && (
+            <p>
+              {receipt(contact)} Measured at noon UTC on {label(date, { month: 'long', day: 'numeric' })}.
+            </p>
+          )}
+          {before && (
+            <p>At the previous noon check this alignment was {before.orb.toFixed(2)}° from exact.</p>
+          )}
+          {contacts.length > 1 && (
             <>
-              <p>{receipt(contact)}</p>
-              <p>Measured at noon UTC on {label}. The closest alignment appears first.</p>
+              <p>Other close alignments at noon UTC</p>
+              <ul>
+                {contacts
+                  .filter((c) => c !== contact)
+                  .map((c) => (
+                    <li key={c.transiting + c.type + c.natal}>{receipt(c)}</li>
+                  ))}
+              </ul>
+            </>
+          )}
+          {forecast && saveCalendar && (
+            <>
+              <button
+                type="button"
+                onClick={() =>
+                  announce(
+                    saveCalendar({
+                      ...forecast,
+                      lead: contact ?? null,
+                      headline: title,
+                      level: contact ? 'active' : 'quiet',
+                    })
+                      ? 'Open the downloaded calendar file to add this reminder.'
+                      : 'Could not download a calendar file.',
+                  )
+                }
+              >
+                Add this day to my calendar
+              </button>
+              <span role="status">{message}</span>
             </>
           )}
         </details>
+        {days.length > 1 && (
+          <button type="button" class="focus-next" onClick={() => choose(next ? index + 1 : 0)}>
+            <span>
+              {next
+                ? label(next.date, {
+                    weekday: 'long',
+                    day: 'numeric',
+                    month: 'short',
+                  })
+                : 'Back to the first day'}
+              <strong>{(next ?? days[0]).title}</strong>
+            </span>
+            <span aria-hidden="true">{next ? '→' : '←'}</span>
+          </button>
+        )}
       </div>
     </section>
   );

@@ -127,7 +127,7 @@ const rows = planetRows(daily);
 // so the island needs no ephemeris. Keep full precision when checking a crossing.
 const SKY_WEATHER_BODIES = new Set(daily.bodies.map((body) => body.body));
 const baseNoonMs = Date.parse(`${daily.date}T12:00:00.000Z`);
-const upcomingDays = [1, 2, 3, 4].map((offset) => {
+function sampleDay(offset: number) {
   const instant = new Date(baseNoonMs + offset * 86_400_000);
   const date = instant.toISOString().slice(0, 10);
   const bodies = computeBodies(instant)
@@ -138,7 +138,9 @@ const upcomingDays = [1, 2, 3, 4].map((offset) => {
       retrograde: entry.retrograde,
     }));
   return { date, bodies };
-});
+}
+const upcomingDays = [1, 2, 3, 4].map(sampleDay);
+const priorDays = Array.from({length: 14}, (_, i) => sampleDay(i - 14));
 
 const weatherSamples = skyWeatherSamples(daily.date, upcomingDays.length + 1, SKY_WEATHER_BODIES);
 
@@ -393,7 +395,7 @@ const monthDay = (iso: string) => ({
           <a href="/">Home</a><span aria-hidden="true">/</span><span aria-current="page"><span data-edition-current-only>Today</span><span data-edition-dated-only>{publicationLabel}</span></span>
         </nav>
         <p class="kicker today-hero__kicker">{longDate(publication.date)}</p>
-        <h1 class="display"><EditionText current="The sky today" editionDate={publication.date} /></h1>
+        <h1 class="display"><span class="today-sky-heading"><EditionText current="The sky today" editionDate={publication.date} /></span><span class="today-guest-heading">What’s changing for you?</span></h1>
         <p class:list={['today-hero__lede', { 'today-hero__lede--news': Boolean(daySentence) }]}>
           <span class="today-hero__about">Where every planet is, what each placement traditionally stands for, and what comes next on the calendar.</span>{daySentence && (
             <>{' '}<EditionText current={daySentence} editionDate={publication.date} /></>
@@ -458,6 +460,7 @@ const monthDay = (iso: string) => ({
         client:idle
         editionDate={daily.date}
         bodies={daily.bodies}
+        priorDays={priorDays}
         upcomingDays={upcomingDays}
         weatherSamples={weatherSamples}
         sunSignReadings={sunSignReadings}
@@ -494,7 +497,7 @@ const monthDay = (iso: string) => ({
     </div>
 
     <!-- 4. The two lights, in the site's own sign art, and the lunar cycle. -->
-    <a class="focus-signs kwrap" href="/horoscopes/">Explore all 12 signs <span aria-hidden="true">↗</span></a>
+
     <section class="kwrap today-sec" aria-labelledby="today-lights-heading">
       <div class="section-head--row today-head">
         <div>
@@ -2252,7 +2255,7 @@ const monthDay = (iso: string) => ({
     .today-cards__card::before { animation: none; }
   }
 
-  .focus-deck, .focus-signs, .focus-pending { display: none; }
+  .today-guest-heading, .focus-guest, .focus-deck, .focus-pending { display: none; }
   @media (max-width: 719px) {
     :root[data-today-saved-chart] .today-hero { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
     :root[data-today-saved-chart] .today-signs > .today-head,
@@ -2263,51 +2266,80 @@ const monthDay = (iso: string) => ({
     :root[data-today-saved-chart] .today-card.shell > .today-card__core {
       padding: 0; background: none; border: 0; overflow: visible;
     }
-    .focus-signs { display: flex; justify-content: space-between; padding-block: 18px; }
+
     .today-reading--resolved { gap: 14px; }
-    .today-reading--resolved .today-reading__head { grid-row: 2; }
-    .today-reading--resolved .today-reading__head .today-reading__source { font-size: .875rem; }
+
+
     :root[data-today-saved-chart] .focus-pending {
       display: block; background: #0d1017; border-radius: 26px; overflow: hidden;
       min-height: calc(100svh - 210px);
     }
     .focus-pending p { margin: 18px 22px; font: 500 1.7rem var(--font-serif); }
     :root[data-today-saved-chart] .focus-pending ~ * { display: none; }
-    .today-reading--quiet:has(.focus-why[open]) .today-reading__body { display: grid; min-height: 0; }
-    .today-reading--resolved .today-reading__head h3 { font-size: 1.15rem; }
-    .today-reading--resolved .today-reading__source { margin: 0; }
-    .today-reading--resolved .today-reading__source :is(a,button) { display: inline-flex; min-height: 44px; align-items: center; }
-    .focus-deck { display: block; min-width: 0; }
-    .focus-hero, .focus-art { position: relative; height: clamp(118px, 100svh - 492px, 282px); background: center right / cover; margin-inline:-20px; }
-    .focus-hero::before { content:''; position:absolute; inset:0; background:linear-gradient(180deg,rgba(6,7,9,.50),transparent 45%,var(--void-0) 100%),linear-gradient(90deg,var(--void-0),transparent 90%); }
-    .focus-date, .focus-controls, .focus-pages, .focus-why summary { display:flex; align-items:center; justify-content:space-between; }
-    .focus-date { position:relative; padding:12px 12px 0 20px; font-size:.9375rem; }
-    .focus-date .story-open { color:var(--ink-0); background:#080a0e80; border-radius:50%; }
-    .focus-reading { position:relative; margin-top:-35px; touch-action:pan-y pinch-zoom; }
+    body:has(.today-signs) .zguide-launcher, :root:not([data-today-saved-chart]) .today-sky-heading { display:none; }
+    :root:not([data-today-saved-chart]) .today-guest-heading { display:inline; }
+    :root:not([data-today-saved-chart]) .today-hero { padding-bottom:36px; }
+    .today-reading--resolved .today-private { margin-top:12px; }
+    .focus-date > div > span { font-size:.94rem; }
+    .focus-why ul { padding-inline-start:18px; font-size:.9rem; color:var(--muted); }
+    .today-reading--resolved > .today-method-details { display:none; }
+    .today-reading--resolved > :is(.today-reading__head, .today-weather),
+    :root:not([data-today-saved-chart]) .today-card:has(.focus-guest) .today-fallback,
+    .today-signs > .today-head, .today-card__head { display:none; }
+    :root:not([data-today-saved-chart]) .today-card.shell:has(.focus-guest) > .today-card__core {
+      background: none; padding:0; border:0;
+    }
+    :root:not([data-today-saved-chart]) .focus-guest { display:grid; gap:12px; padding:24px 0; }
+    :root:not([data-today-saved-chart]) .today-hero__lede { display:none; }
+
+    .focus-guest p { margin:0 0 8px; font-size:1.05rem; color:var(--ink-1); }
+    .focus-guest small { text-align:center; color:var(--muted); }
+    .focus-deck { display:block; min-width:0; --sky:var(--sign-cancer); }
+    .focus-hero, .focus-art { position:relative; height:clamp(104px, 100svh - 508px, 270px); margin-inline:-20px; background:center / cover; }
+    .focus-art { margin:0; padding:18px 16px; }
+    .today-reading--resolved > .focus-deck { padding-bottom:18px; }
+    .focus-scene { position:absolute; inset:0; background:center right / cover; opacity:0; }
+    .focus-scene[data-visible] { opacity:1; }
+    .focus-hero::after { content:''; position:absolute; inset:0; background:linear-gradient(0deg,var(--void-0),transparent 48%),linear-gradient(90deg,var(--void-0),rgb(6 7 9 / .65) 36%,transparent 85%); }
+    .focus-date, .focus-why summary, .focus-next { display:flex; justify-content:space-between; align-items:center; }
+    .focus-date { position:relative; z-index:1; padding:20px 16px 0 20px; align-items:flex-start; color:var(--ink-1); font-size:.94rem; }
+    .focus-date time { display:block; color:var(--ink-0); font:400 2.5rem/1.08 var(--font-serif); }
+    .focus-date .story-open { background:rgb(6 7 9 / .66); border:1px solid var(--hair-2); border-radius:50%; }
+    .focus-days { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin:0 0 22px; }
+    .focus-days button { display:grid; place-items:center; background:transparent; border-radius:16px; border:1px solid var(--hair-2); min-height:62px; padding:6px 0; color:var(--ink-1); font:500 .81rem var(--font-sans); cursor:pointer; }
+    .focus-days b { font:500 1.44rem/1 var(--font-serif); }
+    .focus-days button[aria-pressed=true] { background:var(--sky); border-color:var(--sky); color:var(--void-0); }
     .focus-reading p { margin:0; }
-    .focus-aspect { color:var(--accent); font-size:.9375rem; font-weight:500; }
-    .focus-reading h2 { margin:12px 0; font:400 clamp(2.3rem,11.6vw,3.35rem)/1.01 var(--font-serif); letter-spacing:-.025em; text-wrap:balance; }
-    .focus-note { font:400 1.125rem/1.42 var(--font-sans); color:var(--ink-1); text-wrap:pretty; }
-    .focus-controls { min-height:50px; margin-top:22px; border-top:1px solid var(--hair-2); }
-    .focus-controls b { font:500 1.38rem var(--font-serif); }
-    .focus-pages { margin-right:-10px; color:var(--muted); font-size:.875rem; }
-    .focus-pages button { color:var(--ink-0); cursor:pointer; border:none; background:none; width:44px; height:44px; font-size:1.32rem; }
-    .focus-reason, .focus-why p { font-size:1rem; color:var(--ink-1); line-height:1.45; text-wrap:pretty; }
-    .focus-why summary { min-height:48px; cursor:pointer; color:var(--ink-0); font-size:.9375rem; }
+    .focus-aspect { font-size:.875rem; color:var(--sky); }
+    .focus-reading h2 { margin:9px 0 10px; font:400 clamp(2.1rem,10.5vw,3.3rem)/1.03 var(--font-serif); letter-spacing:-.022em; text-wrap:balance; }
+    .focus-note { font:400 1.13rem/1.4 var(--font-sans); color:var(--ink-1); text-wrap:pretty; }
+    .focus-why { margin-top:10px; border-bottom:1px solid var(--hair-2); }
+    .focus-why summary { cursor:pointer; min-height:48px; font-size:.98rem; }
     .focus-why summary::after { content:'+'; font-size:22px; }
     .focus-why[open] summary::after { content:'−'; }
-    .focus-why p { margin:4px 0 14px; }
-    .focus-why { border-bottom:1px solid var(--hair-2); }
-    .focus-art { padding:22px; }
-    .today-reading--resolved .today-reading__head { margin-top:0; gap:6px; }
-    :root[data-visit-chart] .today-reading--resolved .today-reading__head h3 { display:none; }
+    .focus-why p,.focus-reading .focus-notice,.focus-why span { color:var(--ink-1); font-size:.94rem; margin:8px 0 12px; }
+    .focus-why button { min-height:44px; border:1px solid var(--hair-2); background:none; border-radius:24px; color:var(--ink-0); padding:0 16px; margin:0 0 12px; }
+    .focus-next { width:100%; cursor:pointer; border:0; background:none; color:var(--muted); font:500 .9rem var(--font-sans); padding:16px 0; text-align:left; }
+    .focus-next strong { display:block; font:400 1.45rem/1.15 var(--font-serif); color:var(--ink-0); margin-top:4px; }
+    .focus-next > span + span { color:var(--ink-1); font-size:1.4rem; }
+    @media (prefers-reduced-motion:no-preference) {
+      .focus-scene { transition:opacity 180ms cubic-bezier(.23,1,.32,1); }
+      .focus-days button { transition:transform 120ms ease-out; }
+      .focus-days button:active { transform:scale(.97); }
+    }
+    @media (max-height:630px), (max-width:360px) {
+      .focus-date { padding-top:10px; }
+      .focus-days { margin-bottom:14px; gap:4px; }
+      .focus-days button { min-height:54px; }
+      .focus-reading h2 { font-size:2rem; }
+      .focus-note { font-size:1rem; }
+      .focus-why { margin-top:4px; }
+      .focus-next { padding:10px 0; }
+      .focus-aspect { font-size:.8125rem; }
+      .focus-reading .focus-why { margin-top:4px; }
+    }
   }
-  @media (max-width:360px), (max-height:620px) {
-    .focus-note { font-size:1rem; }
-    .focus-reading h2 { font-size:2.1rem; margin:8px 0; }
-    .focus-controls { margin-top:14px; }
-    .focus-reason { font-size:.9375rem; }
-  }
+
 </style>
 
 {livingChartEnabled && (

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { portrait } from './portrait';
 import type { Story } from './story-image';
 
-function ShareIcon() {
+export function ShareIcon() {
   return (
     <svg
       width="20"

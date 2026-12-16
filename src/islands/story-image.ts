@@ -63,7 +63,20 @@ function sky(c: Pen, story: Story) {
     c.beginPath();
     c.arc(540, 560, 133, 0, tau);
     c.fill();
-    for (const radius of [268, 342]) {
+    // Reserve the rings for Saturn. Keep the visual tied to the reading.
+    if (story.aspect.startsWith('Jupiter ')) {
+      c.save();
+      c.clip();
+      c.translate(540,560);
+      c.rotate(-0.2);
+      for (const [y, height, alpha] of [[-75,9,0.14],[-42,24,0.29],[8,12,0.18],[34,20,0.24],[78,7,0.18]]) {
+        c.fillStyle = dark;
+        c.globalAlpha = alpha;
+        c.fillRect(-140,y,280,height);
+      }
+      c.restore();
+    }
+    if (story.aspect.startsWith('Saturn ')) for (const radius of [268, 342]) {
       c.beginPath();
       c.ellipse(540, 560, radius, radius * 0.24, -0.3, 0, tau);
       c.strokeStyle = '#ffeacf90';

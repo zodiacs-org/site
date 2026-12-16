@@ -1104,3 +1104,16 @@
   .pf-page:has(.identity-story) .pf-page-nav { margin:0 0 12px; padding:0; width:100%; border:0; border-radius:0; background:none; display:grid; grid-template-columns:1fr; gap:0; }
   .pf-page:has(.identity-story) .pf-page-nav a { display:flex; align-items:center; border-top:1px solid var(--hair-1); border-radius:0; font-size:.94rem; justify-content:space-between; padding:0; }
 }
+
+@media (max-width:719px) {
+  .pf-page .pf-me:has(.identity-story) .pf-me__actions button.pf-quiet,
+  .pf-page .identity-story .story-open {
+    display:inline-flex; align-items:center; justify-content:center; text-decoration:none;
+    min-height:44px; padding:0 14px; border-radius:24px; border:1px solid var(--hair-2); color:var(--ink-0);
+  }
+  .pf-page .identity-story .story-open { margin:14px 0 20px; }
+  .pf-page .pf-me:has(.identity-story) .pf-me__id { padding-right:108px; }
+  .pf-page .pf-me__add-name:has(img) { border:0; background:none; padding:0; }
+  .pf-chart-settings { display:grid; gap:8px; padding-bottom:10px; }
+  .pf-chart-settings button { justify-self:start; min-height:44px; }
+}

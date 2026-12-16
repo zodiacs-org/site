@@ -9,7 +9,7 @@ import {
   recordTodayOpen,
   TODAY_STORAGE_KEY,
 } from '../../lib/today/state';
-import { editionArt } from './focus';
+import { dailyFocus, scenes, sceneUrl } from './focus';
 import FocusDeck from './FocusDeck';
 import SunSignFallback from './SunSignFallback';
 import { datedEditionText } from '../../lib/edition-freshness';
@@ -84,6 +84,7 @@ const REFERENCE_NOTICE = 'Birth time is unknown. This comparison uses one time o
 interface Props {
   editionDate: string;
   bodies: DailyBody[];
+  priorDays?: UpcomingSkyDay[];
   upcomingDays?: UpcomingSkyDay[];
   weatherSamples?: SkyWeatherSamples;
   sunSignReadings: Record<string, { text: string; receipt: string; house?: number }>;
@@ -103,6 +104,7 @@ interface Props {
 export default function TodayBrief({
   editionDate,
   bodies,
+  priorDays,
   upcomingDays,
   weatherSamples,
   sunSignReadings,
@@ -206,8 +208,19 @@ export default function TodayBrief({
     if (!chart || !transitsModule) return null;
     try {
       const natal = transitsModule.natalPointsForChart(chart);
+      const sample = (day: UpcomingSkyDay) => ({
+        date: day.date,
+        contacts: transitsModule.rankTodayContacts(natal, day.bodies, transitsModule.TRANSIT_ORB),
+      });
+      const days = [{ date: editionDate, bodies }, ...(upcomingDays ?? [])].map(sample);
+      const history = (priorDays ?? []).map(sample);
       return {
-        contacts: transitsModule.selectTodayContacts(natal, bodies, transitsModule.TRANSIT_ORB, 3),
+        outlook: days.map(day => {
+          const focus = dailyFocus(day, history.at(-1), history.slice(0, -1));
+          history.push(day);
+          return focus;
+        }),
+        contacts: days[0].contacts.slice(0, 3),
         nearest: transitsModule.nearestTodayContact(natal, bodies),
         weather: weatherModule && upcomingDays?.length
           ? weatherModule.buildPersonalSkyWeather(natal, [{ date: editionDate, bodies }, ...upcomingDays], {
@@ -220,7 +233,7 @@ export default function TodayBrief({
     } catch {
       return null;
     }
-  }, [bodies, chart, editionDate, transitsModule, upcomingDays, weatherSamples, weatherModule]);
+  }, [bodies, chart, editionDate, transitsModule, priorDays, upcomingDays, weatherSamples, weatherModule]);
   const hasSavedChartHint = typeof document !== 'undefined'
     && document.documentElement.hasAttribute('data-today-saved-chart');
   // Why this chart is read. Rendered identically in the pre-hydration
@@ -366,7 +379,7 @@ export default function TodayBrief({
           <>
             <div class="today-returning-chart-placeholder today-reading" aria-label="Saved-chart fallback">
               {!comparisonUnavailable && <div class="focus-pending" role="status">
-                <div class="focus-art" style={{backgroundImage: 'url(' + editionArt(editionDate, 0) + ')'}}>
+                <div class="focus-art" style={{backgroundImage: 'url(' + sceneUrl(scenes.sky) + ')'}}>
                   <time dateTime={editionDate}>{editionLabel}</time>
                 </div>
                 <p>Reading your chart…</p>
@@ -441,6 +454,12 @@ export default function TodayBrief({
                 ? <LivingSelfChartChooser charts={profile.charts} />
                 : <LivingSelfChartPlaceholder />
             )}
+            {!comparisonUnavailable && !(ready && profile.charts.length) && <div class="focus-guest">
+              <p>Get five days of personal readings from your birth chart, with one thing to try each day.</p>
+              <a class="btn btn--primary" href="/birth-chart/">Make my free chart <span aria-hidden="true">→</span></a>
+              <a class="btn btn--ghost" href="/horoscopes/">Read my Sun sign</a>
+              <small>Calculated in your browser. No account needed.</small>
+            </div>}
             <SunSignFallback
               noChartConfirmed={ready && !chart && profile.charts.length === 0}
               selfChartUnselected={ready && !chart && profile.charts.length > 0}
@@ -473,8 +492,10 @@ export default function TodayBrief({
               {chartSourceLine}
             </div>
 
-            <FocusDeck key={personalized.chart.id + editionDate} date={editionDate}
-              sun={chartSunSign?.slug} contacts={personalized.reading.contacts}
+            <FocusDeck key={personalized.chart.id + editionDate} days={personalized.reading.outlook}
+              sun={chartSunSign?.slug} weather={personalized.reading.weather}
+              saveCalendar={weatherModule?.saveCalendarFile}
+              notice={personalized.chart.birth?.timeKnown ? undefined : REFERENCE_NOTICE}
               receipt={c => personalized.transits.contactReceipt(c)} />
             <div class="today-reading__body">
               {personalized.reading.contacts.length > 0 ? (

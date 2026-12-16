@@ -1,8 +1,13 @@
+import { rankTodayContacts } from '../../lib/today/contacts';
 import { describe, expect, it } from 'vitest';
-import { focusFor, editionArt } from './focus';
+import { dailyFocus, focusFor, sceneUrl, scenes } from './focus';
 
 describe('mobile daily reading', () => {
-  const reading = { natal: 'Midheaven', transiting: 'Jupiter', type: 'trine' } as const;
+  const reading = {
+    natal: 'Midheaven',
+    transiting: 'Jupiter',
+    type: 'trine',
+  } as const;
   it('explains the planet, angle and part of the chart independently', () => {
     const easy = focusFor(reading);
     expect(easy.why).toContain('Jupiter');
@@ -19,9 +24,63 @@ describe('mobile daily reading', () => {
   it('avoids claiming exact timing from a noon snapshot', () => {
     expect(JSON.stringify(focusFor(reading))).not.toContain('exact');
   });
-  it('uses different public artwork for each swipe, independent of the chart', () => {
-    const art = [0, 1, 2].map((i) => editionArt('2026-12-16', i));
-    expect(new Set(art).size).toBe(3);
-    for (const url of art) expect(url).toMatch(/^\/assets\/art\/[a-z-]+-1200\.webp$/);
+  it('requests the same public scenes regardless of the selected planet', () => {
+    for (const name of Object.values(scenes))
+      expect(sceneUrl(name)).toMatch(/^\/assets\/art\/[a-z-]+-1200\.webp$/);
+  });
+  const sample = (date: string, angle = 120) => ({
+    date,
+    contacts: rankTodayContacts([{ body: 'Midheaven', lon: 0 }], [{ body: 'Jupiter', lon: angle }], 3),
+  });
+  it('distinguishes a new contact, a continuing one and an unknown history', () => {
+    const day = sample('2026-12-16');
+    expect(dailyFocus(day, sample('2026-12-15', 116)).status).toBe('New alignment');
+    expect(dailyFocus(day, sample('2026-12-15', 117)).status).toBe('Still active');
+    expect(dailyFocus(day, sample('2026-12-14')).status).toBe('Your chart');
+    expect(dailyFocus(sample('2026-12-16', 110)).status).toBe('Quiet day');
+  });
+  it('checks the whole earlier sky even when a contact rose in rank', () => {
+    const day = sample('2026-12-16');
+    const earlier = sample('2026-12-15');
+    earlier.contacts.unshift(
+      ...['Mars', 'Venus', 'Sun'].map((transiting) => ({
+        ...earlier.contacts[0],
+        transiting,
+      })),
+    );
+    expect(dailyFocus(day, earlier).status).toBe('Still active');
+  });
+  it('has distinct interpretations for both lunar nodes', () => {
+    const titles = ['North Node', 'South Node'].map((natal) => focusFor({ ...reading, natal }).title);
+    expect(new Set(titles).size).toBe(2);
+    expect(titles).not.toContain(focusFor().title);
+  });
+  it('gives a continuing theme a second prompt and keeps a preview stable across editions', () => {
+    const dates = Array.from({ length: 23 }, (_, i) =>
+      sample(new Date(Date.UTC(2026, 11, i + 22)).toISOString().slice(0, 10)),
+    );
+    expect(dailyFocus(dates[2], dates[1], [dates[0]]).title).not.toBe(dailyFocus(dates[1], dates[0]).title);
+    for (let i = 14; i < 23; i++) {
+      expect(dailyFocus(dates[i], dates[i - 1], dates.slice(0, i - 1))).toEqual(
+        dailyFocus(dates[i], dates[i - 1], dates.slice(i - 14, i - 1)),
+      );
+    }
+  });
+});
+
+describe('five-day reading sequence', () => {
+  it('keeps the same facts without duplicating a prompt even across two runs', () => {
+    const days = Array.from({ length: 44 }, (_, i) => ({
+      date: new Date(Date.UTC(2026, 10, i + 1)).toISOString().slice(0, 10),
+      contacts: rankTodayContacts([{ body: 'Midheaven', lon: 0 }], [{ body: 'Jupiter', lon: 120 }], 3),
+    }));
+    const readings = days.map((day, i) => dailyFocus(day, days[i - 1], days.slice(0, Math.max(0, i - 1))));
+    for (let i = 14; i <= days.length - 5; i++) {
+      const window = readings.slice(i, i + 5);
+      expect(new Set(window.map((r) => r.title)).size).toBe(5);
+      expect(window.every((r) => r.status === 'Still active' && r.contact?.transiting === 'Jupiter')).toBe(
+        true,
+      );
+    }
   });
 });

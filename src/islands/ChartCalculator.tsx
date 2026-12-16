@@ -2342,10 +2342,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         : saveFocusFallback();
       saveReturnRef.current = null;
       // The confirmation and the daily action should both clear the mobile dock.
-      const daily = resultRef.current?.querySelector<HTMLElement>('[data-saved-today]');
+      const daily = Array.from(resultRef.current?.querySelectorAll<HTMLElement>('[data-saved-today]') ?? [])
+        .find(link => link.getClientRects().length > 0);
       if (daily) {
         daily.focus({ preventScroll: true });
-        daily.scrollIntoView({ block: 'center', behavior: 'instant' });
+        daily.scrollIntoView({ block: 'nearest', behavior: 'instant' });
       } else if (returnTarget instanceof HTMLElement && returnTarget.hasAttribute('data-chart-reveal-save')) {
         returnTarget.focus({ preventScroll: true });
         returnTarget.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });

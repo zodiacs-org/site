@@ -20,7 +20,7 @@ function EditionDay({ day, today, dated }: { day: SkyWeatherDay; today: string; 
 }
 
 /** Saves the day's calendar file through a local blob link: no request leaves the page. */
-function saveCalendarFile(day: SkyWeatherDay): boolean {
+export function saveCalendarFile(day: SkyWeatherDay): boolean {
   try {
     const href = URL.createObjectURL(new Blob([buildSkyWeatherIcs(day)], { type: 'text/calendar;charset=utf-8' }));
     const link = document.createElement('a');
