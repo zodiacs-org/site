@@ -45,6 +45,7 @@ export interface ChartRevealProps {
   shareLabel: string;
   shareDisabled: boolean;
   onShare: () => void;
+  wheelSelection?: { label: string; placement:number };
   onPlacement?: (index: number) => void;
   onAddTime: (event: MouseEvent) => void;
 }
@@ -69,13 +70,14 @@ function hueOf(card: PlacementCard): string | undefined {
 }
 
 export default function ChartReveal({
-  chart, read, subject, onPlacement, saveLabel, saved, onSave, shareLabel, shareDisabled, onShare, onAddTime,
+  chart, read, subject, onPlacement, wheelSelection, saveLabel, saved, onSave, shareLabel, shareDisabled, onShare, onAddTime,
 }: ChartRevealProps) {
   const rowRef = useRef<HTMLDivElement>(null);
   const cards = revealCards(chart, read);
   const { count } = cards;
   const [expanded, setExpanded] = useState(false);
-  const [selected, select] = useState(0);
+  const [picked, select] = useState(0);
+  const selected = wheelSelection?.placement ?? picked;
   const current = cards.placements[selected];
   const explore = () => {
     const wheel = rowRef.current?.closest('.calc__result')?.querySelector<HTMLElement>('.xplr__wheelbox');
@@ -245,8 +247,8 @@ export default function ChartReveal({
           ))}
         </div>
         <div class="chart-glance__reading" aria-live="polite" aria-atomic="true">
-          <p>{current.state === 'sign' ? current.line : NEEDS_TIME_NOTE[current.kind]}</p>
-          {current.state !== 'sign' && <button type="button" onClick={onAddTime}>Add a birth time</button>}
+          <p>{!current ? wheelSelection?.label : current.state === 'sign' ? current.line : NEEDS_TIME_NOTE[current.kind]}</p>
+          {current && current.state !== 'sign' && <button type="button" onClick={onAddTime}>Add a birth time</button>}
         </div>
       </div>
       <div class="chart-glance__tools">

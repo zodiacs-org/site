@@ -1775,7 +1775,7 @@ const monthDay = (iso: string) => ({
 
     /* The note leads its section: the island's own title is the visible
        one, and the section heading stays for assistive technology. */
-    .today-signs { padding-top: 12px; }
+    .today-signs { padding-top: 0; }
     :root:not([data-today-saved-chart]) .today-signs > .today-head {
       position: absolute;
       width: 1px;
@@ -2259,7 +2259,7 @@ const monthDay = (iso: string) => ({
     :root[data-today-saved-chart] .today-card__head,
     :root[data-today-saved-chart] .today-reading__head .today-reading__intro,
     .today-reading--resolved .today-reading__body { display: none; }
-    :root[data-today-saved-chart] .today-signs { padding-top: 12px; }
+    :root[data-today-saved-chart] .today-signs { padding-top: 0; }
     :root[data-today-saved-chart] .today-card.shell > .today-card__core {
       padding: 0; background: none; border: 0; overflow: visible;
     }
@@ -2278,21 +2278,35 @@ const monthDay = (iso: string) => ({
     .today-reading--resolved .today-reading__source { margin: 0; }
     .today-reading--resolved .today-reading__source :is(a,button) { display: inline-flex; min-height: 44px; align-items: center; }
     .focus-deck { display: block; min-width: 0; }
-    .focus-poster { display:grid; align-items:center; grid-template-columns:1fr auto; row-gap:14px; touch-action:pan-y pinch-zoom; }
-    .focus-poster .story-print { grid-column:1 / -1; }
-    .focus-poster .story-send { justify-self:start; }
-    .focus-art { height: clamp(118px, 100svh - 432px, 350px); background: center right / cover; padding: 22px; mask-image: linear-gradient(black 75%,transparent); }
-    .focus-pages, .focus-why summary { display: flex; align-items: center; justify-content: space-between; }
-    .focus-pages { color: var(--muted); font-variant-numeric: tabular-nums; font-size: .8rem; }
-    .focus-pages button { background: none; border: none; color: var(--ink-0); width: 44px; height: 44px; font-size: 1.25rem; }
-    .focus-why summary { padding-right: 38px; min-height: 54px; cursor: pointer; color: var(--ink-1); }
-    .focus-why summary::after { content: '+'; font-size: 22px; }
-    .focus-why[open] summary::after { content: '−'; }
-    .focus-why p { padding-right: 38px; font: 400 1.3rem/1.35 var(--font-serif); margin: 0 0 16px; }
-    .focus-why { border-bottom: 1px solid var(--hair-2); }
+    .focus-hero, .focus-art { position: relative; height: clamp(118px, 100svh - 492px, 282px); background: center right / cover; margin-inline:-20px; }
+    .focus-hero::before { content:''; position:absolute; inset:0; background:linear-gradient(180deg,rgba(6,7,9,.50),transparent 45%,var(--void-0) 100%),linear-gradient(90deg,var(--void-0),transparent 90%); }
+    .focus-date, .focus-controls, .focus-pages, .focus-why summary { display:flex; align-items:center; justify-content:space-between; }
+    .focus-date { position:relative; padding:12px 12px 0 20px; font-size:.9375rem; }
+    .focus-date .story-open { color:var(--ink-0); background:#080a0e80; border-radius:50%; }
+    .focus-reading { position:relative; margin-top:-35px; touch-action:pan-y pinch-zoom; }
+    .focus-reading p { margin:0; }
+    .focus-aspect { color:var(--accent); font-size:.9375rem; font-weight:500; }
+    .focus-reading h2 { margin:12px 0; font:400 clamp(2.3rem,11.6vw,3.35rem)/1.01 var(--font-serif); letter-spacing:-.025em; text-wrap:balance; }
+    .focus-note { font:400 1.125rem/1.42 var(--font-sans); color:var(--ink-1); text-wrap:pretty; }
+    .focus-controls { min-height:50px; margin-top:22px; border-top:1px solid var(--hair-2); }
+    .focus-controls b { font:500 1.38rem var(--font-serif); }
+    .focus-pages { margin-right:-10px; color:var(--muted); font-size:.875rem; }
+    .focus-pages button { color:var(--ink-0); cursor:pointer; border:none; background:none; width:44px; height:44px; font-size:1.32rem; }
+    .focus-reason, .focus-why p { font-size:1rem; color:var(--ink-1); line-height:1.45; text-wrap:pretty; }
+    .focus-why summary { min-height:48px; cursor:pointer; color:var(--ink-0); font-size:.9375rem; }
+    .focus-why summary::after { content:'+'; font-size:22px; }
+    .focus-why[open] summary::after { content:'−'; }
+    .focus-why p { margin:4px 0 14px; }
+    .focus-why { border-bottom:1px solid var(--hair-2); }
+    .focus-art { padding:22px; }
+    .today-reading--resolved .today-reading__head { margin-top:0; gap:6px; }
+    :root[data-visit-chart] .today-reading--resolved .today-reading__head h3 { display:none; }
   }
-  @media (max-width: 360px) {
-    .focus-poster .story-send { padding:0 10px; }
+  @media (max-width:360px), (max-height:620px) {
+    .focus-note { font-size:1rem; }
+    .focus-reading h2 { font-size:2.1rem; margin:8px 0; }
+    .focus-controls { margin-top:14px; }
+    .focus-reason { font-size:.9375rem; }
   }
 </style>
 

@@ -41,7 +41,7 @@ export const CHART_REVEAL_CSS = `
 .chart-glance { display: grid; gap: 12px; }
 .chart-glance button, .chart-tour summary { color: var(--ink-1); font: inherit; font-size: .875rem; min-height: 44px; cursor: pointer; }
 .chart-glance button { background: none; border: 0; padding: 0; }
-.chart-glance .chart-glance__head button { padding-inline: 16px; background: var(--ink-0); color: var(--void-0); font-weight: 550; border-radius: 30px; }
+.chart-glance .chart-glance__head button { padding-inline: 8px; background: transparent; color: var(--ink-1); font-weight: 500; }
 .chart-glance button:active { opacity: .65; }
 .chart-glance__head, .chart-glance__tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .chart-glance__head h3 { font: 500 clamp(1.5rem, 7vw, 2rem)/1.1 var(--font-serif); margin: 0; }

@@ -1068,10 +1068,14 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     :global(html[lang]) .nav-wrap .nav--without-search {
       grid-template-areas: 'menu . mark chip . .';
     }
-    /* The tab bar below owns the profile door on this layout (its Me tab
-       carries the photo, the initial and the saved-chart tint), so the top
-       bar keeps to the menu, the lockup and search. */
-    :global(html[lang]) .nav__profile-shortcut { display: none; }
+    :global(html:not(:lang(en))) .nav__profile-shortcut { display:none; }
+    :global(html:lang(en)) .nav-wrap .nav {
+      --nav-lockup: clamp(10px, calc(7vw - 12px), 13px);
+      grid-template-areas: 'menu . mark chip . search profile';
+      grid-template-columns: 44px minmax(0,1fr) calc(var(--nav-lockup) * 5.7 + 13px) calc(var(--nav-lockup) * 8.27 + 13px) minmax(0,1fr) 44px 44px;
+    }
+    :global(html:lang(en)) .nav__profile-icon { width:22px; height:22px; }
+    :global(html:lang(en)) .mobile-dock { grid-template-columns:repeat(3,minmax(0,1fr)); }
     /* Both words share one size and tracking. The mark leads with the same
        0.2em that trails the last letter, and the hairline gets 13px of room
        on either side. */

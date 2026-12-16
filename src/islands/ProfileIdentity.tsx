@@ -19,6 +19,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import StoryShare from './StoryShare';
+import { signIcon } from '../lib/sign-icon';
 import Initial from '../components/Initial';
 import PlacementList, { chartPlacements } from '../components/PlacementList';
 import { visitReading } from '../lib/profile/visit-chart';
@@ -162,7 +163,8 @@ function useDocumentIdentity(chart: SavedChart | null, name: string | null, hue:
   }, [chart?.id, name, icon]);
 }
 
-export default function ProfileIdentity({ accountBound = false }: { accountBound?: boolean }) {
+type Chapter = { label:string; lines:Record<string,string> };
+export default function ProfileIdentity({ accountBound = false, chapter }: { accountBound?: boolean; chapter?: Chapter }) {
   const { profile, ready: profileReady } = useProfile();
   const surface = useProfileSurface(accountBound);
   const ready = profileReady && surface;
@@ -213,6 +215,7 @@ export default function ProfileIdentity({ accountBound = false }: { accountBound
     ? savedName
     : cleanDisplayName(draft) ?? resolvedDisplayName(DEFAULT_ME, self?.name ?? null);
   const placements = self ? chartPlacements(self) : [];
+  const sun = placements.find(p => p.label === 'Sun');
   const lead = self ? todayLead(self) : null;
   const close = () => {
     closedPanel.current = panel;
@@ -246,13 +249,23 @@ export default function ProfileIdentity({ accountBound = false }: { accountBound
       </div>
 
       {self && placements.length > 0 && panel === null && (
-        <section class="identity-story" aria-label="Your sign card">
-          <StoryShare story={{ signs: placements.map(({label,name,slug}) => ({label,name,slug})) }} />
+        <section class="identity-story" aria-label="Your placements">
+          <h2>{placements.length === 3 ? 'My Big Three' : 'My signs'}</h2>
           <div class="identity-guides">
             {placements.map(p => <a key={p.label} href={'/' + p.slug + '/'} style={{'--sign':p.hue}}>
-              <span>{p.label}</span>{p.name}
+              <img src={signIcon(48,p.slug)} width="28" height="28" alt="" />
+              <span>{p.label}</span><strong>{p.name}</strong>
             </a>)}
           </div>
+          <StoryShare story={{ signs: placements.map(({label,name,slug}) => ({label,name,slug})) }} />
+          {sun && chapter?.lines[sun.slug] && (
+            <a class="pf-chapter" href={'/horoscopes/' + sun.slug + '/monthly/'}>
+              <span>{sun.name}{' · '}{chapter.label}</span>
+              <p>{chapter.lines[sun.slug]}</p>
+              <strong>Read the month <span aria-hidden="true">↗</span></strong>
+            </a>
+          )}
+          <a class="pf-birth-edit" href="/birth-chart/#edit-details" data-visit-open>Edit birth details <span aria-hidden="true">↗</span></a>
         </section>
       )}
       {!self && panel === null && <p class="pf-me__intro">Keep your birth chart and the people you’ve added here. Today uses the chart you mark as yours; your timeline keeps the readings and observations you choose to save.</p>}

@@ -49,7 +49,7 @@ export const MOBILE_DOCK_COPY: Record<PageLocale, { nav: string; home: string; c
   'zh-hant': { nav: '快捷導覽', home: '首頁', chart: '星盤', profile: '我的' },
 };
 
-/** The four tabs for a page in `locale` at `path` (Astro.url.pathname). */
+/** The tabs for a page in `locale` at `path` (Astro.url.pathname). */
 export function mobileDockTabs(locale: PageLocale, path: string): MobileDockTab[] {
   const copy = MOBILE_DOCK_COPY[locale];
   const cue = englishOnlyCue(locale);
@@ -85,6 +85,6 @@ export function mobileDockTabs(locale: PageLocale, path: string): MobileDockTab[
     tab('chart', '/birth-chart/', copy.chart, (href) => path.startsWith(href)),
     // The English tab names the reading. Localized Signs tabs also cover sign guides.
     tab('signs', '/horoscopes/', locale === 'en' ? 'Horoscopes' : t(locale, 'navSigns'), (href) => path.startsWith(href) || (locale !== 'en' && signGuides.includes(path))),
-    tab('profile', '/profile/', copy.profile, (href) => path.startsWith(href)),
+    ...(locale === 'en' ? [] : [tab('profile', '/profile/', copy.profile, (href) => path.startsWith(href))]),
   ];
 }

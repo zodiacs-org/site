@@ -228,8 +228,8 @@ export async function storyFile(story: Story) {
       timeZone: 'UTC',
     });
     label(c, date + '   ·   ' + story.aspect, 762);
-    verse(c, story.title, 1012, 90, 410);
-    verse(c, story.line, 1330, 76, 186, true);
+    verse(c, story.title, 992, 115, 348);
+    verse(c, story.line, 1284, 70, 246, true);
   } else {
     const rows = portrait(story.signs);
     rows.forEach(({ placement, label: name, line }, i) => {

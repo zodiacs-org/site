@@ -1449,7 +1449,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     // reloads still open a blank form. The Chart tab resumes only this
     // reader, and never over an edit made while the handoff was loading or
     // typed before this form woke up.
-    if (!hash && !window.location.search) {
+    if ((!hash || hash === '#edit-details') && !window.location.search) {
+      if (hash === '#edit-details') clearFragment();
       const untouched = profileHandoffIdRef.current;
       const typedEarly = [...(formRef.current?.querySelectorAll<HTMLInputElement>('#birth-date, #birth-time, #place') ?? [])]
         .some((field) => field.value !== field.defaultValue);
@@ -1524,6 +1525,16 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           setFromLink(true);
           setLinkName(input.name ?? null);
           setPositionsOnly(null);
+          if (resumeSelf && hash === '#edit-details') {
+            setEditingDetails(true);
+            requestAnimationFrame(() => {
+              const form = formRef.current;
+              if (!form) return;
+              const header = document.querySelector('[data-nav]')?.getBoundingClientRect().height ?? 52;
+              window.scrollBy({ top: form.getBoundingClientRect().top - header - 12, behavior: 'instant' });
+            });
+            return;
+          }
           void runChart(input, false, 'fresh', null, resumeSelf);
         }).catch(() => {
           resolving = false;
@@ -2823,7 +2834,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
 
           {/* On phones the placement controls drive the same wheel as the explorer. */}
           {mode === 'full' && showsEnglishInterpretation && reveal && readBigThree && (
-            <reveal.default key={resultCount} onPlacement={setMobilePlacement} chart={chart} read={readBigThree} subject={resultSubject}
+            <reveal.default key={resultCount} wheelSelection={selection?.kind === 'body' || selection?.kind === 'angle' ? {
+                label: describeSelection(selection),
+                placement: selection.kind === 'angle' ? (selection.angle === 'asc' ? 2 : -1) : ['Sun','Moon'].indexOf(selection.body),
+              } : undefined}
+              onPlacement={index => { if (selection) applySelect(null); setMobilePlacement(index); }} chart={chart} read={readBigThree} subject={resultSubject}
               saveLabel={saveChartLabel} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
               shareLabel={preparingChartImage ? shareLabel : shareActionStatusLabel} shareDisabled={shareActionDisabled}
               onShare={shareChartFromAction}

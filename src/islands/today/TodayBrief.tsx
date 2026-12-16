@@ -475,7 +475,7 @@ export default function TodayBrief({
 
             <FocusDeck key={personalized.chart.id + editionDate} date={editionDate}
               sun={chartSunSign?.slug} contacts={personalized.reading.contacts}
-              explain={c => personalized.transits.transitLine(c.transiting, c.type, c.natal)} />
+              receipt={c => personalized.transits.contactReceipt(c)} />
             <div class="today-reading__body">
               {personalized.reading.contacts.length > 0 ? (
                 <ol class="today-lines">

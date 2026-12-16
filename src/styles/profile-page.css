@@ -1063,7 +1063,7 @@
   visibility: hidden;
 }
 
-.identity-story { display: none; }
+.pf-page .pf-page-nav .pf-people-link, .identity-story { display: none; }
 .pf-chart-notes { display: none; }
 @media (max-width: 719px) {
   .pf-page .pf-chart-notes { display: flex; min-height: 52px; align-items: center; justify-content: space-between; cursor: pointer; border: 0; padding: 0; background: none; color: var(--ink-0); font-size: 1rem; }
@@ -1076,10 +1076,31 @@
   .pf-page .pf-me:has(.identity-story) .pf-me__id { grid-template-areas: 'mark name'; padding-right: 96px; }
   .pf-page .pf-me:has(.identity-story) .pf-me__actions { position: absolute; right: 0; top: 0; }
   .pf-page .pf-me:has(.identity-story) h1 { font: 500 1.15rem/1.2 var(--font-sans); }
-  .identity-story { display:grid; min-width:0; width:100%; }
-  .identity-story .story-print { max-width: max(254px, (100svh - 260px) * .82); }
-  .identity-story .story-send { margin:12px 0; justify-self:center; width:min(100%, 310px); }
-  .identity-guides { display:flex; }
-  .identity-guides a { flex:1; text-align:center; display:grid; font:500 1.1rem var(--font-serif); text-decoration:none; min-height:50px; padding:4px 0; }
+  .pf-page .pf-me:has(.identity-story) .pf-photo-button__edit { width:18px; height:18px; right:-1px; bottom:-1px; box-shadow:0 0 0 1px var(--void-0); }
+  .pf-page .pf-me:has(.identity-story) .pf-photo-button__edit svg { width:12px; height:12px; }
+  .pf-page .pf-me:has(.identity-story) { margin-bottom:0; }
+  .identity-story { display:grid; min-width:0; width:100%; border-top:1px solid var(--hair-1); margin-top:6px; padding-top:16px; }
+  .identity-story h2 { margin:0 0 14px; font:500 1.65rem/1.1 var(--font-serif); }
+  .identity-guides { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
+  .identity-guides a { text-align:center; display:grid; justify-items:center; gap:4px; text-decoration:none; padding:10px 0; border-radius:14px; border:1px solid var(--hair-2); }
+  .identity-guides strong { color:var(--ink-0); font:500 clamp(.94rem,4.9vw,1.25rem)/1.1 var(--font-serif); }
   .identity-guides span { color:var(--sign); font:500 .8125rem var(--font-sans); }
+  .identity-story .story-open { justify-self:center; margin:4px 0 8px; }
+  .identity-story .story-open svg { width:17px; }
+  .pf-chapter { display:block; border-block:1px solid var(--hair-2); padding:18px 0 6px; text-decoration:none; }
+  .pf-chapter > span { color:var(--sign); font:500 .9375rem var(--font-sans); }
+  .pf-chapter p { color:var(--ink-0); margin:9px 0 0; font:400 1.4rem/1.22 var(--font-serif); text-wrap:pretty; }
+  @media (max-height:620px) {
+    .pf-chapter p { font-size:1.15rem; }
+    .pf-chapter { padding-top:12px; }
+    .identity-guides a { padding:6px 0; }
+    .identity-story h2 { font-size:1.4rem; margin-bottom:10px; }
+  }
+  .pf-chapter strong,.pf-birth-edit { display:flex; justify-content:space-between; align-items:center; color:var(--ink-1); min-height:44px; text-decoration:none; font:500 .94rem var(--font-sans); }
+  .pf-birth-edit { margin-top:4px; }
+  .pf-page:has(.identity-story):not(:has(#your-people)) .pf-page-nav .pf-people-link,
+  .pf-page:has(.identity-story):not(:has(#living-chart)) .pf-page-nav a[href="#living-chart"],
+  .pf-page:has(.identity-story) .pf-page-nav a[href="/horoscopes/"] { display:none; }
+  .pf-page:has(.identity-story) .pf-page-nav { margin:0 0 12px; padding:0; width:100%; border:0; border-radius:0; background:none; display:grid; grid-template-columns:1fr; gap:0; }
+  .pf-page:has(.identity-story) .pf-page-nav a { display:flex; align-items:center; border-top:1px solid var(--hair-1); border-radius:0; font-size:.94rem; justify-content:space-between; padding:0; }
 }

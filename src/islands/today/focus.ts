@@ -1,107 +1,140 @@
 import type { TodayContact } from '../../lib/today/contacts';
 
-// A reflection to try, never an additional forecast. The natal point
-// chooses the situation, the aspect chooses the kind of question.
-const prompts: Record<string, [string, string, string, string]> = {
+// The moving body gives the theme. The natal point gives the part of life
+// it touches. Keep interpretation distinct from the numerical alignment.
+const themes: Record<string, string> = {
+  Sun: 'identity',
+  Moon: 'feelings',
+  Mercury: 'communication',
+  Venus: 'affection',
+  Mars: 'initiative',
+  Jupiter: 'growth',
+  Saturn: 'commitment',
+  Uranus: 'change',
+  Neptune: 'imagination',
+  Pluto: 'power',
+};
+const points: Record<string, [string, string, string, string, string]> = {
   Sun: [
-    'I keep asking the group chat to vote on a decision I already made.',
-    'I know which answer I’m hoping for.',
-    'I’m very booked for someone who wanted a quiet week.',
-    'Who said yes to all this? Oh.',
+    'how you express yourself',
+    'Choose for yourself.',
+    'Say which option you want before you ask for a vote.',
+    'Whose goal is this?',
+    'Look at the promise you made most recently. Would you make it again?',
   ],
   Moon: [
-    'I want someone to bring me soup without having to explain the soup situation.',
-    'Sending my order anyway.',
-    'I thought my life was falling apart. Then I ate lunch.',
-    'Revisiting the crisis after a nap.',
+    'your emotional needs',
+    'Let someone in.',
+    'Tell a friend what would make tonight easier.',
+    'Give the feeling a name.',
+    'Before you reply, ask yourself what you wanted to hear.',
   ],
   Mercury: [
-    'Six drafts, two screenshots, one consultation with my best friend.',
-    'The text says “hey”.',
-    'I just read a whole breakup into a full stop.',
-    'Asking before I write season two.',
+    'the way you communicate',
+    'Say the important part first.',
+    'Start the conversation with the sentence you have been saving for the end.',
+    'Leave room for a different answer.',
+    'Ask what they meant before you decide how to respond.',
   ],
   Venus: [
-    'We’ve said “we should get coffee” for long enough to grow the beans.',
-    'Thursday at four?',
-    'My flirting technique is getting quieter every time I like someone more.',
-    'Trying actual words today.',
+    'what you value in relationships',
+    'Make the invitation.',
+    'Give that long-promised coffee a time and a place.',
+    'Make the request plain.',
+    'Tell someone what would make you feel appreciated.',
   ],
   Mars: [
-    'I spent longer picking the playlist than the thing was going to take.',
-    'One song. Starting now.',
-    'I have an excellent comeback for a conversation that ended on Tuesday.',
-    'It can stay in the shower.',
+    'how you take action',
+    'Start with ten minutes.',
+    'Give an idea a short trial before you judge it.',
+    'Choose your moment.',
+    'Which disagreement will still matter to you next week?',
   ],
   Jupiter: [
-    'I’ve talked three friends into applying for jobs I’d talk myself out of.',
-    'Sending my application first.',
-    'I said “I’m free then” like those weren’t my only free hours this week.',
-    'Checking with future me first.',
+    'what you hope to explore',
+    'Ask the bigger question.',
+    'Talk to someone who has already tried what you are considering.',
+    'Count the cost of yes.',
+    'What would you have to give up to keep that promise?',
   ],
   Saturn: [
-    'Nobody claps for the fifth boring Tuesday you showed up anyway.',
-    'I’m counting it.',
-    'I said “no rush” and opened the chat again before the screen went dark.',
-    'Next time I’ll give a deadline.',
+    'your responsibilities',
+    'Keep one small promise.',
+    'Repeat the part of yesterday that worked, even if it felt ordinary.',
+    'Give one thing back.',
+    'Name the part of a shared task you can reasonably take on.',
   ],
   Uranus: [
-    'My most out-of-character decision might be the first one I actually wanted.',
-    'Keeping the plot twist.',
-    'I want a completely new life every time my routine gets boring.',
-    'Starting with a different way home.',
+    'your need for independence',
+    'Try another route.',
+    'Make one small change to a routine you usually follow without thinking.',
+    'Leave some room to change.',
+    'Keep one part of the plan open until you know what you need.',
   ],
   Neptune: [
-    'My best ideas arrive in the shower and leave before I find a towel.',
-    'Voice memo, dripping wet.',
-    'I fell for the version of them I cast in the music video in my head.',
-    'What did they actually say?',
+    'your creative instincts',
+    'Catch the idea.',
+    'Record a voice note while the details are still clear.',
+    'Check the story.',
+    'Which part did you hear directly, and which part did you fill in?',
   ],
   Pluto: [
-    'I’ve been saving a seat for someone who stopped showing up.',
-    'I know who I want to invite.',
-    'I’m calling it “being helpful” but I’ve already rewritten their entire plan.',
-    'Taking my hands off the keyboard.',
+    'your relationship with control',
+    'Let an old rule expire.',
+    'Choose one expectation you have outgrown.',
+    'Loosen your grip.',
+    'What could you let someone else decide today?',
   ],
   Ascendant: [
-    'I nearly skipped the thing where I met half my favorite people.',
-    'Going for one hour counts.',
-    'I’m exhausted from being the easiest person in the room to please.',
-    'Actually, I do care where we eat.',
+    'how you meet other people',
+    'Go first.',
+    'Introduce yourself to the person you keep noticing.',
+    'Let your preference show.',
+    'Say where you would like to go before everyone else decides.',
   ],
   Midheaven: [
-    'I’ll hype my friends’ work all day and call mine “a little thing I made.”',
-    'Deleting “little” today.',
-    'Somehow “I can help” turned into “I’ll do the whole thing.”',
-    'Giving half of it back.',
+    'your public life',
+    'Let your work be seen.',
+    'When you show someone what you made, leave out the apology.',
+    'Set a clear limit.',
+    'Say what you can finish today and what needs more time.',
   ],
 };
-export function focusFor(contact?: Pick<TodayContact, 'type' | 'natal'>) {
-  const words = contact && prompts[contact.natal];
-  if (!words)
+const aspects = {
+  trine: 'comes naturally',
+  sextile: 'has room to develop',
+  conjunction: 'takes center stage',
+  square: 'meets resistance',
+  opposition: 'competes with another priority',
+};
+type Contact = Pick<TodayContact, 'type' | 'natal' | 'transiting'>;
+export function focusFor(contact?: Contact) {
+  const point = contact && points[contact.natal];
+  if (!contact || !point)
     return {
-      title: 'My calendar has a gap and I’m fighting the urge to give it away.',
-      line: 'Keeping this one for me.',
+      title: 'A little room in the day.',
+      line: 'What would you do with an hour nobody else has claimed?',
+      why: contact
+        ? 'Open the chart details for this alignment.'
+        : 'No major transit is within 3° of a point in your chart in this edition.',
     };
-  const index = contact?.type === 'square' || contact?.type === 'opposition' ? 2 : 0;
-  return { title: words[index], line: words[index + 1] };
-}
-
-// Two transits can suggest the same action. Show it once, and keep
-// both explanations in the order returned by the calculation.
-export function reflections<T extends Pick<TodayContact, 'type' | 'natal'>>(contacts: T[]) {
-  const cards: { focus: ReturnType<typeof focusFor>; reasons: T[] }[] = [];
-  for (const contact of contacts) {
-    const focus = focusFor(contact);
-    const match = cards.find((card) => card.focus.title === focus.title);
-    if (match) match.reasons.push(contact);
-    else cards.push({ focus, reasons: [contact] });
+  const theme = themes[contact.transiting];
+  const tension = contact.type === 'square' || contact.type === 'opposition';
+  const i = tension ? 3 : 1;
+  if (contact.natal === 'Midheaven' && contact.transiting === 'Jupiter' && contact.type === 'trine') {
+    return {
+      title: point[1],
+      line: point[2],
+      why: 'Your Midheaven describes how others see your work. A trine from Jupiter suggests an opening for recognition.',
+    };
   }
-  if (!cards.length) cards.push({ focus: focusFor(), reasons: [] });
-  return cards;
+  const why = theme
+    ? `Your ${contact.natal} relates to ${point[0]}. With ${contact.transiting} here, ${theme} ${aspects[contact.type]}.`
+    : `Your ${contact.natal} is associated with ${point[0]}.`;
+  return { title: point[i], line: point[i + 1], why };
 }
 
-// Art follows the public edition, so asset requests reveal no chart placements.
+// Public edition art only. Asset requests do not identify chart placements.
 export function editionArt(date: string, page: number) {
   const art = ['moonrise-sea', 'solar-eclipse', 'saturn-rings', 'star-nursery', 'jupiter-moon-shadow'];
   const day = new Date(date + 'T12:00:00Z').getUTCDate();

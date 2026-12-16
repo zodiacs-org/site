@@ -158,7 +158,7 @@ export function installVisitNavigation() {
       || (url.hash && (url.pathname === location.pathname || url.hash.includes('=')))
       // Pages without this script would leave the envelope unread in the tab.
       || /^\/(?:api|archive|astrofolio|developers|embed|precision-preview|registry|sdk|terminal|thesis)\//.test(url.pathname)) return;
-    const resume = CHART_PATH.test(url.pathname) && !url.hash
+    const resume = CHART_PATH.test(url.pathname) && (!url.hash || (url.hash === '#edit-details' && link.hasAttribute('data-visit-open')))
       && (!!active?.visit || !!link.closest('[data-mobile-dock], [data-nav], [data-visit-open], .mobile-menu'));
     if (resume || active?.visit) next = { path: url.pathname, resume, at: Date.now() };
   });

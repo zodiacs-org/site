@@ -34,6 +34,14 @@ const text = (markup: string) => markup.replace(/<[^>]*>/g, ' ').replace(/\s+/g,
 const cardsOf = (markup: string) => markup.split('<article').slice(1);
 
 describe('ChartReveal', () => {
+  it('reflects an active wheel selection above the chart', () => {
+    const overview = html(timed, { wheelSelection: {label:'Venus in Libra',placement:-1} }).split('<details')[0];
+    expect(overview).toContain('Venus in Libra');
+    expect(overview).not.toContain('aria-pressed="true"');
+    const lunar = html(timed,{wheelSelection:{label:'Moon',placement:1}}).split('<details')[0];
+    expect(lunar).toContain(firstSentence(bigThree('moon', signForLongitude(lonOf(timed, 'Moon')).slug)));
+  });
+
   it('opens on the chart overview, with the card tour closed and no guessed rising sign', () => {
     const [overview, tour] = html(timed).split('<details class="chart-tour">');
     expect(overview).not.toContain('<svg');
