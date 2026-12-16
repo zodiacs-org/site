@@ -111,9 +111,12 @@ async function drive(base, width, height, reducedMotion) {
       assert.equal(await page.inputValue('#birth-time'), '12:30', 'quick tap after ' + wait + 'ms');
     }
     await check('quick-taps');
-    await dock('profile');
-    await page.locator('[data-profile-identity] [data-visit-open]').waitFor();
-    await page.locator('.pfd__today').waitFor();
+    await page.locator('.nav__profile-shortcut').click();
+    await page.waitForURL(base + '/profile/');
+    // Me opens on the chart just made: its own link back to the chart, and
+    // its Big Three ready to share as a story image.
+    await page.locator('[data-profile-identity][data-pf-state="chart"] [data-visit-open]').waitFor();
+    await page.locator('[data-profile-identity] button.story-open').waitFor();
     assert.equal(await page.locator('.pfd__year').count(), 0);
     assert.equal(await page.locator('[data-card-share-toggle]').count(), 0);
     await check('me');
@@ -157,7 +160,7 @@ async function drive(base, width, height, reducedMotion) {
     await wheel();
     assert.ok(await page.locator('.field__time-switch').first().isChecked());
     await check('untimed');
-    await page.locator('[data-save-chart]').first().click();
+    await page.locator('.chart-glance__save [data-chart-reveal-save]').click();
     await page.locator('[data-your-page-ready]').waitFor({state:'attached'});
     await page.goto(base + '/today/', {waitUntil:'domcontentloaded'});
     await page.locator('[data-today-state="chart"]').waitFor({state:'attached'});
@@ -166,10 +169,18 @@ async function drive(base, width, height, reducedMotion) {
     const reopened = await context.newPage();
     await reopened.goto(base + '/today/');
     await reopened.locator('[data-today-state="chart"]').waitFor({state:'attached'});
+    // A custom label on the saved self chart does not change its owner.
+    await reopened.evaluate(() => {
+      const profile = JSON.parse(localStorage.getItem('zodiacs.profile.v1'));
+      profile.charts[0].name = 'River';
+      localStorage.setItem('zodiacs.profile.v1', JSON.stringify(profile));
+    });
     await reopened.close();
     await dock('birth-chart');
     await wheel();
     await check('saved-chart', true);
+    assert.equal(await page.locator('.chart-glance__head h3').innerText(), 'Your birth chart');
+    assert.ok(await page.locator('.chart-glance__save [data-saved-today]').isVisible());
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('zodiacs.profile.v1')).charts.length), 1);
     // The saved chart, corrected here and calculated again, is the one in use.
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));

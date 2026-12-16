@@ -76,6 +76,7 @@ export default function ProfileDashboard({ locale: rawLocale = 'en' }: Props) {
     () => [...profile.charts].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
     [profile.charts],
   );
+  const [showNotes, setShowNotes] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
   const [yearState, setYearState] = useState<YearState | null>(null);
   const [yearAttempt, setYearAttempt] = useState(0);
@@ -253,6 +254,8 @@ export default function ProfileDashboard({ locale: rawLocale = 'en' }: Props) {
       {visit ? <a class="btn btn--ghost pf-saved-shortcut" data-visit-open href={localizePath(locale, '/birth-chart/')}>
         {locale === 'en' ? 'Open my chart' : t(locale, 'openChart')} <span aria-hidden="true">↗</span>
       </a> : <a class="btn btn--ghost pf-saved-shortcut" href="#saved-charts">{t(locale, 'navSavedCharts')} <span aria-hidden="true">↓</span></a>}
+      {locale === 'en' && <button type="button" class="pf-chart-notes" aria-expanded={showNotes}
+        onClick={() => setShowNotes(!showNotes)}>Daily details by chart <span aria-hidden="true">{showNotes ? '−' : '+'}</span></button>}
       <div class="shell pfd__today">
         <div class="core pfd__core">
           <PanelArt name="today-sunrise" class="pf-art--today" />

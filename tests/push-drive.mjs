@@ -253,7 +253,7 @@ await withPreview({ port: Number(process.env.PUSH_DRIVE_PORT ?? 4399) }, async (
     const returningLayout = await denied.page.evaluate(() => {
       const prompt = document.querySelector('[data-push-optin][data-push-context="today-return"]');
       const reading = document.querySelector('.today-reading--resolved');
-      const details = reading?.querySelector('.today-method-details');
+      const details = reading?.querySelector('.today-private');
       const rect = prompt?.getBoundingClientRect();
       return {
         cls: window.__pushDriveLayoutShifts.reduce((sum, value) => sum + value, 0),

@@ -348,6 +348,27 @@
   padding-inline: 14px;
   border-radius: var(--r-full);
 }
+/* The Big Three story image (StoryShare, src/styles/story-share.css): a quiet
+   line of its own under the two actions, the same box before and after the
+   chart is read. */
+.pf-home__actions > .story-open { grid-column: 1 / -1; justify-self: center; }
+@media (min-width: 900px) {
+  /* Its own line here too, whatever its words: "Share my signs" without a
+     birth time, "Share my Big Three" with one. */
+  .pf-home__actions > .story-open { flex-basis: 100%; justify-content: flex-start; }
+}
+/* "Edit birth details" in the edit panel; phones take profile-page.css's row. */
+@media (min-width: 720px) {
+  .pf-page--home .pf-home .pf-birth-edit {
+    display: inline-flex;
+    gap: 8px;
+    align-items: center;
+    min-height: 44px;
+    color: var(--ink-1);
+    font: 500 0.94rem var(--font-sans);
+    text-decoration: none;
+  }
+}
 
 /* ── Rows: one line each, pointing further down the page ── */
 .pf-home__rows {

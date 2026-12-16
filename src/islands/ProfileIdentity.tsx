@@ -9,8 +9,8 @@
  *    to the Moon and rising, and today's line for that sign;
  *  - a chart marked as yours: the wheel the site draws from it, its Sun,
  *    Moon and rising (a ring stays empty where the chart does not settle a
- *    sign, never guessed), the personal line for today, and the chart and
- *    card actions.
+ *    sign, never guessed), the personal line for today, the chart and card
+ *    actions, and the Big Three as a story image.
  *
  * Under it, rows point at the panels further down (your people, the year
  * ahead, your saved readings). Storage, backup and sign-in close the page
@@ -23,11 +23,13 @@
  * the first paint (src/styles/profile-home-states.css). Once hydrated, only
  * the state in force is rendered, in the same boxes, so nothing moves.
  *
- * Editing your name and photo opens in place of the state's body. Only the
+ * Editing your name and photo opens in place of the state's body, with the
+ * way to the chart's birth details when there is a chart. Only the
  * explicit self chart can become "you"; a friend's chart never does.
  */
 import type { ComponentChildren, ComponentType } from 'preact';
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import StoryShare, { ShareIcon } from './StoryShare';
 import Initial from '../components/Initial';
 import { chartPlacements, type Placement } from '../components/PlacementList';
 import { forgetVisit, loadVisit, visitReading } from '../lib/profile/visit-chart';
@@ -493,6 +495,10 @@ export default function ProfileIdentity({
   const name = draft === null
     ? savedName
     : cleanDisplayName(draft) ?? resolvedDisplayName(DEFAULT_ME, self?.name ?? null);
+  // The chart's own signs: its Sun marks the photo disc while no name is set,
+  // and all of them go into the Big Three story image.
+  const placements = state === 'chart' && self ? chartPlacements(self) : [];
+  const chartSun = placements.find((placement) => placement.label === 'Sun');
   const close = () => {
     closedPanel.current = panel;
     setPanel(null);
@@ -502,6 +508,13 @@ export default function ProfileIdentity({
   const primary = `btn ${inboxHoldsPrimary ? 'btn--ghost' : 'btn--primary'} pf-home__wide`;
 
   const title = state === null ? TITLE.none : state === 'sun' ? sun!.name : TITLE[state];
+  // The Big Three as a story image, made only when asked for. Until the chart
+  // is read, a word of the same size holds its place, as Edit does.
+  const bigThreeStory = placements.length > 0 ? (
+    <StoryShare story={{ signs: placements.map(({ label, name, slug }) => ({ label, name, slug })) }} />
+  ) : (
+    <span class="story-open" aria-hidden="true"><ShareIcon />Share my Big Three</span>
+  );
 
   return (
     <>
@@ -527,7 +540,7 @@ export default function ProfileIdentity({
                 </button>
               ) : name === null ? (
                 <button class="initial initial--unnamed pf-me__add-name" type="button" ref={photoButton} onClick={openPhoto} aria-label="Add profile photo">
-                  <PhotoMark />
+                  {chartSun ? <img src={signIcon(48, chartSun.slug)} width="36" height="36" alt="" /> : <PhotoMark />}
                 </button>
               ) : (
                 <button class="pf-photo-button" type="button" ref={photoButton} onClick={openPhoto} aria-label="Add profile photo">
@@ -563,7 +576,15 @@ export default function ProfileIdentity({
         </h1>
 
         {panel === 'edit' ? (
-          <EditPanel initialName={me.displayName ?? savedName ?? ''} initialPhoto={me.photo} onDraft={setDraft} onClose={close} />
+          <>
+            {/* The birth details live with the chart: this opens its form there. */}
+            {state === 'chart' && self && (
+              <a class="pf-birth-edit" href="/birth-chart/#edit-details" data-visit-open>
+                Edit birth details <span aria-hidden="true">↗</span>
+              </a>
+            )}
+            <EditPanel initialName={me.displayName ?? savedName ?? ''} initialPhoto={me.photo} onDraft={setDraft} onClose={close} />
+          </>
         ) : (
           <>
             {show('none') && (
@@ -640,6 +661,7 @@ export default function ProfileIdentity({
                     <button class="btn btn--ghost" type="button" onClick={clearVisit}>
                       <span>Clear</span>
                     </button>
+                    {bigThreeStory}
                   </div>
                 ) : (
                   <div class="pf-home__actions">
@@ -653,6 +675,7 @@ export default function ProfileIdentity({
                     >
                       <span>Send my card</span>
                     </a>
+                    {bigThreeStory}
                   </div>
                 )}
               </div>

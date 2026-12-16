@@ -55,6 +55,39 @@ describe('signIcon', () => {
     expect(first.some((path) => path.endsWith('.avif'))).toBe(false);
   });
 
+  it('decodes each share badge from the existing set without fetching the selected signs again', async () => {
+    vi.resetModules();
+    const decode = vi.fn(async () => {});
+    const requests: string[] = [];
+    vi.stubGlobal('Image', class {
+      decode = decode;
+      set src(value: string) { requests.push(value); }
+    });
+    const { decodedSignIcon, preloadSignIcons } = await import('./sign-icon');
+    preloadSignIcons(128);
+    expect(requests).toHaveLength(12);
+    const first = await decodedSignIcon(128, 'pisces');
+    expect(await decodedSignIcon(128, 'pisces')).toBe(first);
+    expect(await decodedSignIcon(128, 'sagittarius')).not.toBe(first);
+    expect(decode).toHaveBeenCalledTimes(3);
+    await expect(decodedSignIcon(128, 'invalid')).rejects.toThrow('Unknown sign');
+    expect(requests).toHaveLength(12);
+  });
+
+  it('retries a failed share with the complete set in the same order', async () => {
+    const requests: string[] = [];
+    const decode = vi.fn(async () => {}).mockRejectedValueOnce(new Error('offline'));
+    vi.stubGlobal('Image', class {
+      decode = decode;
+      set src(value: string) { requests.push(value); }
+    });
+    const { decodedSignIcon } = await import('./sign-icon');
+    await expect(decodedSignIcon(128, 'aries')).rejects.toThrow('offline');
+    await decodedSignIcon(128, 'aries');
+    expect(requests).toHaveLength(24);
+    expect(requests.slice(12)).toEqual(requests.slice(0, 12));
+  });
+
   it('asks once per size for the life of the page', async () => {
     vi.resetModules();
     const requested = recordImageRequests();

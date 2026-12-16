@@ -2067,6 +2067,8 @@
     {"path":"src/islands/ChartCalculator.tsx","text":"Saved as your chart on this device.","claim":"priv.local-storage"},
     {"path":"src/islands/ChartCalculator.tsx","text":"Their birth details stay in this browser.","claim":"priv.on-device"},
     {"path":"src/islands/ChartCompare.tsx","text":"Everything happens in this browser: your records are never uploaded and never kept.","claim":"priv.local-tools"},
+    {"path":"src/islands/ChartReveal.tsx","text":"Save on this device","claim":"priv.local-storage"},
+    {"path":"src/islands/ChartReveal.tsx","text":"Saved on this device","claim":"priv.local-storage"},
     {"path":"src/islands/DeveloperDemo.tsx","text":"An automated test compares the engine’s positions with NASA JPL Horizons at 2020 (ten bodies) and 1907 (Sun, Moon and Mars).","claim":"acc.jpl-gate"},
     {"path":"src/islands/DeveloperDemo.tsx","text":"Both run on your own machine.","claim":"priv.local-tools"},
     {"path":"src/islands/DeveloperDemo.tsx","text":"Compute in this browser","exempt":"not-a-claim"},
