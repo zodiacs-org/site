@@ -124,7 +124,7 @@ function Magnifier({ markers, exit }: { markers: Tools['markers']; exit: () => v
   </>;
 }
 
-export default function WheelTools({ scene }: { scene: ChartSceneModel }) {
+export default function WheelTools({ scene, placement }: { scene: ChartSceneModel; placement?: number }) {
   const [pick, select] = useState<number | null>(null);
   const [zoom, setZoom] = useState(false);
   const [print, setPrint] = useState(false);
@@ -136,10 +136,20 @@ export default function WheelTools({ scene }: { scene: ChartSceneModel }) {
       toggle.current?.focus({ preventScroll: true });
     }
   }, [zoom]);
+  const [compact, setCompact] = useState(() => globalThis.matchMedia?.('(width < 720px)').matches);
+  useEffect(() => {
+    const query = globalThis.matchMedia?.('(width < 720px)');
+    if (!query) return;
+    const update = () => setCompact(query.matches);
+    update();
+    query.addEventListener('change', update);
+    return () => query.removeEventListener('change', update);
+  }, []);
   const tools = toolsFor(scene);
   if (!tools) return null;
   const { main, markers, signs } = tools;
-  const active = pick === null ? null : main[pick];
+  const current = compact ? placement ?? pick : pick;
+  const active = zoom || current === null ? null : main[current];
   const exit = () => { returnToLens.current = true; setZoom(false); };
   return <div class="wheel-tools">
     {active && <div class="wheel-tools__overlay" key={active.label} aria-hidden="true" style={{'--hue':active.sign.hue}}>
@@ -152,7 +162,7 @@ export default function WheelTools({ scene }: { scene: ChartSceneModel }) {
       <div><img width="32" height="32" alt="" src={signIcon(48, active.sign.slug)} />
         <strong>{active.sign.name}</strong><span>{active.label} · {formatLongitude(active.lon).split(' ')[0]}</span></div>
     </div>}
-    {zoom ? <Magnifier markers={markers} exit={exit} /> :
+    {zoom ? <Magnifier markers={markers} exit={exit} /> : compact && placement !== undefined ? null :
       <div role="group" aria-label="Find a sign on the wheel" class="wheel-tools__choices">
         {main.map((item, i) => <button key={item.label} type="button" aria-pressed={i === pick}
           style={{ '--hue': item.sign.hue }} onClick={() => select(pick === i ? null : i)}>

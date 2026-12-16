@@ -24,7 +24,6 @@ import { moonAspectsUnsettled, moonCandidates, moonDegreeUnsettled, moonIsUncert
 import type { Engine2NoticeItem } from '../lib/chart-notices';
 import { createModuleLoader } from '../lib/module-load';
 import { countFunnel } from '../lib/funnel/count';
-import { downloadCalculationReceipt } from '../lib/receipt-download';
 import { savedRecordsEnabled } from '../lib/profile/saved-record-flags';
 import type { SavedRecordsCopy } from './saved-records-copy';
 import type { ReadingScrollBehavior } from './explorer/ReadingPath';
@@ -43,7 +42,7 @@ import {
 } from '../lib/scene/types';
 import { formatLongitude, signBySlug, signForLongitude, signName, signPrepositional } from '../lib/signs';
 import { signInRu } from '../lib/sign-ru';
-import { signIcon } from '../lib/sign-icon';
+import { preloadSignIcons, signIcon } from '../lib/sign-icon';
 import { prepareLocalTime, resolveLocalToUtc } from '../lib/time/localToUtc';
 import { gregorianToJulian } from '../lib/time/calendar';
 import { CALENDAR_CHOICE_BEFORE } from '../lib/time/calendar-choice';
@@ -145,11 +144,10 @@ const loadRingTurn = createModuleLoader(() => import('./RingTurn'));
 // The English full result's opening line and its sky emblem: fetched beside the
 // engine and waited for, like the readings, so it arrives with the result.
 const loadChartMirror = createModuleLoader(() => import('./ChartMirror'));
-// On a phone, the English full result opens with its five cards (ChartReveal):
-// fetched beside the engine and waited for, so they arrive with the result.
+// Fetch the phone placement controls with the engine so the reading and wheel arrive together.
 const loadChartReveal = createModuleLoader(() => import('./ChartReveal'));
 const loadChartControls = createModuleLoader(() => import('./ChartActionDock'));
-const loadCalculatorReceipt = createModuleLoader(() => import('../lib/engine/calculator-receipt'));
+const loadCalculatorReceipt = createModuleLoader(() => import('./calculator-receipt'));
 const loadNotices = createModuleLoader(() => import('../lib/chart-notices'));
 // The Big Three reading text only shows with a result, so it downloads with the calculation.
 const loadInterpretations = createModuleLoader(() => import('../lib/interpretations'));
@@ -162,6 +160,7 @@ interface ChartResultOwner {
   requiresProfileAccess: boolean;
 }
 interface ChartReceiptExport extends ChartResultOwner {
+  download: typeof import('./calculator-receipt').downloadCalculationReceipt;
   envelopeJson: string;
 }
 type SavedRecordAccess = typeof import('../lib/profile/saved-record-access');
@@ -385,6 +384,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const [timeUpdate, setTimeUpdate] = useState<{ moonWasUncertain: boolean } | null>(null);
   const [engine2Notices, setEngine2Notices] = useState<Engine2NoticeItem[]>([]);
   const [editingDetails, setEditingDetails] = useState(false);
+  const [mobilePlacement, setMobilePlacement] = useState(0);
   const [resultCount, setResultCount] = useState(0);
   const firstResult = resultCount === 1;
   const [Wheel, setWheel] = useState<Awaited<ReturnType<typeof loadWheel>>['default'] | null>(null);
@@ -1449,7 +1449,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     // reloads still open a blank form. The Chart tab resumes only this
     // reader, and never over an edit made while the handoff was loading or
     // typed before this form woke up.
-    if (!hash && !window.location.search) {
+    if ((!hash || hash === '#edit-details') && !window.location.search) {
+      if (hash === '#edit-details') clearFragment();
       const untouched = profileHandoffIdRef.current;
       const typedEarly = [...(formRef.current?.querySelectorAll<HTMLInputElement>('#birth-date, #birth-time, #place') ?? [])]
         .some((field) => field.value !== field.defaultValue);
@@ -1475,7 +1476,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         if (!handoffIsCurrent() || resolving || !profileAccessAllowed()) return;
         resolving = true;
         const accessGeneration = profileAccessGeneration.current;
-        void import('../lib/profile/profile-chart-handoff').then(({ loadProfileChartRunInput, loadSelfChartId }) => {
+        void import('../lib/profile/profile-chart-handoff').then(({ loadProfileChartRunInput, loadSelfChartId, visitRunInput, revealEditForm }) => {
           resolving = false;
           if (!handoffIsCurrent() || !profileAccessAllowed()) return;
           if (accessGeneration !== profileAccessGeneration.current) {
@@ -1484,13 +1485,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           }
           const visit = resumeSelf ? visitReading() : null;
           const profileChartId = resumeSelf && !visit ? loadSelfChartId() : selectedId;
-          const birth = visit?.chart.birth;
-          const input: RunInput | null = visit && birth?.place ? {
-            date: birth.date, time: birth.time ?? '', timeKnown: birth.timeKnown,
-            city: { ...birth.place, pop: 0 }, subjectMode: 'self',
-            houseSystem: visit.chart.summary.houseSystem,
-            oldStyle: visit.oldStyle, writtenJulianDate: visit.writtenJulianDate,
-          } : profileChartId ? loadProfileChartRunInput(profileChartId) : null;
+          const input: RunInput | null = visit ? visitRunInput(visit)
+            : profileChartId ? loadProfileChartRunInput(profileChartId) : null;
           if (!input) {
             active = false;
             window.removeEventListener('zodiacs:profile-access', onProfileAccess);
@@ -1524,6 +1520,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           setFromLink(true);
           setLinkName(input.name ?? null);
           setPositionsOnly(null);
+          if (resumeSelf && hash === '#edit-details') {
+            setEditingDetails(true);
+            revealEditForm(formRef);
+            return;
+          }
           void runChart(input, false, 'fresh', null, resumeSelf);
         }).catch(() => {
           resolving = false;
@@ -1788,6 +1789,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       resultOwnerRef.current = owner;
       if (wheel) setWheel(() => wheel.default);
       setTimeUpdate(comparison);
+      setMobilePlacement(0);
       setResultCount((count) => count + 1);
       setChart(result);
       setOnMeanTime(resolved.localMeanTime !== undefined);
@@ -1820,8 +1822,9 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         });
       }
       setEngine2Notices(nextEngine2Notices);
-      if (portable) {
+      if (portable && receiptModule) {
         const captured: ChartReceiptExport = {
+          download: receiptModule.downloadCalculationReceipt,
           ...owner, envelopeJson: portable.envelopeJson,
         };
         receiptExportRef.current = captured;
@@ -1987,15 +1990,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
 
   function exportReceipt(): void {
     const captured = receiptExportRef.current;
-    if (!captured || captured !== receiptExport || captured.chart !== chart
-      || captured.runId !== runChartIdRef.current
-      || captured.inputRevision !== inputRevisionRef.current
-      || (captured.requiresProfileAccess && (
-        captured.accessGeneration !== profileAccessGeneration.current || !profileAccessAllowed()
-      ))) return;
+    if (captured !== receiptExport || !receiptExportIsCurrent(captured)) return;
     setReceiptDownloadError(false);
     try {
-      downloadCalculationReceipt(captured.envelopeJson);
+      captured.download(captured.envelopeJson);
     } catch {
       setReceiptDownloadError(true);
     }
@@ -2310,6 +2308,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   }
 
   function saveFocusFallback(): HTMLElement | null {
+    const phoneSave = resultRef.current?.querySelector<HTMLElement>('.chart-glance__save [data-chart-reveal-save]');
+    if (isConnectedSaveControl(phoneSave)) return phoneSave;
     if (isConnectedSaveControl(saveButtonRef.current)) return saveButtonRef.current;
     const dockSave = resultRef.current
       ?.querySelector<HTMLElement>('[data-chart-action-dock] [data-save-chart]') ?? null;
@@ -2330,10 +2330,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         : saveFocusFallback();
       saveReturnRef.current = null;
       // The confirmation and the daily action should both clear the mobile dock.
-      const daily = resultRef.current?.querySelector<HTMLElement>('[data-saved-today]');
+      const daily = Array.from(resultRef.current?.querySelectorAll<HTMLElement>('[data-saved-today]') ?? [])
+        .find(link => link.getClientRects().length > 0);
       if (daily) {
         daily.focus({ preventScroll: true });
-        daily.scrollIntoView({ block: 'center', behavior: 'instant' });
+        daily.scrollIntoView({ block: daily.closest('.chart-glance') ? 'center' : 'nearest', behavior: 'instant' });
       } else if (returnTarget instanceof HTMLElement && returnTarget.hasAttribute('data-chart-reveal-save')) {
         returnTarget.focus({ preventScroll: true });
         returnTarget.scrollIntoView({ block: 'center', inline: 'nearest', behavior: 'instant' });
@@ -2347,7 +2348,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   ) {
     if (saved === 'saved') return;
     saveOriginRef.current = origin;
-    if (subjectMode === 'self') return void commitSave(undefined, 'skip');
+    if (subjectMode === 'self') {
+      saveReturnRef.current = isConnectedSaveControl(trigger) ? trigger : null;
+      return void commitSave(undefined, 'skip');
+    }
     if (!chartIdentity()) return;
     savePromptGenerationRef.current += 1;
     const source: SavePrefillSource = linkName ? 'link' : matchedName ? 'match' : 'auto';
@@ -2608,7 +2612,13 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       <form
         ref={formRef}
         class="calc__form shell"
-        onFocusCapture={() => { void loadEngine(); }}
+        onFocusCapture={() => {
+          void loadEngine();
+          if (mode === 'full' && locale === 'en' && window.matchMedia('(max-width: 719px)').matches) {
+            preloadSignIcons(128);
+            preloadSignIcons(48);
+          }
+        }}
         onInput={countChartStart}
         onSubmitCapture={countChartStart}
         onSubmit={compute}
@@ -2820,10 +2830,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             </p>
           )}
 
-          {/* Phones: the five cards first; the full result follows unchanged. */}
+          {/* On phones the placement controls drive the same wheel as the explorer. */}
           {mode === 'full' && showsEnglishInterpretation && reveal && readBigThree && (
-            <reveal.default key={resultCount} chart={chart} read={readBigThree} subject={resultSubject}
-              saveLabel={saveChartLabel} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
+            <reveal.default key={resultCount} wheelSelection={reveal.wheelReading(selection, describeSelection)}
+              onPlacement={index => { if (selection) applySelect(null); setMobilePlacement(index); }} chart={chart} read={readBigThree}
+              subject={saved === 'saved' ? subjectMode : resultSubject}
+              saveLabel={saveChartLabel} saveError={saveError} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
               shareLabel={preparingChartImage ? shareLabel : shareActionStatusLabel} shareDisabled={shareActionDisabled}
               onShare={shareChartFromAction}
               onAddTime={addBirthTime} />
@@ -2986,7 +2998,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                         />
                         {locale === 'en' && subjectMode === 'self' && chart.input.timeKnown
                           && lens === 'natal' && !selection && !tourOpen && !depthOpen && chartActionDockModule && (
-                            <chartActionDockModule.WheelTools scene={scene} />
+                            <chartActionDockModule.WheelTools scene={scene} placement={reveal && readBigThree ? mobilePlacement : undefined} />
                           )}
                         {spotlight && selection && entityId(selection) === spotlight.id && (
                           <div

@@ -822,6 +822,9 @@ try {
         };
       });
       await computeChart(preparationFailure);
+      // The communication card and its local error live in the optional full reading.
+      const fullReading = preparationFailure.locator('.chart-glance__tools [aria-expanded=false]');
+      if (await fullReading.isVisible()) await fullReading.click();
       await preparationFailure.evaluate(() => { globalThis.__t17Events = []; });
       const failureFirstReading = preparationFailure.locator('[data-first-reading-start]');
       await failureFirstReading.waitFor({ state: 'visible', timeout: TIMEOUT });
