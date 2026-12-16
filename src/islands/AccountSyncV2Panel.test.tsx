@@ -6,11 +6,14 @@ import type { Session } from '@supabase/supabase-js';
 import AccountSyncV2Panel, {
   accountDeletionCompletionMessage,
   displayAccountV2Error,
+  finishLocalSignOut,
   planSavedRecordErasure,
   RECORDS_BLOCKED_MESSAGE,
   reconcileBootstrapConsentMetadata,
   reconcilePulledConsent,
   runPlannedSavedRecordErasure,
+  SIGN_OUT_STOPPED_MESSAGE,
+  SIGN_OUT_UNCONFIRMED_MESSAGE,
   type SavedRecordAccessLoad,
 } from './AccountSyncV2Panel';
 import AccountChartEmails from './AccountChartEmails';
@@ -73,6 +76,10 @@ const auth = vi.hoisted(() => {
     nextId: 1,
     listenerErrors: [] as unknown[],
     subscriptionWaiters: [] as Array<() => void>,
+    /** The sign-out request fails, as offline: auth-js keeps the stored session. */
+    signOutFails: false,
+    /** The stored session cannot be removed from the browser either. */
+    forgetFails: false,
     reset() {
       model.configured = true;
       model.stored = null;
@@ -85,6 +92,8 @@ const auth = vi.hoisted(() => {
       model.nextId = 1;
       model.listenerErrors = [];
       model.subscriptionWaiters = [];
+      model.signOutFails = false;
+      model.forgetFails = false;
     },
     /** Resolves when the next listener subscribes. */
     nextSubscription(): Promise<void> {
@@ -204,8 +213,15 @@ vi.mock('../lib/profile/sync', () => ({
   onSyncAuthChange: (listener: AuthListener) => auth.subscribe(listener),
   sendMagicLink: async () => ({ ok: true }),
   signOutOfSyncLocal: async () => {
+    if (auth.signOutFails) throw new Error('Failed to fetch');
     auth.stored = null;
     auth.notify('SIGNED_OUT', null);
+  },
+  // Removes the stored session without the library, so nobody is told.
+  forgetLocalSyncSession: () => {
+    if (auth.forgetFails) return false;
+    auth.stored = null;
+    return true;
   },
 }));
 
@@ -506,6 +522,56 @@ describe('records erasure plan for sign-out, boundary clear and confirmed deleti
       expect(body, handler).toContain('runPlannedSavedRecordErasure(plan, () => authEpoch.current === epoch)');
       expect(body, handler).toMatch(/=== 'failed'\) return/u);
       expect(body, handler).toContain("plan.status === 'blocked'");
+    }
+  });
+});
+
+describe('the last step of sign-out', () => {
+  function steps(signOut: 'confirmed' | 'failed', forgets = true) {
+    const calls: string[] = [];
+    return {
+      calls,
+      steps: {
+        signOut: async () => {
+          calls.push('sign out');
+          if (signOut === 'failed') throw new Error('Failed to fetch');
+        },
+        forgetSession: () => {
+          calls.push('forget');
+          return forgets;
+        },
+        lockProfile: async () => {
+          calls.push('lock');
+        },
+      },
+    };
+  }
+
+  it('reloads into a cleared browser once the server confirms, and shows a kept one signed out in place', async () => {
+    const cleared = steps('confirmed');
+    await expect(finishLocalSignOut(true, cleared.steps)).resolves.toBe('reload');
+    expect(cleared.calls).toEqual(['sign out']);
+    const kept = steps('confirmed');
+    await expect(finishLocalSignOut(false, kept.steps)).resolves.toBe('signed-out');
+    expect(kept.calls).toEqual(['sign out']);
+  });
+
+  it.each([true, false])('never reloads when the server did not confirm (clear all: %s)', async (removeFromDevice) => {
+    const forgotten = steps('failed');
+    await expect(finishLocalSignOut(removeFromDevice, forgotten.steps)).resolves.toBe('unconfirmed');
+    expect(forgotten.calls).toEqual(['sign out', 'forget']);
+
+    // Still signed in: a kept profile is locked to its owner again.
+    const stuck = steps('failed', false);
+    await expect(finishLocalSignOut(removeFromDevice, stuck.steps)).resolves.toBe('stopped');
+    expect(stuck.calls).toEqual(removeFromDevice ? ['sign out', 'forget'] : ['sign out', 'forget', 'lock']);
+  });
+
+  it('says plainly whether this browser is signed out', () => {
+    expect(SIGN_OUT_UNCONFIRMED_MESSAGE).toContain('This browser is signed out');
+    expect(SIGN_OUT_STOPPED_MESSAGE).toContain('this browser is still signed in');
+    for (const message of [SIGN_OUT_UNCONFIRMED_MESSAGE, SIGN_OUT_STOPPED_MESSAGE]) {
+      expect(message).not.toMatch(/[\u2013\u2014]/u);
     }
   });
 });
@@ -1021,5 +1087,81 @@ describe('AccountSyncV2Panel auth lifecycle (ZOD-422)', () => {
       await settle();
       expect(network.daily.mock.calls.map(([token]) => token)).toEqual(['token-a-1', 'token-a-2']);
     });
+  });
+
+  describe('signing out when the server does not confirm', () => {
+    function cacheStorage(names: string[]) {
+      const open = new Set(names);
+      return {
+        open,
+        keys: vi.fn(async () => [...open]),
+        delete: vi.fn(async (name: string) => open.delete(name)),
+      };
+    }
+
+    /** Account A's synced view, with the page's reload and the browser's Cache Storage watched. */
+    async function readyToSignOut() {
+      const reload = vi.fn();
+      Object.assign(window, { location: { reload } });
+      const storage = cacheStorage(['zodiacs-shell-build1', 'zodiacs-data-build1', 'other-app']);
+      vi.stubGlobal('caches', storage);
+      await readyFor();
+      return { reload, storage };
+    }
+
+    function press(label: string) {
+      const button = renderPanel().find((node) => node.type === 'button' && node.props.children === label);
+      expect(button).toBeDefined();
+      button!.props.onClick();
+    }
+
+    it('clears all Zodiacs data, removes the stored session itself and says so, without a reload', async () => {
+      const { reload, storage } = await readyToSignOut();
+      auth.signOutFails = true;
+      press('Sign out · clear all Zodiacs data');
+      await vi.waitFor(() => expect(state.view()).toBe('signed-out'), { timeout: 15_000, interval: 10 });
+
+      expect(reload).not.toHaveBeenCalled();
+      expect(auth.stored).toBeNull();
+      expect(state.message()).toBe(SIGN_OUT_UNCONFIRMED_MESSAGE);
+      expect(state.busy()).toBe(false);
+      expect([...storage.open]).toEqual(['other-app']);
+      expect(local.getItem(ACCOUNT_V2_LOCAL_OWNER_KEY)).toBeNull();
+    }, 30_000);
+
+    it('stays signed in, and says so, when the stored session cannot be removed either', async () => {
+      const { reload } = await readyToSignOut();
+      auth.signOutFails = true;
+      auth.forgetFails = true;
+      press('Sign out · clear all Zodiacs data');
+      await vi.waitFor(() => expect(state.message()).toBe(SIGN_OUT_STOPPED_MESSAGE), { timeout: 15_000, interval: 10 });
+
+      expect(reload).not.toHaveBeenCalled();
+      expect(auth.stored).not.toBeNull();
+      expect(state.busy()).toBe(false);
+      expect(state.view()).toBe('ready');
+    }, 30_000);
+
+    it('keeps this device as chosen and signs it out in place, without a reload', async () => {
+      const { reload, storage } = await readyToSignOut();
+      auth.signOutFails = true;
+      press('Sign out · keep this device');
+      await vi.waitFor(() => expect(state.view()).toBe('signed-out'), { timeout: 15_000, interval: 10 });
+
+      expect(reload).not.toHaveBeenCalled();
+      expect(auth.stored).toBeNull();
+      expect(state.message()).toBe(SIGN_OUT_UNCONFIRMED_MESSAGE);
+      expect(JSON.parse(local.getItem(ACCOUNT_V2_RETAINED_OWNER_KEY) ?? 'null')).toMatchObject({ accountId: A });
+      expect(storage.delete).not.toHaveBeenCalled();
+    }, 30_000);
+
+    it('reloads into the cleared browser once the server confirms', async () => {
+      const { reload, storage } = await readyToSignOut();
+      press('Sign out · clear all Zodiacs data');
+      await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1), { timeout: 15_000, interval: 10 });
+
+      expect(auth.stored).toBeNull();
+      expect([...storage.open]).toEqual(['other-app']);
+    }, 30_000);
   });
 });
