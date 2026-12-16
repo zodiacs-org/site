@@ -355,8 +355,9 @@ describe('Today saved-chart transit loading', () => {
     // the actual props from this view so we still check the displayed text.
     const { ContactReading } = await import('./FocusDeck');
     const reading = rows.find(node => node.type === ContactReading);
-    expect(reading).toBeDefined();
-    const body = ContactReading(reading!.props as Parameters<typeof ContactReading>[0]);
+    if (!reading) throw new Error('Expected the personalized contact reading');
+    const { contacts, transitLine, chartSunSign, editionLabel, editionSunSignLines, visit, livingChartEnabled } = reading.props;
+    const body = ContactReading({ contacts, transitLine, chartSunSign, editionLabel, editionSunSignLines, visit, livingChartEnabled });
     expect(nodes(body).some(node => node.type === 'p' && textContent(node) === 'Aries Sun-sign baseline')).toBe(timeKnown && !active);
     expect(rows.some(node => typeof node.props.children === 'string'
       && node.props.children.includes('the Sun sign has not been checked across the whole birth date'))).toBe(!timeKnown);
