@@ -6,11 +6,11 @@
     "script": "tests/phase1-acceptance-drive.mjs",
     "contractVersion": 4
   },
-  "capturedAt": "2026-12-16T12:29:32.393Z",
-  "browser": "Chromium 158.0.8127.88",
+  "capturedAt": "2026-12-16T04:21:05.351Z",
+  "browser": "Chromium 158.0.8127.107",
   "dailyDate": "2026-12-16",
   "publicationCanonicalSha256": "594326ede774aed9dcc49db41b8956c8615abf183c09fa4a516c71fbbeac8a01",
-  "templateSourceSha256": "b19290be91e18b81e66b9568b0aa80eb15b16ca3e1b37f67d47e277642f314d5",
+  "templateSourceSha256": "615ac3f506f5f5b87ae92ff3a51040c6d6b058f6b857b1e23900034249875d11",
   "renderPayloadSha256": {
     "daily": "c16df233784377727760f6f17e12f3c1e43a16e8432ca467e7669b0e8b64d90b",
     "dailyPublication": "1706848fe34cd5fe6c83f9575ace5d31386a0513206b535e04983715895d9d8f",
@@ -19,8 +19,8 @@
   },
   "buildReceipt": {
     "schema": "zodiacs.phase1-build-receipt.v1",
-    "builtAt": "2026-12-16T12:28:50.354Z",
-    "templateSourceSha256": "b19290be91e18b81e66b9568b0aa80eb15b16ca3e1b37f67d47e277642f314d5",
+    "builtAt": "2026-12-16T04:19:49.056Z",
+    "templateSourceSha256": "615ac3f506f5f5b87ae92ff3a51040c6d6b058f6b857b1e23900034249875d11",
     "dailyDate": "2026-12-16",
     "publicationCanonicalSha256": "594326ede774aed9dcc49db41b8956c8615abf183c09fa4a516c71fbbeac8a01",
     "renderPayloadSha256": {
@@ -89,14 +89,14 @@
       "screenshot": {
         "file": "horoscopes-hub-360.png",
         "width": 360,
-        "height": 3741,
-        "sha256": "e786d44026e858b172bbf8b5241de35c14692300c80dff81dc53ead7f3a406ea"
+        "height": 3691,
+        "sha256": "880b29919822991314c507adf7d6d34f165bbecd9eb1ee95512de6502def1b8a"
       },
       "layout": {
         "clientWidth": 360,
         "scrollWidth": 360,
-        "scrollHeight": 3741,
-        "contentLength": 4020,
+        "scrollHeight": 3691,
+        "contentLength": 3964,
         "overlay": false,
         "guideLauncher": true
       },
@@ -113,14 +113,14 @@
       "screenshot": {
         "file": "horoscopes-hub-1280.png",
         "width": 1280,
-        "height": 3324,
-        "sha256": "9aba9fab1c6ce7bf5b2b5a188f3de156e1ef1cbce4afd90c3f78a51c730ef2e3"
+        "height": 3274,
+        "sha256": "69febd524ca391858565cd41d226395240fef91a9d20e2dcfbb51554a22a6c45"
       },
       "layout": {
         "clientWidth": 1280,
         "scrollWidth": 1280,
-        "scrollHeight": 3324,
-        "contentLength": 4706,
+        "scrollHeight": 3274,
+        "contentLength": 4650,
         "overlay": false,
         "guideLauncher": true
       },
