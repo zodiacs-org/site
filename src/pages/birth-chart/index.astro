@@ -598,6 +598,20 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
   @media (max-width: 420px) {
     .bc-pos-head .kfacts { display: none; }
   }
+
+  @media (width < 720px) {
+    /* Choosing a city moves focus to the read-only confirmation. A
+       smaller font there zooms iOS Safari in and clips the next result. */
+    .bc-main .calc__form .place__chip-value { font-size: max(16px, 1rem); }
+    .bc-crumbs, .bc-grid[data-chart-result] .bc-aside,
+    .bc-hero:has([data-chart-result]) ~ :is(.bc-what,.bc-close) { display: none; }
+    /* Leave the previous form outside the landing area even when the
+       top bar retreats during the automatic scroll to a new result. */
+    .bc-main .calc__result { scroll-margin-top: 60px; margin-top: 40px; }
+    .bc-title { font-size: 1.875rem; }
+    .bc-main .calc__fields > .field + .field { margin-top: 10px; }
+    .bc-main .calc__submit { margin-top: 12px; }
+  }
 </style>
 
   <!-- 01 · The tool first: the form, and a real calculated chart beside it. -->

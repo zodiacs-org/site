@@ -351,7 +351,14 @@ describe('Today saved-chart transit loading', () => {
     await vi.dynamicImportSettled();
     const view = render({ livingChartEnabled: true });
     const rows = nodes(view);
-    expect(rows.some(node => node.type === 'p' && textContent(node) === 'Aries Sun-sign baseline')).toBe(timeKnown && !active);
+    // This harness renders only TodayBrief. Render its chart-only child with
+    // the actual props from this view so we still check the displayed text.
+    const { ContactReading } = await import('./FocusDeck');
+    const reading = rows.find(node => node.type === ContactReading);
+    if (!reading) throw new Error('Expected the personalized contact reading');
+    const { contacts, transitLine, chartSunSign, editionLabel, editionSunSignLines, visit, livingChartEnabled } = reading.props;
+    const body = ContactReading({ contacts, transitLine, chartSunSign, editionLabel, editionSunSignLines, visit, livingChartEnabled });
+    expect(nodes(body).some(node => node.type === 'p' && textContent(node) === 'Aries Sun-sign baseline')).toBe(timeKnown && !active);
     expect(rows.some(node => typeof node.props.children === 'string'
       && node.props.children.includes('the Sun sign has not been checked across the whole birth date'))).toBe(!timeKnown);
     const forecast = rows.find(node => node.props.forecast)?.props.forecast;
