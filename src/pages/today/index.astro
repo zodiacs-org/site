@@ -9,6 +9,8 @@ import DailyWheelLegend from '../../components/DailyWheelLegend.astro';
 import EditionText from '../../components/EditionText.astro';
 import '../../styles/today-sign-trace.css';
 import '../../styles/today-reading-reason.css';
+import '../../styles/today-changed.css';
+import '../../styles/today-sign-dial.css';
 import EvidenceDisclosure from '../../components/EvidenceDisclosure.astro';
 import AskGuideLine from '../../components/AskGuideLine.astro';
 import GuideQuickPrompts from '../../components/GuideQuickPrompts.astro';
@@ -21,6 +23,7 @@ import Wheel from '../../lib/wheel/Wheel';
 import dailyData from '../../data/daily.json';
 import publicationData from '../../data/daily-publication.json';
 import programData from '../../data/horoscope-program.json';
+import windowData from '../../data/horoscope-window.json';
 import skyData from '../../data/sky.json';
 import eclipseData from '../../data/eclipses.json';
 import { eventsPublication as eventsData } from '../../lib/events/site-publication';
@@ -32,6 +35,7 @@ import { pageReadingFromProgram } from '../../lib/horoscope-page-data';
 import todayCardsScript from '../../lib/today/cards.mjs?raw';
 import sendCardUrl from '../../lib/today/send-card.js?url';
 import { lunationFor, lunationRings, nextSkyRoom, utcWhen } from '../../lib/today/cards.mjs';
+import { litFraction, priorEditionDate, whatChanged, type EditionSky } from '../../lib/today/what-changed';
 import { editionDateLabel } from '../../lib/edition-freshness';
 import { ASPECT_GLYPH, PLANET_GLYPH } from '../../lib/glyphs/paths';
 import { livingChartCaptureEnabled, livingChartSyncEnabled } from '../../lib/living-chart/feature-flags';
@@ -186,17 +190,74 @@ const coming = comingUp(daily, catalogs, eclipseData.eclipses, refinePublishedAn
 // so a reader who opens the edition before noon UTC still sees an event due
 // that morning; without JavaScript the line names the first event after the
 // edition's noon, as the rest of the page does.
-const cardRows = SIGNS.map((sign) => ({
-  slug: sign.slug,
-  name: sign.name,
-  hue: sign.hue,
-  sections: pageReadingFromProgram(programData as unknown as HoroscopeProgram, sign.slug, 'today').sections
+// What differs from the edition before (ZOD-473), for the first card. The
+// earlier edition's sky is calculated here for its own noon UTC, by the
+// engine and the rounding the edition's snapshot uses; the same calculation
+// for the edition's own noon has to give back what the edition publishes,
+// and if it ever does not, the page compares nothing. The earlier passages
+// are the ones the edition window keeps for the day before. Nothing is
+// stored, sent or counted: two dated editions, compared while the page is
+// built.
+const skyAtNoon = (date: string): EditionSky | null => {
+  const bodies = computeBodies(new Date(`${date}T12:00:00.000Z`)).filter((entry) => SKY_WEATHER_BODIES.has(entry.body));
+  const lonOf = (name: string) => bodies.find((entry) => entry.body === name)?.lon;
+  const sunLon = lonOf('Sun');
+  const moonLon = lonOf('Moon');
+  if (sunLon === undefined || moonLon === undefined) return null;
+  return {
+    date,
+    illumination: litFraction(sunLon, moonLon),
+    bodies: bodies.map((entry) => ({
+      body: entry.body,
+      sign: SIGNS[Math.floor((((entry.lon % 360) + 360) % 360) / 30)].slug,
+      retrograde: entry.retrograde,
+    })),
+  };
+};
+const priorDate = daily.date === publication.date ? priorEditionDate(publication.date) : null;
+const editionSky: EditionSky = {
+  date: daily.date,
+  illumination: daily.moon.illumination,
+  bodies: daily.bodies.map((body) => ({ body: body.body, sign: body.sign, retrograde: body.retrograde })),
+};
+const recalculated = priorDate ? skyAtNoon(daily.date) : null;
+const skyHolds = recalculated !== null
+  && recalculated.illumination === editionSky.illumination
+  && editionSky.bodies.every((body) => {
+    const again = recalculated.bodies.find((entry) => entry.body === body.body);
+    return again?.sign === body.sign && again.retrograde === body.retrograde;
+  });
+const priorSky = priorDate && skyHolds ? skyAtNoon(priorDate) : null;
+type WindowEdition = { anchorDate: string; signs: Record<string, { today?: { passages?: Array<{ text: string }> } }> };
+const windowEditions = (windowData as unknown as { editions: WindowEdition[] }).editions;
+const passagesOn = (date: string | null, slug: string) => windowEditions
+  .find((edition) => edition.anchorDate === date)?.signs[slug]?.today?.passages?.map((passage) => passage.text) ?? null;
+
+const cardRows = SIGNS.map((sign) => {
+  const sections = pageReadingFromProgram(programData as unknown as HoroscopeProgram, sign.slug, 'today').sections
     .map(({ heading, body, planet }) => ({
       heading,
       body,
       planet: planet && { body: planet.body, sign: planet.sign, title: planet.title },
-    })),
-}));
+    }));
+  // The window's passages for the edition's own day have to be the ones the
+  // cards print; only then are its passages for the day before the same
+  // reading a day earlier.
+  const own = passagesOn(publication.date, sign.slug);
+  const sameSource = own !== null && sections.slice(0, 3).every((section, index) => section.body.trim() === own[index]?.trim());
+  return {
+    slug: sign.slug,
+    name: sign.name,
+    hue: sign.hue,
+    sections,
+    changed: priorSky ? whatChanged({
+      prior: priorSky,
+      current: editionSky,
+      priorPassages: sameSource ? passagesOn(priorDate, sign.slug) : null,
+      sections: sections.slice(0, 3),
+    }) : null,
+  };
+});
 const cardWindow = (at: string) => Math.abs(Date.parse(at) - Date.parse(snapshotAt)) < 75 * 86_400_000;
 const cardMoons = {
   newMoons: skyData.moons.filter((entry) => entry.type === 'new' && cardWindow(entry.at)).map((entry) => entry.at),
@@ -217,7 +278,7 @@ const cardNextSkyRoom = nextSkyRoom(cardEvents);
 // Send today's card: the sheet's script, fetched only when the ending card's
 // button is tapped, and the edition the picture and the link name.
 const todayCardsSend = { src: sendCardUrl, date: publication.date, label: publicationLabel };
-const todayCardsData = JSON.stringify({ ...cardMoons, events: cardEvents, send: todayCardsSend }).replace(/</gu, '\\u003c');
+const todayCardsData = JSON.stringify({ ...cardMoons, events: cardEvents, send: todayCardsSend, prior: priorSky ? priorDate : null }).replace(/</gu, '\\u003c');
 const eclipseAhead = nextEclipse(daily, eclipseData.eclipses);
 const timeline = retrogradeTimeline(daily, refineRetrogradeWindows(skyData.retrogrades));
 const allAspects = aspectsToday(daily);
@@ -2239,6 +2300,19 @@ const monthDay = (iso: string) => ({
     .today-lunation__count { margin-block: 10px 0; }
     .today-cards__sky { margin-block: 12px 0; padding-block: 10px; }
     .today-cards__fine { margin-block: 8px 0; }
+  }
+  /* The same on a narrow short phone (320 by 700 and the like, up to 349px
+     wide): the line under the kicker takes two lines there and the reading
+     wraps sooner, so the painting gives up more, by the same floors, and
+     Next stays above the tab bar. An earlier day's edition names its date in
+     the ending's heading, which ran to three lines at this width and made
+     the ending the tallest card in the row; a smaller heading there keeps
+     the row to what its readings need. The page settles which edition it
+     shows before it paints, so nothing moves. */
+  @media (max-width: 349px) and (max-height: 700px) {
+    .today-cards__card { --art-h: max(96px, min(calc(65vw - 56px), calc(100svh - 580px))); }
+    :root[data-edition-state="dated"] .today-cards__card { --art-h: max(80px, min(calc(65vw - 56px), calc(100svh - 604px))); }
+    :root[data-edition-state="dated"] .today-cards__end .today-cards__done { font-size: 1.375rem; }
   }
   @media (prefers-reduced-motion: reduce) {
     .today-streak__count { animation: none; }

@@ -219,17 +219,19 @@ async function backButton(base, width, height, reducedMotion) {
     time: window.zodiacsVisit?.read()?.chart.birth.time ?? null,
     today: !!document.querySelector('[data-today-state="chart"]'),
   }));
-  const open = async () => {
+  const open = async (sign = null) => {
     const context = await kept.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion, serviceWorkers: 'block' });
     await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     await context.addInitScript(() => addEventListener('pageshow', event => { if (event.persisted) window.wokenByBack = true; }));
+    if (sign) await context.addInitScript(slug => localStorage.setItem('zodiacs:today-sun-sign:v1', slug), sign);
     const page = await context.newPage();
     page.setDefaultTimeout(22000);
     await page.goto(base + '/birth-chart/', { waitUntil: 'domcontentloaded' });
     return { context, page };
   };
   try {
-    const corrected = await open();
+    // A remembered sign, so Today has its cards to show again after Back.
+    const corrected = await open('leo');
     await enter(corrected.page, '1990-01-01', '12:30');
     await dock(corrected.page, 'today');
     assert.deepEqual(await carried(corrected.page), { time: '12:30', today: true });
@@ -238,6 +240,12 @@ async function backButton(base, width, height, reducedMotion) {
     await enter(corrected.page, '1990-01-01', '18:45');
     await back(corrected.page, 'today');
     assert.deepEqual(await carried(corrected.page), { time: null, today: false }, 'Back does not bring an older chart back');
+    await corrected.page.locator('.today-cards__row[data-sign="leo"] [data-today-cards-go]').first().tap();
+    await corrected.page.waitForTimeout(700);
+    assert.ok(await corrected.page.evaluate(() => {
+      const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+      return Math.abs(row.scrollLeft - (row.children[1].offsetLeft - row.children[0].offsetLeft)) <= 1;
+    }), 'the sign cards shown again after Back answer to Next');
     await corrected.page.evaluate(() => { setTimeout(() => history.forward(), 0); });
     await corrected.page.waitForURL(base + '/birth-chart/', { waitUntil: 'commit' });
     await corrected.page.waitForTimeout(1500);
