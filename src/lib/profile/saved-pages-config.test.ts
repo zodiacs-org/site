@@ -10,7 +10,6 @@ import {
   hasStoredAuthSession,
   parseSavedPageRow,
   peekPendingSave,
-  removeStoredAuthSession,
   settlePendingSave,
   savedPageDraft,
   savedPageHref,
@@ -19,6 +18,7 @@ import {
   supabaseAuthStorageKey,
   takePendingSave,
 } from './saved-pages-config';
+import { removeStoredAuthSession } from '../account-v2/sign-out-cleanup';
 
 function memoryStorage(seed: Record<string, string> = {}) {
   const map = new Map(Object.entries(seed));

@@ -11,12 +11,10 @@ import {
 } from './local-state';
 import {
   ACCOUNT_BOUNDARY_PROFILE_KEYS,
-  SERVICE_WORKER_CACHE_PREFIX,
   clearAccountBoundLocalProfileData,
   clearAccountBoundLocalProfileEverywhere,
   clearAccountDataFromDevice,
   clearAllZodiacsDataFromDevice,
-  clearZodiacsCacheStorage,
   completeAccountBoundaryDecision,
   completeDeletedAccountLocalData,
   hasAccountBoundLocalProfileData,
@@ -24,6 +22,10 @@ import {
   localProfileArchiveKey,
   retainAccountBoundProfileAfterDeletion,
 } from './profile-boundary';
+import {
+  SERVICE_WORKER_CACHE_PREFIX,
+  clearZodiacsCacheStorage,
+} from './sign-out-cleanup';
 import {
   LIVING_CHART_CHANGE_EVENT,
   LIVING_CHART_CLEAR_REQUEST_KEY,
