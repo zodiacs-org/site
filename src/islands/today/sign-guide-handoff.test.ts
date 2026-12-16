@@ -215,6 +215,7 @@ describe('sign guide hand-off', () => {
     const KNOWN: Record<string, string> = {
       'src/app.jsx': 'Astrofolio opens on the profile Sun sign and loads that sign\'s art',
       'src/components/SignGuideHint.astro': 'the English sign guide writes the guide key',
+      'src/home/first-visit.mjs': 'the homepage head script reads the Today key (and the remembered sign) only to tell a first visit from a known one; it stores and sends nothing, and the guide key is not read',
       'src/islands/ProfileSunSignCapture.tsx': 'takes ?sun= from the guide\'s profile link, stores it, takes it out of the address',
       'src/islands/RaceBoard.tsx': 'preselects the Race team; "Meet {sign}" sends race_to_astrofolio with the sign',
       'src/islands/today/SunSignFallback.tsx': 'Today\'s picker writes the Today key and reads both',

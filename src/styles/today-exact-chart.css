@@ -1,0 +1,50 @@
+/*
+ * The exact chart, offered after the reading and never before it (ZOD-470,
+ * src/components/TodayCards.astro): one line under the row of cards, between
+ * the row and "The whole sky today". Its room is always kept, so showing it
+ * moves nothing, and it shows only once the ending card has been in view
+ * (src/lib/today/cards.mjs marks the cards with data-today-cards-ended).
+ * Until then it is hidden, so it takes no tap and no Tab. Outside the row, it
+ * never makes a card taller: the short phone keeps its Next button above the
+ * tab bar. Two short lines, the question and then the step, in a 44px tap
+ * area. Phones only, as the cards are.
+ */
+@media (max-width: 760px) {
+  .today-cards__exact {
+    display: flex;
+    justify-content: center;
+    margin: 0;
+    color: var(--ink-1);
+    font-size: 13px;
+    line-height: 17px;
+    text-align: center;
+    visibility: hidden;
+    opacity: 0;
+    transition: opacity 0.3s ease, visibility 0s linear 0.3s;
+  }
+  .today-cards[data-today-cards-ended] .today-cards__exact {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 0.3s ease;
+  }
+  .today-cards__exact a {
+    display: block;
+    padding: 5px 12px;
+    border-radius: 12px;
+    color: inherit;
+    text-decoration: none;
+  }
+  .today-cards__exact span {
+    display: block;
+    color: var(--ink-0);
+    text-decoration: underline;
+    text-decoration-color: color-mix(in oklab, var(--ink-0) 45%, transparent);
+    text-decoration-thickness: 1px;
+    text-underline-offset: 3px;
+  }
+  .today-cards__exact a:focus-visible { outline: 2px solid var(--ink-0); outline-offset: 0; }
+}
+@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+  .today-cards__exact,
+  .today-cards[data-today-cards-ended] .today-cards__exact { transition: none; }
+}
