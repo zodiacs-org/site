@@ -16,6 +16,7 @@
  * whichever chart is shown, and the cards draw no sign painting, which would
  * be fetched for the shown sign alone. Nothing is stored or sent.
  */
+import type { EntityRef } from '../lib/scene/types';
 import { useRef, useState } from 'preact/hooks';
 import { ShareIcon } from './StoryShare';
 import PlanetGlyph from '../components/PlanetGlyph';
@@ -69,6 +70,14 @@ function hueOf(card: PlacementCard): string | undefined {
   if (card.state === 'sign') return signBySlug(card.slug).hue;
   if (card.state === 'either') return signBySlug(card.candidates[0]).hue;
   return undefined;
+}
+
+export function wheelReading(selection: EntityRef | null, describe: (ref: EntityRef) => string) {
+  if (selection?.kind !== 'body' && selection?.kind !== 'angle') return undefined;
+  return {
+    label: describe(selection),
+    placement: selection.kind === 'angle' ? (selection.angle === 'asc' ? 2 : -1) : ['Sun', 'Moon'].indexOf(selection.body),
+  };
 }
 
 export default function ChartReveal({

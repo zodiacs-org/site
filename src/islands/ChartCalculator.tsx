@@ -24,7 +24,6 @@ import { moonAspectsUnsettled, moonCandidates, moonDegreeUnsettled, moonIsUncert
 import type { Engine2NoticeItem } from '../lib/chart-notices';
 import { createModuleLoader } from '../lib/module-load';
 import { countFunnel } from '../lib/funnel/count';
-import { downloadCalculationReceipt } from '../lib/receipt-download';
 import { savedRecordsEnabled } from '../lib/profile/saved-record-flags';
 import type { SavedRecordsCopy } from './saved-records-copy';
 import type { ReadingScrollBehavior } from './explorer/ReadingPath';
@@ -148,7 +147,7 @@ const loadChartMirror = createModuleLoader(() => import('./ChartMirror'));
 // Fetch the phone placement controls with the engine so the reading and wheel arrive together.
 const loadChartReveal = createModuleLoader(() => import('./ChartReveal'));
 const loadChartControls = createModuleLoader(() => import('./ChartActionDock'));
-const loadCalculatorReceipt = createModuleLoader(() => import('../lib/engine/calculator-receipt'));
+const loadCalculatorReceipt = createModuleLoader(() => import('./calculator-receipt'));
 const loadNotices = createModuleLoader(() => import('../lib/chart-notices'));
 // The Big Three reading text only shows with a result, so it downloads with the calculation.
 const loadInterpretations = createModuleLoader(() => import('../lib/interpretations'));
@@ -161,6 +160,7 @@ interface ChartResultOwner {
   requiresProfileAccess: boolean;
 }
 interface ChartReceiptExport extends ChartResultOwner {
+  download: typeof import('./calculator-receipt').downloadCalculationReceipt;
   envelopeJson: string;
 }
 type SavedRecordAccess = typeof import('../lib/profile/saved-record-access');
@@ -1476,7 +1476,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         if (!handoffIsCurrent() || resolving || !profileAccessAllowed()) return;
         resolving = true;
         const accessGeneration = profileAccessGeneration.current;
-        void import('../lib/profile/profile-chart-handoff').then(({ loadProfileChartRunInput, loadSelfChartId }) => {
+        void import('../lib/profile/profile-chart-handoff').then(({ loadProfileChartRunInput, loadSelfChartId, visitRunInput, revealEditForm }) => {
           resolving = false;
           if (!handoffIsCurrent() || !profileAccessAllowed()) return;
           if (accessGeneration !== profileAccessGeneration.current) {
@@ -1485,13 +1485,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           }
           const visit = resumeSelf ? visitReading() : null;
           const profileChartId = resumeSelf && !visit ? loadSelfChartId() : selectedId;
-          const birth = visit?.chart.birth;
-          const input: RunInput | null = visit && birth?.place ? {
-            date: birth.date, time: birth.time ?? '', timeKnown: birth.timeKnown,
-            city: { ...birth.place, pop: 0 }, subjectMode: 'self',
-            houseSystem: visit.chart.summary.houseSystem,
-            oldStyle: visit.oldStyle, writtenJulianDate: visit.writtenJulianDate,
-          } : profileChartId ? loadProfileChartRunInput(profileChartId) : null;
+          const input: RunInput | null = visit ? visitRunInput(visit)
+            : profileChartId ? loadProfileChartRunInput(profileChartId) : null;
           if (!input) {
             active = false;
             window.removeEventListener('zodiacs:profile-access', onProfileAccess);
@@ -1527,12 +1522,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           setPositionsOnly(null);
           if (resumeSelf && hash === '#edit-details') {
             setEditingDetails(true);
-            requestAnimationFrame(() => {
-              const form = formRef.current;
-              if (!form) return;
-              const header = document.querySelector('[data-nav]')?.getBoundingClientRect().height ?? 52;
-              window.scrollBy({ top: form.getBoundingClientRect().top - header - 12, behavior: 'instant' });
-            });
+            revealEditForm(formRef);
             return;
           }
           void runChart(input, false, 'fresh', null, resumeSelf);
@@ -1832,8 +1822,9 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         });
       }
       setEngine2Notices(nextEngine2Notices);
-      if (portable) {
+      if (portable && receiptModule) {
         const captured: ChartReceiptExport = {
+          download: receiptModule.downloadCalculationReceipt,
           ...owner, envelopeJson: portable.envelopeJson,
         };
         receiptExportRef.current = captured;
@@ -1999,15 +1990,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
 
   function exportReceipt(): void {
     const captured = receiptExportRef.current;
-    if (!captured || captured !== receiptExport || captured.chart !== chart
-      || captured.runId !== runChartIdRef.current
-      || captured.inputRevision !== inputRevisionRef.current
-      || (captured.requiresProfileAccess && (
-        captured.accessGeneration !== profileAccessGeneration.current || !profileAccessAllowed()
-      ))) return;
+    if (captured !== receiptExport || !receiptExportIsCurrent(captured)) return;
     setReceiptDownloadError(false);
     try {
-      downloadCalculationReceipt(captured.envelopeJson);
+      captured.download(captured.envelopeJson);
     } catch {
       setReceiptDownloadError(true);
     }
@@ -2846,10 +2832,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
 
           {/* On phones the placement controls drive the same wheel as the explorer. */}
           {mode === 'full' && showsEnglishInterpretation && reveal && readBigThree && (
-            <reveal.default key={resultCount} wheelSelection={selection?.kind === 'body' || selection?.kind === 'angle' ? {
-                label: describeSelection(selection),
-                placement: selection.kind === 'angle' ? (selection.angle === 'asc' ? 2 : -1) : ['Sun','Moon'].indexOf(selection.body),
-              } : undefined}
+            <reveal.default key={resultCount} wheelSelection={reveal.wheelReading(selection, describeSelection)}
               onPlacement={index => { if (selection) applySelect(null); setMobilePlacement(index); }} chart={chart} read={readBigThree}
               subject={saved === 'saved' ? subjectMode : resultSubject}
               saveLabel={saveChartLabel} saveError={saveError} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
