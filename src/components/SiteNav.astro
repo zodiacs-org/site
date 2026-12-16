@@ -1214,6 +1214,7 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     font-family: var(--font-nav-sans);
     transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1), opacity 260ms ease;
   }
+  .mobile-dock:lang(en) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
   .mobile-dock[hidden] { display: none !important; }
   /* While a phone keyboard is up, the script below makes the bar inert and it
      slides under the bottom edge with the top bar's motion. Nothing moves in

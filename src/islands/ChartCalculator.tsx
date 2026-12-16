@@ -145,8 +145,7 @@ const loadRingTurn = createModuleLoader(() => import('./RingTurn'));
 // The English full result's opening line and its sky emblem: fetched beside the
 // engine and waited for, like the readings, so it arrives with the result.
 const loadChartMirror = createModuleLoader(() => import('./ChartMirror'));
-// On a phone, the English full result opens with its five cards (ChartReveal):
-// fetched beside the engine and waited for, so they arrive with the result.
+// Fetch the phone placement controls with the engine so the reading and wheel arrive together.
 const loadChartReveal = createModuleLoader(() => import('./ChartReveal'));
 const loadChartControls = createModuleLoader(() => import('./ChartActionDock'));
 const loadCalculatorReceipt = createModuleLoader(() => import('../lib/engine/calculator-receipt'));
@@ -385,6 +384,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const [timeUpdate, setTimeUpdate] = useState<{ moonWasUncertain: boolean } | null>(null);
   const [engine2Notices, setEngine2Notices] = useState<Engine2NoticeItem[]>([]);
   const [editingDetails, setEditingDetails] = useState(false);
+  const [mobilePlacement, setMobilePlacement] = useState(0);
   const [resultCount, setResultCount] = useState(0);
   const firstResult = resultCount === 1;
   const [Wheel, setWheel] = useState<Awaited<ReturnType<typeof loadWheel>>['default'] | null>(null);
@@ -1788,6 +1788,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       resultOwnerRef.current = owner;
       if (wheel) setWheel(() => wheel.default);
       setTimeUpdate(comparison);
+      setMobilePlacement(0);
       setResultCount((count) => count + 1);
       setChart(result);
       setOnMeanTime(resolved.localMeanTime !== undefined);
@@ -2820,9 +2821,9 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             </p>
           )}
 
-          {/* Phones: the five cards first; the full result follows unchanged. */}
+          {/* On phones the placement controls drive the same wheel as the explorer. */}
           {mode === 'full' && showsEnglishInterpretation && reveal && readBigThree && (
-            <reveal.default key={resultCount} chart={chart} read={readBigThree} subject={resultSubject}
+            <reveal.default key={resultCount} onPlacement={setMobilePlacement} chart={chart} read={readBigThree} subject={resultSubject}
               saveLabel={saveChartLabel} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
               shareLabel={preparingChartImage ? shareLabel : shareActionStatusLabel} shareDisabled={shareActionDisabled}
               onShare={shareChartFromAction}
@@ -2986,7 +2987,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                         />
                         {locale === 'en' && subjectMode === 'self' && chart.input.timeKnown
                           && lens === 'natal' && !selection && !tourOpen && !depthOpen && chartActionDockModule && (
-                            <chartActionDockModule.WheelTools scene={scene} />
+                            <chartActionDockModule.WheelTools scene={scene} placement={reveal && readBigThree ? mobilePlacement : undefined} />
                           )}
                         {spotlight && selection && entityId(selection) === spotlight.id && (
                           <div

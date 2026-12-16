@@ -602,7 +602,8 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
     /* Choosing a city moves focus to the read-only confirmation. A
        smaller font there zooms iOS Safari in and clips the next result. */
     .bc-main .calc__form .place__chip-value { font-size: max(16px, 1rem); }
-    .bc-crumbs { display: none; }
+    .bc-crumbs, .bc-grid[data-chart-result] .bc-aside,
+    .bc-hero:has([data-chart-result]) ~ :is(.bc-what,.bc-close) { display: none; }
     /* Leave the previous form outside the landing area even when the
        top bar retreats during the automatic scroll to a new result. */
     .bc-main .calc__result { scroll-margin-top: 60px; margin-top: 40px; }

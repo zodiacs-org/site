@@ -1062,3 +1062,26 @@
   min-height: max(100vh, 760px);
   visibility: hidden;
 }
+
+.identity-story { display: none; }
+.pf-chart-notes { display: none; }
+@media (max-width: 719px) {
+  .pf-page .pf-chart-notes { display: flex; min-height: 52px; align-items: center; justify-content: space-between; cursor: pointer; border: 0; padding: 0; background: none; color: var(--ink-0); font-size: 1rem; }
+  .pf-page .pf-chart-notes[aria-expanded=false] + .pfd__today { display: none; }
+  .pf-page:lang(en):has(.identity-story) { margin-top: -30px; }
+  .pf-page:has(.identity-story):not(:has(.pf-chart)) .pf-page-nav [href="#saved-charts"] { display: none; }
+  .pf-page:has(.identity-story) .pf-saved-shortcut,
+  .pf-page .pf-me:has(.identity-story) :is(.pf-three,.pf-me__today,.pf-me__actions > a) { display: none; }
+  .pf-page .pf-me:has(.identity-story) { padding: 0; gap: 10px; background: none; border: 0; }
+  .pf-page .pf-me:has(.identity-story) .pf-me__id { grid-template-areas: 'mark name'; padding-right: 96px; }
+  .pf-page .pf-me:has(.identity-story) .pf-me__actions { position: absolute; right: 0; top: 0; }
+  .pf-page .pf-me:has(.identity-story) h1 { font: 500 1.15rem/1.2 var(--font-sans); }
+  .identity-story { display: grid; overflow: hidden; border: 1px solid var(--hair-2); border-radius: 24px; background: var(--void-1); padding: 0 20px 18px; }
+  .identity-orbits { display: flex; margin: 0 -20px; height: clamp(112px, 100svh - 490px, 255px); align-items: center; justify-content: center; gap: 6%; position: relative; overflow: hidden; }
+  .identity-orbits svg { position: absolute; inset: 0; width: 100%; height: 100%; fill: none; stroke: var(--hair-3); stroke-width: .65; }
+  .identity-orbits img { width: min(22%, 10svh); height: auto; border-radius: 50%; box-shadow: 0 0 0 5px var(--void-1); }
+  .identity-story h2 { margin: 0 0 8px; font: 500 clamp(2.2rem,10vw,3rem)/1.1 var(--font-serif); }
+  .identity-sign { display: flex; align-items: center; text-decoration: none; color: var(--sign); min-height: 44px; border-top: 1px solid var(--hair-1); gap: 10px; }
+  .identity-sign strong { font: 500 1.5rem var(--font-serif); margin-left: auto; color: var(--ink-0); }
+  .identity-story .story-send { margin: 12px 12px 0; }
+}

@@ -17,11 +17,9 @@
  * be fetched for the shown sign alone. Nothing is stored or sent.
  */
 import { useRef, useState } from 'preact/hooks';
-import Wheel from '../lib/wheel/Wheel';
 import PlanetGlyph from '../components/PlanetGlyph';
 import AspectGlyph from '../components/AspectGlyph';
 import { revealCards, type PlacementCard, type PlacementKind } from '../lib/chart-reveal';
-import { moonAspectsUnsettled } from '../lib/moon-certainty';
 import { signBySlug, signName } from '../lib/signs';
 import { signIcon } from '../lib/sign-icon';
 import { t } from '../lib/i18n';
@@ -47,6 +45,7 @@ export interface ChartRevealProps {
   shareLabel: string;
   shareDisabled: boolean;
   onShare: () => void;
+  onPlacement?: (index: number) => void;
   onAddTime: (event: MouseEvent) => void;
 }
 
@@ -70,17 +69,17 @@ function hueOf(card: PlacementCard): string | undefined {
 }
 
 export default function ChartReveal({
-  chart, read, subject, saveLabel, saved, onSave, shareLabel, shareDisabled, onShare, onAddTime,
+  chart, read, subject, onPlacement, saveLabel, saved, onSave, shareLabel, shareDisabled, onShare, onAddTime,
 }: ChartRevealProps) {
   const rowRef = useRef<HTMLDivElement>(null);
-  const endRef = useRef<HTMLParagraphElement>(null);
   const cards = revealCards(chart, read);
   const { count } = cards;
+  const [expanded, setExpanded] = useState(false);
   const [selected, select] = useState(0);
   const current = cards.placements[selected];
   const explore = () => {
     const wheel = rowRef.current?.closest('.calc__result')?.querySelector<HTMLElement>('.xplr__wheelbox');
-    if (!wheel) return toResult();
+    if (!wheel) return;
     wheel.focus({ preventScroll: true });
     wheel.scrollIntoView({ block: 'center', behavior: 'instant' });
   };
@@ -108,14 +107,6 @@ export default function ChartReveal({
     row.scrollTo({ left: target.offsetLeft - first.offsetLeft, behavior: reduced() ? 'auto' : 'smooth' });
     target.focus({ preventScroll: true });
   };
-  // Down to the full result, which starts right after the cards.
-  const toResult = () => {
-    const end = endRef.current;
-    if (!end) return;
-    end.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
-    end.focus({ preventScroll: true });
-  };
-
   const frame = (index: number, kicker: string, body: preact.ComponentChildren, hue?: string, foot = true) => {
     const id = `chart-reveal-${index + 1}`;
     const last = index === count - 1;
@@ -210,25 +201,14 @@ export default function ChartReveal({
     </>
   ));
 
-  const moonOut = moonAspectsUnsettled(chart);
-  const wheel = (
-    <Wheel
-      bodies={chart.bodies.filter((b) => b.body !== 'South Node')}
-      asc={chart.angles?.asc ?? null}
-      mc={chart.angles?.mc ?? null}
-      cusps={chart.houses?.cusps ?? null}
-      aspects={chart.aspects.filter((a) => a.orb < 6 && (!moonOut || (a.a !== 'Moon' && a.b !== 'Moon')))}
-    />
-  );
   const wheelIndex = count - 1;
   const whole = frame(wheelIndex, wholeKicker, (
     <>
       <h3 class="sr-only" id={`chart-reveal-${wheelIndex + 1}-h`}>Birth chart wheel</h3>
-      <div class="chart-reveal__wheel">
-        {wheel}
-      </div>
+      <h3 class="chart-reveal__sign">Explore the planets</h3>
+      <p class="chart-reveal__line">Tap a planet on the chart to see what it means.</p>
       <div class="chart-reveal__actions">
-        <button type="button" class="btn btn--primary" onClick={toResult} data-chart-reveal-result>
+        <button type="button" class="btn btn--primary" onClick={explore} data-chart-reveal-result>
           <span>See the full result</span><span class="orb" aria-hidden="true">↓</span>
         </button>
         <button
@@ -252,17 +232,12 @@ export default function ChartReveal({
       <div class="chart-glance">
         <div class="chart-glance__head">
           <h3>{subject === 'other' ? 'Their birth chart' : 'Your birth chart'}</h3>
-          <button type="button" onClick={explore}>Explore wheel <span aria-hidden="true">↓</span></button>
+          <button type="button" onClick={onShare} disabled={shareDisabled} aria-label={shareLabel}>Share ↗</button>
         </div>
-        {chart.input.timeKnown && (
-          <button type="button" class="chart-glance__wheel" onClick={explore} aria-label="Open interactive birth chart">
-            {wheel}
-          </button>
-        )}
         <div class="chart-glance__choices" role="group" aria-label="Choose a placement">
           {cards.placements.map((card, index) => (
             <button key={card.kind} type="button" aria-pressed={index === selected}
-              style={{ '--sign': hueOf(card) ?? 'var(--ink-1)' }} onClick={() => select(index)}>
+              style={{ '--sign': hueOf(card) ?? 'var(--ink-1)' }} onClick={() => { select(index); onPlacement?.(index); }}>
               <span>{KIND_LABEL[card.kind]}</span>
               <strong>{card.state === 'sign' ? signName(card.slug) : card.state === 'either'
                 ? card.candidates.map((slug) => signName(slug)).join(' or ') : NEEDS_TIME}</strong>
@@ -273,10 +248,10 @@ export default function ChartReveal({
           <p>{current.state === 'sign' ? current.line : NEEDS_TIME_NOTE[current.kind]}</p>
           {current.state !== 'sign' && <button type="button" onClick={onAddTime}>Add a birth time</button>}
         </div>
-        <div class="chart-glance__tools">
-          <button type="button" data-chart-reveal-save onClick={(event) => onSave(event.currentTarget)} disabled={saved}>{saveLabel}</button>
-          <button type="button" onClick={onShare} disabled={shareDisabled}>{shareLabel}</button>
-        </div>
+      </div>
+      <div class="chart-glance__tools">
+        <button type="button" data-chart-reveal-save onClick={event => onSave(event.currentTarget)} disabled={saved}>{saveLabel}</button>
+        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? 'Less detail' : 'Full reading'}</button>
       </div>
       <details class="chart-tour">
         <summary>Read the chart in {count} cards</summary>
@@ -286,9 +261,6 @@ export default function ChartReveal({
           {whole}
         </div>
       </details>
-      <p class="chart-reveal__end" tabIndex={-1} ref={endRef}>
-        <span class="sr-only">The full result</span>
-      </p>
     </section>
   );
 }

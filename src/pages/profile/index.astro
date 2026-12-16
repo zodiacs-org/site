@@ -1,4 +1,5 @@
 ---
+import "../../styles/story-share.css";
 import ReturnToolLinks from "../../components/return-visits/ReturnToolLinks.astro";
 import Base from '../../layouts/Base.astro';
 import ProfilePrepaint from '../../components/profile/ProfilePrepaint.astro';
@@ -56,7 +57,7 @@ const savedRecordsSurfaceEnabled = savedRecordsEnabled({
     <ProfileIdentity accountBound={accountSyncV2Enabled} client:load />
 
     <nav class="pf-page-nav" aria-label="On your page">
-      <a href="/today/">Today <span aria-hidden="true">↗</span></a>
+      <a href="/horoscopes/">All signs <span aria-hidden="true">↗</span></a>
       <a href="#saved-charts">Saved charts <span aria-hidden="true">↓</span></a>
       <a href="#living-chart">Timeline <span aria-hidden="true">↓</span></a>
     </nav>

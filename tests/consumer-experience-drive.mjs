@@ -65,7 +65,7 @@ async function calculate(page, { unknown = false } = {}) {
   // Read any placement directly, before the optional five-card tour.
   const choices = page.locator('.chart-glance__choices button');
   check('All three placements are available immediately', await choices.count() === 3);
-  const opening = unknown ? '.chart-glance__choices' : '.chart-glance__wheel svg';
+  const opening = '.chart-glance__choices';
   check('The chart opens above the dock', await page.locator(opening).evaluate(element => {
     const rect = element.getBoundingClientRect();
     return rect.height > 0 && rect.top >= 0 && rect.bottom <= document.querySelector('.mobile-dock').getBoundingClientRect().top;

@@ -9,6 +9,8 @@ import {
   recordTodayOpen,
   TODAY_STORAGE_KEY,
 } from '../../lib/today/state';
+import { editionArt } from './focus';
+import FocusDeck from './FocusDeck';
 import SunSignFallback from './SunSignFallback';
 import { datedEditionText } from '../../lib/edition-freshness';
 import type { SkyWeatherSamples } from '../../lib/today/sky-weather';
@@ -363,6 +365,12 @@ export default function TodayBrief({
         {!personalized ? (
           <>
             <div class="today-returning-chart-placeholder today-reading" aria-label="Saved-chart fallback">
+              {!comparisonUnavailable && <div class="focus-pending" role="status">
+                <div class="focus-art" style={{backgroundImage: 'url(' + editionArt(editionDate, 0) + ')'}}>
+                  <time dateTime={editionDate}>{editionLabel}</time>
+                </div>
+                <p>Reading your chart…</p>
+              </div>}
               <div class="today-reading__head">
                 <h3>For your {visit ? '' : 'saved '}chart</h3>
                 <p class="today-reading__intro">A few themes from the {editionLabel} sky, compared with your {visit ? '' : 'saved '}birth chart.</p>
@@ -465,6 +473,9 @@ export default function TodayBrief({
               {chartSourceLine}
             </div>
 
+            <FocusDeck key={personalized.chart.id + editionDate} date={editionDate}
+              contacts={personalized.reading.contacts}
+              explain={c => personalized.transits.transitLine(c.transiting, c.type, c.natal)} />
             <div class="today-reading__body">
               {personalized.reading.contacts.length > 0 ? (
                 <ol class="today-lines">

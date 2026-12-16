@@ -33,3 +33,19 @@
   .story-share__actions { grid-template-columns: 1fr 1fr; }
   .story-share__actions .btn:first-child { grid-column: 1 / -1; }
 }
+.story-send {
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 46px;
+  padding: 0 16px;
+  border-radius: 30px;
+  gap: 8px;
+  font: 600 .9375rem var(--font-sans);
+  background: var(--ink-0);
+  color: var(--void-0, #080a0f);
+  cursor: pointer;
+  border: 0;
+}
+.story-send:active { transform: scale(.97); }
+.story-send:disabled { opacity: .6; }

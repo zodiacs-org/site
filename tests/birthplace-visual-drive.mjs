@@ -85,6 +85,13 @@ try {
       assert.equal(await page.locator('#place').inputValue(), await label.textContent());
       assert.ok(await label.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
       await submit.click();
+      const expand = async () => {
+        if (width >= 720) return;
+        const more = page.locator('.chart-glance__tools [aria-expanded=false]');
+        await more.waitFor();
+        await more.tap();
+      };
+      await expand();
       const addTime = page.getByRole('button', { name: 'Add birth time', exact: true });
       await addTime.waitFor();
       const changes = page.locator('#chart-time-changes');
@@ -140,6 +147,7 @@ try {
       assert.equal(await time.inputValue(), '', 'cancel must discard the draft');
       await time.fill('08:30');
       await editor.locator('[type=submit]').click();
+      await expand();
       await page.locator('.calc__three .three-card__sign').nth(2).waitFor();
       assert.equal(await addTime.count(), 0);
       const summary = await changes.innerText();
@@ -152,6 +160,7 @@ try {
       assert.equal(await page.locator('.calc__result > h2').getAttribute('aria-describedby'), 'chart-time-changes');
       assert.ok(!summary.includes(date) && !summary.includes('08:30') && !summary.includes('Florence'));
       await submit.evaluate(button => button.click());
+      await expand();
       await page.locator('.calc__three .three-card__sign').nth(2).waitFor();
       assert.equal(await changes.count(), 0, 'a fresh calculation must not repeat the comparison');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

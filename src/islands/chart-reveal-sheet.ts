@@ -17,25 +17,34 @@
  * - The row's `contain: paint` keeps the cards past the edge out of the
  *   page's own width.
  * - When a notice precedes the cards, navigation shares the header row
- *   so the notice can wrap at any phone height. The last card keeps its
- *   own wheel and actions.
+ *   so the notice can wrap at any phone height. The last card links to the interactive wheel.
  * - The three actions stay on one line each, whatever the share label says
  *   while the card image is made, so no card changes height once drawn.
- * - "See the full result" lands on the end mark, right after the cards,
- *   below the floating navigation.
  */
 export const CHART_REVEAL_CSS = `
 .chart-reveal { display: none; }
 @media (width < 720px) {
 .chart-reveal { --reveal-gutter: 20px; display: block; margin: 0 0 8px; }
+/* The calculator owns the one interactive wheel. Do not draw a preview
+   above it or interleave the three long readings with the controls. */
+.calc__result:has(.chart-reveal) { gap: 14px; }
+.calc__result:has(.chart-reveal) .chart-reveal { display: contents; }
+.calc__result:has(.chart-reveal) > :is(.bc-mirror-head,.calc__three) { order: 1; }
+.calc__result:has(.chart-reveal) > .calc__wheel ~ * { order: 2; }
+.calc__result:has(.chart-reveal) > .bc-mirror-head { display: none; }
+.calc__result:has(.chart-glance__tools [aria-expanded=false]) > :is(.calc__three, .calc__approach, .calc__comm, .reading-path) { display: none; }
+.calc__result .chart-tour, .calc__result .chart-glance__tools { min-width: 0; max-width: 100%; order: 1; }
+.calc__result .chart-glance__tools button { min-height: 44px; padding: 6px; color: var(--ink-0); background: none; border: 0; font-size: .875rem; cursor: pointer; }
+.calc__result:has(.chart-reveal) .calc__wheel.shell,
+.calc__result:has(.chart-reveal) .calc__wheel .calc__wheel-core { padding: 0; background: none; border: 0; box-shadow: none; }
+.calc__result:has(.chart-reveal) .xplr__wheelbox { width: min(100%, max(235px, 100svh - 394px)); margin-inline: auto; }
 .chart-glance { display: grid; gap: 12px; }
 .chart-glance button, .chart-tour summary { color: var(--ink-1); font: inherit; font-size: .875rem; min-height: 44px; cursor: pointer; }
 .chart-glance button { background: none; border: 0; padding: 0; }
+.chart-glance .chart-glance__head button { padding-inline: 16px; background: var(--ink-0); color: var(--void-0); font-weight: 550; border-radius: 30px; }
 .chart-glance button:active { opacity: .65; }
 .chart-glance__head, .chart-glance__tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .chart-glance__head h3 { font: 500 clamp(1.5rem, 7vw, 2rem)/1.1 var(--font-serif); margin: 0; }
-.chart-glance__wheel { width: min(100%, clamp(148px, 32svh, 298px)); margin: 0 auto; }
-.chart-glance__wheel svg { width: 100%; height: auto; display: block; }
 .chart-glance__choices { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
 .chart-glance__choices button { padding: 9px 2px; border-radius: 15px; border: 1px solid var(--hair-2); overflow-wrap: anywhere; }
 .chart-glance__choices button[aria-pressed=true] { background: color-mix(in oklab,var(--sign) 12%,var(--void-1)); border-color: var(--sign); }
@@ -48,9 +57,7 @@ export const CHART_REVEAL_CSS = `
 .chart-tour summary { padding-block: 14px; }
 @media (max-height: 620px) {
   .chart-glance { gap: 8px; }
-  .chart-glance__wheel { width: 27svh; }
 }
-.notice ~ .chart-reveal .chart-glance__wheel { width: min(27svh, 180px); }
 .chart-reveal__row { display: flex; gap: 11px; margin-inline: calc(-1 * var(--reveal-gutter)); padding: 2px 28px 2px var(--reveal-gutter); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--reveal-gutter); scrollbar-width: none; contain: paint; }
 .chart-reveal__row::-webkit-scrollbar { display: none; }
 .chart-reveal__card { display: flex; flex: 0 0 100%; flex-direction: column; min-width: 0; min-height: clamp(27rem, calc(100svh - 168px), 33rem); padding: 14px 20px; border: 1px solid var(--hair-2); border-radius: 26px; background: var(--void-1); scroll-snap-align: start; scroll-snap-stop: always; }
@@ -84,13 +91,9 @@ export const CHART_REVEAL_CSS = `
 .chart-reveal__go { display: inline-flex; align-items: center; gap: 12px; min-height: 44px; padding: 2px 2px 2px 14px; border: 0; border-radius: var(--r-full); background: none; color: var(--ink-0); font: inherit; font-size: 15px; font-weight: 600; cursor: pointer; }
 .chart-reveal__go:focus-visible { outline: 2px solid var(--ink-0); outline-offset: 2px; }
 .chart-reveal__orb { display: grid; width: 40px; height: 40px; place-items: center; border-radius: 50%; background: var(--ink-0); color: var(--void-1); font-size: 16px; }
-.chart-reveal__wheel { width: min(100%, clamp(150px, calc(100svh - 430px), 248px)); aspect-ratio: 1; margin: 10px auto 0; }
-.chart-reveal__wheel > svg { display: block; width: 100%; height: 100%; }
 .chart-reveal__actions { display: grid; gap: 8px; margin-top: auto; padding-top: 12px; }
 .chart-reveal__actions .btn { width: 100%; min-height: 44px; justify-content: space-between; padding-block: 5px; }
 .chart-reveal__actions .btn > span:first-child { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
-.chart-reveal__end { height: 0; margin: 0; scroll-margin-top: calc(var(--nav-space, 96px) + 12px); }
-.chart-reveal__end:focus { outline: none; }
 }
 @media (width < 720px) {
   .chart-reveal__row { scroll-margin-top: calc(var(--nav-space, 64px) + 12px); }

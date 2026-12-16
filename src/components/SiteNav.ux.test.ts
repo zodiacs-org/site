@@ -1258,14 +1258,14 @@ describe('SiteNav phone tab bar: tucked away while a keyboard is up (ZOD-425)', 
 describe('SiteNav phone tab bar: destinations and current tab', () => {
   const current = (tabs: MobileDockTab[]) => Object.fromEntries(tabs.filter((tab) => tab.current).map((tab) => [tab.key, tab.current]));
 
-  it('renders the four tabs from mobileDockTabs, with the profile tab as an account entry', () => {
+  it('renders the personal English bar and localized tabs from mobileDockTabs, with the profile tab as an account entry', () => {
     expect(frontmatter).toContain('const dockTabs = mobileDockTabs(locale, path);');
     expect(nav).toContain('data-dock-profile={tab.key === \'profile\' ? \'\' : undefined}');
     expect(nav).toContain('data-account-entry={tab.key === \'profile\' ? \'\' : undefined}');
     expect(nav).toContain('aria-current={tab.current}');
     expect(nav).toContain('aria-label={tab.ariaLabel}');
     for (const locale of PAGE_LOCALES) {
-      expect(mobileDockTabs(locale, '/').map((tab) => tab.key)).toEqual(['today', 'chart', 'signs', 'profile']);
+      expect(mobileDockTabs(locale, '/').map((tab) => tab.key)).toEqual(locale === 'en' ? ['today', 'chart', 'profile'] : ['today', 'chart', 'signs', 'profile']);
     }
   });
 
@@ -1273,10 +1273,10 @@ describe('SiteNav phone tab bar: destinations and current tab', () => {
     expect(current(mobileDockTabs('en', '/today/'))).toEqual({ today: 'page' });
     expect(current(mobileDockTabs('en', '/birth-chart/'))).toEqual({ chart: 'page' });
     expect(current(mobileDockTabs('en', '/birth-chart/someone-else/'))).toEqual({ chart: 'true' });
-    expect(current(mobileDockTabs('en', '/horoscopes/'))).toEqual({ signs: 'page' });
-    expect(current(mobileDockTabs('en', '/horoscopes/leo/'))).toEqual({ signs: 'true' });
+    expect(current(mobileDockTabs('en', '/horoscopes/'))).toEqual({});
+    expect(current(mobileDockTabs('en', '/horoscopes/leo/'))).toEqual({});
     expect(current(mobileDockTabs('en', '/profile/'))).toEqual({ profile: 'page' });
-    for (const sign of SIGNS) expect(current(mobileDockTabs('en', `/${sign.slug}/`)), sign.slug).toEqual({ signs: 'true' });
+    for (const sign of SIGNS) expect(current(mobileDockTabs('en', `/${sign.slug}/`)), sign.slug).toEqual({});
     for (const path of ['/', '/compatibility/', '/compatibility/aries-and-leo/', '/learn/', '/astrofolio/', '/todayx/']) {
       expect(current(mobileDockTabs('en', path)), path).toEqual({});
     }
@@ -1334,7 +1334,7 @@ describe('SiteNav phone tab bar: destinations and current tab', () => {
 
   it('keeps the tabs on consumer destinations', () => {
     for (const locale of PAGE_LOCALES) {
-      expect(mobileDockTabs(locale, '/').map((tab) => tab.route).slice(1)).toEqual(['/birth-chart/', '/horoscopes/', '/profile/']);
+      expect(mobileDockTabs(locale, '/').map((tab) => tab.route).slice(1)).toEqual(locale === 'en' ? ['/birth-chart/', '/profile/'] : ['/birth-chart/', '/horoscopes/', '/profile/']);
     }
   });
 });
