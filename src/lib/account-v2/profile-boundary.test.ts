@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import {
   ACCOUNT_V2_LOCAL_OWNER_KEY,
@@ -10,10 +11,12 @@ import {
 } from './local-state';
 import {
   ACCOUNT_BOUNDARY_PROFILE_KEYS,
+  SERVICE_WORKER_CACHE_PREFIX,
   clearAccountBoundLocalProfileData,
   clearAccountBoundLocalProfileEverywhere,
   clearAccountDataFromDevice,
   clearAllZodiacsDataFromDevice,
+  clearZodiacsCacheStorage,
   completeAccountBoundaryDecision,
   completeDeletedAccountLocalData,
   hasAccountBoundLocalProfileData,
@@ -588,5 +591,56 @@ describe('account-bound local profile data', () => {
       targets: ['all'],
     });
     expect([...session.values.keys()].filter((key) => key.startsWith('zodiacs'))).toEqual([]);
+  });
+});
+
+describe('clearing the service worker caches with all Zodiacs data', () => {
+  function cacheStorage(names: string[]) {
+    const open = new Set(names);
+    return {
+      open,
+      keys: vi.fn(async () => [...open]),
+      delete: vi.fn(async (name: string) => open.delete(name)),
+    };
+  }
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+  });
+
+  it('uses the prefix the service worker names its caches with', () => {
+    const worker = readFileSync(new URL('../../../public/sw.js', import.meta.url), 'utf8');
+    expect(worker).toContain(`const CACHE_PREFIX = '${SERVICE_WORKER_CACHE_PREFIX}';`);
+    const names = [...worker.matchAll(/const [A-Z]+_CACHE = `([^`]+)`/g)].map(([, name]) => name);
+    expect(names.length).toBeGreaterThanOrEqual(2);
+    for (const name of names) expect(name.startsWith(SERVICE_WORKER_CACHE_PREFIX)).toBe(true);
+  });
+
+  it('deletes every Zodiacs cache, older builds included, and leaves other caches', async () => {
+    const storage = cacheStorage(['zodiacs-shell-build1', 'zodiacs-data-build1', 'zodiacs-shell-old', 'other-app']);
+    await expect(clearZodiacsCacheStorage(storage)).resolves.toBe(true);
+    expect([...storage.open]).toEqual(['other-app']);
+  });
+
+  it('reads the browser’s own Cache Storage when none is given', async () => {
+    const storage = cacheStorage(['zodiacs-shell-build1', 'zodiacs-data-build1']);
+    vi.stubGlobal('caches', storage);
+    await expect(clearZodiacsCacheStorage()).resolves.toBe(true);
+    expect(storage.open.size).toBe(0);
+  });
+
+  it('reports a cache it could not delete, and a browser without Cache Storage as clear', async () => {
+    const stuck = cacheStorage(['zodiacs-shell-build1']);
+    stuck.delete.mockResolvedValue(false);
+    await expect(clearZodiacsCacheStorage(stuck)).resolves.toBe(false);
+    const rejecting = cacheStorage(['zodiacs-data-build1']);
+    rejecting.delete.mockRejectedValue(new Error('synthetic QuotaExceededError'));
+    await expect(clearZodiacsCacheStorage(rejecting)).resolves.toBe(false);
+    const failing = cacheStorage([]);
+    failing.keys.mockRejectedValue(new Error('synthetic SecurityError'));
+    await expect(clearZodiacsCacheStorage(failing)).resolves.toBe(false);
+    await expect(clearZodiacsCacheStorage(null)).resolves.toBe(true);
+    vi.stubGlobal('caches', undefined);
+    await expect(clearZodiacsCacheStorage()).resolves.toBe(true);
   });
 });
