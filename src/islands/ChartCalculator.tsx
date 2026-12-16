@@ -2322,6 +2322,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   }
 
   function saveFocusFallback(): HTMLElement | null {
+    const phoneSave = resultRef.current?.querySelector<HTMLElement>('.chart-glance__save [data-chart-reveal-save]');
+    if (isConnectedSaveControl(phoneSave)) return phoneSave;
     if (isConnectedSaveControl(saveButtonRef.current)) return saveButtonRef.current;
     const dockSave = resultRef.current
       ?.querySelector<HTMLElement>('[data-chart-action-dock] [data-save-chart]') ?? null;
@@ -2360,7 +2362,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   ) {
     if (saved === 'saved') return;
     saveOriginRef.current = origin;
-    if (subjectMode === 'self') return void commitSave(undefined, 'skip');
+    if (subjectMode === 'self') {
+      saveReturnRef.current = isConnectedSaveControl(trigger) ? trigger : null;
+      return void commitSave(undefined, 'skip');
+    }
     if (!chartIdentity()) return;
     savePromptGenerationRef.current += 1;
     const source: SavePrefillSource = linkName ? 'link' : matchedName ? 'match' : 'auto';
@@ -2846,7 +2851,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                 placement: selection.kind === 'angle' ? (selection.angle === 'asc' ? 2 : -1) : ['Sun','Moon'].indexOf(selection.body),
               } : undefined}
               onPlacement={index => { if (selection) applySelect(null); setMobilePlacement(index); }} chart={chart} read={readBigThree} subject={resultSubject}
-              saveLabel={saveChartLabel} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
+              saveLabel={saveChartLabel} saveError={saveError} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
               shareLabel={preparingChartImage ? shareLabel : shareActionStatusLabel} shareDisabled={shareActionDisabled}
               onShare={shareChartFromAction}
               onAddTime={addBirthTime} />

@@ -41,6 +41,7 @@ export interface ChartRevealProps {
   read: (kind: PlacementKind, slug: string) => string;
   subject: 'self' | 'other';
   saveLabel: string;
+  saveError?: string | null;
   saved: boolean;
   onSave: (trigger: EventTarget | null) => void;
   shareLabel: string;
@@ -71,7 +72,7 @@ function hueOf(card: PlacementCard): string | undefined {
 }
 
 export default function ChartReveal({
-  chart, read, subject, onPlacement, wheelSelection, saveLabel, saved, onSave, shareLabel, shareDisabled, onShare, onAddTime,
+  chart, read, subject, onPlacement, wheelSelection, saveLabel, saveError, saved, onSave, shareLabel, shareDisabled, onShare, onAddTime,
 }: ChartRevealProps) {
   const rowRef = useRef<HTMLDivElement>(null);
   const cards = revealCards(chart, read);
@@ -243,8 +244,11 @@ export default function ChartReveal({
               <span role="status">Saved on this device</span>
               <a href="/today/" data-saved-today>See Today <span aria-hidden="true">→</span></a>
             </> : <>
-              <button type="button" data-chart-reveal-save onClick={event => onSave(event.currentTarget)}>Save on this device</button>
-              <span>Keep your chart for tomorrow.</span>
+              <button type="button" data-chart-reveal-save aria-describedby={saveError ? 'phone-save-error' : undefined}
+                onClick={event => onSave(event.currentTarget)}>Save on this device</button>
+              {saveError
+                ? <span role="alert" class="calc__error" id="phone-save-error">{saveError}</span>
+                : <span>Keep your chart for tomorrow.</span>}
             </>}
           </div>
         )}

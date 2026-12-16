@@ -177,12 +177,7 @@ export default function FocusDeck({ days, chartName, sun, notice, weather, saveC
                   type="button"
                   onClick={() =>
                     announce(
-                      saveCalendar({
-                        ...forecast,
-                        lead: contact ?? null,
-                        headline: title,
-                        level: forecast.level === 'peak' ? 'peak' : contact ? 'active' : 'quiet',
-                      })
+                      saveCalendar(forecast)
                         ? 'Open the downloaded calendar file to add this reminder.'
                         : 'Could not download a calendar file.',
                     )

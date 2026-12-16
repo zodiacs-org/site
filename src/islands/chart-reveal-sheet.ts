@@ -52,6 +52,9 @@ export const CHART_REVEAL_CSS = `
 .calc__result:has(.chart-glance__save) .chart-reveal__actions [data-chart-reveal-save] { display:none; }
 .chart-glance__save { display:flex; align-items:center; gap:14px; color:var(--muted); font-size:.84rem; line-height:1.32; }
 .chart-glance__save > span { flex:1; }
+.calc__result:has(#phone-save-error) .xplr__aside > .calc__error { display:none; }
+.chart-glance__save:has([role=alert]) { flex-wrap:wrap; gap:8px; }
+.chart-glance__save > #phone-save-error { flex-basis:100%; margin:0; font-size:.94rem; line-height:1.35; }
 .chart-glance .chart-glance__save :is(button,a) { min-height:44px; display:inline-flex; justify-content:center; align-items:center; gap:8px; border-radius:24px; padding:8px 16px; color:var(--void-0); background:var(--ink-0); font-size:.9rem; font-weight:600; text-decoration:none; }
 .chart-glance .chart-glance__head button { min-width:44px; display:grid; place-items:center; border:1px solid var(--hair-2); border-radius:50%; }
 @media (max-width:360px) {
