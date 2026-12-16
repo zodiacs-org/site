@@ -9,11 +9,6 @@ import { completeTransitYears, yearsWithin } from '../../lib/sky-api/build';
 import { PLANET_SLUGS } from '../../lib/sky-api/meta';
 import skyQuickStart from '../../lib/sky-api/examples/today.mjs?raw';
 import candidate from '../../data/platform-engine-candidate.json';
-// The starter carries its own, separately reviewed engine pin. Labelling the
-// card that opens it with the SITE's engine version told readers they would get
-// rc.6 and then handed them rc.3, so the card is labelled from the starter's
-// own manifest instead.
-import starterEngine from '../../../examples/platform/candidate.json';
 import mcp from '../../../public/examples/mcp-server.json';
 import sky from '../../data/sky.json';
 import eclipses from '../../data/eclipses.json';
@@ -27,7 +22,7 @@ const monthKeys = Object.keys(import.meta.glob('../../data/transits-*.json'))
 const years = completeTransitYears(monthKeys);
 const firstYear = years.at(0);
 const lastYear = years.at(-1);
-const yearRange = `{${firstYear}–${lastYear}}`;
+const yearRange = `{${years.join('|')}}`;
 
 const dailyEndpoints = [
   ['/api/v1/sky/today.json', "Today's positions for the Sun, Moon, and eight planets (raw longitudes and formatted labels like 14°53′ Virgo), moon phase and illumination, the active retrograde windows, the next new and full moon with signs and traditional names, the day's exact events, and a plain-language summary. Positions are a 12:00 UTC snapshot. Daily publication is scheduled from 00:00 UTC; check the payload date because delivery can be delayed."],
@@ -38,7 +33,7 @@ const dailyEndpoints = [
 
 const yearlyEndpoints = [
   [`/api/v1/retrogrades/${yearRange}.json`, 'Retrograde windows intersecting the year: retrograde and direct station instants and signs, pre- and post-shadow boundaries, duration, and clipping flags where the data boundary truncates a window.'],
-  [`/api/v1/stations/${yearRange}.json`, 'Every station — a planet turning retrograde or direct — with its sign and degree.'],
+  [`/api/v1/stations/${yearRange}.json`, 'Every station (a planet turning retrograde or direct), with its sign and degree.'],
   [`/api/v1/ingresses/${yearRange}.json`, 'Every planetary sign ingress, with the exact instant and whether the planet entered moving retrograde.'],
   [`/api/v1/moon-phases/${yearRange}.json`, 'Every new and full moon with sign, degree, and the traditional full-moon name (Blue for a second full moon in one month).'],
   [`/api/v1/eclipses/${yearRange}.json`, 'Solar and lunar eclipses by instant of greatest eclipse: type, kind, sign, obscuration, and totality length.'],
@@ -55,7 +50,7 @@ const documents = [
 
 const skyEmbed = iframeEmbedCode({ origin: 'https://zodiacs.org', kind: 'sky', theme: 'dark', title: WIDGET_EN.widgetTitleSky });
 
-const description = 'Build with Zodiacs: evaluate the local TypeScript chart engine, call the compute API, fetch free shared-sky JSON, or embed a moon, sky, or mini-chart widget. Current support, release status, and calculation limits in one place.';
+const description = 'Connect to the hosted Zodiacs MCP server, calculate charts with the TypeScript engine, draw SVG wheels, call the compute API, fetch sky data or embed a widget.';
 
 // The files the sky data generator writes, chosen as src/lib/sky-api/files.ts chooses them:
 // retrogrades and Moon phases only for years sky.json covers, eclipses only for years eclipses.json covers.
@@ -100,7 +95,7 @@ const jsonLd = [
 ];
 ---
 <Base
-  title="Developer Tools — Local Charts, Sky Data & Embeds | Zodiacs.org"
+  title="Developer Tools: Local Charts, Sky Data & Embeds | Zodiacs.org"
   description={description}
   path="/developers/"
   jsonLd={jsonLd}
@@ -108,14 +103,31 @@ const jsonLd = [
   <section class="section container container--narrow">
     <em class="kicker">For developers and AI agents</em>
     <h1 class="dev-title display">Charts, data, and embeds.</h1>
+    <p class="dev-intro">
+      <a href="/developers/ai/">Connect to the hosted MCP server</a> at{' '}
+      <code>https://zodiacs.org/mcp</code> for 27 tools, including sky positions, birth charts and compatibility.
+    </p>
+
+    <div class="dev-packages">
+      <a class="tile" href="https://www.npmjs.com/package/@zodiacs/engine">
+        <code>{candidate.name}</code>
+        <span class="dev-status">{candidate.releaseLabel} · {candidate.version}</span>
+        <span>Calculate a chart in TypeScript.</span>
+      </a>
+      <a class="tile" href="https://www.npmjs.com/package/@zodiacs/wheel">
+        <code>@zodiacs/wheel</code>
+        <span class="dev-status">On npm · 1.0.0</span>
+        <span>Draw a customizable SVG chart wheel.</span>
+      </a>
+    </div>
 
     <nav aria-label="Developer integration paths">
       <ul class="dev-paths">
         <li>
-          <p class="dev-status">{candidate.releaseLabel} · engine {candidate.version}</p>
+          <p class="dev-status">Available · browser and Node.js</p>
           <h2><a href="/developers/engine/">Calculate a chart</a></h2>
           <p><a href="/developers/docs/">Quickstarts, recipes and reference guides</a>, each with a Markdown twin.</p>
-          <p>{candidate.name} takes an instant and coordinates and returns bodies, angles, cusps and aspects, in your own browser or Node.js process, with no network request. What it computes, what it costs to bundle, how close it is to Swiss Ephemeris, and how to install it are on its page. <a href="/developers/examples/">The starter</a> is the same job as a running project; it pins engine {starterEngine.version}, while the site runs {candidate.version}.</p>
+          <p>{candidate.name} takes an instant and coordinates and returns bodies, angles, cusps and aspects, in your own browser or Node.js process, with no network request. <a href="/developers/engine/#wheel">Draw the result</a> with <code>@zodiacs/wheel</code>. The <a href="/developers/examples/">starter project</a> includes its own older version of the engine.</p>
         </li>
         <li>
           <p class="dev-status">Available · runs on our server</p>
@@ -130,9 +142,9 @@ const jsonLd = [
           <p>Choose a Moon, sky, or mini birth-chart iframe, set its theme and size, and copy the embed. The credit link stays.</p>
         </li>
         <li>
-          <p class="dev-status">{mcp.releaseStatus === 'unpublished-candidate' ? 'Unpublished candidate' : 'Available'} · {mcp.version}</p>
+          <p class="dev-status">Local stdio adapter · {mcp.releaseStatus === 'unpublished-candidate' ? 'Unpublished candidate' : 'Available'}</p>
           <h2><a href="/developers/mcp/">Connect an AI assistant</a></h2>
-          <p>A local MCP server, tested with Claude Code. It calculates a chart or compares two records on your own machine over stdio. The calculation never leaves the machine; what the assistant you connect it to does with the result is a separate question.</p>
+          <p>Download the local MCP adapter for a desktop assistant. It calculates a chart or compares two records on your own machine over stdio. The calculation never leaves the machine; what the assistant you connect it to does with the result is a separate question.</p>
         </li>
         <li>
           <p class="dev-status">Available · runs in your browser</p>
@@ -140,9 +152,9 @@ const jsonLd = [
           <p>When two runs of this engine disagree, this lists every value that differs and says which of them anything in the two files can actually explain. It reads the record format this site produces, not screenshots or another program's export.</p>
         </li>
         <li>
-          <p class="dev-status">Review candidates · public sky and local development</p>
+          <p class="dev-status">Live · ChatGPT directory and hosted MCP</p>
           <h2><a href="/developers/ai/">Review the AI integrations</a></h2>
-          <p>A public-sky ChatGPT app and a developer plugin share bounded calculations and receipts. Inspect their supported tasks, installation requirements and privacy before connecting a host.</p>
+          <p>Find the <a href="/apps/chatgpt/">app in ChatGPT</a> or copy the setup commands for your assistant. The guide covers each connection, the tools you can call and how they handle your data.</p>
         </li>
         <li>
           <p class="dev-status">Available · suite {conformance.suiteVersion}</p>
@@ -172,10 +184,9 @@ const jsonLd = [
     </nav>
     <div class="prose">
       <p>
-        Also here, without an account or a key: <a href="#sky-data">shared sky data</a> as
-        plain JSON files, and <a href="/developers/support/">the support matrix</a> —
-        runtime requirements, the runtimes actually tested and known limits — worth
-        reading before you choose an integration.
+        Get <a href="#sky-data">shared sky data</a> as plain JSON files without an account or a key.
+        Before you choose an integration, check <a href="/developers/support/">the support matrix</a>{' '}
+        for runtime requirements, tested versions and known limits.
       </p>
       <p>
         The <a href="/sdk/">optional ownership SDK</a> is a separate,
@@ -187,9 +198,9 @@ const jsonLd = [
     <h2 id="sky-data" class="dev-h2">Shared sky data</h2>
     <div class="prose dev-intro">
       <p>
-        The computed dates behind this site's calendars — today's sky, the
-        weeks ahead, retrograde windows, stations, sign ingresses, moon phases,
-        eclipses, and exact aspects — are published as versioned JSON. The
+        We publish the data behind this site's calendars as versioned JSON.
+        It covers today's sky, the weeks ahead, retrograde windows, stations,
+        sign ingresses, moon phases, eclipses and exact aspects. The
         files are static, cached at the edge, and open to any origin. There is
         no key or signup. These files contain no personal birth data: they describe
         the shared sky, and the site's own{' '}
@@ -218,15 +229,15 @@ const jsonLd = [
     <div class="prose">
       <p>
         Every payload is self-describing. It opens with a{' '}
-        <code>summary</code> — one or two plain sentences that state the
-        file's facts, ready to quote — and carries an <code>about</code> block
-        that defines each field and its units, a <code>$schema</code> link to
-        its JSON Schema, and <code>links</code> to the related files. Raw
+        <code>summary</code> of the file's facts in one or two sentences.
+        An <code>about</code> block defines each field and its units.
+        The <code>$schema</code> link points to the JSON Schema, and{' '}
+        <code>links</code> points to related files. Raw
         numbers come with formatted twins (<code>lon</code> alongside{' '}
         <code>position</code>, <code>illumination</code> alongside{' '}
         <code>illuminationPercent</code>), and every event carries a{' '}
-        <code>label</code> such as "Mercury retrograde in Scorpio, October 24,
-        2026 – November 13, 2026".
+        <code>label</code> describing the event, such as a Mercury retrograde
+        in Scorpio from October 24 to November 13, 2026.
       </p>
       <p>
         An agent should start at{' '}
@@ -289,7 +300,7 @@ const jsonLd = [
         renamed or removed; a breaking change would ship under{' '}
         <code>/api/v2/</code> and v1 would keep working. Yearly files are
         byte-stable between data refreshes, so conditional requests are cheap.
-        Year files cover {firstYear}–{lastYear} today and grow as the
+        Year files cover {firstYear} to {lastYear} today and grow as the
         underlying data is extended; read{' '}
         <a href="/api/v1/index.json"><code>index.json</code></a> rather than
         assuming which years exist.
@@ -362,14 +373,19 @@ const jsonLd = [
 
 <style>
   .dev-title { margin: var(--s-1) 0 var(--s-4); }
-  .dev-intro { max-width: 68ch; }
+  .dev-intro { max-width: 68ch; overflow-wrap: anywhere; }
+  .dev-packages { display: grid; gap: var(--s-4); margin-top: var(--s-6); }
+  .dev-packages a { display: grid; gap: var(--s-2); padding: var(--s-4); font-size: var(--text-sm); }
+  .dev-packages code, .dev-intro code, .dev-paths code { font-family: var(--font-mono); }
+  .dev-packages code { color: var(--text); font-size: var(--text-base); }
+  .dev-packages a:hover code { text-decoration: underline; }
   .dev-paths { list-style: none; padding: 0; margin: var(--s-8) 0; display: grid; gap: var(--s-6); }
   .dev-paths li { min-width: 0; padding-top: var(--s-4); border-top: 1px solid var(--hair-2); }
   .dev-paths h2 { margin: var(--s-2) 0; font-size: var(--text-lg); }
   .dev-paths p { margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.65; }
-  .dev-paths .dev-status { font-size: 12px; color: var(--text-2); }
-  .dev-paths a:focus-visible { outline: 2px solid var(--text-2); outline-offset: 4px; }
-  @media (min-width: 700px) { .dev-paths { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .dev-packages .dev-status, .dev-paths .dev-status { font-size: 12px; color: var(--text-2); }
+  .dev-packages a:focus-visible, .dev-paths a:focus-visible { outline: 2px solid var(--text-2); outline-offset: 4px; }
+  @media (min-width: 700px) { .dev-packages, .dev-paths { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   .dev-h2 { margin: var(--s-12) 0 var(--s-4); font-size: var(--text-lg); }
   .dev-code {
     margin: 0;
