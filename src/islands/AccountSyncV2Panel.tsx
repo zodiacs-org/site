@@ -47,11 +47,11 @@ import type {
 } from '../lib/account-v2/types';
 import {
   clearAllZodiacsDataFromDevice,
-  clearZodiacsCacheStorage,
   completeDeletedAccountLocalData,
   completeAccountBoundaryDecision,
   hasAccountBoundLocalProfileData,
 } from '../lib/account-v2/profile-boundary';
+import { clearZodiacsCacheStorage } from '../lib/account-v2/sign-out-cleanup';
 import { savedChartFromRemote } from '../lib/account-v2/remote-chart';
 import {
   consentMutationFingerprintV1,
