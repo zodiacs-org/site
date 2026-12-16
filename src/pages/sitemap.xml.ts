@@ -1004,6 +1004,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // Homepage clock, chart invitations and three feature illustrations.
   ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-14'] as const),
   ['/', '2026-12-15'] as const,
+  // The homepage's sign choice for a first visit, below the hero (ZOD-470), on the day of the daily edition it landed with, last so it wins.
+  ['/', '2026-12-16'] as const,
   // Developer packages, hosted MCP setup, Sky-Bench and the app guides' engine links.
   ...['/developers/', '/developers/ai/', '/apps/cursor/', '/apps/claude-code/']
     .map((loc) => [loc, '2026-12-16'] as const),
