@@ -90,8 +90,9 @@ const moreLinks = [
   { path: '/transits/', label: 'Transit tracker, day by day' },
 ];
 ---
-<Base privateSurface clientUi path={ALMANAC_PATH} title={`${W.pageTitle} | Zodiacs.org`} description={page.description} image={OG_EN.yearbook.image} imageAlt={OG_EN.yearbook.alt} jsonLd={page.jsonLd}>
-  <section class="section--tight container yb-page">
+<Base privateSurface clientUi stableTypography path={ALMANAC_PATH} title={`${W.pageTitle} | Zodiacs.org`} description={page.description} image={OG_EN.yearbook.image} imageAlt={OG_EN.yearbook.alt} jsonLd={page.jsonLd}>
+  {/* Match return-visits.css before the browser reaches the discovery links at the end of the page. */}
+  <section class="section--tight container yb-page" style="padding-block: 0">
     <header class="yb-hero">
       <div class="yb-hero__text">
         <p class="kicker">{W.kicker}</p>

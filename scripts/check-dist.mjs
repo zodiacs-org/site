@@ -2188,8 +2188,8 @@ for (const path of Object.keys(LEGAL_PAGE_RULES)) {
 // owner switches it on, /2027-yearbook/ is the January edition, complete on its
 // own (docs/positioning/site.md): no $12 and no checkout in anything a visitor
 // or a search engine reads there, its JSON-LD included, and no Offer but the
-// zero-price one SEO.astro gives every free application. The privacy page and
-// the terms are held to the same switch by scripts/legal-pages-copy.test.mjs.
+// zero-price one SEO.astro gives every free application. The legal pages keep
+// payment disclosures without prices during a pause (legal-pages-copy.test.mjs).
 if (loadEnv('production', repo, 'PUBLIC_').PUBLIC_YEARBOOK_CHECKOUT_ENABLED !== '1') {
   const html = await readFile(resolve(root, '2027-yearbook/index.html'), 'utf8').catch(() => null);
   if (html === null) fail('yearbook: dist/2027-yearbook/index.html is missing');

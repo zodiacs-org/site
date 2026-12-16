@@ -28,7 +28,7 @@ import CadenceRibbon from '../../components/yearbook/CadenceRibbon';
 import RhythmStrip, { stripLabels, stripLanes } from '../../components/yearbook/RhythmStrip';
 import { CODE_WORDS } from './copy-codes';
 import { PROFILE_ACCESS_EVENT, RETURN_CHART_KEY, openReturnChart, peekReturnChart, rememberReturnChart, savedChartRecord, tabStorage, takeReturnChart } from './keep-chart';
-import { deviceStorage, readUnlock, UNLOCK_KEY, writeUnlock } from './unlock';
+import { deviceStorage, readUnlock, unlockForDevice, UNLOCK_KEY, writeUnlock } from './unlock';
 import { PROFILE_ACCESS_HEAD_SCRIPT } from '../account-v2/profile-access-page';
 import { ACCOUNT_V2_PROFILE_ACCESS_KEY } from '../account-v2/profile-access';
 import { profileAccessAllowed, type AccountV2ProfileAccessReader } from '../account-v2/profile-access-reader';
@@ -403,7 +403,8 @@ describe('the almanac’s words', () => {
     const css = readFileSync(resolve('src/styles/yearbook.css'), 'utf8');
     for (const source of [page, island, offerViews, keepChart, emblem, css, ...INSTRUMENTS.map((file) => readFileSync(resolve(file), 'utf8'))]) expect(strip(source)).not.toMatch(DASHES);
     expect(page.match(/<h1\b/gu)).toHaveLength(1);
-    expect(page).toContain('<Base privateSurface clientUi');
+    expect(page).toContain('<Base privateSurface clientUi stableTypography');
+    expect(page).toContain('class="section--tight container yb-page" style="padding-block: 0"');
     // One :has(), the site's own rule that keeps the floating Guide button off narrow screens (src/styles/calculator.css); no
     // entrance marks, motion only on opacity and transform, and still for reduced motion and print.
     expect(css.match(/:has\(/gu)).toHaveLength(1);
@@ -645,7 +646,7 @@ describe('the gift card', () => {
     // A scanned code that opens nothing fills the code box, open, so it can be checked by eye.
     expect(arriving).toMatch(/else if \('refused' in outcome\) \{\s*setArriving\(null\);\s*setCode\(arrived\);\s*setCodeOpen\(true\);\s*setCodeStatus\(C\.codeInvalid\);/u);
     // The QR code encodes the card's address alone: a gift code bought on this device, else the sample's #redeem.
-    expect(island).toContain("const giftCode = unlock?.kind === 'gift' && !unlock.redeemed ? unlock.code : null;");
+    expect(island).toContain('const giftCode = selectedGift && gifts.includes(selectedGift) ? selectedGift : gifts[0] ?? null;');
     expect(island).toContain('const giftUrl = giftCardUrl(giftCode);');
     expect(island.match(/encodeQr\(/gu)).toHaveLength(1);
     expect(island).toContain("qr.encodeQr(giftUrl, { level: 'M' })");
@@ -862,7 +863,7 @@ describe('the checkout switch', () => {
       const code = 'Z27G-ABCD-EFGH-JKMN-PQRS';
       const opened = renderHtml(h(panels.UnlockPanel, {
         C: CODE_WORDS, unlock: { edition: 2027, kind: 'gift', code, token: 'x', redeemed: true }, arrival: 'code', expanded: true,
-        onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, cardOpen: false,
+        onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, openCard: null,
       }));
       expect(opened).toContain(CODE_WORDS.giftOpenTitle);
       expect(opened).toContain(CODE_WORDS.copyCode);
@@ -913,7 +914,10 @@ describe('the checkout switch', () => {
       expect(html).toContain('data-yearbook-checkout="gift"');
       expect(html).toContain('Give the 2027 Almanac');
       expect(html).toContain(CHECKOUT_WORDS.directGiftNote);
+      expect(html).toContain('<details class="yb-gift-details"><summary class="btn btn--ghost"><span>Give the 2027 Almanac</span></summary>');
+      expect(html.slice(0, html.indexOf('</summary>'))).not.toContain('$12');
       expect(html).toContain(CHECKOUT_WORDS.giftPrice);
+      expect(html).toContain(CHECKOUT_WORDS.continueGift);
       expect(html).toContain('For someone 13 or older.');
       expect(html.indexOf('data-yearbook-checkout="gift"')).toBeGreaterThan(html.indexOf('</form>'));
       for (const absent of ['data-yearbook-offer', 'data-yearbook-checkout="self"', 'id="redeem"', 'id="yb-gift"', CHECKOUT_WORDS.offerPrice, CHECKOUT_WORDS.offerSelf, CHECKOUT_WORDS.offerGift, CHECKOUT_WORDS.offerPaymentNote]) {
@@ -941,7 +945,7 @@ describe('the checkout switch', () => {
           for (const kind of ['self', 'gift'] as const) {
             const panel = renderHtml(h(views.UnlockPanel, {
               C: CHECKOUT_WORDS, unlock: { edition: 2027, kind, token: 'x', code: 'example', redeemed: arrival !== 'paid' },
-              arrival, expanded, giftOffer, onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, cardOpen: false,
+              arrival, expanded, giftOffer, onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, openCard: null,
             }));
             if (kind === 'self' && arrival !== 'code') {
               expect(panel).toContain('Give it as a gift');
@@ -966,7 +970,10 @@ describe('the checkout switch', () => {
       try {
         const client = await import('./checkout-client');
         const button = views.DirectGift({ C: CHECKOUT_WORDS, unlocked: false, busy: false, onBuy: client.startPayment })!;
-        await button.props.children[0].props.onClick();
+        expect(button.type).toBe('details');
+        expect(button.props.open).toBeFalsy();
+        expect(send).not.toHaveBeenCalled();
+        await button.props.children[1].props.children[0].props.onClick();
         expect(send).toHaveBeenCalledExactlyOnceWith('/api/yearbook/checkout', expect.objectContaining({
           method: 'POST', body: JSON.stringify({ kind: 'gift' }), cache: 'no-store',
         }));
@@ -1056,7 +1063,7 @@ describe('the checkout switch', () => {
     it('opens an arriving gift with no price at all: a greeting by its kind, the chooser, and the code a tap away', () => {
       const unlock = (kind: 'self' | 'gift') => ({ edition: 2027 as const, kind, token: 'x', code: kind === 'gift' ? 'Z27G-ABCD-EFGH-JKMN-PQRS' : 'Z27S-ABCD-EFGH-JKMN-PQRS' });
       const panel = (kind: 'self' | 'gift', expanded: boolean) => renderHtml(h(views.UnlockPanel, {
-        C: CHECKOUT_WORDS, unlock: unlock(kind), arrival: 'code', expanded, onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, cardOpen: false,
+        C: CHECKOUT_WORDS, unlock: unlock(kind), arrival: 'code', expanded, onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, openCard: null,
       }));
       const brief = panel('gift', false);
       expect(brief).toContain('<h2 class="yb-unlock__title">Your 2027 almanac gift is open</h2>');
@@ -1082,7 +1089,7 @@ describe('the checkout switch', () => {
     it('leads a bought gift with Send the gift and its printable card, with the almanac itself a quiet link', () => {
       const html = renderHtml(h(views.UnlockPanel, {
         C: CHECKOUT_WORDS, unlock: { edition: 2027, kind: 'gift', token: 'x', code: 'Z27G-ABCD-EFGH-JKMN-PQRS' }, arrival: 'paid', expanded: false,
-        onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, cardOpen: false,
+        onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, openCard: null,
       }));
       expect(html).toContain('<h2 class="yb-unlock__title">Your gift is ready to send</h2>');
       const send = html.indexOf('<button type="button" class="btn btn--primary" data-yearbook-send-gift="true"><span>Send the gift</span>');
@@ -1096,8 +1103,8 @@ describe('the checkout switch', () => {
       expect(html.match(/btn--primary/gu)).toHaveLength(1);
       // Sending uses the phone's share sheet where there is one, else copies the link; its words name no one and no price.
       const island = strip(readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8'));
-      const sendGift = island.slice(island.indexOf('async function sendGift() {'), island.indexOf('function toggleGift() {'));
-      expect(sendGift).toContain('const url = giftCardUrl(giftCode);');
+      const sendGift = island.slice(island.indexOf('async function sendGift('), island.indexOf('function toggleGift('));
+      expect(sendGift).toContain('const url = giftCardUrl(value);');
       expect(sendGift).toContain('await navigator.share({ title: C.giftSendTitle, text: C.giftSendText, url });');
       expect(sendGift).toContain('await navigator.clipboard.writeText(`${C.giftSendText} ${url}`);');
       for (const text of [CHECKOUT_WORDS.giftSendTitle, CHECKOUT_WORDS.giftSendText]) {
@@ -1106,11 +1113,43 @@ describe('the checkout switch', () => {
       }
     });
 
+    it('shows each gift with its own actions and keeps personal recovery separate after a reload', () => {
+      const token = (k: 'gift' | 'self') => `${Buffer.from(JSON.stringify({ e: 2027, k })).toString('base64url')}.${'A'.repeat(43)}`;
+      let raw: string | null = null;
+      const storage = { getItem: () => raw, setItem: (_: string, value: string) => { raw = value; } };
+      const personal = 'Z27S-ABCD-EFGH-JKMN-PQRS';
+      const gifts = ['Z27G-ABCD-EFGH-JKMN-PQRS', 'Z27G-1234-5678-9012-3456'];
+      expect(writeUnlock(storage, { edition: 2027, kind: 'self', token: token('self'), code: personal })).toBe(true);
+      for (const code of gifts) {
+        const next = unlockForDevice(storage, { edition: 2027, kind: 'gift', token: token('gift'), code });
+        expect(writeUnlock(storage, next)).toBe(true);
+      }
+      for (const arrival of ['paid', null] as const) {
+        const html = renderHtml(h(views.UnlockPanel, {
+          C: CODE_WORDS, unlock: readUnlock(storage)!, arrival, expanded: true,
+          onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, openCard: gifts[0],
+        }));
+        expect(html.match(/data-yearbook-send-gift/gu)).toHaveLength(2);
+        expect(html.match(/data-yearbook-gift-print-open/gu)).toHaveLength(2);
+        expect(html.match(/data-yearbook-copy-code/gu)).toHaveLength(3);
+        expect(html.match(/data-yearbook-email-code/gu)).toHaveLength(3);
+        expect(html.match(/aria-expanded="true"/gu)).toHaveLength(1);
+        const rows = html.split('data-yearbook-recovery').slice(1);
+        for (const [i, code] of [gifts[1], gifts[0], personal].entries()) {
+          expect(rows[i]).toContain(`<code>${code}</code>`);
+          expect(decodeURIComponent(rows[i])).toContain(`${PAGE_URL}#gift=${code}`);
+          expect(rows[i]).toContain(i === 2 ? CODE_WORDS.recoveryNote : CODE_WORDS.giftRecoveryNote);
+        }
+        expect(html).toContain(CODE_WORDS.personalCodeLabel);
+        expect(html.indexOf(personal)).toBeGreaterThan(html.lastIndexOf('data-yearbook-send-gift'));
+      }
+    });
+
     it('shows the code to keep once a payment is confirmed: copy it, email it to yourself, and why', () => {
       const code = 'Z27S-ABCD-EFGH-JKMN-PQRS';
       const html = renderHtml(h(views.UnlockPanel, {
         C: CHECKOUT_WORDS, unlock: { edition: 2027, kind: 'self', token: 'x', code }, arrival: 'paid', expanded: false,
-        onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, cardOpen: false,
+        onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, openCard: null,
       }));
       expect(html).toContain(`<p class="yb-recovery__code"><span class="yb-recovery__label">Your code</span> <code>${code}</code></p>`);
       expect(html).toContain('<button type="button" class="btn btn--ghost" data-yearbook-copy-code="true"><span>Copy code</span></button>');
@@ -1121,14 +1160,14 @@ describe('the checkout switch', () => {
       expect(html).not.toContain(CHECKOUT_WORDS.giftSend);
       // One tap copies it and says so.
       const island = strip(readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8'));
-      const copy = island.slice(island.indexOf('async function copyCode() {'), island.indexOf('async function sendGift() {'));
-      expect(copy).toContain('await navigator.clipboard.writeText(unlock.code);');
+      const copy = island.slice(island.indexOf('async function copyCode('), island.indexOf('async function sendGift('));
+      expect(copy).toContain('await navigator.clipboard.writeText(value);');
       expect(copy).toContain('setCodeStatus(C.copied);');
       expect(CHECKOUT_WORDS.copied).toBe('Code copied.');
       // A device that already kept its unlock shows one line that opens the same.
       const kept = renderHtml(h(views.UnlockPanel, {
         C: CHECKOUT_WORDS, unlock: { edition: 2027, kind: 'self', token: 'x', code }, arrival: null, expanded: false,
-        onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, cardOpen: false,
+        onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, openCard: null,
       }));
       expect(kept).toBe(`<p class="yb-unlock__line"><span>${CHECKOUT_WORDS.keptLine}</span><button type="button" class="yb-unlock__toggle" aria-expanded="false" aria-controls="yb-unlock-open" data-yearbook-kept="true">Show your code</button></p>`);
     });
@@ -1207,7 +1246,7 @@ describe('the checkout switch', () => {
       const token = `${Buffer.from(JSON.stringify({ e: 2027, k: 'gift', d: '2026-12-08' })).toString('base64url')}.${'A'.repeat(43)}`;
       const giftUnlock = { edition: 2027 as const, kind: 'gift' as const, token, code };
       const panel = (unlock: typeof giftUnlock & { redeemed?: boolean }, expanded: boolean) => renderHtml(h(views.UnlockPanel, {
-        C: CHECKOUT_WORDS, unlock, arrival: null, expanded, onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, cardOpen: false,
+        C: CHECKOUT_WORDS, unlock, arrival: null, expanded, onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, openCard: null,
       }));
       // Reloaded, the page says nothing of how the unlock came (arrival null): the redeemed mark alone keeps the recipient's view.
       for (const expanded of [false, true]) {
@@ -1235,15 +1274,17 @@ describe('the checkout switch', () => {
       expect(readUnlock(storage)).not.toHaveProperty('redeemed');
       // The island gives the gift card and Send the gift a real code only for a gift bought here.
       const island = strip(readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8'));
-      expect(island).toContain("const giftCode = unlock?.kind === 'gift' && !unlock.redeemed ? unlock.code : null;");
-      expect(island.slice(island.indexOf('async function sendGift() {'), island.indexOf('function toggleGift() {'))).toContain('if (!giftCode || !C) return;');
+      expect(island).toContain('purchasedGiftCodes(unlock)');
+      expect(island).toContain("const recipient = unlock?.kind === 'gift' && unlock.redeemed;");
+      expect(island).toContain('data-giving={CHECKOUT_ENABLED && !recipient');
+      expect(island.slice(island.indexOf('async function sendGift('), island.indexOf('function toggleGift('))).toContain('if (!gifts.includes(value) || !C) return;');
       expect(island).toContain('{unlocked && giftCode && giftSection}');
     });
 
     it('greets an arriving gift once: the panel under the chooser leaves the greeting to it and points up to the chooser', () => {
       const unlock = { edition: 2027 as const, kind: 'gift' as const, token: 'x', code: 'Z27G-ABCD-EFGH-JKMN-PQRS', redeemed: true };
       const panel = (greeted: boolean, expanded: boolean) => renderHtml(h(views.UnlockPanel, {
-        C: CHECKOUT_WORDS, unlock, arrival: 'code', greeted, expanded, onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, cardOpen: false,
+        C: CHECKOUT_WORDS, unlock, arrival: 'code', greeted, expanded, onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, openCard: null,
       }));
       // While the chooser greets the reader, the panel directly beneath it does not say the same sentence again.
       for (const expanded of [false, true]) {
@@ -1309,9 +1350,10 @@ describe('the checkout switch', () => {
           onCopy: () => {},
           onSend: () => {},
           onCard: () => {},
-          cardOpen: false,
+          openCard: null,
         }));
-        expect(html).toContain(`<p class="sharing-note">${CHECKOUT_WORDS.recoveryNote}</p>`);
+        const note = kind === 'gift' ? CHECKOUT_WORDS.giftRecoveryNote : CHECKOUT_WORDS.recoveryNote;
+        expect(html).toContain(`<p class="sharing-note">${note}</p>`);
       }
     });
   });

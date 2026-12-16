@@ -988,7 +988,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // The hero film and its posters again, v6: the same film with the Cancer circle's glyph laid level
   // (scripts/build-hero-clip-cancer.py, 2026-12-10), on the day of the daily edition it was built with, last so it wins.
   ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-10'] as const),
-  // The 2027 almanac's gift and code entry.
+  // The 2027 almanac's gift and code entry, including disclosures during a sales pause.
+  ['/privacy/', '2026-12-16'] as const,
+  ['/terms/', '2026-12-16'] as const,
   ['/2027-yearbook/', '2026-12-16'] as const,
   // Live trust fixes (2026-12-10): the occasions page's answer on the timing note under a planned day's card, the
   // compatibility page's invite line (the comparison opens on the invited person's own device), and the English

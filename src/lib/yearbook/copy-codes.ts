@@ -28,6 +28,7 @@ export const CODE_WORDS = {
   keptLine: 'The full year is open here.',
   keptShow: 'Show your code',
   keptShowGift: 'Your code and gift card',
+  keptShowGifts: 'Show your codes and gift cards',
   giftReadyTitle: 'Your gift is ready to send',
   giftReadyBody: 'Send the link or print the card. Whoever opens it reads the full 2027 almanac from their own chart, on their own phone or computer.',
   giftSend: 'Send the gift',
@@ -41,6 +42,8 @@ export const CODE_WORDS = {
   // ── Keeping the code (a browser can clear what it stores) ───────────
   recoveryLabel: 'Your code',
   giftCodeLabel: 'Gift code',
+  giftRecoveryNote: 'Keep a copy of this gift code until you send it. Anyone with the code can open the full almanac.',
+  storageFailed: 'This browser could not save your code. Copy or email it before leaving this page.',
   personalCodeLabel: 'Your own Almanac code',
   copyCode: 'Copy code',
   copied: 'Code copied.',

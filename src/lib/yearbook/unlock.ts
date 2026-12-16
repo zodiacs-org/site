@@ -5,7 +5,8 @@
  * the code that opens the almanac again, and, for a code opened here rather
  * than a payment made here, that it was redeemed, so a gift's recipient is
  * never offered the buyer's way to send it; never a name, an email, a payment
- * detail or a birth detail. Reading never writes. An unlock kept before the
+ * detail or a birth detail. Purchases keep a separate list of gift codes
+ * alongside the personal code. Reading never writes. An unlock kept before the
  * redeemed mark existed reads as it always did.
  *
  * The reading itself is worked out on the device, so the unlock is a gate on
@@ -34,6 +35,8 @@ export interface AlmanacUnlock {
   redeemed?: boolean;
   /** A buyer's own recovery code, preserved when they buy a separate gift here. */
   personalCode?: string;
+  /** Gifts bought on this device, newest first. Never supplied by verification. */
+  giftCodes?: string[];
 }
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
@@ -56,18 +59,35 @@ export function unlockFromAnswer(answer: unknown): AlmanacUnlock | null {
   return checkedUnlock({ edition: EDITION, kind, token, code: giftCode, redeemed: false });
 }
 
-function checkedUnlock(value: { edition: unknown; kind: unknown; token: unknown; code: unknown; redeemed?: unknown; personalCode?: unknown }): AlmanacUnlock | null {
+function isGiftCode(code: unknown): code is string {
+  return typeof code === 'string' && code.startsWith('Z27G-') && CODE.test(code);
+}
+
+/** Older records have just the active code. A redeemed gift is never a purchase. */
+export function purchasedGiftCodes(unlock: AlmanacUnlock | null): string[] {
+  if (!unlock) return [];
+  const current = unlock.kind === 'gift' && !unlock.redeemed ? [unlock.code] : [];
+  const codes = [...current, ...(unlock.giftCodes ?? [])].filter(isGiftCode);
+  return [...new Set(codes)].filter((code) => !unlock.redeemed || code !== unlock.code);
+}
+
+function checkedUnlock(value: Partial<Record<keyof AlmanacUnlock, unknown>>): AlmanacUnlock | null {
   if (value.edition !== EDITION || (value.kind !== 'self' && value.kind !== 'gift')) return null;
   if (typeof value.token !== 'string' || typeof value.code !== 'string' || !CODE.test(value.code)) return null;
+  if ((value.kind === 'gift') !== isGiftCode(value.code)) return null;
   const match = PASS.exec(value.token);
   if (!match) return null;
   const payload = decodePayload(match[1]) as { e?: unknown; k?: unknown } | null;
   if (!payload || payload.e !== EDITION || payload.k !== value.kind) return null;
   const unlock: AlmanacUnlock = { edition: EDITION, kind: value.kind, token: value.token, code: value.code };
   if (value.redeemed === true) unlock.redeemed = true;
-  if (value.kind === 'gift' && !unlock.redeemed && typeof value.personalCode === 'string'
+  if (value.kind === 'gift' && typeof value.personalCode === 'string'
     && value.personalCode.startsWith('Z27S-') && CODE.test(value.personalCode)) {
     unlock.personalCode = value.personalCode;
+  }
+  if (Array.isArray(value.giftCodes)) {
+    const gifts = purchasedGiftCodes({ ...unlock, giftCodes: value.giftCodes });
+    if (gifts.length) unlock.giftCodes = gifts;
   }
   return unlock;
 }
@@ -78,18 +98,25 @@ export function readUnlock(storage: Store | null | undefined): AlmanacUnlock | n
     const raw = storage?.getItem(UNLOCK_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Record<string, unknown>;
-    return checkedUnlock({ edition: parsed.edition, kind: parsed.kind, token: parsed.token, code: parsed.code, redeemed: parsed.redeemed, personalCode: parsed.personalCode });
+    return checkedUnlock({
+      edition: parsed.edition, kind: parsed.kind, token: parsed.token, code: parsed.code ?? parsed.giftCode,
+      redeemed: parsed.redeemed, personalCode: parsed.personalCode, giftCodes: parsed.giftCodes,
+    });
   } catch {
     return null;
   }
 }
 
-/** Preserve a personal code when buying a gift, separate from the code to send. */
+/** Merge with the latest device record, even when another tab completed a payment. */
 export function unlockForDevice(storage: Store | null, next: AlmanacUnlock): AlmanacUnlock {
-  if (next.kind !== 'gift' || next.redeemed) return next;
   const kept = readUnlock(storage);
   const personalCode = kept?.kind === 'self' ? kept.code : kept?.personalCode;
-  return personalCode ? { ...next, personalCode } : next;
+  const giftCodes = [...new Set([...purchasedGiftCodes(next), ...purchasedGiftCodes(kept)])];
+  return {
+    ...next,
+    ...(next.kind === 'gift' && personalCode && { personalCode }),
+    ...(giftCodes.length && { giftCodes }),
+  };
 }
 
 /** Keeps an unlock on this device, its known fields alone; false when storage refuses it (private browsing, full storage). */

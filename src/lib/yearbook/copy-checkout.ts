@@ -44,6 +44,7 @@ export const CHECKOUT_WORDS = {
   offerGift: 'Give it as a gift',
   giftPreview: 'Preview the gift card',
   directGift: 'Give the 2027 Almanac',
+  continueGift: 'Continue to Stripe',
   directGiftNote: 'Give someone their 2027 without needing to know their birth date. They enter it privately when they’re ready. For someone 13 or older.',
   giftPrice: '$12 once, paid on Stripe. You get a code to pass on.',
   offerGiftNote: 'A gift comes with a code for someone 13 or older. Whoever has it opens the full almanac from their own chart, on their own phone or computer, so you never need their birth details.',

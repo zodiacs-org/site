@@ -25,8 +25,8 @@
  * "Save this chart on this device" in the offer before paying, which saves
  * the chart as any "Save this chart" on the site does
  * (src/lib/yearbook/keep-chart.ts); unticked, as it starts, nothing typed is
- * stored. The checkout (built in only with PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1)
- * sends the kind, the payment session's id or a code, and nothing else. Back
+ * stored. Checkout sends only the kind. In sales and codes-only builds,
+ * verification sends just the payment session's id or a code. Back
  * from Stripe, the session's id stays in the address until the payment is
  * confirmed or refused, so a reload or Try again can ask again
  * (confirmReturnedSession, in the checkout client); once it is confirmed, a
@@ -102,7 +102,7 @@ import type { ReturnChartWait, TypedReading } from '../lib/yearbook/keep-chart';
 import type { UnlockArrival } from './Yearbook2027Checkout';
 import { eclipseMarks, PLANET_SIGN, retrogradeLoops } from '../lib/yearbook/sky-marks';
 import { almanacMinor } from '../lib/yearbook/guards';
-import { deviceStorage, readUnlock, unlockForDevice, writeUnlock, type AlmanacUnlock } from '../lib/yearbook/unlock';
+import { deviceStorage, purchasedGiftCodes, readUnlock, unlockForDevice, writeUnlock, type AlmanacUnlock } from '../lib/yearbook/unlock';
 import { yearbookCover, yearbookCoverQuery, yearbookCoverShare, yearbookCoverShareText, yearbookCoverShareUrl } from '../lib/yearbook/share';
 import {
   GIFT_LINE_LIMITS,
@@ -567,6 +567,8 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   const [saveChoice, setSaveChoice] = useState(false);
   const [dedication, setDedication] = useState('');
   const [giftOpen, setGiftOpen] = useState(false);
+  const [selectedGift, setSelectedGift] = useState<string | null>(null);
+  const [storageFailed, setStorageFailed] = useState(false);
   const [giftTo, setGiftTo] = useState('');
   const [giftFrom, setGiftFrom] = useState('');
   const [giftNote, setGiftNote] = useState('');
@@ -602,7 +604,8 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   const chosen = charts.find((chart) => chart.id === selected) ?? explicitSelfChart(charts) ?? charts[0] ?? null;
   const unlocked = unlock !== null;
   // The card carries a real code only for a gift bought here; otherwise it is the sample. A gift opened here with its code is the recipient's, never to send on.
-  const giftCode = unlock?.kind === 'gift' && !unlock.redeemed ? unlock.code : null;
+  const gifts = useMemo(() => purchasedGiftCodes(unlock), [unlock]);
+  const giftCode = selectedGift && gifts.includes(selectedGift) ? selectedGift : gifts[0] ?? null;
   const giftUrl = giftCardUrl(giftCode);
 
   useEffect(() => {
@@ -887,7 +890,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   function keep(next: AlmanacUnlock, how: Exclude<UnlockArrival, null>) {
     const storage = deviceStorage();
     const local = unlockForDevice(storage, next);
-    writeUnlock(storage, local);
+    setStorageFailed(!writeUnlock(storage, local));
     setUnlock(local);
     setArrival(how);
     setArriving(null);
@@ -1031,10 +1034,10 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     }
   }
 
-  async function copyCode() {
+  async function copyCode(value: string) {
     if (!unlock || !C) return;
     try {
-      await navigator.clipboard.writeText(unlock.code);
+      await navigator.clipboard.writeText(value);
       setCodeStatus(C.copied);
     } catch {
       setCodeStatus(C.copyFailed);
@@ -1042,9 +1045,9 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   }
 
   /** Sends a bought gift: the phone's share sheet where there is one, else the link copied, with words that name no one and no price. */
-  async function sendGift() {
-    if (!giftCode || !C) return;
-    const url = giftCardUrl(giftCode);
+  async function sendGift(value: string) {
+    if (!gifts.includes(value) || !C) return;
+    const url = giftCardUrl(value);
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({ title: C.giftSendTitle, text: C.giftSendText, url });
@@ -1061,8 +1064,17 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     }
   }
 
-  function toggleGift() {
-    const next = !giftOpen;
+  function toggleGift(value: string | null) {
+    const changed = value !== selectedGift;
+    if (changed) {
+      // Never put the previous recipient's message on a different card.
+      setGiftTo('');
+      setGiftFrom('');
+      setGiftNote('');
+      setGiftQr(null);
+      setSelectedGift(value);
+    }
+    const next = changed || !giftOpen;
     setGiftOpen(next);
     if (!next) return;
     requestAnimationFrame(() => {
@@ -1072,9 +1084,9 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   }
 
   function closeGift() {
+    const opener = document.querySelector<HTMLButtonElement>('[data-yearbook-gift-toggle][aria-expanded="true"]');
     setGiftOpen(false);
-    // Focus goes back to the button that opened the card, in whichever panel is showing.
-    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[data-yearbook-gift-toggle]')?.focus());
+    requestAnimationFrame(() => opener?.focus());
   }
 
   function printCard() {
@@ -1122,10 +1134,11 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
       status={offerStatus}
       giftOpen={giftOpen}
       onBuy={(kind) => { void buy(kind); }}
-      onGiftToggle={toggleGift}
+      onGiftToggle={() => toggleGift(null)}
     >{giftSection}</V.AlmanacOffer>
     : null;
-  const directGift = canOffer && V && (unlocked || (!edition && !codeOpen))
+  const recipient = unlock?.kind === 'gift' && unlock.redeemed;
+  const directGift = canOffer && !recipient && V && (unlocked || (!edition && !codeOpen))
     ? <V.DirectGift C={sales} unlocked={unlocked} busy={offerBusy !== null} onBuy={buy} />
     : null;
   // A code arriving in a link greets the reader in the chooser, by its kind, until a chart is open.
@@ -1164,7 +1177,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     </form>
 
     {CODES_ENABLED && <section class="yb-unlock" ref={stripRef}
-      data-giving={CHECKOUT_ENABLED && !edition && !codeOpen && arrival === null ? '' : undefined}
+      data-giving={CHECKOUT_ENABLED && !recipient && !edition && !codeOpen && arrival === null ? '' : undefined}
       aria-label={C ? (unlocked ? C.unlockedTitle : C.codeLabel) : undefined}
       data-yearbook-unlock data-ready={C ? '' : undefined}>
       {C && V && <div class="yb-unlock__cell">
@@ -1176,15 +1189,16 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
             greeted={welcome !== null}
             expanded={keptOpen}
             onExpand={() => setKeptOpen(true)}
-            onCopy={() => { void copyCode(); }}
-            onSend={() => { void sendGift(); }}
+            onCopy={copyCode}
+            onSend={sendGift}
             onCard={toggleGift}
-            cardOpen={giftOpen}
+            openCard={giftOpen ? giftCode : null}
             giftOffer={directGift}
           />
           : <V.CodeBox C={C} open={codeOpen} code={code} busy={offerBusy !== null} onOpen={() => setCodeOpen(true)} onCode={setCode} onSubmit={redeem} />}
       </div>}
       {!unlock && directGift}
+      {C && storageFailed && <p class="yb-unlock__status" role="alert">{C.storageFailed}</p>}
       <p class="yb-unlock__status" role="status">{codeStatus || (!offer && offerStatus)}</p>
       {C && retrySession && <button type="button" class="btn btn--ghost yb-unlock__retry" disabled={offerBusy !== null} onClick={() => { void confirmSession(retrySession); }} data-yearbook-verify-retry><span>{C.verifyRetry}</span></button>}
       {C && retryCode && <button type="button" class="btn btn--ghost yb-unlock__retry" disabled={offerBusy !== null} onClick={() => { void openArrivingCode(retryCode); }} data-yearbook-code-retry><span>{C.verifyRetry}</span></button>}

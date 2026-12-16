@@ -11,7 +11,7 @@ import type { CodeWords } from '../lib/yearbook/copy-codes';
 import type { CheckoutWords } from '../lib/yearbook/copy-checkout';
 import { ALMANAC_PATH, FREE_MONTH, MONTH_SEASON_SIGNS } from '../lib/yearbook/edition';
 import { GIFT_LINE_LIMITS, SAMPLE_GIFT_CODE, codeEmailHref } from '../lib/yearbook/gift-card';
-import type { AlmanacUnlock } from '../lib/yearbook/unlock';
+import { purchasedGiftCodes, type AlmanacUnlock } from '../lib/yearbook/unlock';
 import AlmanacEmblemPrint, { type EmblemMarks } from '../components/yearbook/AlmanacEmblemPrint';
 
 const CHECKOUT_ENABLED = import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1';
@@ -78,15 +78,20 @@ export function DirectGift({ C, unlocked, busy, onBuy }: {
   onBuy: (kind: 'gift') => void;
 }) {
   if (!CHECKOUT_ENABLED) return null;
-  return <div class="yb-direct-gift">
+  const offer = <div class="yb-direct-gift">
     <button type="button" class="btn btn--ghost" disabled={busy} onClick={() => onBuy('gift')} data-yearbook-checkout="gift" aria-describedby="yb-gift-terms">
-      <span>{unlocked ? C.offerGift : C.directGift}</span>
+      <span>{unlocked ? C.offerGift : C.continueGift}</span>
     </button>
     <div id="yb-gift-terms">
       <p>{C.directGiftNote}</p>
       <p>{C.giftPrice}</p>
     </div>
   </div>;
+  if (unlocked) return offer;
+  return <details class="yb-gift-details">
+    <summary class="btn btn--ghost"><span>{C.directGift}</span></summary>
+    {offer}
+  </details>;
 }
 
 /**
@@ -153,41 +158,50 @@ export function AlmanacOffer({ C, edition, typed, save, onSave, busy, status, gi
 /** How this page opened the full year: a payment confirmed here, or a code (typed, or from a gift's or a reopen link). Null for an unlock the device already kept. */
 export type UnlockArrival = 'paid' | 'code' | null;
 
-/**
- * The full year, open on this device, under the chooser. After a payment:
- * its title and what to do next (a gift's buyer leads with sending it, then
- * printing its card, with opening the almanac a quiet link), and the code
- * itself with a copy button, an email to yourself and why to keep it. After
- * a code, which the reader already holds: the title and one line, with the
- * code a tap away; while the chooser above greets the reader with that same
- * title, the panel leaves it to the chooser and keeps its line. A device that
- * already kept its unlock shows one line that opens the same, gift card
- * included only for a gift bought on this device: a gift opened here with its
- * code (unlock.redeemed) is the recipient's, after a reload too, and is never
- * offered to send. The email holds the code and its reopen link and nothing
- * else.
- */
-export function UnlockPanel({ C, unlock, arrival, expanded, onExpand, onCopy, onSend, onCard, cardOpen, greeted = false, giftOffer }: {
+/** The code and both recovery actions always refer to the same purchase. */
+function RecoveryCode({ C, code, label, gift, onCopy }: {
+  C: CodeWords;
+  code: string;
+  label: string;
+  gift: boolean;
+  onCopy: (code: string) => void;
+}) {
+  return <div class="yb-recovery" data-yearbook-recovery>
+    <p class="yb-recovery__code"><span class="yb-recovery__label">{label}</span> <code>{code}</code></p>
+    <div class="yb-recovery__actions">
+      <button type="button" class="btn btn--ghost" onClick={() => onCopy(code)} data-yearbook-copy-code><span>{C.copyCode}</span></button>
+      <a class="btn btn--ghost" href={codeEmailHref(code, { subject: C.emailSubject, body: C.emailBody })} data-yearbook-email-code><span>{C.emailCode}</span></a>
+    </div>
+    <p class="sharing-note">{gift ? C.giftRecoveryNote : C.recoveryNote}</p>
+  </div>;
+}
+
+/** A payment opens the panel immediately. On a return visit the codes are one tap away. */
+export function UnlockPanel({ C, unlock, arrival, expanded, onExpand, onCopy, onSend, onCard, openCard, greeted = false, giftOffer }: {
   C: CodeWords;
   unlock: AlmanacUnlock;
   arrival: UnlockArrival;
   expanded: boolean;
   onExpand: () => void;
-  onCopy: () => void;
-  onSend: () => void;
-  onCard: () => void;
-  cardOpen: boolean;
+  onCopy: (code: string) => void;
+  onSend: (code: string) => void;
+  onCard: (code: string) => void;
+  openCard: string | null;
   /** The chooser above already greets the reader with the code's title. */
   greeted?: boolean;
   /** A separate new gift, never a prompt on a code arrival or a recipient's device. */
   giftOffer?: ComponentChildren;
 }) {
   const gift = unlock.kind === 'gift';
-  // Only a gift bought on this device is the buyer's to send; a redeemed one is the recipient's.
-  const sendable = gift && unlock.redeemed !== true;
+  const recipient = gift && (arrival === 'code' || unlock.redeemed);
+  const sendable = gift && !recipient;
   const buyer = arrival === 'paid' && sendable;
   const give = CHECKOUT_ENABLED && arrival !== 'code' && !buyer && (!gift || sendable) && giftOffer;
-  const show = <button type="button" class="yb-unlock__toggle" aria-expanded="false" aria-controls="yb-unlock-open" onClick={onExpand} data-yearbook-kept>{sendable && arrival === null ? C.keptShowGift : C.keptShow}</button>;
+  const gifts = arrival === 'code' ? [] : purchasedGiftCodes(unlock);
+  const personal = gift ? unlock.personalCode : unlock.code;
+  const multiple = gifts.length > 1 || (gifts.length === 1 && !!personal);
+  const showLabel = multiple ? C.keptShowGifts : gifts.length ? C.keptShowGift : C.keptShow;
+  const show = <button type="button" class="yb-unlock__toggle" aria-expanded="false" aria-controls="yb-unlock-open" onClick={onExpand} data-yearbook-kept>{showLabel}</button>;
   if (arrival === null && !expanded) return <><p class="yb-unlock__line"><span>{C.keptLine}</span>{show}</p>{give}</>;
   const title = buyer ? C.giftReadyTitle : arrival === 'code' ? (gift ? C.giftOpenTitle : C.codeOpenTitle) : C.unlockedTitle;
   const body = buyer ? C.giftReadyBody : arrival === 'code' ? C.giftOpenBody : C.unlockedBody;
@@ -198,24 +212,22 @@ export function UnlockPanel({ C, unlock, arrival, expanded, onExpand, onCopy, on
       <p class="yb-unlock__body">{body} {show}</p>
     </div>;
   }
-  // A recipient's gift needs no sending; the buyer's, or a gift bought on this device and kept, does.
-  const giftActions = sendable && arrival !== 'code';
   return <div id="yb-unlock-open" class="yb-unlock__open" data-arrival={arrival ?? 'kept'} data-kind={unlock.kind}>
     {heading}
     <p class="yb-unlock__body">{body}</p>
-    {giftActions && <div class={buyer ? 'yb-unlock__actions' : 'yb-unlock__actions yb-unlock__actions--quiet'}>
-      <button type="button" class={buyer ? 'btn btn--primary' : 'btn btn--ghost'} onClick={onSend} data-yearbook-send-gift><span>{C.giftSend}</span>{buyer && <span class="orb" aria-hidden="true">↗</span>}</button>
-      <button type="button" class="btn btn--ghost" aria-expanded={cardOpen} aria-controls="yb-gift" onClick={onCard} data-yearbook-gift-print-open data-yearbook-gift-toggle><span>{C.giftPrintCard}</span></button>
-    </div>}
-    <div class="yb-recovery" data-yearbook-recovery>
-      <p class="yb-recovery__code"><span class="yb-recovery__label">{sendable ? C.giftCodeLabel : C.recoveryLabel}</span> <code>{unlock.code}</code></p>
-      <div class="yb-recovery__actions">
-        <button type="button" class="btn btn--ghost" onClick={onCopy} data-yearbook-copy-code><span>{C.copyCode}</span></button>
-        <a class="btn btn--ghost" href={codeEmailHref(unlock.code, { subject: C.emailSubject, body: C.emailBody })} data-yearbook-email-code><span>{C.emailCode}</span></a>
-      </div>
-      <p class="sharing-note">{C.recoveryNote}</p>
-      {unlock.personalCode && <p class="yb-recovery__code"><span class="yb-recovery__label">{C.personalCodeLabel}</span> <code>{unlock.personalCode}</code></p>}
-    </div>
+    {gifts.map((code, index) => {
+      const primary = buyer && code === unlock.code;
+      const label = gifts.length > 1 ? `${C.giftCodeLabel} ${gifts.length - index}` : C.giftCodeLabel;
+      return <div key={code} class="yb-purchase" role="group" aria-label={label} data-yearbook-purchase>
+        <div class="yb-unlock__actions">
+          <button type="button" class={primary ? 'btn btn--primary' : 'btn btn--ghost'} onClick={() => onSend(code)} data-yearbook-send-gift><span>{C.giftSend}</span>{primary && <span class="orb" aria-hidden="true">↗</span>}</button>
+          <button type="button" class="btn btn--ghost" aria-expanded={openCard === code} aria-controls="yb-gift" onClick={() => onCard(code)} data-yearbook-gift-print-open data-yearbook-gift-toggle><span>{C.giftPrintCard}</span></button>
+        </div>
+        <RecoveryCode C={C} code={code} label={label} gift onCopy={onCopy} />
+      </div>;
+    })}
+    {recipient && <RecoveryCode C={C} code={unlock.code} label={C.recoveryLabel} gift={false} onCopy={onCopy} />}
+    {personal && <RecoveryCode C={C} code={personal} label={gifts.length ? C.personalCodeLabel : C.recoveryLabel} gift={false} onCopy={onCopy} />}
     {give}
     {buyer && <a class="yb-unlock__quiet" href="#almanac" data-yearbook-start>{C.openUnlocked}</a>}
   </div>;

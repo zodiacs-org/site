@@ -312,19 +312,45 @@ describe('verify', () => {
     expect(readUnlock(storage)).toEqual(unlock);
   });
 
-  it('keeps the personal recovery code separate from the gift bought on an unlocked device', () => {
+  it('keeps every purchased gift and the personal code across payments and reloads', () => {
     const store = new Map<string, string>();
     const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value); } };
-    const self = issueCode('self', SESSION, SECRET);
-    writeUnlock(storage, { edition: 2027, kind: 'self', code: self, token: issueUnlockToken('self', SECRET) });
-    for (const seed of ['first', 'second']) {
-      const code = issueCode('gift', seed, SECRET);
+    const personal = { edition: 2027, kind: 'self', code: issueCode('self', SESSION, SECRET), token: issueUnlockToken('self', SECRET) } as const;
+    expect(writeUnlock(storage, personal)).toBe(true);
+    const gifts = ['first', 'second', 'third'].map((seed) => issueCode('gift', seed, SECRET));
+    for (const [index, code] of gifts.entries()) {
       const gift = { edition: 2027, kind: 'gift', code, token: issueUnlockToken('gift', SECRET) } as const;
-      expect(writeUnlock(storage, unlockForDevice(storage, gift))).toBe(true);
-      expect(readUnlock(storage)).toEqual({ ...gift, personalCode: self });
-      expect(giftCardUrl(readUnlock(storage)!.code)).toBe(`https://zodiacs.org/2027-yearbook/#gift=${code}`);
+      // Replaying a successful return must not make a second copy of the gift.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        expect(writeUnlock(storage, unlockForDevice(storage, gift))).toBe(true);
+        const kept = readUnlock(storage)!;
+        expect(kept).toEqual({ ...gift, personalCode: personal.code, giftCodes: gifts.slice(0, index + 1).reverse() });
+        for (const saved of kept.giftCodes!) {
+          expect(readCode(saved, SECRET)).toEqual({ kind: 'gift', code: saved });
+          expect(giftCardUrl(saved)).toBe(`https://zodiacs.org/2027-yearbook/#gift=${saved}`);
+        }
+      }
     }
+    expect(writeUnlock(storage, unlockForDevice(storage, personal))).toBe(true);
+    expect(readUnlock(storage)).toEqual({ ...personal, giftCodes: [...gifts].reverse() });
     expect([...store.keys()]).toEqual([UNLOCK_KEY]);
+  });
+
+  it('migrates a single paid code, filters malformed history and never adds a redeemed gift', () => {
+    const first = issueCode('gift', 'first', SECRET);
+    const second = issueCode('gift', 'second', SECRET);
+    const personal = issueCode('self', SESSION, SECRET);
+    const token = issueUnlockToken('gift', SECRET);
+    const gift = { edition: 2027, kind: 'gift', code: second, token } as const;
+    for (const legacy of [{ code: first }, { giftCode: first }]) {
+      let raw = JSON.stringify({ edition: 2027, kind: 'gift', token, ...legacy });
+      const storage = { getItem: () => raw, setItem: (_: string, value: string) => { raw = value; } };
+      expect(unlockForDevice(storage, gift).giftCodes).toEqual([second, first]);
+      raw = JSON.stringify({ ...gift, redeemed: true, giftCodes: [null, first, first, second, 'junk', personal] });
+      expect(readUnlock(storage)?.giftCodes).toEqual([first]);
+      expect(unlockForDevice(storage, { ...gift, redeemed: true }).giftCodes).toEqual([first]);
+      expect(unlockForDevice(null, { ...gift, redeemed: true })).not.toHaveProperty('giftCodes');
+    }
   });
 
   it('gives a gift purchase a gift code', async () => {

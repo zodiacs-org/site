@@ -24,17 +24,14 @@ function analyticsBranch(source, flagOn) {
   return (source.slice(0, start) + branch + source.slice(end + 2)).replaceAll("{' '}", ' ');
 }
 
-/**
- * A page's template with every `{yearbookCheckoutEnabled …}` expression
- * reduced as a build prints it with PUBLIC_YEARBOOK_CHECKOUT_ENABLED on or
- * off: `&& (…)` and `&& '…'` keep their content or drop it, `? '…' : '…'`
- * keeps one string. The frontmatter is left out, so only what the page
- * prints is read; what the switch prints is collected in printedParts.
- */
-function yearbookBranch(source, on, printedParts = []) {
-  const open = '{yearbookCheckoutEnabled';
+/** Reduce the outer disclosure gate, then the price branch inside it. */
+function yearbookBranch(source, checkout, printedParts = [], codes = false) {
   let template = source.slice(source.indexOf('---', 3) + 3);
-  for (let start = template.indexOf(open); start >= 0; start = template.indexOf(open)) {
+  const gate = /\{yearbook(?:Checkout|Codes)Enabled/u;
+  for (let match = gate.exec(template); match; match = gate.exec(template)) {
+    const start = match.index;
+    const open = match[0];
+    const on = checkout || (open === '{yearbookCodesEnabled' && codes);
     let depth = 0;
     let end = start;
     for (; end < template.length; end += 1) {
@@ -44,7 +41,11 @@ function yearbookBranch(source, on, printedParts = []) {
     const body = template.slice(start + open.length, end).trim();
     let printed;
     if (body.startsWith('&& (')) printed = on ? body.slice(4, body.lastIndexOf(')')) : '';
-    else if (/^&& '[^']*'$/u.test(body)) printed = on ? body.slice(4, -1) : '';
+    else if (body.startsWith('? (')) {
+      const [sale, pause] = body.slice(3, -1).split(') : (');
+      if (!pause) throw new Error('Missing sales pause wording');
+      printed = on ? sale : pause;
+    } else if (/^&& '[^']*'$/u.test(body)) printed = on ? body.slice(4, -1) : '';
     else {
       const ternary = /^\?\s*'([^']*)'\s*:\s*'([^']*)'$/u.exec(body);
       if (!ternary) throw new Error(`yearbookBranch: an expression of a shape it does not read: ${body.slice(0, 60)}`);
@@ -56,14 +57,16 @@ function yearbookBranch(source, on, printedParts = []) {
   return template.replaceAll("{' '}", ' ');
 }
 
-describe('the 2027 almanac’s payment wording, switched by PUBLIC_YEARBOOK_CHECKOUT_ENABLED', () => {
+describe('the 2027 almanac’s payment wording during sales and redemption', () => {
   const PAGES = [['/privacy/', 'src/pages/privacy/index.astro'], ['/terms/', 'src/pages/terms/index.astro']];
 
-  it('describes Stripe and the almanac payment only while PUBLIC_YEARBOOK_CHECKOUT_ENABLED is 1', async () => {
+  it('keeps payment and code disclosures during a sales pause and shows a price only during sales', async () => {
     for (const [route, path] of PAGES) {
       const source = await read(path);
       expect(source, path).toContain("const yearbookCheckoutEnabled = import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1';");
+      expect(source, path).toContain("const yearbookCodesEnabled = yearbookCheckoutEnabled || import.meta.env.PUBLIC_YEARBOOK_CODES_ENABLED === '1';");
       const off = normalizeLegalHtml(yearbookBranch(source, false));
+      const paused = normalizeLegalHtml(yearbookBranch(source, false, [], true));
       const gated = [];
       const on = normalizeLegalHtml(yearbookBranch(source, true, gated));
       expect(gated.length, path).toBeGreaterThan(0);
@@ -73,7 +76,22 @@ describe('the 2027 almanac’s payment wording, switched by PUBLIC_YEARBOOK_CHEC
       if (route === '/terms/') expect(off, `${path} off`).not.toMatch(/almanac/iu);
       expect(on, `${path} on`).toMatch(/Stripe/u);
       expect(on, `${path} on`).toContain('$12');
-      // Both branches keep the approved copy, carry no forbidden phrase and no long dash.
+      expect(on).not.toContain('New sales are paused.');
+      expect(paused).toContain('New sales are paused.');
+      expect(paused).not.toMatch(/\$12|one part you pay for/u);
+      for (const html of [on, paused]) {
+        expect(html).toContain('Stripe');
+        if (route === '/privacy/') {
+          expect(html).toContain('your browser sends the code to our server to check it');
+          expect(html).toContain('any gift codes you buy here stay in local storage in this browser');
+          expect(html).toContain('Our server asks Stripe whether that payment is complete');
+        } else {
+          expect(html).toContain('A gift comes with one gift code to pass on.');
+          expect(html).toContain('put it right or refund you');
+        }
+      }
+      expect(legalPageProblems(route, paused), `${path} paused`).toEqual([]);
+      // All three modes keep the approved copy, carry no forbidden phrase and no long dash.
       expect(legalPageProblems(route, off), `${path} off`).toEqual([]);
       expect(legalPageProblems(route, on), `${path} on`).toEqual([]);
       for (const part of gated) expect(part, `${path} on`).not.toMatch(/[–—]/u);
@@ -193,29 +211,23 @@ describe('the English legal pages approved on 20 November 2026', () => {
     expect(lede).not.toMatch(/[–—]/u);
   });
 
-  it('dates both pages to their approval days', async () => {
-    // Both pages are dated 7 December 2026 for the 2027 almanac's payment wording, and the privacy page also for the
-    // anonymous funnel counts' paragraph (ZOD-428), each shown only while its switch is on: dated in the change that
-    // adds it, so the date is right when the switch is set. The privacy page was dated 8 December 2026 for its sentence
-    // on the almanac's January edition and calendar file, and is dated 10 December 2026 for the owner-approved sentence
-    // on the two signs this browser remembers (the one picked on Today and the one of the last guide read), both shown
-    // in every build.
+  it('dates the sales pause disclosures and both sitemap entries together', async () => {
     const termsSource = await read('src/pages/terms/index.astro');
-    expect(termsSource, 'src/pages/terms/index.astro').toContain("const updated = '7 December 2026'");
-    expect(termsSource, 'src/pages/terms/index.astro').toContain("const modifiedAt = '2026-12-07T00:00:00.000Z'");
+    expect(termsSource, 'src/pages/terms/index.astro').toContain("const updated = '16 December 2026'");
+    expect(termsSource, 'src/pages/terms/index.astro').toContain("const modifiedAt = '2026-12-16T00:00:00.000Z'");
     const privacySource = await read('src/pages/privacy/index.astro');
-    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const updated = '10 December 2026'");
-    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const modifiedAt = '2026-12-10T00:00:00.000Z'");
+    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const updated = '16 December 2026'");
+    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const modifiedAt = '2026-12-16T00:00:00.000Z'");
     // The sitemap's later entries win: each page's last entry is its date, and the earlier ones stay.
     const sitemap = await read('src/pages/sitemap.xml.ts');
     expect(sitemap, '/terms/').toContain("['/terms/', '2026-11-20'] as const,");
-    const terms = "['/terms/', '2026-12-07'] as const,";
+    const terms = "['/terms/', '2026-12-16'] as const,";
     expect(sitemap, '/terms/').toContain(terms);
     expect(sitemap.lastIndexOf("['/terms/', '"), '/terms/').toBe(sitemap.indexOf(terms));
     expect(sitemap, '/privacy/').toContain("['/privacy/', '2026-11-28'] as const,");
     expect(sitemap, '/privacy/').toContain("['/privacy/', '2026-12-07'] as const,");
     expect(sitemap, '/privacy/').toContain("['/privacy/', '2026-12-08'] as const,");
-    const privacy = "['/privacy/', '2026-12-10'] as const,";
+    const privacy = "['/privacy/', '2026-12-16'] as const,";
     expect(sitemap, '/privacy/').toContain(privacy);
     expect(sitemap.lastIndexOf("['/privacy/', '"), '/privacy/').toBe(sitemap.indexOf(privacy));
   });

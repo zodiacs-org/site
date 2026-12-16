@@ -12,8 +12,9 @@ twelve months.
 | Codes only | Off | 1 | Also enter a code, follow a gift link or finish a payment already made |
 | Sales | 1 | Either | Also buy a personal edition or a gift |
 
-During sales, “Give the 2027 Almanac” sits under the chart chooser. A buyer
-can give someone 13 or older a code without entering any birth details.
+During sales, “Give the 2027 Almanac” under the chart chooser opens an
+offer with the one-time price, the minimum age of 13 and “Continue to Stripe”.
+A buyer can give a code without entering any birth details.
 A reader who already has their own edition can choose “Give it as a gift”
 under the chooser. A recipient opening a gift sees no purchase prompt.
 The personal offer still follows January. The hero never names a price.
@@ -30,9 +31,9 @@ says $12 or checkout, or offers any price but 0.
 
 Owner decisions this needs before the switch-on (AGENTS.md, "Anything that
 needs Dias's yes"): the $12 price and its wording, the privacy page and terms
-text for Stripe as payment processor (drafted on 2026-12-07 and shown only
-while the switch is on; see "The privacy page and the terms" below), the
-environment variables and the production switch itself.
+text for Stripe as payment processor and for sales pauses (see "The privacy
+page and the terms" below), the environment variables and the production
+switch itself.
 
 ## What it is made of
 
@@ -385,8 +386,12 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
   gift) is 80 bits of Crockford base32: a 24-bit nonce from the session id and
   a 56-bit HMAC tag. The same session always gives the same code; a code opens
   the almanac on any device, for whoever has it. Buying a gift keeps the
-  personal recovery code alongside the latest gift in the same device record.
-  Only the gift code goes on the card and in the gift link.
+  personal recovery code alongside every gift bought here in the same device
+  record. The `giftCodes` list includes earlier single-code purchases and
+  ignores repeated payment returns. A redeemed gift is never added to it.
+  Each code has its own copy and email actions. Each purchased gift also has
+  its own send and print actions. Only the selected gift code goes on the card
+  and in the gift link. Switching cards clears the previous card's optional lines.
 - There is no database. Codes and passes are checked by signature alone, so a
   code is not single-use, and a pass cannot be revoked except by rotating
   `YEARBOOK_UNLOCK_SECRET` (which invalidates every code and pass issued).
@@ -417,9 +422,11 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
 
 ## The privacy page and the terms
 
-Both pages carry the payment wording only while
-`PUBLIC_YEARBOOK_CHECKOUT_ENABLED` is `1` (the same switch, read at build
-time), and are dated 7 December 2026 so the date is right when it is set.
+Both pages carry the payment and code disclosures when either public switch
+is `1` at build time. Both are dated 16 December 2026. Only a sales build
+shows the price. During a pause the pages explain that existing codes still
+work. The privacy page describes how codes are verified and kept on the
+device. The terms keep the refund instructions available.
 The privacy page says Stripe processes the $12 payment on its own checkout
 page and handles the card and the receipt email under its own policy; that
 the server opens the checkout with nothing about the visitor, uses only the
@@ -430,7 +437,7 @@ like any address and the page removes at once; and that no birth detail
 reaches the server or Stripe. The terms set out the one-time payment, the
 gift code, digital delivery and refunds by email to admin@zodiacs.org, and
 their limitation of liability no longer calls the whole service free.
-`scripts/legal-pages-copy.test.mjs` holds both branches of both pages.
+`scripts/legal-pages-copy.test.mjs` checks all three modes on both pages.
 
 ## Switch-on (needs Dias's yes)
 
@@ -469,8 +476,13 @@ With owner approval, pause new sales by unsetting
 `PUBLIC_YEARBOOK_CHECKOUT_ENABLED`, setting `PUBLIC_YEARBOOK_CODES_ENABLED`
 to `1` and redeploying. Keep the original signing secret for existing codes
 and the Stripe key for payment returns. Check a personal code and a gift
-link on a fresh device. New checkout requests must return 404.
-With both switches off, both API actions return 404.
+link on a fresh device. Confirm that earlier payments can still finish and
+that every gift bought on this device can still be copied, shared and printed.
+Check `/privacy/#almanac-payments` for Stripe verification, code handling and
+local storage, and `/terms/#almanac` for delivery and refunds. Both sections
+must remain visible without a price. New checkout requests must return 404.
+With both switches off, both API actions return 404 and the payment sections
+are hidden.
 
 ## Verifying
 

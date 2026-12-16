@@ -120,16 +120,17 @@ describe('public legal identity', () => {
     // and on 28 November, when the owner accepted Vercel Web Analytics (GROWTH-2026-09-01),
     // and on 7 December, when it described the five anonymous funnel counts (ZOD-428).
     // Both changed on 7 December, when they gained the 2027 almanac's payment wording (Stripe as its
-    // payment processor, the one-time price, delivery and refunds), shown only while its checkout is on.
+    // payment processor, the one-time price, delivery and refunds). Both changed on 16 December
+    // to keep the disclosures available while sales are paused.
     // The privacy page changed again on 8 December, when it described the almanac's January edition and its
     // calendar file, shown in every build, and on 10 December, when it gained the owner-approved sentence on the
     // two signs this browser remembers: the one picked on Today and the one of the last guide read.
     expect(about).toContain("dateModified: '2026-11-19T00:00:00.000Z'");
-    expect(terms).toContain("const updated = '7 December 2026'");
-    expect(terms).toContain("const modifiedAt = '2026-12-07T00:00:00.000Z'");
+    expect(terms).toContain("const updated = '16 December 2026'");
+    expect(terms).toContain("const modifiedAt = '2026-12-16T00:00:00.000Z'");
     expect(privacy).toContain('<h2 id="ai-integrations">The Zodiacs app</h2>');
     expect(privacy).not.toContain('AI integration candidates');
-    expect(privacy).toContain("const updated = '10 December 2026'");
-    expect(privacy).toContain("const modifiedAt = '2026-12-10T00:00:00.000Z'");
+    expect(privacy).toContain("const updated = '16 December 2026'");
+    expect(privacy).toContain("const modifiedAt = '2026-12-16T00:00:00.000Z'");
   });
 });
