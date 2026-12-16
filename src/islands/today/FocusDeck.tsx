@@ -194,7 +194,7 @@ export default function FocusDeck({ days, chartName, sun, notice, weather, saveC
               </>
             )}
           </details>
-          <StoryShare key={date} story={{ date, sun, art, aspect, title, line: takeaway }} />
+          <StoryShare key={date} story={{ date, sun, art, aspect, title, line: takeaway, approximate: Boolean(notice) }} />
         </div>
       </div>
     </section>

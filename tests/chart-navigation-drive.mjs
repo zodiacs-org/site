@@ -111,9 +111,10 @@ async function drive(base, width, height, reducedMotion) {
       assert.equal(await page.inputValue('#birth-time'), '12:30', 'quick tap after ' + wait + 'ms');
     }
     await check('quick-taps');
-    await dock('profile');
-    await page.locator('[data-profile-identity] [data-visit-open]').waitFor();
-    await page.locator('.pfd__today').waitFor();
+    await page.locator('.nav__profile-shortcut').click();
+    await page.waitForURL(base + '/profile/');
+    await page.locator('[data-profile-identity] .identity-visit[data-visit-open]').waitFor();
+    await page.locator('.identity-guides').waitFor();
     assert.equal(await page.locator('.pfd__year').count(), 0);
     assert.equal(await page.locator('[data-card-share-toggle]').count(), 0);
     await check('me');
@@ -154,7 +155,7 @@ async function drive(base, width, height, reducedMotion) {
     await wheel();
     assert.ok(await page.locator('.field__time-switch').first().isChecked());
     await check('untimed');
-    await page.locator('[data-save-chart]').first().click();
+    await page.locator('.chart-glance__save [data-chart-reveal-save]').click();
     await page.locator('[data-your-page-ready]').waitFor({state:'attached'});
     await page.goto(base + '/today/', {waitUntil:'domcontentloaded'});
     await page.locator('[data-today-state="chart"]').waitFor({state:'attached'});

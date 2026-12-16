@@ -96,6 +96,7 @@ const jsonLd = [
 ];
 ---
 <Base
+  accountSurface
   stableTypography
   localTypography
   title={`Daily Horoscopes | ${dateLabel}, All 12 Signs | Zodiacs.org`}
@@ -175,6 +176,7 @@ const jsonLd = [
     </div>
     <script>
       import { loadVisit, visitReading } from '../../lib/profile/visit-chart';
+      import { profileAccessAllowed } from '../../lib/account-v2/profile-access-reader';
       import { loadProfile, explicitSelfChart } from '../../lib/profile/read-store';
       import { chartPlacements } from '../../components/PlacementList';
       function personalize() {
@@ -184,6 +186,9 @@ const jsonLd = [
         const chart = visitReading()?.chart ?? explicitSelfChart(loadProfile().charts);
         const sun = chart && chartPlacements(chart).find(p => p.label === 'Sun');
         const choice = sun?.slug ?? document.documentElement.dataset.yourSign;
+        // Keep the initial space while the account check is in flight. A
+        // revoked reading, in contrast, must disappear synchronously.
+        if (!choice && host.hidden && !profileAccessAllowed()) return;
         for (const article of host.querySelectorAll('article')) {
           article.hidden = article.dataset.sun !== choice;
           if (!article.hidden) {
@@ -278,6 +283,10 @@ const jsonLd = [
     :global(html[data-horo-reading]) .horo-personal { display:block; }
     :global(html[data-horo-reading]) .horo-personal[hidden] { visibility:hidden; }
     :global(html[data-horo-reading]) .horo-personal[hidden] article:first-child { display:block; }
+    :global(html[data-horo-reading]) .horo-personal[hidden] .horo-painting:first-child {
+      visibility:visible; background:var(--void-1); border-radius:22px;
+    }
+    :global(html[data-horo-reading]) .horo-personal[hidden] img { visibility:hidden; }
     .horo-personal article p { min-height:3lh; }
     .horo-personal article { background:var(--void-1); border:1px solid var(--hair-2); border-radius:22px; overflow:hidden; padding:0 18px 16px; }
     .horo-painting { aspect-ratio:2; margin:0 -18px -6px; position:relative; overflow:hidden; filter:saturate(.74) brightness(1.06); mask-image:linear-gradient(#000 73%, transparent); }

@@ -145,7 +145,7 @@ async function inspectReturningMobile(BASE, browser, fixtureProfile, state, expe
   const evidence = await page.evaluate(() => new Promise((resolveEvidence) => {
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const reading = document.querySelector('.today-reading--resolved');
-      const chartName = document.querySelector('.today-reading__chart-name');
+      const chartName = reading.querySelector('.focus-date h3');
       const body = reading.querySelector('.focus-reading');
       const bodyLast = body.querySelector('.focus-actions');
       const details = reading.querySelector('.today-private');

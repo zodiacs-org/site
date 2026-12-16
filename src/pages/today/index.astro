@@ -2306,6 +2306,10 @@ const monthDay = (iso: string) => ({
     .focus-why ul { padding-inline-start:18px; font-size:.9rem; color:var(--muted); }
     .today-reading--resolved > .today-method-details { display:none; }
     .today-reading--resolved > :is(.today-reading__head, .today-weather) { display:none; }
+    .today-reading--resolved > .today-reading__head:has([data-visit-open]) { display:block; }
+    .today-reading--resolved > .today-reading__head > :not([data-today-chart-source]) { display:none; }
+    .today-reading--resolved [data-today-chart-source] :is(a,button) { display:inline-flex; align-items:center; min-height:44px; }
+    .today-reading--resolved > .focus-deck { order:-1; }
     .focus-deck { display:block; container-type:inline-size; min-width:0; --sky:var(--sign-cancer); }
     .focus-hero, .focus-art { position:relative; height:clamp(90px, 100svh - 536px, 244px); margin-inline:-20px; background:center / cover; }
     .focus-art { margin:0; padding:18px 16px; }

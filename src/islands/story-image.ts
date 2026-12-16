@@ -16,6 +16,7 @@ export type Story =
       title: string;
       line: string;
       aspect: string;
+      approximate?: boolean;
     }
   | { signs: CardSign[] };
 type Pen = CanvasRenderingContext2D;
@@ -216,6 +217,11 @@ export async function storyFile(story: Story) {
     c.fillText(date + '  ·  ' + story.aspect, 540, 772, 924);
     verse(c, story.title, 995, 121, 315);
     verse(c, story.line, 1310, 71, 270, true);
+    if (story.approximate) {
+      c.fillStyle = '#b6d6eb';
+      c.font = '500 36px ' + sans;
+      c.fillText('Approximate reading · reference time', 540, 1538, 920);
+    }
   } else {
     sky(c, story);
     const rows = portrait(story.signs);
