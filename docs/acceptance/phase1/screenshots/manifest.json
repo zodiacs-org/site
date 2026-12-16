@@ -6,27 +6,27 @@
     "script": "tests/phase1-acceptance-drive.mjs",
     "contractVersion": 4
   },
-  "capturedAt": "2026-12-16T19:41:00.240Z",
+  "capturedAt": "2026-12-16T21:59:33.422Z",
   "browser": "Chromium 158.0.8127.88",
   "dailyDate": "2026-12-16",
   "publicationCanonicalSha256": "594326ede774aed9dcc49db41b8956c8615abf183c09fa4a516c71fbbeac8a01",
-  "templateSourceSha256": "066000eaf8736b850351a87716ecd835b317e8104708938b2197d943fadbc1e5",
+  "templateSourceSha256": "664639792d1a462ef90b10161ff0e2cd4cdb7226f8283464311e84f8bfdf3983",
   "renderPayloadSha256": {
     "daily": "c16df233784377727760f6f17e12f3c1e43a16e8432ca467e7669b0e8b64d90b",
     "dailyPublication": "1706848fe34cd5fe6c83f9575ace5d31386a0513206b535e04983715895d9d8f",
-    "dailyPublicationManifest": "04e246efb93ea6933720415daa282a34d3a2f56bb2da957e97d1ec019ccf2260",
+    "dailyPublicationManifest": "499c39e1e024620c10c255054dff111c45479f9fe8aeaa0339dd8f7ec022fbb7",
     "horoscopeProgram": "ccfae3c6b75654b3e1df55ccac308741c3dbe4f98c90876e6c3b345b2b58c172"
   },
   "buildReceipt": {
     "schema": "zodiacs.phase1-build-receipt.v1",
-    "builtAt": "2026-12-16T19:40:17.648Z",
-    "templateSourceSha256": "066000eaf8736b850351a87716ecd835b317e8104708938b2197d943fadbc1e5",
+    "builtAt": "2026-12-16T21:58:53.313Z",
+    "templateSourceSha256": "664639792d1a462ef90b10161ff0e2cd4cdb7226f8283464311e84f8bfdf3983",
     "dailyDate": "2026-12-16",
     "publicationCanonicalSha256": "594326ede774aed9dcc49db41b8956c8615abf183c09fa4a516c71fbbeac8a01",
     "renderPayloadSha256": {
       "daily": "c16df233784377727760f6f17e12f3c1e43a16e8432ca467e7669b0e8b64d90b",
       "dailyPublication": "1706848fe34cd5fe6c83f9575ace5d31386a0513206b535e04983715895d9d8f",
-      "dailyPublicationManifest": "04e246efb93ea6933720415daa282a34d3a2f56bb2da957e97d1ec019ccf2260",
+      "dailyPublicationManifest": "499c39e1e024620c10c255054dff111c45479f9fe8aeaa0339dd8f7ec022fbb7",
       "horoscopeProgram": "ccfae3c6b75654b3e1df55ccac308741c3dbe4f98c90876e6c3b345b2b58c172"
     }
   },
