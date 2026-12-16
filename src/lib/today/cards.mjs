@@ -5,10 +5,17 @@
  * the days this browser read to the end, and the next event in the sky on
  * the reader's own clock.
  *
+ * Below the cards, the twelve signs are one dial to turn with a thumb
+ * (ZOD-468): the sign that comes to rest under the index is the one whose
+ * cards show. A card or a sign that comes to rest on another gives one light
+ * tick on a phone that can (`settleTick`). The first card can say what
+ * differs from the edition before (ZOD-473, src/lib/today/what-changed.ts).
+ *
  * Plain JavaScript with no imports, so the page can inline this file as its
  * own small module script (src/pages/today/index.astro) and the server render
  * and the tests import the same functions. Nothing here is sent anywhere: the
- * days read stay in this browser's `zodiacs.today.v1` record, as dates only.
+ * days read stay in this browser's `zodiacs.today.v1` record, as dates only,
+ * and the comparison reads that record without writing to it.
  */
 
 /** The browser record the days read are kept in, beside the visit count. */
@@ -256,9 +263,204 @@ export function nextSkyRoom(events) {
   return room || null;
 }
 
+/** How long the tick lasts, in milliseconds: one click, not a buzz. */
+export const SETTLE_TICK_MS = 8;
+
+/**
+ * The stop nearest a scroll position, by index; -1 when there is none.
+ * @param {number[]} offsets the scroll position each stop rests at
+ * @param {number} position
+ */
+export function nearestIndex(offsets, position) {
+  let best = -1;
+  let gap = Infinity;
+  offsets.forEach((offset, index) => {
+    const distance = Math.abs(offset - position);
+    if (distance < gap) {
+      gap = distance;
+      best = index;
+    }
+  });
+  return best;
+}
+
+/**
+ * One light tick as a card or a sign comes to rest: Android's vibration,
+ * where the browser has it. Never with reduced motion asked for, never when
+ * that preference cannot be read, and never before the reader has tapped the
+ * page (Chrome refuses it until then, with a console warning). An iPhone has
+ * no such call, so nothing happens there. Returns whether a tick was asked
+ * for and accepted.
+ * @param {Window} win
+ */
+export function settleTick(win) {
+  try {
+    const nav = win.navigator;
+    if (!nav || typeof nav.vibrate !== 'function') return false;
+    if (typeof win.matchMedia !== 'function' || win.matchMedia('(prefers-reduced-motion: reduce)').matches) return false;
+    if (nav.userActivation && !nav.userActivation.hasBeenActive) return false;
+    return nav.vibrate(SETTLE_TICK_MS) === true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * Calls `settled` each time `el` comes to rest after scrolling: on the
+ * browser's own `scrollend`, or without it once no scroll event has come for
+ * a moment and no finger is on the row. Scrolling stays the row's own;
+ * every listener is passive.
+ * @param {HTMLElement} el
+ * @param {Window} win
+ * @param {() => void} settled
+ */
+export function onSettle(el, win, settled) {
+  if ('onscrollend' in win) {
+    el.addEventListener('scrollend', () => settled());
+    return;
+  }
+  let timer = 0;
+  let touching = false;
+  const rest = () => {
+    timer = 0;
+    if (!touching) settled();
+  };
+  const wait = () => {
+    win.clearTimeout(timer);
+    timer = win.setTimeout(rest, 140);
+  };
+  el.addEventListener('scroll', wait, { passive: true });
+  el.addEventListener('touchstart', () => { touching = true; }, { passive: true });
+  ['touchend', 'touchcancel'].forEach((type) => {
+    el.addEventListener(type, () => {
+      touching = false;
+      wait();
+    }, { passive: true });
+  });
+}
+
+/**
+ * The twelve signs as a dial (phone, a remembered sign; the page's stylesheet
+ * says when, with `--today-dial`). The row scrolls by itself and snaps each
+ * sign to the middle; this only reads where it came to rest. A turn by hand
+ * (a finger, a wheel) that rests on another sign asks the brief for that
+ * sign's cards with a `today-dial` event, and holds the dial where the thumb
+ * is while the cards above change height. A tap or Enter picks as it always
+ * did and brings the sign to the middle; the arrow keys, Home and End move
+ * along the dial; scrolling that came from the keyboard or from this script
+ * never picks a sign.
+ * @param {Document} doc
+ * @param {Window & typeof globalThis} win
+ * @param {Element} cards the cards' wrapper
+ * @param {() => boolean} reduced
+ */
+function bootSignDial(doc, win, cards, reduced) {
+  const dial = /** @type {HTMLElement | null} */ (doc.querySelector('.today-sign-picker__grid'));
+  if (!dial) return;
+  const isDial = () => win.getComputedStyle(dial).getPropertyValue('--today-dial').trim() === '1';
+  const stops = () => /** @type {HTMLElement[]} */ ([...dial.querySelectorAll('.today-sign')]);
+  const stopOf = (/** @type {EventTarget | null} */ target) => /** @type {HTMLElement | null} */ (
+    /** @type {Element | null} */ (target)?.closest?.('.today-sign') ?? null
+  );
+  const restOf = (/** @type {HTMLElement} */ stop) => stop.offsetLeft - dial.offsetLeft - (dial.clientWidth - stop.offsetWidth) / 2;
+  const turnTo = (/** @type {HTMLElement} */ stop, smooth = true) => {
+    dial.scrollTo({ left: restOf(stop), behavior: smooth && !reduced() ? 'smooth' : 'auto' });
+  };
+  const rows = () => /** @type {HTMLElement[]} */ ([...cards.querySelectorAll('.today-cards__row')]);
+  const shownRow = () => rows().find((row) => row.offsetParent !== null) ?? null;
+
+  // The remembered sign starts in the middle, before the brief hydrates.
+  const remembered = doc.documentElement.getAttribute('data-today-sun-sign');
+  const first = remembered ? /** @type {HTMLElement | null} */ (dial.querySelector(`.today-sign[href="#today-sun-sign-${remembered}"]`)) : null;
+  if (first && isDial()) dial.scrollLeft = restOf(first);
+
+  // Only a turn that a hand began can pick a sign. A second flick can land
+  // before the first turn is reported at rest, so a finger that is down when
+  // the dial settles has already begun the next turn.
+  let armed = false;
+  let held = false;
+  ['pointerdown', 'touchstart', 'wheel'].forEach((type) => {
+    dial.addEventListener(type, () => { armed = true; }, { passive: true });
+  });
+  ['touchstart', 'touchend', 'touchcancel'].forEach((type) => {
+    dial.addEventListener(type, (event) => {
+      held = /** @type {TouchEvent} */ (event).touches.length > 0;
+    }, { passive: true });
+  });
+
+  /** Where the dial and the cards stood just before a turn changed the sign. */
+  let hold = /** @type {{ top: number, height: number } | null} */ (null);
+
+  onSettle(dial, win, () => {
+    if (!armed || !isDial()) return;
+    armed = held;
+    const all = stops();
+    const stop = all[nearestIndex(all.map(restOf), dial.scrollLeft)];
+    if (!stop || stop.getAttribute('aria-current') === 'true') return;
+    hold = { top: dial.getBoundingClientRect().top, height: shownRow()?.getBoundingClientRect().height ?? 0 };
+    dial.dispatchEvent(new win.CustomEvent('today-dial', {
+      bubbles: true,
+      detail: (stop.getAttribute('href') ?? '').replace('#today-sun-sign-', ''),
+    }));
+    win.requestAnimationFrame(() => { hold = null; });
+    settleTick(win);
+  });
+
+  // The turned-to sign's cards may be shorter or taller than the last. A
+  // shorter row keeps the last one's height and a taller one is met by
+  // scrolling the page the same distance, so the dial stays under the thumb
+  // and nothing on screen jumps. The brief renders in a microtask and this
+  // runs right after it, before the next paint.
+  const brief = dial.closest('.today-fallback');
+  if (brief && 'MutationObserver' in win) {
+    new win.MutationObserver(() => {
+      const was = hold;
+      hold = null;
+      if (!was) return;
+      const row = shownRow();
+      if (row && row.getBoundingClientRect().height < was.height) row.style.minHeight = `${was.height}px`;
+      const moved = dial.getBoundingClientRect().top - was.top;
+      if (Math.abs(moved) >= 1) win.scrollBy({ top: moved, behavior: 'instant' });
+    }).observe(brief, { attributes: true, attributeFilter: ['data-today-picked'] });
+  }
+
+  dial.addEventListener('click', (event) => {
+    const stop = stopOf(event.target);
+    if (!stop || !isDial()) return;
+    armed = false;
+    hold = null;
+    rows().forEach((row) => { row.style.minHeight = ''; });
+    turnTo(stop);
+  });
+
+  const steps = new Map([['ArrowRight', 1], ['ArrowLeft', -1], ['Home', -12], ['End', 12]]);
+  dial.addEventListener('keydown', (event) => {
+    const step = steps.get(event.key);
+    const stop = stopOf(event.target);
+    if (!step || !stop || event.altKey || event.ctrlKey || event.metaKey || !isDial()) return;
+    const all = stops();
+    const next = all[Math.min(all.length - 1, Math.max(0, all.indexOf(stop) + step))];
+    event.preventDefault();
+    if (next && next !== stop) next.focus({ preventScroll: true });
+  });
+  dial.addEventListener('focusin', (event) => {
+    const stop = stopOf(event.target);
+    if (!stop || !isDial()) return;
+    let byKeyboard = true;
+    try { byKeyboard = stop.matches(':focus-visible'); } catch { /* An older browser: bring it to the middle. */ }
+    if (!byKeyboard) return;
+    // A hand may have touched the dial without turning it (a vertical swipe
+    // or wheel scrolls the page, so no turn settles to clear it). The turn
+    // the keyboard starts here must never pick a sign.
+    armed = false;
+    turnTo(stop);
+  });
+}
+
 /**
  * The browser side: Next and Done, the rings, the count and the next event
- * on the reader's clock. Runs once, after the page is parsed. Every text it
+ * on the reader's clock. Runs once, after the page is parsed, and once more
+ * for each time the brief builds the section again. Every text it
  * writes has its room kept in the server's markup (the count and the next
  * event each over a hidden copy of the longest they can be, the rings and
  * dates in boxes that only colour and transforms change), so nothing on
@@ -276,6 +478,21 @@ export function bootTodayCards(doc, win) {
   } catch {
     return;
   }
+
+  // Clearing a chart that was open for this visit only builds this section
+  // again from the same markup (src/islands/today/TodayBrief.tsx), without
+  // the listeners the first one was given here. The new one starts the same
+  // way, so its cards and its dial answer at once.
+  const brief = wrap.closest('astro-island');
+  if (brief && 'MutationObserver' in win) {
+    const rebuilt = new win.MutationObserver(() => {
+      if (wrap.isConnected || !doc.querySelector('[data-today-cards]')) return;
+      rebuilt.disconnect();
+      bootTodayCards(doc, win);
+    });
+    rebuilt.observe(brief, { childList: true, subtree: true });
+  }
+
   const storage = (() => {
     try { return win.localStorage; } catch { return null; }
   })();
@@ -342,11 +559,28 @@ export function bootTodayCards(doc, win) {
   };
 
   // Both the lead and the disclosure use the same native details state.
+  // The comparison and the reason share the room of the passage's second
+  // half, so opening one closes the other.
   wrap.addEventListener('toggle', (event) => {
     const panel = /** @type {HTMLDetailsElement} */ (event.target);
-    if (!panel.matches?.('.card-why')) return;
-    panel.closest('article')?.querySelector('[data-why-lead]')?.setAttribute('aria-expanded', String(panel.open));
+    if (!panel.matches?.('.card-why, .card-since')) return;
+    const card = panel.closest('article');
+    if (panel.open) {
+      card?.querySelectorAll('.card-why[open], .card-since[open]').forEach((other) => {
+        if (other !== panel) /** @type {HTMLDetailsElement} */ (other).open = false;
+      });
+    }
+    if (panel.matches('.card-why')) card?.querySelector('[data-why-lead]')?.setAttribute('aria-expanded', String(panel.open));
   }, true);
+
+  // "New in part 3" is for a reader who was here for the edition before:
+  // this browser's own record says it last opened Today on that edition's
+  // date. The record is read, never written, and the page's stylesheet shows
+  // the label only while the edition is the day's own, so the same edition
+  // is never called new twice and no day is called missed.
+  if (typeof data.prior === 'string' && readRecord()?.lastOpenedUtcDay === data.prior) {
+    wrap.setAttribute('data-today-returning', '');
+  }
 
   // Next and Done move the row by one card. Swiping is the row's own scroll.
   const reduced = () => win.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
@@ -362,16 +596,43 @@ export function bootTodayCards(doc, win) {
       openSend(/** @type {HTMLElement} */ (sendButton));
       return;
     }
+    const show = (/** @type {HTMLElement | null} */ next) => {
+      const row = /** @type {HTMLElement | null} */ (next?.parentElement ?? null);
+      if (!next || !row) return false;
+      const first = /** @type {HTMLElement} */ (row.firstElementChild);
+      row.scrollTo({ left: next.offsetLeft - first.offsetLeft, behavior: reduced() ? 'auto' : 'smooth' });
+      next.focus({ preventScroll: true });
+      return true;
+    };
+    // The comparison's jump goes straight to the part that changed.
+    const jump = /** @type {Element} */ (event.target).closest?.('[data-today-cards-jump]');
+    if (jump) {
+      const part = doc.getElementById((jump.getAttribute('href') ?? '').slice(1));
+      if (part?.matches('.today-cards__card') && show(part)) event.preventDefault();
+      return;
+    }
     const button = /** @type {Element} */ (event.target).closest?.('[data-today-cards-go]');
     if (!button) return;
-    const card = button.closest('.today-cards__card');
-    const next = /** @type {HTMLElement | null} */ (card?.nextElementSibling ?? null);
-    const row = /** @type {HTMLElement | null} */ (card?.parentElement ?? null);
-    if (!next || !row) return;
-    const first = /** @type {HTMLElement} */ (row.firstElementChild);
-    row.scrollTo({ left: next.offsetLeft - first.offsetLeft, behavior: reduced() ? 'auto' : 'smooth' });
-    next.focus({ preventScroll: true });
+    show(/** @type {HTMLElement | null} */ (button.closest('.today-cards__card')?.nextElementSibling ?? null));
   });
+
+  // One light tick as a card comes to rest on another (settleTick).
+  wrap.querySelectorAll('.today-cards__row').forEach((row) => {
+    let rested = 0;
+    onSettle(/** @type {HTMLElement} */ (row), win, () => {
+      const first = /** @type {HTMLElement | null} */ (row.firstElementChild);
+      if (!first) return;
+      const now = nearestIndex(
+        [...row.children].map((card) => /** @type {HTMLElement} */ (card).offsetLeft - first.offsetLeft),
+        row.scrollLeft,
+      );
+      if (now === rested) return;
+      rested = now;
+      settleTick(win);
+    });
+  });
+
+  bootSignDial(doc, win, wrap, reduced);
 
   // A day counts as read when the ending card comes into view in its row
   // (by swiping or by Done); the date is the reader's own. On phones the
@@ -390,10 +651,14 @@ export function bootTodayCards(doc, win) {
     }
     paint();
   };
+  // The same moment shows the line under the row that offers the exact chart
+  // (ZOD-470): its room is kept, so showing it moves nothing.
   if (!('IntersectionObserver' in win)) return;
   wrap.querySelectorAll('.today-cards__end').forEach((card) => {
     const watch = new win.IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.6)) record();
+      if (!entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.6)) return;
+      wrap.setAttribute('data-today-cards-ended', '');
+      record();
     }, { root: card.parentElement, threshold: 0.6 });
     watch.observe(card);
   });

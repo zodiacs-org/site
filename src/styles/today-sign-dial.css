@@ -1,0 +1,94 @@
+/* Today on a phone, with a remembered sign: the twelve signs as one dial to
+   turn with a thumb (ZOD-468). The row is the browser's own horizontal
+   scroll, snapping each sign to the middle, under a fixed index; nothing
+   here or in the script takes a touch away from it, so a swipe on the cards
+   above stays the cards' and a swipe here stays the dial's, and an upward
+   drag that starts on the dial still scrolls the page. The sign under the
+   index grows and the others step back (a scroll-driven animation where the
+   browser has one, so it follows the thumb with no script; elsewhere, and
+   with reduced motion, the chosen sign is simply the larger one). The band
+   keeps the height the row had, so nothing around it moves. A visitor with
+   no sign yet keeps the four-across grid: all twelve at once, one tap.
+   What the dial does is in src/lib/today/cards.mjs (`bootSignDial`). */
+@media (max-width: 760px) {
+  :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-picker {
+    --dial-stop: 76px;
+    position: relative;
+    isolation: isolate;
+    margin-inline: -20px;
+  }
+  /* The index: a frame that stays in the middle while the signs pass under it. */
+  :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-picker::before {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    inset-block: 4px;
+    left: calc(50% - var(--dial-stop) / 2);
+    width: var(--dial-stop);
+    border: 1px solid var(--hair-2);
+    border-radius: 20px;
+    background: rgba(198, 204, 218, 0.05);
+    pointer-events: none;
+  }
+  :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-picker::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: calc(50% - 0.5px);
+    width: 1px;
+    height: 5px;
+    background: var(--ink-1);
+    pointer-events: none;
+  }
+  :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-picker .today-sign-picker__grid {
+    /* Read by the script: the row is a dial here. */
+    --today-dial: 1;
+    grid-auto-columns: var(--dial-stop);
+    gap: 0;
+    padding-inline: calc(50% - var(--dial-stop) / 2);
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 22%, #000 78%, transparent);
+  }
+  :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-picker .today-sign {
+    grid-template-rows: 36px 16px 12px;
+    padding: 8px 2px;
+    border-color: transparent;
+    background: none;
+    scroll-snap-align: center;
+  }
+  :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-picker .today-sign--selected { color: var(--text); }
+  :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-picker .today-sign__icon { align-self: center; }
+  :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-picker .today-sign--selected .today-sign__icon { scale: 1.3; }
+  :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-picker .today-sign__name { margin-top: 4px; }
+  :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-picker .today-sign__dates { margin-top: 1px; }
+  /* Focus draws on the frame's own line: a focused sign is brought to the middle. */
+  :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-picker .today-sign:focus-visible {
+    outline-offset: -2px;
+    border-radius: 20px;
+  }
+}
+/* The sign under the index is the large one, as the thumb moves. */
+@supports (animation-timeline: view()) {
+  @media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+    :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-picker .today-sign {
+      animation: today-dial-near linear both;
+      animation-timeline: view(inline);
+      animation-range: cover calc(50% - var(--dial-stop)) cover calc(50% + var(--dial-stop));
+    }
+    :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-picker .today-sign__icon {
+      animation: today-dial-disc linear both;
+      animation-timeline: view(inline);
+      animation-range: cover calc(50% - var(--dial-stop)) cover calc(50% + var(--dial-stop));
+    }
+  }
+}
+@keyframes today-dial-near {
+  from, to { opacity: 0.58; }
+  50% { opacity: 1; }
+}
+@keyframes today-dial-disc {
+  from, to { scale: 0.86; }
+  50% { scale: 1.3; }
+}
