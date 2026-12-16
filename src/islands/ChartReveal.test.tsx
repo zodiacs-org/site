@@ -34,7 +34,32 @@ const text = (markup: string) => markup.replace(/<[^>]*>/g, ' ').replace(/\s+/g,
 const cardsOf = (markup: string) => markup.split('<article').slice(1);
 
 describe('ChartReveal', () => {
-  it('opens a timed chart with Sun, Moon, Rising, the standout and the wheel, five cards in that order', () => {
+  it('reflects an active wheel selection above the chart', () => {
+    const overview = html(timed, { wheelSelection: {label:'Venus in Libra',placement:-1} }).split('<details')[0];
+    expect(overview).toContain('Venus in Libra');
+    expect(overview).not.toContain('aria-pressed="true"');
+    const lunar = html(timed,{wheelSelection:{label:'Moon',placement:1}}).split('<details')[0];
+    expect(lunar).toContain(firstSentence(bigThree('moon', signForLongitude(lonOf(timed, 'Moon')).slug)));
+  });
+
+  it('opens on the chart overview, with the card tour closed and no guessed rising sign', () => {
+    const [overview, tour] = html(timed).split('<details class="chart-tour">');
+    // The only inline SVG is the share control. The calculator owns the wheel.
+    expect(overview.match(/<svg/g)).toHaveLength(1);
+    expect(overview).toMatch(/aria-label="Share your chart"><svg width="20" height="20"/);
+    expect(overview).toContain('Save on this device');
+    expect(html(timed, {saved:true}).split('<details')[0]).toContain('data-saved-today');
+    expect(html(timed, {subject:'other'})).not.toContain('Save on this device');
+    expect(overview.match(/aria-pressed=/g)).toHaveLength(3);
+    expect(overview).toContain(firstSentence(bigThree('sun', signForLongitude(lonOf(timed, 'Sun')).slug)));
+    expect(tour).toContain('Read the chart in 5 cards');
+    const [withoutTime] = html(untimed).split('<details');
+    expect(withoutTime).not.toContain('Open interactive birth chart');
+    expect(text(withoutTime)).toContain('Rising Needs a birth time');
+    expect(withoutTime).toContain('Full reading');
+  });
+
+  it('opens a timed chart with Sun, Moon, Rising, the standout and a link to the wheel, five cards in that order', () => {
     const markup = html(timed);
     const cards = cardsOf(markup);
     expect(cards).toHaveLength(5);
@@ -48,7 +73,8 @@ describe('ChartReveal', () => {
     expect(text(cards[3])).toContain('One thing that stands out 4 of 5');
     expect(text(cards[3])).toContain(natalAspectLine(standout.a, standout.type, standout.b));
     expect(text(cards[4])).toContain('Your full chart 5 of 5');
-    expect(cards[4]).toContain('<svg');
+    expect(cards[4]).not.toContain('<svg');
+    expect(cards[4]).toContain('Explore the planets');
   });
 
   it('counts each card with its own bars, and moves on with Next, then Done, then the three actions', () => {

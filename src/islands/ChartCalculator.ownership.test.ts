@@ -1,3 +1,4 @@
+import { visitRunInput } from '../lib/profile/profile-chart-handoff';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
@@ -150,7 +151,7 @@ describe('ChartCalculator result ownership', () => {
     h.context.visitLoad = pending.promise;
     h.context.formRef = { current: { querySelectorAll: () => [{ value: change === 'typed early' ? '1990-06-15' : '', defaultValue: '' }] } };
     h.context.window.addEventListener = () => {};
-    h.modules.set('../lib/profile/profile-chart-handoff', Promise.resolve({ loadProfileChartRunInput: () => null, loadSelfChartId: () => null }));
+    h.modules.set('../lib/profile/profile-chart-handoff', Promise.resolve({ visitRunInput, loadProfileChartRunInput: () => null, loadSelfChartId: () => null }));
     const close = h.context.initialize();
     await flush();
     expect(h.context.chart).toBeNull();

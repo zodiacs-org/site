@@ -18,9 +18,12 @@
  * this browser's storage through the guarded profile stores.
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { portrait } from './portrait';
+import StoryShare from './StoryShare';
+import { signIcon } from '../lib/sign-icon';
 import Initial from '../components/Initial';
 import PlacementList, { chartPlacements } from '../components/PlacementList';
-import { visitReading } from '../lib/profile/visit-chart';
+import { visitReading, forgetVisit } from '../lib/profile/visit-chart';
 import { useProfile } from '../lib/hooks/useProfile';
 import { useMe } from '../lib/hooks/useMe';
 import { explicitSelfChart } from '../lib/profile/read-store';
@@ -212,6 +215,7 @@ export default function ProfileIdentity({ accountBound = false }: { accountBound
     ? savedName
     : cleanDisplayName(draft) ?? resolvedDisplayName(DEFAULT_ME, self?.name ?? null);
   const placements = self ? chartPlacements(self) : [];
+  const sun = placements.find(p => p.label === 'Sun');
   const lead = self ? todayLead(self) : null;
   const close = () => {
     closedPanel.current = panel;
@@ -229,7 +233,7 @@ export default function ProfileIdentity({ accountBound = false }: { accountBound
             </button>
           ) : name === null ? (
             <button class="initial initial--unnamed pf-me__add-name" type="button" ref={photoButton} onClick={openPhoto} aria-label="Add profile photo">
-              <PhotoMark />
+              {sun ? <img width="42" height="42" src={signIcon(48, sun.slug)} alt="" /> : <PhotoMark />}
             </button>
           ) : (
             <button class="pf-photo-button" type="button" ref={photoButton} onClick={openPhoto} aria-label="Add profile photo">
@@ -239,11 +243,29 @@ export default function ProfileIdentity({ accountBound = false }: { accountBound
         </div>
         <div class="pf-me__text">
           <em class="kicker">Your page</em>
-          <h1 class="display">{name ?? (self ? 'Your chart' : 'Your charts, today and ahead.')}</h1>
+          <h1 class="display">{name ?? (self ? 'My profile' : 'Your charts, today and ahead.')}</h1>
           <PlacementList placements={placements} />
         </div>
       </div>
 
+      {self && placements.length > 0 && panel === null && (
+        <section class="identity-story" aria-label="Your placements">
+          <h2>{placements.length === 3 ? 'My Big Three' : 'My signs'}</h2>
+          {visit && <a class="identity-visit" href="/birth-chart/" data-visit-open>
+            <span>Here for this visit</span><strong>Save in Chart <span aria-hidden="true">→</span></strong>
+          </a>}
+          <div class="identity-guides">
+            {portrait(placements).map(row => {
+              const p = placements.find(item => item.label === row.placement)!;
+              return <a key={p.label} href={'/' + p.slug + '/'} style={{'--sign':p.hue}}>
+                <img src={signIcon(48,p.slug)} width="26" height="26" alt="" />
+                <span>{row.label}</span><strong>{row.line}</strong>
+              </a>;
+            })}
+          </div>
+          <StoryShare story={{ signs: placements.map(({label,name,slug}) => ({label,name,slug})) }} />
+        </section>
+      )}
       {!self && panel === null && <p class="pf-me__intro">Keep your birth chart and the people you’ve added here. Today uses the chart you mark as yours; your timeline keeps the readings and observations you choose to save.</p>}
       {lead && panel === null && (
         <p class="pf-me__today" data-today-lead>
@@ -273,7 +295,18 @@ export default function ProfileIdentity({ accountBound = false }: { accountBound
         </div>
       )}
       {panel === 'edit' && (
-        <EditPanel initialName={me.displayName ?? savedName ?? ''} initialPhoto={me.photo} onDraft={setDraft} onClose={close} />
+        <>
+          {self && <div class="pf-chart-settings">
+            <a class="pf-birth-edit" href="/birth-chart/#edit-details" data-visit-open>Edit birth details <span aria-hidden="true">↗</span></a>
+            {visit && <button type="button" class="pf-quiet" onClick={() => {
+              if (window.confirm('Clear this temporary chart? Saved charts will stay on this device.')) {
+                forgetVisit();
+                window.location.reload();
+              }
+            }}>Clear temporary chart</button>}
+          </div>}
+          <EditPanel initialName={me.displayName ?? savedName ?? ''} initialPhoto={me.photo} onDraft={setDraft} onClose={close} />
+        </>
       )}
     </header>
     {!self && profile.charts.length > 0 && <SelfChooser charts={profile.charts} />}

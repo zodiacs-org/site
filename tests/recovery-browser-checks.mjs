@@ -169,6 +169,11 @@ async function engineRecovery(args) {
       await page.locator('.calc__three .three-card').count() === 3
       && await page.locator('.calc__form .calc__error').count() === 0);
     await page.waitForLoadState('networkidle');
+    // The phone result starts with the placement reader. Open the detailed
+    // chart by keyboard before capturing the recovered Big Three.
+    const full = page.getByRole('button', { name: 'Full reading', exact: true });
+    await full.press('Enter');
+    await page.locator('.calc__three').waitFor({ state: 'visible', timeout: TIMEOUT });
     await screenshot(page.locator('.calc__three'), outDir, 'engine-recovered-390');
   });
 }

@@ -181,7 +181,8 @@ await withPreview({ port: 8794 }, async (baseURL) => {
             const search = nav.locator(test.wing ? '.wnav__search' : '.nav__search');
             if (!docked && await search.isVisible()) {
               const searchBox = await search.boundingBox();
-              assert(profileBox.x + profileBox.width <= searchBox.x + 0.5, 'Profile precedes search');
+              if (compact && !test.wing) assert(searchBox.x + searchBox.width <= profileBox.x + 0.5, 'Mobile profile at the right edge');
+              else assert(profileBox.x + profileBox.width <= searchBox.x + 0.5, 'Profile precedes search');
               assert(Math.abs((profileBox.y + profileBox.height / 2) - (searchBox.y + searchBox.height / 2)) < 1, 'Profile and search share a baseline');
             }
           }

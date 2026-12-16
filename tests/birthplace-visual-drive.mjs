@@ -85,6 +85,13 @@ try {
       assert.equal(await page.locator('#place').inputValue(), await label.textContent());
       assert.ok(await label.evaluate((el) => el.scrollWidth <= el.clientWidth + 1));
       await submit.click();
+      const expand = async () => {
+        if (width >= 720) return;
+        const more = page.locator('.chart-glance__tools [aria-expanded=false]');
+        await more.waitFor();
+        await more.tap();
+      };
+      await expand();
       const addTime = page.getByRole('button', { name: 'Add birth time', exact: true });
       await addTime.waitFor();
       const changes = page.locator('#chart-time-changes');
@@ -97,6 +104,8 @@ try {
         assert.ok(await page.locator('.three-card--time').evaluate((el) => el.offsetWidth === el.parentElement.clientWidth));
       }
       if (width < 720) {
+        assert.ok(await page.locator('#place.place__chip-value').evaluate(el =>
+          parseFloat(getComputedStyle(el).fontSize) >= 16), 'Safari should not zoom the selected city');
         const visibleAboveDock = async (control) => {
           await control.waitFor();
           assert.ok(await control.evaluate(el => {
@@ -105,6 +114,8 @@ try {
             return rect.top >= 0 && rect.bottom <= dock.top + 1 && rect.left >= 0 && rect.right <= innerWidth;
           }), width + ': the current card action must be above the dock');
         };
+        await page.locator('.chart-tour summary').tap();
+        await page.locator('.chart-reveal__row').evaluate(row => row.scrollIntoView({ block: 'start', behavior: 'instant' }));
         for (const index of [1, 2]) {
           const next = page.locator('#chart-reveal-' + index + ' [data-chart-reveal-go]');
           await visibleAboveDock(next);
@@ -136,6 +147,7 @@ try {
       assert.equal(await time.inputValue(), '', 'cancel must discard the draft');
       await time.fill('08:30');
       await editor.locator('[type=submit]').click();
+      await expand();
       await page.locator('.calc__three .three-card__sign').nth(2).waitFor();
       assert.equal(await addTime.count(), 0);
       const summary = await changes.innerText();
@@ -148,6 +160,7 @@ try {
       assert.equal(await page.locator('.calc__result > h2').getAttribute('aria-describedby'), 'chart-time-changes');
       assert.ok(!summary.includes(date) && !summary.includes('08:30') && !summary.includes('Florence'));
       await submit.evaluate(button => button.click());
+      await expand();
       await page.locator('.calc__three .three-card__sign').nth(2).waitFor();
       assert.equal(await changes.count(), 0, 'a fresh calculation must not repeat the comparison');
       assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
