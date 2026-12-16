@@ -33,6 +33,13 @@ export async function decodedSignIcon(size: 48 | 128, slug: string): Promise<HTM
   preloadSignIcons(size);
   const image = held[size]?.[SIGNS.findIndex(sign => sign.slug === slug)];
   if (!image) throw new Error('Unknown sign');
-  await image.decode();
+  try {
+    await image.decode();
+  } catch (error) {
+    // Allow a later share attempt to reload the complete set. An older
+    // concurrent decode must never discard a set that has already retried.
+    if (held[size]?.includes(image)) delete held[size];
+    throw error;
+  }
   return image;
 }

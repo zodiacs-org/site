@@ -74,6 +74,20 @@ describe('signIcon', () => {
     expect(requests).toHaveLength(12);
   });
 
+  it('retries a failed share with the complete set in the same order', async () => {
+    const requests: string[] = [];
+    const decode = vi.fn(async () => {}).mockRejectedValueOnce(new Error('offline'));
+    vi.stubGlobal('Image', class {
+      decode = decode;
+      set src(value: string) { requests.push(value); }
+    });
+    const { decodedSignIcon } = await import('./sign-icon');
+    await expect(decodedSignIcon(128, 'aries')).rejects.toThrow('offline');
+    await decodedSignIcon(128, 'aries');
+    expect(requests).toHaveLength(24);
+    expect(requests.slice(12)).toEqual(requests.slice(0, 12));
+  });
+
   it('asks once per size for the life of the page', async () => {
     vi.resetModules();
     const requested = recordImageRequests();

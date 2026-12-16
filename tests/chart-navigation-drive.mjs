@@ -167,10 +167,18 @@ async function drive(base, width, height, reducedMotion) {
     const reopened = await context.newPage();
     await reopened.goto(base + '/today/');
     await reopened.locator('[data-today-state="chart"]').waitFor({state:'attached'});
+    // A custom label on the saved self chart does not change its owner.
+    await reopened.evaluate(() => {
+      const profile = JSON.parse(localStorage.getItem('zodiacs.profile.v1'));
+      profile.charts[0].name = 'River';
+      localStorage.setItem('zodiacs.profile.v1', JSON.stringify(profile));
+    });
     await reopened.close();
     await dock('birth-chart');
     await wheel();
     await check('saved-chart', true);
+    assert.equal(await page.locator('.chart-glance__head h3').innerText(), 'Your birth chart');
+    assert.ok(await page.locator('.chart-glance__save [data-saved-today]').isVisible());
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('zodiacs.profile.v1')).charts.length), 1);
     // The saved chart, corrected here and calculated again, is the one in use.
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));

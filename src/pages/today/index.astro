@@ -543,6 +543,17 @@ const monthDay = (iso: string) => ({
           <p class="today-confidence" data-reading-confidence><strong>{SUN_SIGN_READING_CONFIDENCE_LABEL}</strong>. {READING_CONFIDENCE_NOTE}</p>
         </div>
       </TodayBrief>
+      <script is:inline>
+        // The sign reading is in the HTML. Keep it reachable even if the
+        // personalized code fails to download or never finishes starting.
+        if (document.documentElement.hasAttribute('data-today-saved-chart')) {
+          setTimeout(function () {
+            if (document.querySelector('.today-returning-chart-placeholder .focus-pending')) {
+              document.documentElement.setAttribute('data-today-delay', '');
+            }
+          }, 5000);
+        }
+      </script>
       <!-- The cards' rings, count and next event on the reader's clock, and
            Next and Done (src/lib/today/cards.mjs). Runs after parsing. -->
       <script type="application/json" is:inline id="today-cards-data" set:html={todayCardsData}></script>
@@ -2344,7 +2355,7 @@ const monthDay = (iso: string) => ({
     .today-reading--resolved, .today-returning-chart-placeholder:has(.focus-pending) { gap: 14px; }
 
 
-    :root[data-today-saved-chart] .focus-pending {
+    :root[data-today-saved-chart]:not([data-today-delay]) .focus-pending {
       display: block; background: #0d1017; border-radius: 26px; overflow: hidden;
       padding-bottom:calc(88px + env(safe-area-inset-bottom));
     }
@@ -2354,8 +2365,15 @@ const monthDay = (iso: string) => ({
     .focus-pending .focus-days { min-height:62px; }
     .focus-pending .focus-actions { min-height:44px; }
     .focus-pending .focus-reading { display:flow-root; }
-    :root[data-today-saved-chart] .focus-pending ~ * { visibility:hidden; }
-    :root[data-today-saved-chart] .focus-pending ~ :is(.today-reading__head,.today-reading__body,.today-weather,.today-method-details) { display:none; }
+    :root[data-today-saved-chart]:not([data-today-delay]) .focus-pending ~ * { visibility:hidden; }
+    :root[data-today-saved-chart]:not([data-today-delay]) .focus-pending ~ :is(.today-reading__head,.today-reading__body,.today-weather,.today-method-details) { display:none; }
+    /* Keep the fallback above the dock, including on short phones. */
+    :root[data-today-saved-chart] .today-returning-chart-placeholder .today-reading__body--fallback {
+      min-height: 0; align-content: start;
+    }
+    :root[data-today-delay] .focus-pending ~ .today-reading__body .today-returning-chart-status,
+    :root[data-today-delay] .focus-pending ~ :is(.today-weather--placeholder, .living-moment-slot) { display:none; }
+    :root[data-today-saved-chart] .today-returning-sun-baseline > a { display:flex; align-items:center; min-height:44px; gap:6px; }
     :root[data-today-saved-chart] .zguide-launcher { display:none; }
     :is(.today-reading--resolved, .today-returning-chart-placeholder:has(.focus-pending)) .today-private { margin-top:12px; }
     .focus-date > div { min-width:0; max-width:100%; }

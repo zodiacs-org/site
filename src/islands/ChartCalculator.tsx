@@ -2850,7 +2850,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                 label: describeSelection(selection),
                 placement: selection.kind === 'angle' ? (selection.angle === 'asc' ? 2 : -1) : ['Sun','Moon'].indexOf(selection.body),
               } : undefined}
-              onPlacement={index => { if (selection) applySelect(null); setMobilePlacement(index); }} chart={chart} read={readBigThree} subject={resultSubject}
+              onPlacement={index => { if (selection) applySelect(null); setMobilePlacement(index); }} chart={chart} read={readBigThree}
+              subject={saved === 'saved' ? subjectMode : resultSubject}
               saveLabel={saveChartLabel} saveError={saveError} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
               shareLabel={preparingChartImage ? shareLabel : shareActionStatusLabel} shareDisabled={shareActionDisabled}
               onShare={shareChartFromAction}

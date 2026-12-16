@@ -305,6 +305,17 @@ async function drive(BASE, browser) {
   );
   const failedMainCls = await measuredCls(failedMainIsland);
   check('failed Today island fallback has exactly zero CLS', failedMainCls === 0, String(failedMainCls));
+  // The mobile loading illustration must give way to the useful server
+  // reading even when neither the initial module nor its retry can load.
+  await failedMainIsland.setViewportSize({ width: 390, height: 680 });
+  await failedMainIsland.locator('[data-today-chart-sun="aries"] a').waitFor({ state: 'visible', timeout: 7500 });
+  check('phone: failed Today island releases the loader and shows the chart sign and link',
+    !(await failedMainIsland.locator('.focus-pending').isVisible())
+    && await failedMainIsland.getByText('Aries Sun-sign baseline', { exact: true }).isVisible()
+    && await failedMainIsland.locator('[data-today-chart-sun="aries"] a[href="/horoscopes/aries/"]').evaluate(link => {
+      const box = link.getBoundingClientRect();
+      return box.height >= 44 && box.top > 0 && box.bottom <= innerHeight - 70;
+    }));
   await failedMainIsland.close();
 
   const failedTransits = await newTodayPage(browser, { viewport: { width: 900, height: 1400 } });
