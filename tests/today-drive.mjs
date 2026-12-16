@@ -318,6 +318,35 @@ async function drive(BASE, browser) {
     }));
   await failedMainIsland.close();
 
+  const lateAccess = await newTodayPage(browser, { viewport: { width: 390, height: 680 } });
+  await lateAccess.context().route('**/_astro/TodayBrief.*.js*', route => route.abort());
+  // Start locked. Grant access after the HTML (including the fallback) has
+  // parsed, then revoke it again. The timeout must never grant access itself.
+  await lateAccess.addInitScript(value => {
+    localStorage.setItem('zodiacs.profile.v1', JSON.stringify(value));
+    window.zodiacsProfileAccess = { canRead: () => false };
+    new MutationObserver((_, observer) => {
+      if (!document.documentElement) return;
+      document.documentElement.setAttribute('data-account-sync-v2', '');
+      observer.disconnect();
+    }).observe(document, { childList: true });
+  }, profile);
+  await lateAccess.goto(BASE + '/today/', { waitUntil: 'domcontentloaded' });
+  const lateLink = lateAccess.locator('[data-today-chart-sun="aries"] a');
+  check('phone: locked profile does not reveal the saved sign', !(await lateLink.isVisible())
+    && await lateAccess.locator('html').getAttribute('data-today-saved-chart') === null);
+  const access = allowed => lateAccess.evaluate(canRead => {
+    window.zodiacsProfileAccess = { canRead: () => canRead };
+    window.dispatchEvent(new Event('zodiacs:profile-access'));
+  }, allowed);
+  await access(true);
+  await lateLink.waitFor({ state: 'visible', timeout: 7500 });
+  check('phone: late access still releases the failed loader', !(await lateAccess.locator('.focus-pending').isVisible()));
+  await access(false);
+  check('phone: revoking access hides the fallback', !(await lateLink.isVisible())
+    && await lateAccess.locator('html').getAttribute('data-today-chart-sun-sign') === null);
+  await lateAccess.close();
+
   const failedTransits = await newTodayPage(browser, { viewport: { width: 900, height: 1400 } });
   await observeLayoutShifts(failedTransits);
   const failedTransitsErrors = [];

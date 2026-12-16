@@ -546,13 +546,11 @@ const monthDay = (iso: string) => ({
       <script is:inline>
         // The sign reading is in the HTML. Keep it reachable even if the
         // personalized code fails to download or never finishes starting.
-        if (document.documentElement.hasAttribute('data-today-saved-chart')) {
-          setTimeout(function () {
-            if (document.querySelector('.today-returning-chart-placeholder .focus-pending')) {
-              document.documentElement.setAttribute('data-today-delay', '');
-            }
-          }, 5000);
-        }
+        // Account unlock and visit-chart handoff can both happen after
+        // parsing. Cap the loader for the page, independent of those events.
+        setTimeout(function () {
+          document.documentElement.setAttribute('data-today-delay', '');
+        }, 5000);
       </script>
       <!-- The cards' rings, count and next event on the reader's clock, and
            Next and Done (src/lib/today/cards.mjs). Runs after parsing. -->
@@ -2343,6 +2341,7 @@ const monthDay = (iso: string) => ({
   .focus-deck, .focus-pending { display: none; }
   @media (max-width: 719px) {
     :root[data-today-saved-chart] .today-hero { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
+    :root[data-today-saved-chart] .today-hero__actions,
     :root[data-today-saved-chart] .today-signs > .today-head,
     :root[data-today-saved-chart] .today-card__head,
     :root[data-today-saved-chart] .today-reading__head .today-reading__intro,
