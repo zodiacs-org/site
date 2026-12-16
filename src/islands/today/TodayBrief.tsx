@@ -557,27 +557,9 @@ export default function TodayBrief({
                   : 'Saved moments stay on this device now. Existing account sync and privacy controls remain available in Saved charts.'
                 : 'Your saved chart and this comparison stay in this browser.'}
             </p>
-            <details class="today-method-details">
-              <summary>How this was calculated</summary>
-              <div class="today-method-details__body">
-                <p>
-                  We compare your {visit ? 'birth chart' : livingChartEnabled ? 'selected self chart' : 'latest saved chart'} with the day’s precomputed
-                  planet positions. Active contacts are major aspects within 3° of exact. The
-                  positions use a noon-UTC snapshot for the date shown.
-                </p>
-                {personalized.reading.contacts.length > 0 ? (
-                  <ul>
-                    {personalized.reading.contacts.map((contact) => (
-                      <li key={`${contact.transiting}-${contact.type}-${contact.natal}`}>
-                        {personalized.transits.contactReceipt(contact)}
-                      </li>
-                    ))}
-                  </ul>
-                ) : personalized.reading.nearest ? (
-                  <p>Nearest contact: {personalized.transits.contactReceipt(personalized.reading.nearest)}</p>
-                ) : null}
-              </div>
-            </details>
+            <personalized.transits.MethodDetails contacts={personalized.reading.contacts}
+              nearest={personalized.reading.nearest} contactReceipt={personalized.transits.contactReceipt}
+              visit={Boolean(visit)} livingChartEnabled={livingChartEnabled} />
             {PushOptIn && <PushOptIn locale="en" context="today-return" />}
           </div>
         )}

@@ -195,3 +195,36 @@ export default function FocusDeck({ days, chartName, sun, notice, weather, saveC
     </section>
   );
 }
+
+// The calculation receipt belongs to the same chart-only download as the outlook.
+export function MethodDetails({ contacts, nearest, contactReceipt, visit, livingChartEnabled }: {
+  contacts: TodayContact[];
+  nearest: TodayContact | null;
+  contactReceipt: (contact: TodayContact) => string;
+  visit: boolean;
+  livingChartEnabled: boolean;
+}) {
+  return (
+    <details class="today-method-details">
+      <summary>How this was calculated</summary>
+      <div class="today-method-details__body">
+        <p>
+          We compare your {visit ? 'birth chart' : livingChartEnabled ? 'selected self chart' : 'latest saved chart'} with the day’s precomputed
+          planet positions. Active contacts are major aspects within 3° of exact. The
+          positions use a noon-UTC snapshot for the date shown.
+        </p>
+        {contacts.length > 0 ? (
+          <ul>
+            {contacts.map((contact) => (
+              <li key={`${contact.transiting}-${contact.type}-${contact.natal}`}>
+                {contactReceipt(contact)}
+              </li>
+            ))}
+          </ul>
+        ) : nearest ? (
+          <p>Nearest contact: {contactReceipt(nearest)}</p>
+        ) : null}
+      </div>
+    </details>
+  );
+}

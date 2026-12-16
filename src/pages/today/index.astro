@@ -2282,7 +2282,7 @@ const monthDay = (iso: string) => ({
     .focus-pending .focus-reading { display:flow-root; }
     :root[data-today-saved-chart] .focus-pending ~ * { visibility:hidden; }
     :root[data-today-saved-chart] .focus-pending ~ :is(.today-reading__head,.today-reading__body,.today-weather,.today-method-details) { display:none; }
-    body:has(.today-signs) .zguide-launcher { display:none; }
+    :root[data-today-saved-chart] .zguide-launcher { display:none; }
     :is(.today-reading--resolved, .today-returning-chart-placeholder:has(.focus-pending)) .today-private { margin-top:12px; }
     .focus-date > div { min-width:0; max-width:100%; }
     .focus-date h3 { margin:0; font:inherit; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
