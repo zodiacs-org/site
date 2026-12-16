@@ -1,6 +1,6 @@
 import { rankTodayContacts } from '../../lib/today/contacts';
 import { describe, expect, it } from 'vitest';
-import { dailyFocus, focusFor, sceneUrl, scenes } from './focus';
+import { dailyFocus, focusFor, sceneUrl, scenes, timingFor } from './focus';
 
 describe('mobile daily reading', () => {
   const reading = {
@@ -81,6 +81,72 @@ describe('five-day reading sequence', () => {
       expect(window.every((r) => r.status === 'Still active' && r.contact?.transiting === 'Jupiter')).toBe(
         true,
       );
+    }
+  });
+});
+
+describe('the date strip and the reading', () => {
+  const contacts = rankTodayContacts([{ body: 'Midheaven', lon: 0 }], [{ body: 'Jupiter', lon: 123 }], 3);
+  const days = ['2026-12-30', '2026-12-31', '2027-01-01', '2027-01-02', '2027-01-03'].map((date) => ({
+    date,
+    contacts,
+  }));
+  it('includes the threshold and contacts outside the featured three', () => {
+    const lower = {
+      date: days[0].date,
+      contacts: [
+        ...['Mars', 'Venus', 'Sun'].map((transiting) => ({ ...contacts[0], transiting })),
+        ...contacts,
+      ],
+    };
+    expect(timingFor(contacts[0], [lower, ...days.slice(1)])).toEqual({
+      ranges: [{ start: 0, end: 4 }],
+      label: 'All five days',
+    });
+    expect(timingFor(contacts[0], days.slice(1, 3))?.label).toBe('Dec 31 to Jan 1');
+  });
+  it('never bridges a missing day, changed angle or out-of-range contact', () => {
+    const split = days.map((d, i) =>
+      i === 1
+        ? { ...d, contacts: [{ ...contacts[0], orb: 3.001 }] }
+        : i === 3
+          ? { ...d, contacts: [{ ...contacts[0], type: 'square' as const }] }
+          : d,
+    );
+    expect(timingFor(contacts[0], split)?.ranges).toEqual([
+      { start: 0, end: 0 },
+      { start: 2, end: 2 },
+      { start: 4, end: 4 },
+    ]);
+    expect(timingFor(contacts[0], [days[0], days[2]])?.ranges.length).toBe(2);
+    expect(timingFor(undefined, days)).toBeNull();
+  });
+  it('keeps chart language personal and recipient copy in the first person', () => {
+    for (const natal of [
+      'Sun',
+      'Moon',
+      'Mercury',
+      'Venus',
+      'Mars',
+      'Jupiter',
+      'Saturn',
+      'Uranus',
+      'Neptune',
+      'Pluto',
+      'Midheaven',
+      'Ascendant',
+      'North Node',
+      'South Node',
+    ]) {
+      for (const type of ['square', 'opposition', 'sextile', 'trine', 'conjunction'] as const)
+        for (const continuing of [true, false]) {
+          const r = focusFor({ transiting: 'Moon', natal, type }, continuing);
+          expect(r.reason).toContain('your ' + natal);
+          expect(r.line).toMatch(/\?$/);
+          expect(r.aspect).toContain('my ' + natal);
+          expect(r.why).not.toMatch(/feelings (has|takes|comes|meets|competes)/);
+          expect(r.takeaway).toMatch(/\b(I|me|my)\b/i);
+        }
     }
   });
 });

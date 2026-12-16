@@ -11,8 +11,8 @@ import { SIGNS } from './signs';
 const held: { [size: number]: HTMLImageElement[] } = {};
 const path = (size: number, slug: string) => `/assets/zodiac-icons/${size}/${slug}.webp`;
 
-/** The picture of one sign from a chart; call it while rendering. */
-export function signIcon(size: 48 | 128, slug: string): string {
+/** Start the whole set together so network requests reveal no placement. */
+export function preloadSignIcons(size: 48 | 128): void {
   if (typeof Image !== 'undefined' && !held[size]) {
     held[size] = SIGNS.map((sign) => {
       const image = new Image();
@@ -20,5 +20,10 @@ export function signIcon(size: 48 | 128, slug: string): string {
       return image;
     });
   }
+}
+
+/** The picture of one sign from a chart; call it while rendering. */
+export function signIcon(size: 48 | 128, slug: string): string {
+  preloadSignIcons(size);
   return path(size, slug);
 }

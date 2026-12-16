@@ -27,40 +27,6 @@ import '../../styles/profile-home.css';
 import '../../styles/profile-page.css';
 
 const dailyEmailEnabled = hasDailyChartEmailProvider(process.env);
-import months from '../../data/horoscope-months.json';
-import daily from '../../data/daily.json';
-import { currentHoroscopeMonth, utcMonth } from '../../lib/horoscope-month.mjs';
-
-// Hand-edited standfirsts for the December edition. A new publication
-// falls back to its own opening sentence, never last month's theme.
-const standfirsts: Record<string,Record<string,string>> = {
-  '2026-12': {
-    aries:'Saturn and Neptune turn direct in Aries. Which unfinished plan deserves another try?',
-    taurus:'Venus turns your attention to a partnership. What decision have you been leaving to the other person?',
-    gemini:'A change at home could reshape your plans. Decide which part of your week you want to keep for yourself.',
-    cancer:'The December 24 full moon in Cancer invites a private reckoning. What feels finished?',
-    leo:'As Jupiter turns retrograde in Leo, take stock of what you’ve started. Which part still excites you?',
-    virgo:'Mars in Virgo lends you momentum. Give a work decision a night to settle before you act.',
-    libra:'Venus puts a price on your time this month. Which agreement would you like to renegotiate?',
-    scorpio:'Venus spends most of December in Scorpio. Leave room for someone to make the first move.',
-    sagittarius:'The December 9 new moon in Sagittarius marks a fresh start. Pick one promise small enough to keep.',
-    capricorn:'Your season begins on December 21. Leave room in your plans for a slower start.',
-    aquarius:'Mercury and Venus both meet Pluto early in the month. Notice the conversation that changes your mind.',
-    pisces:'As Neptune turns direct, take a fresh look at what you earn and what you want your time to be worth.',
-  },
-};
-// Send only one line per published sign reading. A reader's
-// sign is selected locally, without a personalized network request.
-const month = currentHoroscopeMonth(Object.keys(months.months), utcMonth(daily.date));
-const edition = month && months.months[month as keyof typeof months.months];
-const segmenter = new Intl.Segmenter('en', { granularity: 'sentence' });
-const chapter = month && edition ? {
-  label: new Date(month + '-01T12:00Z').toLocaleDateString('en-US', {month:'long', year:'numeric', timeZone:'UTC'}),
-  lines: Object.fromEntries(Object.entries(edition).map(([slug, row]) => {
-    const first = Array.from(segmenter.segment(row.paragraphs[0]))[0]?.segment.trim();
-    return [slug,standfirsts[month]?.[slug] ?? first];
-  })),
-} : undefined;
 const syncConfigured = Boolean(import.meta.env.PUBLIC_SUPABASE_URL && (import.meta.env.PUBLIC_SUPABASE_PUBLISHABLE_KEY || import.meta.env.PUBLIC_SUPABASE_ANON_KEY));
 const inviteUiEnabled = process.env.PUBLIC_COMPAT_INVITES_ENABLED === '1';
 const accountSyncV2Enabled = isAccountSyncV2Enabled({
@@ -88,7 +54,7 @@ const savedRecordsSurfaceEnabled = savedRecordsEnabled({
     <ProfilePrepaint />
     <ProfileCardInbox accountBound={accountSyncV2Enabled} client:load />
 
-    <ProfileIdentity chapter={chapter} accountBound={accountSyncV2Enabled} client:load />
+    <ProfileIdentity accountBound={accountSyncV2Enabled} client:load />
 
     <nav class="pf-page-nav" aria-label="On your page">
       <a href="/horoscopes/">All signs <span aria-hidden="true">↗</span></a>

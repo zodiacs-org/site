@@ -1081,22 +1081,21 @@
   .pf-page .pf-me:has(.identity-story) { margin-bottom:0; }
   .identity-story { display:grid; min-width:0; width:100%; border-top:1px solid var(--hair-1); margin-top:6px; padding-top:16px; }
   .identity-story h2 { margin:0 0 14px; font:500 1.65rem/1.1 var(--font-serif); }
-  .identity-guides { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:7px; }
-  .identity-guides a { text-align:center; display:grid; justify-items:center; gap:4px; text-decoration:none; padding:10px 0; border-radius:14px; border:1px solid var(--hair-2); }
-  .identity-guides strong { color:var(--ink-0); font:500 clamp(.94rem,4.9vw,1.25rem)/1.1 var(--font-serif); }
-  .identity-guides span { color:var(--sign); font:500 .8125rem var(--font-sans); }
+  .identity-visit { display:flex; align-items:center; justify-content:space-between; min-height:44px; gap:8px; flex-wrap:wrap; margin:-6px 0 6px; color:var(--ink-1); font-size:.875rem; text-decoration:none; }
+  .identity-visit strong { font-weight:500; color:var(--sky,var(--sign-cancer)); }
+  .identity-guides { display:grid; gap:4px; }
+  .identity-guides a { display:grid; grid-template-columns:28px 1fr auto; align-items:center; gap:3px 12px; text-decoration:none; padding:8px 0; }
+  .identity-guides a::after { content:'↗'; grid-column:3; grid-row:1 / 3; color:var(--muted); }
+  .identity-guides img { grid-row:1 / 3; align-self:start; }
+  .identity-guides strong { grid-column:2; color:var(--ink-0); font:400 clamp(1.1rem,5vw,1.35rem)/1.15 var(--font-serif); text-wrap:pretty; }
+  .identity-guides span { color:var(--sign); font:500 .875rem var(--font-sans); }
   .identity-story .story-open { justify-self:center; margin:4px 0 8px; }
   .identity-story .story-open svg { width:17px; }
-  .pf-chapter { display:block; border-block:1px solid var(--hair-2); padding:18px 0 6px; text-decoration:none; }
-  .pf-chapter > span { color:var(--sign); font:500 .9375rem var(--font-sans); }
-  .pf-chapter p { color:var(--ink-0); margin:9px 0 0; font:400 1.4rem/1.22 var(--font-serif); text-wrap:pretty; }
   @media (max-height:620px) {
-    .pf-chapter p { font-size:1.15rem; }
-    .pf-chapter { padding-top:12px; }
     .identity-guides a { padding:6px 0; }
     .identity-story h2 { font-size:1.4rem; margin-bottom:10px; }
   }
-  .pf-chapter strong,.pf-birth-edit { display:flex; justify-content:space-between; align-items:center; color:var(--ink-1); min-height:44px; text-decoration:none; font:500 .94rem var(--font-sans); }
+  .pf-birth-edit { display:flex; justify-content:space-between; align-items:center; color:var(--ink-1); min-height:44px; text-decoration:none; font:500 .94rem var(--font-sans); }
   .pf-birth-edit { margin-top:4px; }
   .pf-page:has(.identity-story):not(:has(#your-people)) .pf-page-nav .pf-people-link,
   .pf-page:has(.identity-story):not(:has(#living-chart)) .pf-page-nav a[href="#living-chart"],

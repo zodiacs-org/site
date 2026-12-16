@@ -70,7 +70,10 @@ describe('Chart result action contract', () => {
   it('keeps the ephemeris out of the idle page load and warms it on form focus', async () => {
     const calculator = await readFile(new URL('./ChartCalculator.tsx', import.meta.url), 'utf8');
 
-    expect(calculator).toContain('onFocusCapture={() => { void loadEngine(); }}');
+    const onFocus = calculator.match(/onFocusCapture=\{\(\) => \{([\s\S]*?)\}\}/)?.[1];
+    expect(onFocus?.trimStart()).toMatch(/^void loadEngine\(\);/);
+    expect(onFocus).toContain('preloadSignIcons(128)');
+    expect(onFocus).toContain('preloadSignIcons(48)');
     expect(calculator).not.toContain('requestIdleCallback');
     expect(calculator).not.toContain('onWarm={loadEngine}');
   });

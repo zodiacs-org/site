@@ -1,9 +1,7 @@
 import type { TodayContact } from '../../lib/today/contacts';
 
-// The moving body gives the theme. The natal point gives the part of life
-// it touches. Keep interpretation distinct from the numerical alignment.
 const themes: Record<string, string> = {
-  Sun: 'identity',
+  Sun: 'self-expression',
   Moon: 'feelings',
   Mercury: 'communication',
   Venus: 'affection',
@@ -13,239 +11,389 @@ const themes: Record<string, string> = {
   Uranus: 'change',
   Neptune: 'imagination',
   Pluto: 'power',
+  'North Node': 'learning',
+  'South Node': 'familiar patterns',
 };
-const points: Record<string, [string, string, string, string, string]> = {
+
+// Each prompt has its own first-person line for the share image.
+type Prompt = [title: string, question: string, takeaway: string];
+type Entry = [meaning: string, easy: Prompt, tension: Prompt, continuing: Prompt, continuingTension: Prompt];
+const points: Record<string, Entry> = {
   'North Node': [
-    'the unfamiliar skills you are growing into',
-    'Be a beginner.',
-    'Ask someone to show you the first step of a skill you admire.',
-    'Take a smaller risk.',
-    'Try the unfamiliar part in private before you show anyone.',
+    'unfamiliar choices',
+    [
+      'The beginner’s question',
+      'What are you curious about but embarrassed to ask?',
+      'I want to ask the question everyone else seems to know the answer to.',
+    ],
+    [
+      'The awkward part',
+      'What would you try if nobody could see your first attempt?',
+      'I want a little privacy while I’m bad at something new.',
+    ],
+    [
+      'A second try',
+      'What would you do differently on your next attempt?',
+      'I’m more curious about my second try than my first.',
+    ],
+    [
+      'Room to learn',
+      'Whose company makes it easier to get something wrong?',
+      'I learn best around people I can be wrong with.',
+    ],
   ],
   'South Node': [
-    'the habits you fall back on',
-    'Use an old skill.',
-    'Which part of this have you solved once before?',
-    'Catch the reflex.',
-    'Pause before volunteering for the role you always end up with.',
+    'familiar habits',
+    [
+      'Second nature',
+      'What do people ask you to teach them that feels effortless to you?',
+      'It took me years to make this look easy.',
+    ],
+    [
+      'The usual volunteer',
+      'Which job finds its way to you before you even say yes?',
+      'I can be good at something and still want a turn off.',
+    ],
+    [
+      'An old shortcut',
+      'What habit from home do you still swear by?',
+      'I still do some things exactly the way I learned at home.',
+    ],
+    [
+      'On autopilot',
+      'When do you say yes before you even hear the whole question?',
+      'Sometimes my yes gets there before I do.',
+    ],
   ],
   Sun: [
-    'how you express yourself',
-    'Choose for yourself.',
-    'Say which option you want before you ask for a vote.',
-    'Whose goal is this?',
-    'Look at the promise you made most recently. Would you make it again?',
+    'your sense of self',
+    [
+      'Before the vote',
+      'If you had to answer before hearing everyone else’s opinion, what would you pick?',
+      'I want to know what I think before I ask the group chat.',
+    ],
+    [
+      'Whose goal is it?',
+      'If nobody knew you were working toward it, would you still want it?',
+      'I’m sorting out what I want from what looks impressive.',
+    ],
+    [
+      'Unmistakably you',
+      'What small detail gives away that you made something?',
+      'There’s a little bit of me in the details.',
+    ],
+    [
+      'A change of heart',
+      'What would you choose if you could change your mind without explaining?',
+      'I’m allowed to outgrow an answer I once meant.',
+    ],
   ],
   Moon: [
-    'your emotional needs',
-    'Let someone in.',
-    'Tell a friend what would make tonight easier.',
-    'Give the feeling a name.',
-    'Before you reply, ask yourself what you wanted to hear.',
+    'emotional needs',
+    [
+      'A soft landing',
+      'What makes a place feel like home within five minutes?',
+      'I know I’m home when my shoulders drop.',
+    ],
+    [
+      'Under the reply',
+      'What did you hope they would say back?',
+      'I can tell what I wanted by the reply I hoped for.',
+    ],
+    [
+      'Easy company',
+      'Who can sit beside you in silence without making it feel awkward?',
+      'My favorite people make silence feel like company.',
+    ],
+    [
+      'The part that stayed',
+      'Which moment are you still replaying, and what did you need then?',
+      'I’m listening for what I needed in the moment I keep replaying.',
+    ],
   ],
   Mercury: [
-    'the way you communicate',
-    'Say the important part first.',
-    'Start the conversation with the sentence you have been saving for the end.',
-    'Leave room for a different answer.',
-    'Ask what they meant before you decide how to respond.',
+    'how you communicate',
+    [
+      'The real opening line',
+      'Which sentence in the middle of your message says what you mean?',
+      'The point of my message is usually hiding halfway down.',
+    ],
+    [
+      'A missing tone',
+      'How many ways could you read the same three words?',
+      'I can put a whole tone of voice into three words on a screen.',
+    ],
+    [
+      'What landed',
+      'Which words would you want someone to remember after the conversation?',
+      'I want the honest part to be the part they remember.',
+    ],
+    [
+      'Between the lines',
+      'What did they actually say, and what did you hear?',
+      'I’m noticing the distance between what was said and what I heard.',
+    ],
   ],
   Venus: [
-    'what you value in relationships',
-    'Make the invitation.',
-    'Give that long-promised coffee a time and a place.',
-    'Make the request plain.',
-    'Tell someone what would make you feel appreciated.',
+    'affection',
+    [
+      'A time and a place',
+      'Who would you like to see enough to trade “sometime soon” for an actual day?',
+      'I want to put a date on “we should hang out.”',
+    ],
+    [
+      'Feeling seen',
+      'What tiny gesture means more to you than someone might guess?',
+      'For me, being remembered in small ways is a big deal.',
+    ],
+    [
+      'The easy hour',
+      'Who makes an ordinary errand feel like time well spent?',
+      'I know I like you when even errands sound fun together.',
+    ],
+    [
+      'The quiet ask',
+      'What would you love someone to offer without being asked?',
+      'Sometimes the thing I want most is for someone to offer.',
+    ],
   ],
   Mars: [
     'how you take action',
-    'Start with ten minutes.',
-    'Give an idea a short trial before you judge it.',
-    'Choose your moment.',
-    'Which disagreement will still matter to you next week?',
+    [
+      'The first ten minutes',
+      'What would you start if you only had to give it ten minutes?',
+      'I can talk myself out of a year, but I can give it ten minutes.',
+    ],
+    [
+      'Worth the energy?',
+      'Which disagreement will still matter to you next week?',
+      'I’m saving my energy for what I’ll still care about next week.',
+    ],
+    [
+      'In your stride',
+      'When does getting started turn into wanting to keep going?',
+      'Starting is the hard part for me. Then I hate stopping.',
+    ],
+    [
+      'A little space',
+      'What changes when you wait a minute before replying?',
+      'Some of my best replies are my second drafts.',
+    ],
   ],
   Jupiter: [
-    'what you hope to explore',
-    'Ask the bigger question.',
-    'Talk to someone who has already tried what you are considering.',
-    'Count the cost of yes.',
-    'What would you have to give up to keep that promise?',
+    'what you want to explore',
+    [
+      'A bigger table',
+      'Who makes a possibility feel a little more real when you talk about it?',
+      'I love the people who make my plans feel possible.',
+    ],
+    [
+      'The other side of yes',
+      'What would you have to give up to keep a new promise?',
+      'Every yes takes a little space on my calendar.',
+    ],
+    [
+      'Down the rabbit hole',
+      'Which subject makes you open ten tabs without noticing?',
+      'My open tabs say a lot about what I want to learn.',
+    ],
+    [
+      'One free evening',
+      'How much is an evening with no plans worth to you?',
+      'I’m starting to count a free evening as a plan.',
+    ],
   ],
   Saturn: [
-    'your responsibilities',
-    'Keep one small promise.',
-    'Repeat the part of yesterday that worked, even if it felt ordinary.',
-    'Give one thing back.',
-    'Name the part of a shared task you can reasonably take on.',
+    'responsibility',
+    [
+      'A promise to yourself',
+      'Which tiny promise feels good to keep even when no one sees it?',
+      'I trust myself a little more with every small promise I keep.',
+    ],
+    [
+      'Whose turn is it?',
+      'Which shared responsibility feels like yours alone?',
+      'I’m noticing how often “ours” ends up on my list.',
+    ],
+    [
+      'The steady part',
+      'What small routine do you miss most when you skip it?',
+      'I know a routine works for me when I miss it.',
+    ],
+    [
+      'Carrying less',
+      'What could someone take off your plate without needing instructions?',
+      'I’d love to hand over the remembering, too.',
+    ],
   ],
   Uranus: [
-    'your need for independence',
-    'Try another route.',
-    'Make one small change to a routine you usually follow without thinking.',
-    'Leave some room to change.',
-    'Keep one part of the plan open until you know what you need.',
+    'independence',
+    [
+      'A different route',
+      'What part of your usual day would be fun to improvise?',
+      'I’m leaving a little room for a better idea.',
+    ],
+    [
+      'Room to move',
+      'Which part of the plan do you wish were still open?',
+      'I like plans with a little breathing room.',
+    ],
+    [
+      'A good surprise',
+      'When did a change of plans turn out better than the original?',
+      'Some of my favorite days went completely off script.',
+    ],
+    [
+      'Your own pace',
+      'Where would you move faster or slower if the timing were yours?',
+      'I want to find my own pace again.',
+    ],
   ],
   Neptune: [
-    'your creative instincts',
-    'Catch the idea.',
-    'Record a voice note while the details are still clear.',
-    'Check the story.',
-    'Which part did you hear directly, and which part did you fill in?',
+    'imagination',
+    [
+      'A picture that stays',
+      'What image keeps coming back when your mind wanders?',
+      'My daydreams keep returning to the same scene.',
+    ],
+    [
+      'Filling in the blanks',
+      'Which part of the story did you hear directly, and which part did you imagine?',
+      'I can write a whole ending from one small clue.',
+    ],
+    [
+      'A first sketch',
+      'What would you draw if you had to explain your idea without words?',
+      'Sometimes I see the picture before I find the words.',
+    ],
+    [
+      'A closer look',
+      'What would you want to know before you fell in love with an idea?',
+      'I want to know what my dream looks like on a regular Tuesday.',
+    ],
   ],
   Pluto: [
-    'your relationship with control',
-    'Let an old rule expire.',
-    'Choose one expectation you have outgrown.',
-    'Loosen your grip.',
-    'What could you let someone else decide today?',
+    'control',
+    [
+      'An old rule',
+      'Which rule have you quietly stopped living by?',
+      'I’ve outgrown a few rules I used to swear by.',
+    ],
+    [
+      'The last word',
+      'What feels hardest about letting someone else decide?',
+      'I’m curious why I want the last word.',
+    ],
+    [
+      'A little lighter',
+      'What did you stop doing that you thought you would miss?',
+      'I’m surprised by what I don’t miss.',
+    ],
+    [
+      'Out of your hands',
+      'Where are you still trying to choose how someone reacts?',
+      'I can choose my words. Their reaction belongs to them.',
+    ],
   ],
   Ascendant: [
-    'how you meet other people',
-    'Go first.',
-    'Introduce yourself to the person you keep noticing.',
-    'Let your preference show.',
-    'Say where you would like to go before everyone else decides.',
+    'first impressions',
+    [
+      'An opening line',
+      'How do you let someone know you want to talk to them?',
+      'My first move is usually a small one.',
+    ],
+    [
+      'At first glance',
+      'What do people often get wrong about you when you meet?',
+      'My first impression only tells half the story.',
+    ],
+    [
+      'Quick connections',
+      'What makes a stranger feel familiar to you?',
+      'I love meeting someone who already feels familiar.',
+    ],
+    [
+      'The introduction',
+      'Which part of yourself do you usually leave out when you introduce yourself?',
+      'There’s a lot I leave out of an introduction.',
+    ],
   ],
   Midheaven: [
-    'your public life',
-    'Let your work be seen.',
-    'When you show someone what you made, leave out the apology.',
-    'Set a clear limit.',
-    'Say what you can finish today and what needs more time.',
+    'work and reputation',
+    [
+      'The piece you love',
+      'If someone asked to see your work today, what would you be glad to show them first?',
+      'I want to lead with the thing I loved making.',
+    ],
+    [
+      'What people expect',
+      'What do people count on you for that you wish they’d ask about first?',
+      'I’d like to be asked, even when everyone knows I can do it.',
+    ],
+    [
+      'What stands out',
+      'Which detail of your work would you love someone to notice?',
+      'The part I’m proudest of might be the easiest to miss.',
+    ],
+    [
+      'The invisible hours',
+      'What takes far longer than people realize?',
+      'I wish the work behind the work were easier to see.',
+    ],
   ],
 };
-const aspects = {
-  trine: 'comes naturally',
-  sextile: 'has room to develop',
-  conjunction: 'takes center stage',
-  square: 'meets resistance',
-  opposition: 'competes with another priority',
+
+export const aspects = {
+  trine: ['trines', 'A trine suggests ease between the two.'],
+  sextile: ['forms a sextile with', 'A sextile suggests a chance to explore how the two fit together.'],
+  conjunction: ['meets', 'A conjunction brings both themes into focus.'],
+  square: ['squares', 'A square suggests friction between the two.'],
+  opposition: ['opposes', 'An opposition asks how you balance the two.'],
 };
 type Contact = Pick<TodayContact, 'type' | 'natal' | 'transiting'>;
-export function focusFor(contact?: Contact) {
+function copy([title, line, takeaway]: Prompt) {
+  return { title, line, takeaway };
+}
+export function focusFor(contact?: Contact, continuing = false) {
   const point = contact && points[contact.natal];
   if (!contact || !point)
     return {
-      title: 'A little room in the day.',
-      line: 'What would you do with an hour nobody else has claimed?',
+      ...copy([
+        'A little room in the day',
+        'What would you do with an hour nobody else has claimed?',
+        'I’m keeping an hour for myself.',
+      ]),
+      reason: 'A quiet moment in your chart.',
+      aspect: 'A quiet moment',
       why: contact
-        ? 'Open the chart details for this alignment.'
-        : 'No major transit is within 3° of a point in your chart in this edition.',
+        ? 'See the measured alignment below.'
+        : 'No major transit is within 3° of a point in your chart at noon UTC.',
     };
-  const theme = themes[contact.transiting];
-  const tension = contact.type === 'square' || contact.type === 'opposition';
-  const i = tension ? 3 : 1;
-  if (contact.natal === 'Midheaven' && contact.transiting === 'Jupiter' && contact.type === 'trine') {
-    return {
-      title: point[1],
-      line: point[2],
-      why: 'Your Midheaven describes how others see your work. A trine from Jupiter suggests an opening for recognition.',
-    };
-  }
-  const why = theme
-    ? `Your ${contact.natal} relates to ${point[0]}. With ${contact.transiting} here, ${theme} ${aspects[contact.type]}.`
-    : `Your ${contact.natal} is associated with ${point[0]}.`;
-  return { title: point[i], line: point[i + 1], why };
+  const { transiting, natal, type } = contact;
+  const tension = type === 'square' || type === 'opposition';
+  const [verb, meaning] = aspects[type];
+  const moving = ['Moon', 'Sun'].includes(transiting) ? 'The ' + transiting : transiting;
+  const topic = themes[transiting] ?? 'change';
+  const opening = moving + ' ' + verb;
+  return {
+    ...copy(point[continuing ? (tension ? 4 : 3) : tension ? 2 : 1]),
+    aspect: `${opening} my ${natal}`,
+    reason: `${opening} your ${natal}, linked to ${point[0]}.`,
+    why: `In astrology, ${moving === transiting ? moving : 'the ' + transiting} represents ${topic}. Your natal ${natal} relates to ${point[0]}. ${meaning}`,
+  };
 }
 
-// All phones fetch the same small set. The selected image is local to the page.
+// All phones fetch the same public set. Selection stays on the device.
+export const solarTint = '#ffb56e';
 export const scenes = {
   Jupiter: 'jupiter-moon-shadow',
   Mercury: 'mercury-cratered',
   Saturn: 'saturn-rings',
   Moon: 'moonrise-sea',
+  Sun: 'sun-limb',
   sky: 'star-nursery',
-};
+} as const;
 export const sceneUrl = (name: string) => '/assets/art/' + name + '-1200.webp';
-
-// A second step for a continuing reading. Keep both the constructive and
-// challenging interpretations tied to the part of the chart involved.
-const followUps: Record<string, [string, string, string, string]> = {
-  Sun: [
-    'Back your choice.',
-    'Leave one decision out of the group chat.',
-    'Revisit the promise.',
-    'What would you agree to if you were deciding now?',
-  ],
-  Moon: [
-    'Let them help.',
-    'Give someone a small, specific way to be there.',
-    'Notice what lingers.',
-    'Which part of the conversation are you replaying?',
-  ],
-  Mercury: [
-    'Check what landed.',
-    'Ask which part of your message stood out.',
-    'Read it twice.',
-    'Try reading the message in a kinder tone before answering.',
-  ],
-  Venus: [
-    'Make time for them.',
-    'Protect an hour for the person you keep missing.',
-    'Watch for the effort.',
-    'What small thing makes you feel cared for?',
-  ],
-  Mars: [
-    'Go one step further.',
-    'What could you finish in the next ten minutes?',
-    'Pick your battle.',
-    'Let the least important disagreement go unanswered.',
-  ],
-  Jupiter: [
-    'Follow the lead.',
-    'Find one example of someone doing what you want to try.',
-    'Protect an open evening.',
-    'Check your calendar before you offer more time.',
-  ],
-  Saturn: [
-    'Make it repeatable.',
-    'Pick a time to do the smallest part again.',
-    'Share the load.',
-    'Ask who can take the next turn.',
-  ],
-  Uranus: [
-    'Keep the good surprise.',
-    'Which change to your routine is worth repeating?',
-    'Leave an exit.',
-    'Agree on a time to reconsider the plan.',
-  ],
-  Neptune: [
-    'Give it a shape.',
-    'Turn the idea into a rough sketch or a first sentence.',
-    'Ask for one fact.',
-    'What could you check before you fill in the blanks?',
-  ],
-  Pluto: [
-    'Retire a rule.',
-    'What would you stop doing if nobody expected it?',
-    'Let them choose.',
-    'Hand over a decision and give the answer room to stand.',
-  ],
-  Ascendant: [
-    'Keep the door open.',
-    'Follow up with someone you enjoyed meeting.',
-    'Speak for yourself.',
-    'Make one request without explaining why you deserve it.',
-  ],
-  Midheaven: [
-    'Ask what stood out.',
-    'Show someone your work and ask which part they remember.',
-    'Reset expectations.',
-    'Tell someone what will be ready first and what can wait.',
-  ],
-  'North Node': [
-    'Try a second time.',
-    'Repeat the part you found hardest while it is still fresh.',
-    'Ask for a pointer.',
-    'Get feedback on just one part of your first attempt.',
-  ],
-  'South Node': [
-    'Pass it on.',
-    'Teach someone a shortcut you take for granted.',
-    'Change the pattern.',
-    'Let someone else take the role you usually fill.',
-  ],
-};
 
 type Sample = { date: string; contacts: TodayContact[] };
 function match(a: TodayContact, b: TodayContact) {
@@ -260,10 +408,8 @@ function choose(day: Sample, prior: Sample | undefined, recent: string[]) {
   const options = day.contacts.slice(0, 3).flatMap((contact) => {
     const before = previous?.find((p) => match(contact, p));
     const base = focusFor(contact);
-    const next = followUps[contact.natal];
-    const i = contact.type === 'square' || contact.type === 'opposition' ? 2 : 0;
     const readings = [base];
-    if (before && next) readings.push({ title: next[i], line: next[i + 1], why: base.why });
+    if (before) readings.push(focusFor(contact, true));
     return readings.map((reading) => ({
       ...reading,
       contact,
@@ -333,15 +479,84 @@ export function dailyFocus(day: Sample, previous?: Sample, earlier: Sample[] = [
   });
   if (!repeated) return reading;
   const topic = subjects[reading.contact?.natal] ?? 'an hour you have to yourself';
-  const prompts = [
-    ['What got easier?', 'Think about ' + topic + '. What takes less effort than it used to?'],
-    ['Get another perspective.', 'Ask a friend what they notice about ' + topic + '.'],
-    ['What would you keep?', 'Picture ' + topic + '. Which part would you choose all over again?'],
+  const mine = topic
+    .replace('you have to yourself', 'I have to myself')
+    .replace('you made for yourself', 'I made for myself')
+    .replace('helps you', 'helps me')
+    .replace('you are', 'I am')
+    .replace('you', 'I');
+  const prompts: Prompt[] = [
+    [
+      'What got easier?',
+      'Thinking about ' + topic + ', what takes less effort now?',
+      'I’m noticing small signs of progress with ' + mine + '.',
+    ],
+    [
+      'A friend’s view',
+      'What would a friend notice about ' + topic + '?',
+      'I wonder how a friend would see ' + mine + '.',
+    ],
+    [
+      'What would you keep?',
+      'When it comes to ' + topic + ', what would you choose all over again?',
+      'When I think about ' + mine + ', I know what I’d choose again.',
+    ],
     reading.contact?.natal === 'Midheaven' && !['square', 'opposition'].includes(reading.contact.type)
-      ? ['Find your first draft.', 'Put it beside the final version. Which change made it work?']
-      : ['Make one small edit.', 'Pick one thing you could change about ' + topic + '.'],
-    ['Give it a second look.', 'Come back to ' + topic + '. What do you see now that you missed before?'],
+      ? [
+          'Which part was yours?',
+          'When you tell the story of a shared win, where do you say “we” but mean “I”?',
+          'I can be proud of my part and still say “we.”',
+        ]
+      : [
+          'One small difference',
+          'What would you change about ' + topic + ' if you could?',
+          'I’m rethinking one small part of ' + mine + '.',
+        ],
+    [
+      'A second look',
+      'What do you see now about ' + topic + ' that you missed at first?',
+      'I’m seeing ' + mine + ' a little differently.',
+    ],
   ];
-  const [title, line] = prompts[Math.floor(Date.parse(day.date) / 86400000) % prompts.length];
-  return { ...reading, title, line };
+  return { ...reading, ...copy(prompts[Math.floor(Date.parse(day.date) / 86400000) % prompts.length]) };
+}
+
+// Compare every contact, even when it falls below the three featured ones.
+// Each mark represents a noon sample. Never connect across a missing date.
+export function timingFor(contact: TodayContact | undefined, days: Sample[]) {
+  const ranges: { start: number; end: number }[] = [];
+  if (!contact || days.length < 2) return null;
+  days.forEach(({ date, contacts }, i) => {
+    if (!contacts.some((c) => match(contact, c) && c.orb <= 3)) return;
+    const last = ranges.at(-1);
+    if (last && last.end === i - 1 && Date.parse(date) - Date.parse(days[i - 1].date) === 86400000)
+      last.end = i;
+    else ranges.push({ start: i, end: i });
+  });
+  if (!ranges.length) return null;
+  const stamp = (i: number) =>
+    new Date(days[i].date + 'T12:00:00Z').toLocaleDateString('en-US', {
+      month: 'short',
+      day: 'numeric',
+      timeZone: 'UTC',
+    });
+  const label = ranges
+    .map(({ start, end }) =>
+      start === end
+        ? stamp(start)
+        : stamp(start) +
+          ' to ' +
+          (days[start].date.slice(0, 7) === days[end].date.slice(0, 7)
+            ? Number(days[end].date.slice(-2))
+            : stamp(end)),
+    )
+    .join(', ');
+  const single = ranges.length === 1 && ranges[0].start === ranges[0].end;
+  return {
+    ranges,
+    label:
+      ranges.length === 1 && ranges[0].end - ranges[0].start === 4 && days.length === 5
+        ? 'All five days'
+        : label + (single ? ' only' : ''),
+  };
 }

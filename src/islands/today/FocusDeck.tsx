@@ -1,16 +1,15 @@
 import { useState } from 'preact/hooks';
 import type { TodayContact } from '../../lib/today/contacts';
 import type { PersonalSkyWeather, SkyWeatherDay } from '../../lib/today/sky-weather';
-import { dailyFocus, scenes, sceneUrl } from './focus';
+import { aspects, dailyFocus, timingFor, scenes, sceneUrl, solarTint } from './focus';
 import StoryShare from '../StoryShare';
 
 interface Props {
-  days: ReturnType<typeof dailyFocus>[];
+  days: (ReturnType<typeof dailyFocus> & { timing: ReturnType<typeof timingFor> })[];
   sun?: string;
   notice?: string;
   weather?: PersonalSkyWeather | null;
   saveCalendar?: (day: SkyWeatherDay) => boolean;
-  receipt: (contact: TodayContact) => string;
 }
 
 function label(date: string, options: Intl.DateTimeFormatOptions) {
@@ -20,20 +19,33 @@ function label(date: string, options: Intl.DateTimeFormatOptions) {
   });
 }
 
-export default function FocusDeck({ days, sun, receipt, notice, weather, saveCalendar }: Props) {
+function receipt(c: TodayContact) {
+  const orb = c.orb > 0 && c.orb < 0.0005 ? 'under 0.0005' : c.orb.toFixed(3);
+  const motion = (retrograde: boolean) => (retrograde ? ' (retrograde)' : '');
+  return `${c.transiting}${motion(c.transitingRetrograde)} ${aspects[c.type][0]} your ${c.natal}${motion(c.natalRetrograde)} · ${orb}° from exact`;
+}
+
+export default function FocusDeck({ days, sun, notice, weather, saveCalendar }: Props) {
   const [index, select] = useState(0);
   const [message, announce] = useState('');
-  const { date, contact, contacts, status, before, title, line, why } = days[index];
-  const aspect = contact ? [contact.transiting, contact.type, contact.natal].join(' ') : 'Quiet day';
-  const art = scenes[contact?.transiting as keyof typeof scenes] ?? scenes.sky;
+  const [instant, setInstant] = useState(false);
+  const { date, contact, contacts, title, line, why, reason, takeaway, aspect, timing } = days[index];
+  const subject = contact?.transiting;
+  const art = scenes[subject as keyof typeof scenes] ?? scenes.sky;
+  const others = contacts.filter(
+    (c) =>
+      c !== contact &&
+      !(c.transiting === subject && contact?.natal.endsWith(' Node') && c.natal.endsWith(' Node')),
+  );
   const forecast = weather?.days.find((d) => d.date === date);
-  const next = days[index + 1];
-  const choose = (i: number) => {
+  const choose = (i: number, keyboard: boolean) => {
+    if (index === i) return;
+    setInstant(keyboard);
     select(i);
     announce('');
   };
   return (
-    <section class="focus-deck" aria-label="Your daily reading">
+    <section class="focus-deck" data-instant={instant || undefined} aria-label="Your daily reading">
       <div class="focus-hero">
         {Object.values(scenes).map((name) => (
           <span
@@ -41,35 +53,35 @@ export default function FocusDeck({ days, sun, receipt, notice, weather, saveCal
             aria-hidden="true"
             class="focus-scene"
             data-visible={name === art ? '' : undefined}
-            style={{ backgroundImage: 'url(' + sceneUrl(name) + ')' }}
-          />
+            style={name === scenes.Sun ? { backgroundColor: solarTint } : undefined}
+          >
+            <img alt="" src={sceneUrl(name)} />
+          </span>
         ))}
         <div class="focus-date">
           <div>
             <span>{days.length === 5 ? 'Five-day outlook' : 'Your chart'}</span>
             <time dateTime={date}>{label(date, { month: 'short', day: 'numeric' })}</time>
           </div>
-          <StoryShare
-            key={date}
-            story={{
-              date,
-              sun,
-              page: Math.floor(Date.parse(date) / 86400000) % 3,
-              aspect,
-              title,
-              line,
-            }}
-          />
+          <span class="focus-caption">{art === scenes.sky ? 'Star nursery' : subject}</span>
         </div>
       </div>
       {days.length > 1 && (
-        <div class="focus-days" role="group" aria-label="Choose a day">
+        <div class="focus-days" role="group" aria-label="Choose a day" style={{ '--count': days.length }}>
           {days.map((d, i) => (
             <button
               type="button"
               key={d.date}
               aria-pressed={i === index}
-              onClick={() => choose(i)}
+              onClick={(e) => choose(i, e.detail === 0)}
+              onKeyDown={(e) => {
+                const target = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: days.length - 1 }[e.key];
+                if (target === undefined) return;
+                e.preventDefault();
+                const n = (target + days.length) % days.length;
+                e.currentTarget.parentElement?.querySelectorAll('button')[n].focus({ preventScroll: true });
+                choose(n, true);
+              }}
               aria-label={label(d.date, {
                 weekday: 'long',
                 month: 'long',
@@ -87,79 +99,84 @@ export default function FocusDeck({ days, sun, receipt, notice, weather, saveCal
               <b>{Number(d.date.slice(-2))}</b>
             </button>
           ))}
+          {timing?.ranges.map(({ start, end }, i) => (
+            <span
+              class="focus-range"
+              key={i}
+              aria-hidden="true"
+              style={{ transform: `translateX(${start * 100}%) scaleX(${end - start + 0.9})` }}
+            />
+          ))}
         </div>
       )}
       <div class="focus-reading">
         <div aria-live="polite" aria-atomic="true">
-          <p class="focus-aspect">
-            {status}
-            {contact && <> · {aspect}</>}
-          </p>
+          {timing && (
+            <p class="focus-duration">
+              {timing.label} <span>in this outlook</span>
+            </p>
+          )}
+          <p class="focus-aspect">{reason}</p>
           <h2>{title}</h2>
           <p class="focus-note">{line}</p>
         </div>
         {notice && <p class="focus-notice">{notice}</p>}
-        <details class="focus-why" key={date}>
-          <summary>{contact ? 'Why this?' : 'What was checked'}</summary>
-          <p>{why}</p>
-          {contact && (
-            <p>
-              {receipt(contact)} Measured at noon UTC on {label(date, { month: 'long', day: 'numeric' })}.
-            </p>
-          )}
-          {before && (
-            <p>At the previous noon check this alignment was {before.orb.toFixed(2)}° from exact.</p>
-          )}
-          {contacts.length > 1 && (
-            <>
-              <p>Other close alignments at noon UTC</p>
-              <ul>
-                {contacts
-                  .filter((c) => c !== contact)
-                  .map((c) => (
+        <div class="focus-actions">
+          <details class="focus-why">
+            <summary>Why this?</summary>
+            <p>{why} The question is an interpretation.</p>
+            {contact && (
+              <>
+                <p>
+                  {receipt(contact)} at noon UTC on {label(date, { month: 'long', day: 'numeric' })}.
+                </p>
+                {timing && (
+                  <p>
+                    The line marks dates in this outlook when the noon UTC check falls within 3° of exact.{' '}
+                    {subject === 'Moon'
+                      ? 'The Moon moves quickly and may be outside that range just hours later.'
+                      : 'These checks don’t give an exact start or end time.'}
+                  </p>
+                )}
+              </>
+            )}
+            {others.length > 0 && (
+              <>
+                <p>
+                  {others.length === 1 ? 'Another close alignment' : 'Other close alignments'} at noon UTC
+                </p>
+                <ul>
+                  {others.map((c) => (
                     <li key={c.transiting + c.type + c.natal}>{receipt(c)}</li>
                   ))}
-              </ul>
-            </>
-          )}
-          {forecast && saveCalendar && (
-            <>
-              <button
-                type="button"
-                onClick={() =>
-                  announce(
-                    saveCalendar({
-                      ...forecast,
-                      lead: contact ?? null,
-                      headline: title,
-                      level: contact ? 'active' : 'quiet',
-                    })
-                      ? 'Open the downloaded calendar file to add this reminder.'
-                      : 'Could not download a calendar file.',
-                  )
-                }
-              >
-                Add this day to my calendar
-              </button>
-              <span role="status">{message}</span>
-            </>
-          )}
-        </details>
-        {days.length > 1 && (
-          <button type="button" class="focus-next" onClick={() => choose(next ? index + 1 : 0)}>
-            <span>
-              {next
-                ? label(next.date, {
-                    weekday: 'long',
-                    day: 'numeric',
-                    month: 'short',
-                  })
-                : 'Back to the first day'}
-              <strong>{(next ?? days[0]).title}</strong>
-            </span>
-            <span aria-hidden="true">{next ? '→' : '←'}</span>
-          </button>
-        )}
+                </ul>
+              </>
+            )}
+            {forecast && saveCalendar && (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    announce(
+                      saveCalendar({
+                        ...forecast,
+                        lead: contact ?? null,
+                        headline: title,
+                        level: contact ? 'active' : 'quiet',
+                      })
+                        ? 'Open the downloaded calendar file to add this reminder.'
+                        : 'Could not download a calendar file.',
+                    )
+                  }
+                >
+                  Add this day to my calendar
+                </button>
+                <span role="status">{message}</span>
+              </>
+            )}
+          </details>
+          <StoryShare key={date} story={{ date, sun, art, aspect, title, line: takeaway }} />
+        </div>
       </div>
     </section>
   );

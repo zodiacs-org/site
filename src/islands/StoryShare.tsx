@@ -39,7 +39,7 @@ export default function StoryShare({ story }: { story: Story }) {
         onClick={() => setOpen(true)}
       >
         <ShareIcon />
-        {'date' in story ? null : title}
+        {'date' in story ? 'Share' : title}
       </button>
       {open && (
         <SharePreview key={JSON.stringify(story)} story={story} title={title} close={() => setOpen(false)} />

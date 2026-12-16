@@ -91,7 +91,7 @@ export default function ProfileSafety({ syncConfigured = false, accountBound = f
   const label = signedIn
     ? !online ? 'Saved in this browser · offline' : status === 'paused' || status === 'synced' ? 'Sync paused'
       : status === 'error' ? 'Saved in this browser · sync needs attention' : status === 'local' ? 'Saved in this browser · sync pending' : 'Saved in this browser · syncing charts…'
-    : 'Saved in this browser';
+    : 'Browser storage and backup';
   return <section class="pf-safety" aria-label="Saving and backup">
     <div class="pf-safety__status">
       <strong role="status" aria-live="polite">{label}</strong>

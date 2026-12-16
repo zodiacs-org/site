@@ -43,7 +43,7 @@ import {
 } from '../lib/scene/types';
 import { formatLongitude, signBySlug, signForLongitude, signName, signPrepositional } from '../lib/signs';
 import { signInRu } from '../lib/sign-ru';
-import { signIcon } from '../lib/sign-icon';
+import { preloadSignIcons, signIcon } from '../lib/sign-icon';
 import { prepareLocalTime, resolveLocalToUtc } from '../lib/time/localToUtc';
 import { gregorianToJulian } from '../lib/time/calendar';
 import { CALENDAR_CHOICE_BEFORE } from '../lib/time/calendar-choice';
@@ -2621,7 +2621,13 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       <form
         ref={formRef}
         class="calc__form shell"
-        onFocusCapture={() => { void loadEngine(); }}
+        onFocusCapture={() => {
+          void loadEngine();
+          if (mode === 'full' && locale === 'en' && window.matchMedia('(max-width: 719px)').matches) {
+            preloadSignIcons(128);
+            preloadSignIcons(48);
+          }
+        }}
         onInput={countChartStart}
         onSubmitCapture={countChartStart}
         onSubmit={compute}

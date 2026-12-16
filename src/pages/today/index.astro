@@ -2280,7 +2280,23 @@ const monthDay = (iso: string) => ({
     :root:not([data-today-saved-chart]) .today-guest-heading { display:inline; }
     :root:not([data-today-saved-chart]) .today-hero { padding-bottom:36px; }
     .today-reading--resolved .today-private { margin-top:12px; }
-    .focus-date > div > span { font-size:.94rem; }
+    .focus-date > div > span { font-size:min(.94rem,5vw); }
+    .focus-hero { min-height:5.6rem; }
+    .focus-reading { overflow-wrap:anywhere; }
+    .today-ptable { container-type:inline-size; }
+    @container (max-width: 17rem) {
+      .today-prow { grid-template-columns:30px minmax(0,1fr); }
+      .today-prow__sign,.today-prow__deg,.today-prow .today-pm:is(.is-rx, .is-station, .is-moon) { grid-column:2; grid-row:auto; text-align:left; }
+      .today-prow__name,.today-prow__sign { overflow-wrap:anywhere; }
+      .focus-deck .focus-date { padding-top:8px; }
+      .focus-deck .focus-date time { font-size:min(2rem,12vw); }
+      .focus-deck .focus-caption { font-size:min(.82rem,5vw); }
+      .focus-deck .focus-hero { min-height:134px; }
+      .focus-deck .focus-reading h2 { font-size:min(2rem,13vw); }
+    }
+    .today-head > div, .today-head .h-2, .today-tool, .today-asp, .today-cycle b { min-width:0; overflow-wrap:anywhere; }
+    .today-head .h-2 { white-space:normal; }
+    .today-light__body { overflow-wrap:anywhere; }
     .focus-why ul { padding-inline-start:18px; font-size:.9rem; color:var(--muted); }
     .today-reading--resolved > .today-method-details { display:none; }
     .today-reading--resolved > :is(.today-reading__head, .today-weather),
@@ -2294,49 +2310,63 @@ const monthDay = (iso: string) => ({
 
     .focus-guest p { margin:0 0 8px; font-size:1.05rem; color:var(--ink-1); }
     .focus-guest small { text-align:center; color:var(--muted); }
-    .focus-deck { display:block; min-width:0; --sky:var(--sign-cancer); }
-    .focus-hero, .focus-art { position:relative; height:clamp(104px, 100svh - 508px, 270px); margin-inline:-20px; background:center / cover; }
+    .focus-deck { display:block; container-type:inline-size; min-width:0; --sky:var(--sign-cancer); }
+    .focus-hero, .focus-art { position:relative; height:clamp(90px, 100svh - 536px, 244px); margin-inline:-20px; background:center / cover; }
     .focus-art { margin:0; padding:18px 16px; }
-    .today-reading--resolved > .focus-deck { padding-bottom:18px; }
-    .focus-scene { position:absolute; inset:0; background:center right / cover; opacity:0; }
+    .today-reading--resolved > .focus-deck { padding-bottom:calc(88px + env(safe-area-inset-bottom)); }
+    .focus-scene { position:absolute; inset:0; opacity:0; isolation:isolate; }
+    .focus-scene img { width:100%; height:100%; object-fit:cover; object-position:right center; }
+    .focus-scene[style] img { mix-blend-mode:multiply; }
     .focus-scene[data-visible] { opacity:1; }
     .focus-hero::after { content:''; position:absolute; inset:0; background:linear-gradient(0deg,var(--void-0),transparent 48%),linear-gradient(90deg,var(--void-0),rgb(6 7 9 / .65) 36%,transparent 85%); }
-    .focus-date, .focus-why summary, .focus-next { display:flex; justify-content:space-between; align-items:center; }
+    .focus-date, .focus-why summary { display:flex; justify-content:space-between; align-items:center; }
     .focus-date { position:relative; z-index:1; padding:20px 16px 0 20px; align-items:flex-start; color:var(--ink-1); font-size:.94rem; }
     .focus-date time { display:block; color:var(--ink-0); font:400 2.5rem/1.08 var(--font-serif); }
-    .focus-date .story-open { background:rgb(6 7 9 / .66); border:1px solid var(--hair-2); border-radius:50%; }
-    .focus-days { display:grid; grid-template-columns:repeat(5,1fr); gap:6px; margin:0 0 22px; }
-    .focus-days button { display:grid; place-items:center; background:transparent; border-radius:16px; border:1px solid var(--hair-2); min-height:62px; padding:6px 0; color:var(--ink-1); font:500 .81rem var(--font-sans); cursor:pointer; }
-    .focus-days b { font:500 1.44rem/1 var(--font-serif); }
-    .focus-days button[aria-pressed=true] { background:var(--sky); border-color:var(--sky); color:var(--void-0); }
+    .focus-caption { position:absolute; top:100%; left:20px; font-size:.82rem; color:var(--ink-1); }
+    .focus-days { position:relative; display:grid; grid-template-columns:repeat(var(--count),minmax(0,1fr)); gap:6px; margin:0 0 21px; }
+    .focus-range { position:absolute; left:calc(5% / var(--count)); width:calc(100% / var(--count)); bottom:-9px; height:2px; background:var(--sky); transform-origin:left; }
+    .focus-days button { display:grid; place-items:center; background:transparent; border-radius:16px; border:1px solid var(--hair-2); min-height:62px; padding:6px 0; color:var(--ink-1); font:500 min(.81rem,4.5vw) var(--font-sans); cursor:pointer; }
+    .focus-days b { font:500 min(1.44rem,9vw)/1 var(--font-serif); }
+    .focus-days button { position:relative; isolation:isolate; }
+    .focus-days button::before { content:''; position:absolute; inset:-1px; z-index:-1; background:var(--sky); border-radius:inherit; opacity:0; }
+    .focus-days button[aria-pressed=true] { color:var(--void-0); border-color:transparent; }
+    .focus-days button[aria-pressed=true]::before { opacity:1; }
     .focus-reading p { margin:0; }
-    .focus-aspect { font-size:.875rem; color:var(--sky); }
+    .focus-reading > [aria-live] { min-height:201px; }
+    @media (max-height:640px), (max-width:360px) { .focus-reading > [aria-live] { min-height:170px; } }
+    .focus-duration { font:550 .875rem/1.35 var(--font-sans); color:var(--sky); }
+    .focus-duration span { color:var(--muted); font-weight:400; }
+    .focus-reading .focus-aspect { margin-top:5px; font-size:.9375rem; color:var(--ink-1); line-height:1.33; text-wrap:pretty; }
     .focus-reading h2 { margin:9px 0 10px; font:400 clamp(2.1rem,10.5vw,3.3rem)/1.03 var(--font-serif); letter-spacing:-.022em; text-wrap:balance; }
     .focus-note { font:400 1.13rem/1.4 var(--font-sans); color:var(--ink-1); text-wrap:pretty; }
-    .focus-why { margin-top:10px; border-bottom:1px solid var(--hair-2); }
-    .focus-why summary { cursor:pointer; min-height:48px; font-size:.98rem; }
+    .focus-actions { container-type:inline-size; position:relative; margin-top:16px; }
+    .focus-why summary,.focus-actions .story-open { border:1px solid var(--hair-2); border-radius:32px; padding:0 16px; width:fit-content; color:var(--ink-0); gap:10px; min-height:44px; }
+    .focus-actions .story-open { position:absolute; top:0; right:0; }
+    .focus-why[open] summary { margin-bottom:14px; }
+    .focus-why button { scroll-margin-bottom:calc(90px + env(safe-area-inset-bottom)); }
+    .focus-actions .story-open svg { width:17px; }
+    .focus-why { min-height:44px; }
+    @container (max-width: 18rem) { .focus-why summary, .focus-actions .story-open { padding-inline:11px; gap:6px; } }
+    @container (max-width: 14rem) { .focus-actions .story-open { position:static; margin-top:10px; } }
+    .focus-why summary { cursor:pointer; min-height:44px; font-size:.94rem; }
     .focus-why summary::after { content:'+'; font-size:22px; }
     .focus-why[open] summary::after { content:'−'; }
     .focus-why p,.focus-reading .focus-notice,.focus-why span { color:var(--ink-1); font-size:.94rem; margin:8px 0 12px; }
     .focus-why button { min-height:44px; border:1px solid var(--hair-2); background:none; border-radius:24px; color:var(--ink-0); padding:0 16px; margin:0 0 12px; }
-    .focus-next { width:100%; cursor:pointer; border:0; background:none; color:var(--muted); font:500 .9rem var(--font-sans); padding:16px 0; text-align:left; }
-    .focus-next strong { display:block; font:400 1.45rem/1.15 var(--font-serif); color:var(--ink-0); margin-top:4px; }
-    .focus-next > span + span { color:var(--ink-1); font-size:1.4rem; }
     @media (prefers-reduced-motion:no-preference) {
-      .focus-scene { transition:opacity 180ms cubic-bezier(.23,1,.32,1); }
-      .focus-days button { transition:transform 120ms ease-out; }
-      .focus-days button:active { transform:scale(.97); }
+      .focus-deck:not([data-instant]) .focus-scene { transition:opacity 180ms cubic-bezier(.23,1,.32,1); }
+      .focus-deck:not([data-instant]) .focus-range { transition:transform 180ms cubic-bezier(.23,1,.32,1); }
+      .focus-deck:not([data-instant]) .focus-days button::before { transition:opacity 120ms ease-out; }
     }
-    @media (max-height:630px), (max-width:360px) {
-      .focus-date { padding-top:10px; }
-      .focus-days { margin-bottom:14px; gap:4px; }
-      .focus-days button { min-height:54px; }
-      .focus-reading h2 { font-size:2rem; }
-      .focus-note { font-size:1rem; }
-      .focus-why { margin-top:4px; }
-      .focus-next { padding:10px 0; }
-      .focus-aspect { font-size:.8125rem; }
-      .focus-reading .focus-why { margin-top:4px; }
+    @media (max-height:640px), (max-width:360px) {
+      .focus-date { padding-top:4px; }
+      .focus-date time { font-size:2rem; }
+      .focus-days { margin-bottom:17px; gap:4px; }
+      .focus-days button { min-height:50px; }
+      .focus-reading h2 { font-size:1.94rem; margin:7px 0; }
+      .focus-note { font-size:1rem; line-height:1.32; }
+      .focus-actions { margin-top:10px; }
+      .focus-reading .focus-aspect { font-size:.875rem; }
     }
   }
 

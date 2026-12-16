@@ -9,7 +9,7 @@ import {
   recordTodayOpen,
   TODAY_STORAGE_KEY,
 } from '../../lib/today/state';
-import { dailyFocus, scenes, sceneUrl } from './focus';
+import { dailyFocus, timingFor, scenes, sceneUrl } from './focus';
 import FocusDeck from './FocusDeck';
 import SunSignFallback from './SunSignFallback';
 import { datedEditionText } from '../../lib/edition-freshness';
@@ -218,7 +218,7 @@ export default function TodayBrief({
         outlook: days.map(day => {
           const focus = dailyFocus(day, history.at(-1), history.slice(0, -1));
           history.push(day);
-          return focus;
+          return { ...focus, timing: timingFor(focus.contact, days) };
         }),
         contacts: days[0].contacts.slice(0, 3),
         nearest: transitsModule.nearestTodayContact(natal, bodies),
@@ -496,7 +496,7 @@ export default function TodayBrief({
               sun={chartSunSign?.slug} weather={personalized.reading.weather}
               saveCalendar={weatherModule?.saveCalendarFile}
               notice={personalized.chart.birth?.timeKnown ? undefined : REFERENCE_NOTICE}
-              receipt={c => personalized.transits.contactReceipt(c)} />
+              />
             <div class="today-reading__body">
               {personalized.reading.contacts.length > 0 ? (
                 <ol class="today-lines">
