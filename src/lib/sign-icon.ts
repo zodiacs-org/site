@@ -27,3 +27,12 @@ export function signIcon(size: 48 | 128, slug: string): string {
   preloadSignIcons(size);
   return path(size, slug);
 }
+
+/** Reuse the full set for canvas exports. A failed decode must not produce a blank badge. */
+export async function decodedSignIcon(size: 48 | 128, slug: string): Promise<HTMLImageElement> {
+  preloadSignIcons(size);
+  const image = held[size]?.[SIGNS.findIndex(sign => sign.slug === slug)];
+  if (!image) throw new Error('Unknown sign');
+  await image.decode();
+  return image;
+}

@@ -133,8 +133,13 @@ const jsonLd = [
 
     <div class="horo-personal" hidden>
       {cards.map(({sign, sentence}) => (
-        <article data-sun={sign.slug} hidden style={`--sign:${sign.hue};--art:url('/assets/sign-card/${sign.slug}-720.webp?v=vespro')`}>
-          <div class="horo-painting" aria-hidden="true"></div>
+        <article data-sun={sign.slug} hidden style={`--sign:${sign.hue}`}>
+          <div class="horo-painting" aria-hidden="true">
+            <picture>
+              <source media="(max-width: 719px)" srcset={`/assets/sign-art/${sign.slug}-1200.webp`} />
+              <img alt="" width="1200" height="800" />
+            </picture>
+          </div>
           <div class="horo-title">
             <h2>{sign.name}</h2>
             <a href="#choose-sign">Change sign <span aria-hidden="true">↓</span></a>
@@ -244,7 +249,9 @@ const jsonLd = [
     :global(body:has(.horo-personal:not([hidden])) .zguide-launcher) { display:none; }
     .horo-personal:not([hidden]) { display:block; }
     .horo-personal article { background:var(--void-1); border:1px solid var(--hair-2); border-radius:22px; overflow:hidden; padding:0 18px 16px; }
-    .horo-painting { aspect-ratio:2; margin:0 -18px -6px; background:var(--art) center var(--crop,26%) / 145% auto; filter:saturate(.74) brightness(1.06); mask-image:linear-gradient(#000 73%, transparent); }
+    .horo-painting { aspect-ratio:2; margin:0 -18px -6px; position:relative; overflow:hidden; filter:saturate(.74) brightness(1.06); mask-image:linear-gradient(#000 73%, transparent); }
+    /* Load the same set on phones regardless of which birth chart is active. */
+    .horo-painting img { position:absolute; top:var(--crop,26%); left:50%; width:120%; max-width:none; height:auto; transform:translate(-50%,calc(-1 * var(--crop,26%))); }
     .horo-personal :is([data-sun=taurus],[data-sun=cancer],[data-sun=capricorn]) { --crop:23%; }
     .horo-personal :is([data-sun=libra],[data-sun=pisces],[data-sun=leo]) { --crop:29%; }
     .horo-hero .dateline span { display:none; }
@@ -253,7 +260,7 @@ const jsonLd = [
     .horo-personal .horo-read { display:flex; margin:4px 0 10px; color:var(--void-0); background:var(--ink-0); border-radius:24px; font-weight:600; font-size:1rem; }
     #choose-sign { scroll-margin-top:72px; }
     @media (max-width:360px) { .horo-title a {font-size:.8rem;} .horo-personal .horo-title h2 {font-size:1.75rem;} }
-    @media (max-height:620px) { .horo-personal .horo-painting {aspect-ratio:2.25; background-position:center 31%;} .horo-personal article p {font-size:1rem;} }
+    @media (max-height:620px) { .horo-personal .horo-painting {aspect-ratio:2.25; --crop:31%;} .horo-personal article p {font-size:1rem;} }
     .horo-personal .horo-title { display:flex; align-items:center; justify-content:space-between; position:relative; }
     .horo-personal .horo-title a { border:1px solid var(--hair-2); border-radius:24px; padding-inline:12px; }
     .horo-personal .horo-title { flex-wrap:wrap; gap:4px; }

@@ -389,7 +389,7 @@ export const scenes = {
   Jupiter: 'jupiter-moon-shadow',
   Mercury: 'mercury-cratered',
   Saturn: 'saturn-rings',
-  Moon: 'moonrise-sea',
+  Moon: 'moon-crescent',
   Sun: 'sun-limb',
   sky: 'star-nursery',
 } as const;

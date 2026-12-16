@@ -3,6 +3,7 @@ import {
   prepareShareBrandLockup,
   shareBrandLockupWidth,
 } from '../lib/share-card-brand';
+import { decodedSignIcon } from '../lib/sign-icon';
 import { scenes, sceneUrl, solarTint } from './today/focus';
 import { portrait, type CardSign } from './portrait';
 
@@ -167,42 +168,15 @@ function verse(c: Pen, text: string, y: number, size: number, height: number, it
   );
 }
 
-// The three glyphs follow the order of the story, including partial charts.
-function emblem(c: Pen, placement: string, y: number) {
+// The 128px pastel disc is drawn at 100px in the exported PNG.
+function emblem(c: Pen, icon: HTMLImageElement, y: number) {
   c.save();
   c.translate(540, y);
-  c.strokeStyle = '#ffe8bd';
-  c.fillStyle = '#ffe8bd';
-  c.lineWidth = 3;
-  c.lineCap = 'round';
-  c.beginPath();
-  if (placement === 'Rising') {
-    c.arc(0, 9, 17, Math.PI, tau);
-    c.moveTo(-32, 9);
-    c.lineTo(32, 9);
-    c.moveTo(-16, 17);
-    c.lineTo(16, 17);
-    for (let i = 1; i <= 5; i++) {
-      const a = (Math.PI * i) / 6;
-      c.moveTo(24 * Math.cos(a), 9 - 24 * Math.sin(a));
-      c.lineTo(33 * Math.cos(a), 9 - 33 * Math.sin(a));
-    }
-  } else if (placement === 'Sun') {
-    c.arc(0, 0, 15, 0, tau);
-    for (let i = 0; i < 12; i++) {
-      c.rotate(tau / 12);
-      c.moveTo(22, 0);
-      c.lineTo(i % 3 ? 27 : 34, 0);
-    }
-  } else {
-    c.arc(0, 0, 23, 0.45, 4.6);
-    c.bezierCurveTo(-16, -6, 1, 15, 23 * Math.cos(0.45), 23 * Math.sin(0.45));
-  }
-  c.stroke();
-  if (placement === 'Moon') spark(c, 13, -12, 12);
+  c.drawImage(icon, -50, -50, 100, 100);
+  c.fillStyle = '#b6d6eb';
   for (const direction of [-1, 1]) {
-    c.fillRect(55 * direction, -0.75, 65 * direction, 1.5);
-    spark(c, 134 * direction, 0, 8);
+    c.fillRect(70 * direction, -1, 58 * direction, 2);
+    spark(c, 142 * direction, 0, 8);
   }
   c.restore();
 }
@@ -222,6 +196,7 @@ export async function storyFile(story: Story) {
   canvas.width = 1080;
   canvas.height = 1920;
   const c = canvas.getContext('2d')!;
+  c.imageSmoothingQuality = 'high';
   await Promise.all([
     prepareShareBrandLockup(44),
     document.fonts.load('italic 72px ' + serif),
@@ -244,18 +219,22 @@ export async function storyFile(story: Story) {
   } else {
     sky(c, story);
     const rows = portrait(story.signs);
-    rows.forEach(({ placement, label: name, line }, i) => {
-      const y = 842 + (i - (rows.length - 1) / 2) * 348;
-      emblem(c, placement, y - 75);
+    const icons = await Promise.all(rows.map(({ placement }) => {
+      const sign = story.signs.find(item => item.label === placement)!;
+      return decodedSignIcon(128, sign.slug);
+    }));
+    rows.forEach(({ label: name, line }, i) => {
+      const y = 842 + (i - (rows.length - 1) / 2) * 378;
+      emblem(c, icons[i], y - 98);
       label(c, name, y);
-      verse(c, line, y + 118, 80, 196);
+      verse(c, line, y + 112, 78, 186);
     });
   }
   c.textAlign = 'left';
   const fontSize = 46;
   drawShareBrandLockup(c, null, {
     wordmarkX: 540 + shareBrandLockupWidth(c, fontSize) / 2,
-    centerY: 'date' in story ? 1600 : 1490,
+    centerY: 'date' in story ? 1600 : 1540,
     iconSize: 92,
     fontSize,
     front: 'signs' in story ? story.signs.find((s) => s.label === 'Sun')?.slug : story.sun,
