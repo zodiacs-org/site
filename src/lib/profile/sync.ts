@@ -2,7 +2,7 @@ import { isAuthSessionMissingError, type AuthChangeEvent, type Session } from '@
 import { getSupabaseClient, isSupabaseConfigured } from '../supabase/client';
 import { loadChartDeletions, recordChartDeletion, replaceChartDeletions } from './deletions';
 import { mergeSyncState } from './merge';
-import { removeStoredAuthSession } from './saved-pages-config';
+import { removeStoredAuthSession } from '../account-v2/sign-out-cleanup';
 import { loadProfile, replaceProfile } from './store';
 import type { RemoteChartSnapshot, RemoteDeletionSnapshot } from './merge';
 import { accountSyncV2Enabled } from '../account-v2/feature-flags';
