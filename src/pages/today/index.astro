@@ -1903,15 +1903,10 @@ const monthDay = (iso: string) => ({
       -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent);
       mask-image: linear-gradient(90deg, #000 86%, transparent);
     }
-    :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-card__head { top: 12px; right: 12px; z-index: 2; }
-    :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-streak {
-      grid-template-columns: max-content max-content;
-      padding: 5px 11px;
-      border-radius: var(--r-full);
-      background: rgba(10, 12, 17, 0.66);
-      color: var(--ink-1);
-    }
-    :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-streak__count { font-size: 17px; }
+    /* The rings replace the count here. Remove the entire absolute box:
+       during streamed HTML its width changes when the unit arrives, even
+       with the count itself hidden. */
+    :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-card__head { display: none; }
 
     /* The note as a card: the sign's painting, its disc and name, the line,
        and the whole card a link to the full horoscope. The painting takes

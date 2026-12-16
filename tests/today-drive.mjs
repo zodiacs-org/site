@@ -681,6 +681,7 @@ async function drive(BASE, browser) {
         .map((row) => [row.getAttribute('data-sign'), row.querySelectorAll('.today-cards__card').length]),
       note: getComputedStyle(document.querySelector('#today-sun-sign-reading')).display,
       streak: getComputedStyle(document.querySelector('.today-streak')).visibility,
+      streakBoxes: document.querySelector('.today-card__head').getClientRects().length,
     };
   });
   check('390px stored Sun sign loads with exactly zero CLS', returningPhoneCls === 0, String(returningPhoneCls));
@@ -714,7 +715,8 @@ async function drive(BASE, browser) {
     '390px stored Sun sign shows its own three cards and ending in place of its note, with no visit count',
     JSON.stringify(returningPhoneState.rows) === JSON.stringify([['leo', 4]])
       && returningPhoneState.note === 'none'
-      && returningPhoneState.streak === 'hidden',
+      && returningPhoneState.streak === 'hidden'
+      && returningPhoneState.streakBoxes === 0,
     JSON.stringify(returningPhoneState),
   );
   if (OUT) await returningPhone.screenshot({ path: `${OUT}/today-stored-sign-390.png` });
