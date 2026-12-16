@@ -49,7 +49,10 @@ vi.mock('preact/hooks', () => ({
 vi.mock('../lib/hooks/useProfile', () => ({
   useProfile: () => ({ profile: harness.profile, ready: true }),
 }));
-vi.mock('../lib/profile/read-store', () => ({ loadProfile: () => harness.profile }));
+vi.mock('../lib/profile/read-store', async importOriginal => ({
+  ...await importOriginal<typeof import('../lib/profile/read-store')>(),
+  loadProfile: () => harness.profile,
+}));
 vi.mock('../lib/account-v2/profile-access-reader', () => ({ profileAccessAllowed: () => true }));
 vi.mock('../lib/hooks/useProfileAccessGeneration', () => ({ useProfileAccessGeneration: () => harness.access }));
 vi.mock('../lib/hooks/useEngine', () => ({ useEngine: () => async () => ({

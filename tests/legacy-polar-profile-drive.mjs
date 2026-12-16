@@ -30,8 +30,11 @@ function rankedContacts(fixture, daily, asc = fixture.correctedAsc) {
     || a.moving.body.localeCompare(b.moving.body) || a.fixed.body.localeCompare(b.fixed.body)).slice(0, 3);
 }
 
+// Today words a contact nearer than a twentieth of a degree as "<0.05°", so a
+// near miss is never shown as exact (contactReceipt, src/lib/transits.ts).
 function receipt({ moving, fixed, type, orb }) {
-  return `${moving.body}${moving.retrograde ? ' Rx' : ''} ${type} natal ${fixed.body}${fixed.retrograde ? ' Rx' : ''} · ${orb.toFixed(1)}° from exact`;
+  const shown = orb > 0 && orb < 0.05 ? '<0.05' : orb.toFixed(1);
+  return `${moving.body}${moving.retrograde ? ' Rx' : ''} ${type} natal ${fixed.body}${fixed.retrograde ? ' Rx' : ''} · ${shown}° from exact`;
 }
 
 async function open(page, url, selector) {
