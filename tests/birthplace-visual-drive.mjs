@@ -97,6 +97,8 @@ try {
         assert.ok(await page.locator('.three-card--time').evaluate((el) => el.offsetWidth === el.parentElement.clientWidth));
       }
       if (width < 720) {
+        assert.ok(await page.locator('#place.place__chip-value').evaluate(el =>
+          parseFloat(getComputedStyle(el).fontSize) >= 16), 'Safari should not zoom the selected city');
         const visibleAboveDock = async (control) => {
           await control.waitFor();
           assert.ok(await control.evaluate(el => {
@@ -105,6 +107,8 @@ try {
             return rect.top >= 0 && rect.bottom <= dock.top + 1 && rect.left >= 0 && rect.right <= innerWidth;
           }), width + ': the current card action must be above the dock');
         };
+        await page.locator('.chart-tour summary').tap();
+        await page.locator('.chart-reveal__row').evaluate(row => row.scrollIntoView({ block: 'start', behavior: 'instant' }));
         for (const index of [1, 2]) {
           const next = page.locator('#chart-reveal-' + index + ' [data-chart-reveal-go]');
           await visibleAboveDock(next);

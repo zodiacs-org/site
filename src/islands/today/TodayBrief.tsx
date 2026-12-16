@@ -227,7 +227,7 @@ export default function TodayBrief({
   // so the head's height never changes at hydration.
   const chartSourceLine = visit ? (
     <p class="today-reading__source" data-today-chart-source>
-      Using the chart you just made. <a href="/birth-chart/" data-visit-open>Open my chart</a>
+      This visit · <a href="/birth-chart/" data-visit-open>Open my chart</a>
       {' · '}<button type="button" class="textlink" onClick={clearVisit}>Clear</button>
     </p>
   ) : (
@@ -365,7 +365,7 @@ export default function TodayBrief({
             <div class="today-returning-chart-placeholder today-reading" aria-label="Saved-chart fallback">
               <div class="today-reading__head">
                 <h3>For your {visit ? '' : 'saved '}chart</h3>
-                <p>A few themes from the {editionLabel} sky, compared with your {visit ? '' : 'saved '}birth chart.</p>
+                <p class="today-reading__intro">A few themes from the {editionLabel} sky, compared with your {visit ? '' : 'saved '}birth chart.</p>
                 {chartSourceLine}
               </div>
               <div class="today-reading__body today-reading__body--fallback">
@@ -459,7 +459,7 @@ export default function TodayBrief({
                   {personalized.chart.name || (visit || livingChartEnabled ? 'your chart' : 'your latest chart')}
                 </span>
               </h3>
-              <p>{personalized.chart.birth?.timeKnown !== true
+              <p class={personalized.chart.birth?.timeKnown === true ? 'today-reading__intro' : undefined}>{personalized.chart.birth?.timeKnown !== true
                 ? REFERENCE_NOTICE
                 : <>A few themes from the {editionLabel} sky, compared with your {visit ? '' : 'saved '}birth chart.</>}</p>
               {chartSourceLine}

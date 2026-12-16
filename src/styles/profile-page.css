@@ -657,19 +657,26 @@
 .pf-page .pf-me .pf-quiet { color: var(--ink-1); text-decoration-color: var(--hair-3); }
 .pf-page .pf-me__panel { padding-top: clamp(20px, 2.8vw, 26px); }
 
-/* On a phone, a page with no name yet sets its title under the disc, so it
-   reads in two lines instead of three narrow ones. The placeholder before
-   the profile loads has the same disc, so both take the same shape. */
+/* Keep the photo editable without giving it a row of its own. */
 @media (max-width: 719px) {
-  .pf-page .pf-me:has(.pf-me__add-name) .pf-me__id {
-    grid-template-areas:
-      'mark kicker'
-      'name name'
-      'three three';
-    row-gap: 18px;
+  .pf-page:lang(en) { padding-top: 12px; }
+  .pf-page .pf-me { padding: 16px; gap: 14px; border-radius: 22px; }
+  .pf-page .pf-me .pf-me__id {
+    grid-template-columns: 44px minmax(0,1fr);
+    grid-template-areas: 'mark name' 'three three';
+    gap: 14px 12px;
+    align-items: center;
   }
-  .pf-page .pf-me:has(.pf-me__add-name) .pf-me__initial { --size: 64px; }
-  .pf-page .pf-me:has(.pf-me__add-name) .pf-me__text .kicker { align-self: center; margin: 0; }
+  .pf-page .pf-me .pf-me__initial { --size: 44px; }
+  .pf-page .pf-me__text .kicker { display: none; }
+  .pf-page .pf-me__text h1 { align-self: center; max-width: none; font-size: 1.85rem; overflow-wrap: anywhere; }
+  .pf-page .pf-me__text .pf-three { margin: 0; gap: 10px; justify-content: space-between; }
+  .pf-page .pf-me__text .pf-three__pair { gap: 4px; }
+  .pf-page .pf-me__text .chip { padding-inline: 0; border: 0; background: none; }
+  .pf-page .pf-me__today { padding-top: 12px; gap: 6px; margin: 0; }
+  .pf-page .pf-me .pf-me__today-line { font-size: 1.25rem; }
+  .pf-page .pf-me .pf-me__actions { justify-content: space-between; gap: 2px 10px; }
+  .pf-page .pf-me .pf-me__actions .pf-quiet { min-height: 44px; }
 }
 
 /* The translated pages' heading block has no actions of its own. */

@@ -1,6 +1,6 @@
 /**
  * The chart's five cards (ZOD-467): on a phone, an English full birth chart
- * opens with Sun, Moon, Rising, one thing that stands out and the whole chart
+ * opens with a wheel and placement selector. An optional tour shows the placements and chart
  * as cards in a row, the most shareable facts first. The full result follows
  * below, unchanged. Fetched with the engine when a chart starts calculating
  * on a phone, and drawn in the same render as the result, so nothing above or
@@ -16,7 +16,7 @@
  * whichever chart is shown, and the cards draw no sign painting, which would
  * be fetched for the shown sign alone. Nothing is stored or sent.
  */
-import { useRef } from 'preact/hooks';
+import { useRef, useState } from 'preact/hooks';
 import Wheel from '../lib/wheel/Wheel';
 import PlanetGlyph from '../components/PlanetGlyph';
 import AspectGlyph from '../components/AspectGlyph';
@@ -76,6 +76,14 @@ export default function ChartReveal({
   const endRef = useRef<HTMLParagraphElement>(null);
   const cards = revealCards(chart, read);
   const { count } = cards;
+  const [selected, select] = useState(0);
+  const current = cards.placements[selected];
+  const explore = () => {
+    const wheel = rowRef.current?.closest('.calc__result')?.querySelector<HTMLElement>('.xplr__wheelbox');
+    if (!wheel) return toResult();
+    wheel.focus({ preventScroll: true });
+    wheel.scrollIntoView({ block: 'center', behavior: 'instant' });
+  };
   const wholeKicker = subject === 'other' ? 'The full chart' : 'Your full chart';
   // Each card's kicker, in row order, for the Next buttons' names.
   const kickers = [
@@ -203,18 +211,21 @@ export default function ChartReveal({
   ));
 
   const moonOut = moonAspectsUnsettled(chart);
+  const wheel = (
+    <Wheel
+      bodies={chart.bodies.filter((b) => b.body !== 'South Node')}
+      asc={chart.angles?.asc ?? null}
+      mc={chart.angles?.mc ?? null}
+      cusps={chart.houses?.cusps ?? null}
+      aspects={chart.aspects.filter((a) => a.orb < 6 && (!moonOut || (a.a !== 'Moon' && a.b !== 'Moon')))}
+    />
+  );
   const wheelIndex = count - 1;
   const whole = frame(wheelIndex, wholeKicker, (
     <>
       <h3 class="sr-only" id={`chart-reveal-${wheelIndex + 1}-h`}>Birth chart wheel</h3>
       <div class="chart-reveal__wheel">
-        <Wheel
-          bodies={chart.bodies.filter((b) => b.body !== 'South Node')}
-          asc={chart.angles?.asc ?? null}
-          mc={chart.angles?.mc ?? null}
-          cusps={chart.houses?.cusps ?? null}
-          aspects={chart.aspects.filter((a) => a.orb < 6 && (!moonOut || (a.a !== 'Moon' && a.b !== 'Moon')))}
-        />
+        {wheel}
       </div>
       <div class="chart-reveal__actions">
         <button type="button" class="btn btn--primary" onClick={toResult} data-chart-reveal-result>
@@ -237,12 +248,44 @@ export default function ChartReveal({
   ), undefined, false);
 
   return (
-    <section class="chart-reveal" aria-label={`${subject === 'other' ? 'The chart' : 'Your chart'} in ${count} cards`} data-chart-reveal>
-      <div class="chart-reveal__row" ref={rowRef}>
-        {cards.placements.map((card, index) => placement(card, index))}
-        {standout}
-        {whole}
+    <section class="chart-reveal" aria-label={subject === 'other' ? 'The chart' : 'Your chart'} data-chart-reveal>
+      <div class="chart-glance">
+        <div class="chart-glance__head">
+          <h3>{subject === 'other' ? 'Their birth chart' : 'Your birth chart'}</h3>
+          <button type="button" onClick={explore}>Explore wheel <span aria-hidden="true">↓</span></button>
+        </div>
+        {chart.input.timeKnown && (
+          <button type="button" class="chart-glance__wheel" onClick={explore} aria-label="Open interactive birth chart">
+            {wheel}
+          </button>
+        )}
+        <div class="chart-glance__choices" role="group" aria-label="Choose a placement">
+          {cards.placements.map((card, index) => (
+            <button key={card.kind} type="button" aria-pressed={index === selected}
+              style={{ '--sign': hueOf(card) ?? 'var(--ink-1)' }} onClick={() => select(index)}>
+              <span>{KIND_LABEL[card.kind]}</span>
+              <strong>{card.state === 'sign' ? signName(card.slug) : card.state === 'either'
+                ? card.candidates.map((slug) => signName(slug)).join(' or ') : NEEDS_TIME}</strong>
+            </button>
+          ))}
+        </div>
+        <div class="chart-glance__reading" aria-live="polite" aria-atomic="true">
+          <p>{current.state === 'sign' ? current.line : NEEDS_TIME_NOTE[current.kind]}</p>
+          {current.state !== 'sign' && <button type="button" onClick={onAddTime}>Add a birth time</button>}
+        </div>
+        <div class="chart-glance__tools">
+          <button type="button" data-chart-reveal-save onClick={(event) => onSave(event.currentTarget)} disabled={saved}>{saveLabel}</button>
+          <button type="button" onClick={onShare} disabled={shareDisabled}>{shareLabel}</button>
+        </div>
       </div>
+      <details class="chart-tour">
+        <summary>Read the chart in {count} cards</summary>
+        <div class="chart-reveal__row" ref={rowRef}>
+          {cards.placements.map((card, index) => placement(card, index))}
+          {standout}
+          {whole}
+        </div>
+      </details>
       <p class="chart-reveal__end" tabIndex={-1} ref={endRef}>
         <span class="sr-only">The full result</span>
       </p>

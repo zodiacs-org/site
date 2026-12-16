@@ -34,6 +34,18 @@ const text = (markup: string) => markup.replace(/<[^>]*>/g, ' ').replace(/\s+/g,
 const cardsOf = (markup: string) => markup.split('<article').slice(1);
 
 describe('ChartReveal', () => {
+  it('opens on the chart overview, with the card tour closed and no guessed rising sign', () => {
+    const [overview, tour] = html(timed).split('<details class="chart-tour">');
+    expect(overview).toContain('Open interactive birth chart');
+    expect(overview.match(/aria-pressed=/g)).toHaveLength(3);
+    expect(overview).toContain(firstSentence(bigThree('sun', signForLongitude(lonOf(timed, 'Sun')).slug)));
+    expect(tour).toContain('Read the chart in 5 cards');
+    const [withoutTime] = html(untimed).split('<details');
+    expect(withoutTime).not.toContain('Open interactive birth chart');
+    expect(text(withoutTime)).toContain('Rising Needs a birth time');
+    expect(withoutTime).toContain('Explore wheel');
+  });
+
   it('opens a timed chart with Sun, Moon, Rising, the standout and the wheel, five cards in that order', () => {
     const markup = html(timed);
     const cards = cardsOf(markup);

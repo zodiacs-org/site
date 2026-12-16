@@ -28,6 +28,29 @@ export const CHART_REVEAL_CSS = `
 .chart-reveal { display: none; }
 @media (width < 720px) {
 .chart-reveal { --reveal-gutter: 20px; display: block; margin: 0 0 8px; }
+.chart-glance { display: grid; gap: 12px; }
+.chart-glance button, .chart-tour summary { color: var(--ink-1); font: inherit; font-size: .875rem; min-height: 44px; cursor: pointer; }
+.chart-glance button { background: none; border: 0; padding: 0; }
+.chart-glance button:active { opacity: .65; }
+.chart-glance__head, .chart-glance__tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.chart-glance__head h3 { font: 500 clamp(1.5rem, 7vw, 2rem)/1.1 var(--font-serif); margin: 0; }
+.chart-glance__wheel { width: min(100%, clamp(148px, 32svh, 298px)); margin: 0 auto; }
+.chart-glance__wheel svg { width: 100%; height: auto; display: block; }
+.chart-glance__choices { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
+.chart-glance__choices button { padding: 9px 2px; border-radius: 15px; border: 1px solid var(--hair-2); overflow-wrap: anywhere; }
+.chart-glance__choices button[aria-pressed=true] { background: color-mix(in oklab,var(--sign) 12%,var(--void-1)); border-color: var(--sign); }
+.chart-glance__choices span { display: block; font-size: .8125rem; color: var(--sign); }
+.chart-glance__choices strong { display: block; font: 500 clamp(1rem,4.7vw,1.3rem)/1.25 var(--font-serif); }
+.chart-glance__reading p { margin: 0; font: 400 clamp(1.2rem,5vw,1.45rem)/1.28 var(--font-serif); text-wrap: pretty; }
+.chart-glance__tools { border-block: 1px solid var(--hair-2); padding: 4px 0; }
+.chart-glance__tools button { flex: 1; }
+.chart-glance__tools button + button { border-left: 1px solid var(--hair-2); }
+.chart-tour summary { padding-block: 14px; }
+@media (max-height: 620px) {
+  .chart-glance { gap: 8px; }
+  .chart-glance__wheel { width: 27svh; }
+}
+.notice ~ .chart-reveal .chart-glance__wheel { width: min(27svh, 180px); }
 .chart-reveal__row { display: flex; gap: 11px; margin-inline: calc(-1 * var(--reveal-gutter)); padding: 2px 28px 2px var(--reveal-gutter); overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scroll-padding-inline: var(--reveal-gutter); scrollbar-width: none; contain: paint; }
 .chart-reveal__row::-webkit-scrollbar { display: none; }
 .chart-reveal__card { display: flex; flex: 0 0 100%; flex-direction: column; min-width: 0; min-height: clamp(27rem, calc(100svh - 168px), 33rem); padding: 14px 20px; border: 1px solid var(--hair-2); border-radius: 26px; background: var(--void-1); scroll-snap-align: start; scroll-snap-stop: always; }

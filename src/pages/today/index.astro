@@ -2249,6 +2249,29 @@ const monthDay = (iso: string) => ({
     .today-sign-reading::before,
     .today-cards__card::before { animation: none; }
   }
+
+  /* The dated sky and the chart name already identify the reading.
+     Keep the source, mismatch and time warnings next to it. */
+  @media (max-width: 760px) {
+    :root[data-today-saved-chart] .today-hero { padding-block: 66px 12px; }
+    :root[data-today-saved-chart] .today-hero__lede:not(.today-hero__lede--news),
+    :root[data-today-saved-chart] .today-reading__head .today-reading__intro { display: none; }
+    :root[data-today-saved-chart] .today-signs > .today-head {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+    :root[data-today-saved-chart] .today-card.shell > .today-card__core { padding: 18px; }
+    :root[data-today-saved-chart] .today-card__head { position: absolute; top: 20px; right: 18px; }
+    :root[data-today-saved-chart] .today-streak { grid-template-columns: auto auto; }
+    :root[data-today-saved-chart] .today-reading { gap: 14px; }
+    :root[data-today-saved-chart] .today-reading__head h3 { padding-right: 96px; font: 500 1.65rem/1.15 var(--font-serif); }
+    :root[data-today-saved-chart] .today-lines__sentence { font: 400 1.25rem/1.35 var(--font-serif); }
+    :root[data-today-saved-chart] .today-lines li:first-child .today-lines__sentence { font-size: 1.45rem; }
+  }
 </style>
 
 {livingChartEnabled && (

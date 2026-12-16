@@ -45,6 +45,7 @@ const yours = `:is(${SIGNS.map((sign) => `:root[data-your-sign="${sign.slug}"] .
 const yourSignCss = [
   ...SIGNS.map((sign) => `.horo-card[data-sign="${sign.slug}"]{--horo-art:url('/assets/sign-card/${sign.slug}-720.webp?v=vespro')}`),
   `@media (max-width:640px){`,
+  ...SIGNS.map((sign) => `:root[data-your-sign="${sign.slug}"] .horo-picker a[data-name="${sign.name}"]{border-color:var(--sign);color:var(--sign)}`),
   // Row one is held for the remembered sign from the first byte: the empty
   // box keeps the other eleven out of it while the list is still arriving.
   `:root[data-your-sign] .horo-grid{grid-template-rows:minmax(346px,auto)}`,
@@ -273,19 +274,15 @@ const jsonLd = [
   .horo-method p { margin: 0 0 14px; }
   .horo-method a { color: var(--text); }
 
-  /* Phones: the twelve signs once, as a list to scan with a thumb. Each row
-     is the sign's disc, its name and dates, the opening of today's reading
-     and the way in; the chip picker above would only repeat the same twelve,
-     so it steps aside. A remembered sign leads the list (the inline rules in
-     the head). */
+  /* A direct route to all twelve signs. Keep the remembered reading
+     at the head of the previews, below the picker. */
   @media (max-width: 640px) {
     .horo-hero { margin-bottom: 18px; }
     .horo-hero h1 { margin: 6px 0 8px; font-size: 2.25rem; }
     .horo-hero p { font-size: 1rem; line-height: 1.5; }
     .horo-hero p.dateline { margin-bottom: 6px; }
     .horo-hero__stamp,
-    .horo-jump-label,
-    .horo-picker { display: none; }
+    .horo-jump-label { display: none; }
     .horo-preview-title { margin: 22px 0 10px; font-size: 1.375rem; }
     .horo-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
     .horo-card {
@@ -324,5 +321,25 @@ const jsonLd = [
     .horo-card__go { grid-area: go; align-self: center; margin: 0; font-size: 0; }
     .horo-card__go::after { content: '→'; color: var(--faint); font-size: 14px; }
     .horo-card:active { background: rgba(198, 204, 218, 0.04); }
+  }
+
+  @media (max-width: 640px) {
+    section:has(> .horo-hero) { padding-top: 12px; }
+    .horo-hero p:not(.dateline) { display: none; }
+    .horo-picker { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
+    .horo-picker a {
+      grid-template-columns: minmax(0,1fr);
+      grid-template-areas: "icon" "label";
+      justify-items: center;
+      align-content: center;
+      gap: 5px;
+      min-height: clamp(66px,10svh,84px);
+      border-color: var(--hair-1);
+      border-radius: 16px;
+      background: var(--void-1);
+      font-size: .875rem;
+    }
+    .horo-picker a:active { background: color-mix(in oklab,var(--sign) 14%,var(--void-1)); }
+    .horo-picker a :global(.sign-icon) { width: 30px; height: 30px; }
   }
 </style>
