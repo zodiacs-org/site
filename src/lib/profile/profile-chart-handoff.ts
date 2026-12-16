@@ -1,3 +1,4 @@
+import type { Visit } from './visit-chart';
 import type { HouseSystem } from '../engine/types';
 import type { City } from '../geo/search';
 import { calendarUnknownCanApply, hasVerifiedSavedCalendarFlags } from '../time/saved-calendar';
@@ -54,4 +55,25 @@ export function loadProfileChartRunInput(chartId: string): ProfileChartRunInput 
 /** The admitted saved chart, even when it has no birthplace and cannot be run yet. */
 export function loadProfileChart(chartId: string): SavedChart | null {
   return loadProfile().charts.find((candidate) => candidate.id === chartId) ?? null;
+}
+
+/** Reopen a temporary result without writing it to the profile. */
+export function visitRunInput(visit: Visit) {
+  const { birth, summary } = visit.chart;
+  if (!birth.place) return null;
+  return {
+    date: birth.date, time: birth.time ?? '', timeKnown: birth.timeKnown,
+    city: { ...birth.place, pop: 0 }, subjectMode: 'self' as const,
+    houseSystem: summary.houseSystem,
+    oldStyle: visit.oldStyle, writtenJulianDate: visit.writtenJulianDate,
+  };
+}
+
+export function revealEditForm(ref: { readonly current: HTMLElement | null }) {
+  requestAnimationFrame(() => {
+    const form = ref.current;
+    if (!form) return;
+    const header = document.querySelector('[data-nav]')?.getBoundingClientRect().height ?? 52;
+    window.scrollBy({ top: form.getBoundingClientRect().top - header - 12, behavior: 'instant' });
+  });
 }
