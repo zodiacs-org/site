@@ -651,10 +651,14 @@ export function bootTodayCards(doc, win) {
     }
     paint();
   };
+  // The same moment shows the line under the row that offers the exact chart
+  // (ZOD-470): its room is kept, so showing it moves nothing.
   if (!('IntersectionObserver' in win)) return;
   wrap.querySelectorAll('.today-cards__end').forEach((card) => {
     const watch = new win.IntersectionObserver((entries) => {
-      if (entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.6)) record();
+      if (!entries.some((entry) => entry.isIntersecting && entry.intersectionRatio >= 0.6)) return;
+      wrap.setAttribute('data-today-cards-ended', '');
+      record();
     }, { root: card.parentElement, threshold: 0.6 });
     watch.observe(card);
   });

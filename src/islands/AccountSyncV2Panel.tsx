@@ -51,6 +51,7 @@ import {
   completeAccountBoundaryDecision,
   hasAccountBoundLocalProfileData,
 } from '../lib/account-v2/profile-boundary';
+import { clearZodiacsCacheStorage } from '../lib/account-v2/sign-out-cleanup';
 import { savedChartFromRemote } from '../lib/account-v2/remote-chart';
 import {
   consentMutationFingerprintV1,
@@ -220,6 +221,47 @@ export function displayAccountV2Error(error: unknown, hasDurableMutation = false
   return hasDurableMutation
     ? 'That result could not be confirmed. This browser kept the pending request for a reconciliation-safe retry.'
     : 'That action could not be completed safely. Nothing else will happen until you try again.';
+}
+
+/** When the server did not confirm a sign-out, but the stored session was removed from this browser. */
+export const SIGN_OUT_UNCONFIRMED_MESSAGE = 'The server could not confirm the sign-out. This browser is signed out; check your connection, then reload this page.';
+/** When the server did not confirm a sign-out, and the stored session could not be removed either. */
+export const SIGN_OUT_STOPPED_MESSAGE = 'The server could not confirm the sign-out, so this browser is still signed in. Check your connection and try again.';
+
+/**
+ * How "Sign out" ends once the local profile was kept or cleared: `reload`
+ * into the cleared browser; `signed-out`, shown in place; `unconfirmed`,
+ * signed out in place with SIGN_OUT_UNCONFIRMED_MESSAGE; `stopped`, still
+ * signed in, with SIGN_OUT_STOPPED_MESSAGE.
+ */
+export type LocalSignOutOutcome = 'reload' | 'signed-out' | 'unconfirmed' | 'stopped';
+
+/**
+ * The last step of "Sign out". Supabase keeps the stored session when its
+ * sign-out request fails (offline, a timeout, a server error), and a reload
+ * with one signs this browser back in: after "clear all Zodiacs data" that
+ * could bring the account's cloud chart back to the cleared browser. So a
+ * failed request never reloads. The session is removed from this browser
+ * directly, and the visitor is told the server did not confirm, and whether
+ * this browser is signed out. While it is still signed in, a kept profile is
+ * locked to its owner again, as it was before sign-out began.
+ */
+export async function finishLocalSignOut(
+  removeFromDevice: boolean,
+  steps: {
+    signOut: () => Promise<void>;
+    forgetSession: () => boolean;
+    lockProfile: () => Promise<unknown>;
+  },
+): Promise<LocalSignOutOutcome> {
+  try {
+    await steps.signOut();
+    return removeFromDevice ? 'reload' : 'signed-out';
+  } catch {
+    if (steps.forgetSession()) return 'unconfirmed';
+    if (!removeFromDevice) await steps.lockProfile();
+    return 'stopped';
+  }
 }
 
 export function accountDeletionCompletionMessage(
@@ -1405,18 +1447,29 @@ export default function AccountSyncV2Panel({ enabled = false }: AccountSyncV2Pan
       setBusy(false);
       return;
     }
-    try {
-      await syncApi.signOutOfSyncLocal();
-      if (removeFromDevice) window.location.reload();
-      else showSignedOutState();
-    } catch {
-      if (!removeFromDevice) {
-        await runExclusiveAccountProfileTransition(
-          accountStorage,
-          () => lockCurrentAccountProfile(accountStorage, accountId),
-        );
-      }
+    // The service worker's caches go with the rest: they keep pages under
+    // their full address. A cache that cannot be deleted does not hold up
+    // the sign-out itself.
+    if (removeFromDevice) await clearZodiacsCacheStorage();
+    const finished = await finishLocalSignOut(removeFromDevice, {
+      signOut: syncApi.signOutOfSyncLocal,
+      forgetSession: syncApi.forgetLocalSyncSession,
+      lockProfile: () => runExclusiveAccountProfileTransition(
+        accountStorage,
+        () => lockCurrentAccountProfile(accountStorage, accountId),
+      ),
+    });
+    if (finished === 'reload') {
       window.location.reload();
+    } else if (finished === 'signed-out') {
+      showSignedOutState();
+    } else if (finished === 'unconfirmed') {
+      showSignedOutState();
+      // Beside any message the signed-out view has just given.
+      setMessage((shown) => (shown ? `${SIGN_OUT_UNCONFIRMED_MESSAGE} ${shown}` : SIGN_OUT_UNCONFIRMED_MESSAGE));
+    } else {
+      setMessage(SIGN_OUT_STOPPED_MESSAGE);
+      setBusy(false);
     }
   }
 

@@ -44,8 +44,13 @@ self.addEventListener('install', (event) => {
   event.waitUntil((async () => {
     const cache = await caches.open(SHELL_CACHE);
     // One optional asset must never prevent the current accuracy cache from
-    // activating; each URL gets an independent receipt.
-    await Promise.allSettled(PRECACHE_URLS.map((url) => cache.add(new Request(url, { cache: 'reload' }))));
+    // activating; each URL gets an independent receipt. A no-store answer is
+    // not kept here either (storable, below).
+    await Promise.allSettled(PRECACHE_URLS.map(async (url) => {
+      const request = new Request(url, { cache: 'reload' });
+      const response = await fetch(request);
+      if (storable(response)) await cache.put(request, response);
+    }));
     await self.skipWaiting();
   })());
 });
@@ -71,11 +76,25 @@ self.addEventListener('activate', (event) => {
  * worker, then open the preview -- `caches` held
  * `/developers/precision-preview/`. Storage is storage, so the route is
  * excluded here rather than the claim being softened.
+ *
+ * The sign-in callback opts out the same way and is excluded for a sharper
+ * reason: its address carries the provider's one-time `?code=` (or its
+ * error), and the navigate branch kept the page in Cache Storage under that
+ * full address. Any address with a `code` parameter is treated the same way,
+ * wherever a provider sends one, and so is one whose fragment carries a
+ * session (the email sign-in link returns to /profile/ with
+ * `#access_token=...&refresh_token=...`; the Fetch standard keeps the
+ * fragment in a request's URL). Every page that sets `noServiceWorker`
+ * belongs in this list (build-service-worker.test.mjs checks it).
  */
 function neverCached(url) {
   return url.pathname === '/developers/precision-preview'
     || url.pathname.startsWith('/developers/precision-preview/')
-    || url.pathname.startsWith('/precision-preview/');
+    || url.pathname.startsWith('/precision-preview/')
+    || url.pathname === '/auth/callback'
+    || url.pathname.startsWith('/auth/callback/')
+    || url.searchParams.has('code')
+    || /(?:^#|&)(?:access|refresh)_token=/.test(url.hash);
 }
 
 function registryAuthority(url) {
@@ -130,11 +149,19 @@ async function trimShellPages(cache) {
   }
 }
 
+// A response the server marks `Cache-Control: no-store` is never written to
+// Cache Storage, whichever branch fetched it: invitation pages, email
+// confirmations and the Terminal's live routes say so, and the route lists
+// above only name the paths known when they were written.
+function storable(response) {
+  return response.ok && !/\bno-store\b/i.test(response.headers.get('Cache-Control') ?? '');
+}
+
 async function networkFirst(request, cacheName, allowFallback = true) {
   const cache = await caches.open(cacheName);
   try {
     const response = await fetch(request);
-    if (response.ok) {
+    if (storable(response)) {
       await cache.put(request, response.clone());
       if (cacheName === SHELL_CACHE) trimShellPages(cache).catch(() => {});
     }
@@ -152,7 +179,7 @@ async function cacheFirst(request, cacheName) {
   const cached = await cache.match(request);
   if (cached) return cached;
   const response = await fetch(request);
-  if (response.ok) await cache.put(request, response.clone());
+  if (storable(response)) await cache.put(request, response.clone());
   return response;
 }
 
@@ -201,7 +228,8 @@ self.addEventListener('fetch', (event) => {
   // Registry identity and flag-stamped Terminal bytes are live authority.
   // Offline must fail honestly, never preserve an old mint or flag state.
   // The developer preview is here for a different reason: it claims to
-  // store nothing, and a cached copy of it is stored.
+  // store nothing, and a cached copy of it is stored. So are sign-in
+  // addresses, whose one-time code or session must never be kept.
   if (registryAuthority(url) || registryVolatileSurface(url) || neverCached(url)) {
     event.respondWith(fetch(request));
     return;
