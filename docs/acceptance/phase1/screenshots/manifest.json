@@ -6,27 +6,27 @@
     "script": "tests/phase1-acceptance-drive.mjs",
     "contractVersion": 4
   },
-  "capturedAt": "2026-12-16T19:49:00.016Z",
+  "capturedAt": "2026-12-16T21:51:21.914Z",
   "browser": "Chromium 159.0.8154.107",
   "dailyDate": "2026-12-16",
   "publicationCanonicalSha256": "594326ede774aed9dcc49db41b8956c8615abf183c09fa4a516c71fbbeac8a01",
-  "templateSourceSha256": "b16357b5acdce5a502f34afde445a634bfea19df1e72a6d3a1fb4bddb04f6a05",
+  "templateSourceSha256": "8cbf91447cbe6ec614b4c3f5f2f714fa2638fad7afb973800fde828f88ece46e",
   "renderPayloadSha256": {
     "daily": "c16df233784377727760f6f17e12f3c1e43a16e8432ca467e7669b0e8b64d90b",
     "dailyPublication": "1706848fe34cd5fe6c83f9575ace5d31386a0513206b535e04983715895d9d8f",
-    "dailyPublicationManifest": "04e246efb93ea6933720415daa282a34d3a2f56bb2da957e97d1ec019ccf2260",
+    "dailyPublicationManifest": "499c39e1e024620c10c255054dff111c45479f9fe8aeaa0339dd8f7ec022fbb7",
     "horoscopeProgram": "ccfae3c6b75654b3e1df55ccac308741c3dbe4f98c90876e6c3b345b2b58c172"
   },
   "buildReceipt": {
     "schema": "zodiacs.phase1-build-receipt.v1",
-    "builtAt": "2026-12-16T19:48:09.068Z",
-    "templateSourceSha256": "b16357b5acdce5a502f34afde445a634bfea19df1e72a6d3a1fb4bddb04f6a05",
+    "builtAt": "2026-12-16T21:50:33.922Z",
+    "templateSourceSha256": "8cbf91447cbe6ec614b4c3f5f2f714fa2638fad7afb973800fde828f88ece46e",
     "dailyDate": "2026-12-16",
     "publicationCanonicalSha256": "594326ede774aed9dcc49db41b8956c8615abf183c09fa4a516c71fbbeac8a01",
     "renderPayloadSha256": {
       "daily": "c16df233784377727760f6f17e12f3c1e43a16e8432ca467e7669b0e8b64d90b",
       "dailyPublication": "1706848fe34cd5fe6c83f9575ace5d31386a0513206b535e04983715895d9d8f",
-      "dailyPublicationManifest": "04e246efb93ea6933720415daa282a34d3a2f56bb2da957e97d1ec019ccf2260",
+      "dailyPublicationManifest": "499c39e1e024620c10c255054dff111c45479f9fe8aeaa0339dd8f7ec022fbb7",
       "horoscopeProgram": "ccfae3c6b75654b3e1df55ccac308741c3dbe4f98c90876e6c3b345b2b58c172"
     }
   },
@@ -42,7 +42,7 @@
         "file": "today-360.png",
         "width": 360,
         "height": 9761,
-        "sha256": "a4296c39c3425d43341ec1771d3b647532c61437b73a512126d028500ed29fd9"
+        "sha256": "f61afe1e6497c4a54c67cdf6734c540e2fdb57b5b69377042f5e31d1de19d088"
       },
       "layout": {
         "clientWidth": 360,
@@ -66,7 +66,7 @@
         "file": "today-1280.png",
         "width": 1280,
         "height": 7490,
-        "sha256": "c7ebca2a04e00d01ddb2549e019dbfc50650fe26d923609005fc04c5ea78a65a"
+        "sha256": "0b0920947f10b4e1ffa5cc0e12ac1a81f9a6969174c0a3345bbb6719423fc3b4"
       },
       "layout": {
         "clientWidth": 1280,
@@ -306,7 +306,7 @@
         "file": "monthly-1280.png",
         "width": 1280,
         "height": 6325,
-        "sha256": "db708ade0b012f3ccb0b730cee46b294fe57b078da5b55abb63a86b31521757e"
+        "sha256": "fe981ea24e8d6d64c335a6dc247a1a15dc689aebfcae700a1f92c01c23ffedcc"
       },
       "layout": {
         "clientWidth": 1280,
@@ -378,7 +378,7 @@
         "file": "career-360.png",
         "width": 360,
         "height": 8410,
-        "sha256": "3f7b67010144d81054dea2ae019f8a3d2d9354d42db68eb7f0b241e8f4f97e97"
+        "sha256": "5ccb996051861cf1b8449626003225577207fd59d5f78c90f2135dc4f5d5f705"
       },
       "layout": {
         "clientWidth": 360,
