@@ -1006,6 +1006,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/', '2026-12-15'] as const,
   // The homepage's sign choice for a first visit, below the hero (ZOD-470), on the day of the daily edition it landed with, last so it wins.
   ['/', '2026-12-16'] as const,
+  // Developer packages, hosted MCP setup, Sky-Bench and the app guides' engine links.
+  ...['/developers/', '/developers/ai/', '/apps/cursor/', '/apps/claude-code/']
+    .map((loc) => [loc, '2026-12-16'] as const),
   // One quiet link below the page's own answer to the Zodiacs app in ChatGPT (src/components/ChatGptLink.astro), on
   // the birth chart, compatibility and full moon pages here, with the Spanish and Portuguese birth chart and
   // compatibility pages, on the English and translated Mercury retrograde hubs above, and on the English, Spanish and
