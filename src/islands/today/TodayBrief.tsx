@@ -483,45 +483,10 @@ export default function TodayBrief({
               saveCalendar={weatherModule?.saveCalendarFile}
               notice={personalized.chart.birth?.timeKnown ? undefined : REFERENCE_NOTICE}
               />
-            <div class="today-reading__body">
-              {personalized.reading.contacts.length > 0 ? (
-                <ol class="today-lines">
-                  {personalized.reading.contacts.map((contact, index) => (
-                    <li key={`${contact.transiting}-${contact.type}-${contact.natal}`}>
-                      {livingChartEnabled && (
-                        <span class="today-lines__rank">
-                          {index === 0 ? 'Strongest contact · closest to exact' : 'Also active'}
-                        </span>
-                      )}
-                      <p class="today-lines__sentence">
-                        {personalized.transits.transitLine(contact.transiting, contact.type, contact.natal)}
-                      </p>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <div class="today-quiet" data-today-quiet>
-                  <p>
-                    The {editionLabel} edition looks quieter against your chart. There is less pressure to act on
-                    anything immediately.
-                  </p>
-                  {chartSunSign ? (
-                    <section class="today-quiet__baseline" style={`--sign:${chartSunSign.hue}`}>
-                      <p class="kicker">{chartSunSign.name} Sun-sign baseline</p>
-                      <p>{editionSunSignLines[chartSunSign.slug]}</p>
-                      <a href={`/horoscopes/${chartSunSign.slug}/`}>
-                        Read the full {chartSunSign.name} horoscope <span aria-hidden="true">→</span>
-                      </a>
-                    </section>
-                  ) : (
-                    <div class="today-quiet__baseline">
-                      <strong>What was checked</strong>
-                      <p>No major contact falls within 3° of the valid points in this {visit ? '' : 'saved '}chart.</p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
+            <personalized.transits.ContactReading contacts={personalized.reading.contacts}
+              transitLine={personalized.transits.transitLine} chartSunSign={chartSunSign}
+              editionLabel={editionLabel} editionSunSignLines={editionSunSignLines}
+              visit={Boolean(visit)} livingChartEnabled={livingChartEnabled} />
 
             {hasWeatherWindow && (TodayWeather && personalized.reading.weather?.days.length
               ? <TodayWeather key={personalized.chart.id} weather={personalized.reading.weather} />
