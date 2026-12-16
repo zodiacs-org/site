@@ -26,7 +26,7 @@ import { eclipseMarks, retrogradeLoops } from './sky-marks';
 import CoverPlate from '../../components/yearbook/CoverPlate';
 import CadenceRibbon from '../../components/yearbook/CadenceRibbon';
 import RhythmStrip, { stripLabels, stripLanes } from '../../components/yearbook/RhythmStrip';
-import * as views from '../../islands/Yearbook2027Checkout';
+import { CODE_WORDS } from './copy-codes';
 import { PROFILE_ACCESS_EVENT, RETURN_CHART_KEY, openReturnChart, peekReturnChart, rememberReturnChart, savedChartRecord, tabStorage, takeReturnChart } from './keep-chart';
 import { deviceStorage, readUnlock, UNLOCK_KEY, writeUnlock } from './unlock';
 import { PROFILE_ACCESS_HEAD_SCRIPT } from '../account-v2/profile-access-page';
@@ -423,7 +423,7 @@ describe('the almanac’s words', () => {
     expect(css).toMatch(/@media print \{[\s\S]*animation: none !important/u);
     // The island loads nothing of the assistant tools, and the checkout only behind the build switch.
     expect(island).not.toMatch(/ai-tools\//u);
-    expect(island).toMatch(/if \(import\.meta\.env\.PUBLIC_YEARBOOK_CHECKOUT_ENABLED !== '1'\) return null;\s*return import\('\.\.\/lib\/yearbook\/checkout-client'\);/u);
+    expect(island).toContain("client: () => import('../lib/yearbook/checkout-client')");
     expect(island.match(/checkout-client/gu)).toHaveLength(1);
   });
 });
@@ -628,13 +628,16 @@ describe('the gift card', () => {
     // The fragment is taken before anything else reads the address, in every build; the code is opened only where codes work.
     const mount = island.slice(island.indexOf('setMounted(true);'), island.indexOf('return () => { live = false; };'));
     const take = mount.indexOf('const scanned = takeGiftHash(location, history);');
-    const gate = mount.indexOf('if (!CHECKOUT_ENABLED) return;');
+    const gate = mount.indexOf('if (!CODES_ENABLED) return;');
     expect(take).toBeGreaterThan(-1);
     expect(take).toBeLessThan(gate);
-    // With checkout on, nobody has to press Open with code: the page asks for the code itself and holds back the offer meanwhile.
+    // When codes work, nobody has to press Open with code: the page asks for the code itself and holds back the offer meanwhile.
     expect(mount.indexOf("if (scanned && !kept && !sessionId) setArriving('checking');")).toBeGreaterThan(gate);
     expect(mount.indexOf('if (scanned && !kept) { void openArrivingCode(scanned); return; }')).toBeGreaterThan(gate);
     expect(mount).not.toContain('setCode(scanned)');
+    expect(island).toContain("window.addEventListener('hashchange', onHashChange);");
+    expect(island).toContain("window.removeEventListener('hashchange', onHashChange);");
+    expect(island).toContain('if (CODES_ENABLED && scanned && !unlock && !offerBusy && !retrySession) void openArrivingCode(scanned);');
     const arriving = island.slice(island.indexOf('async function openArrivingCode('), island.indexOf('async function buy('));
     expect(arriving).toContain('client.redeemCode(arrived)');
     expect(arriving).toContain("keep(outcome.unlock, 'code');");
@@ -651,10 +654,10 @@ describe('the gift card', () => {
     for (const source of [island, offerViews]) expect(source).not.toMatch(/(?:localStorage|sessionStorage|fetch\(|replaceState\(|writeUnlock\(|rememberReturnChart\()[^\n]*gift(?:To|From|Note)/u);
     expect(island).toContain('printGiftCard(document.documentElement, window)');
     expect(offerViews).toContain('{code ?? SAMPLE_GIFT_CODE}');
-    // The code line, the offer, the gift card and the code box its #redeem lands on exist only while checkout is on.
-    expect(island).toContain('{CHECKOUT_ENABLED && <section class="yb-unlock"');
-    expect(island).toContain('const giftSection = CHECKOUT_ENABLED && C && V ? <V.GiftCard');
-    expect(island).toContain('const offer = CHECKOUT_ENABLED && C && V && edition && !edition.unlocked && arriving === null');
+    // A past purchase can still be redeemed and its card printed during a sales pause.
+    expect(island).toContain('{CODES_ENABLED && <section class="yb-unlock"');
+    expect(island).toContain('const giftSection = CODES_ENABLED && C && V ? <V.GiftCard');
+    expect(island).toContain('const offer = canOffer && V && edition && !edition.unlocked');
     expect(offerViews).toContain('<form id="redeem" class="yb-unlock__code"');
     expect(`${island}${offerViews}`.match(/id="redeem"/gu)).toHaveLength(1);
     expect(island).not.toContain('yb-offer__notice');
@@ -695,7 +698,8 @@ const ISLAND_PROPS = { eclipses: [], ingresses: [], retrogrades: [], general: []
 type IslandModule = typeof import('../../islands/Yearbook2027');
 
 /** The island as a build with the switch at this value bundles it: the switch is read once, as the module loads. */
-async function islandBuiltWith(value: string): Promise<IslandModule> {
+async function islandBuiltWith(value: string, codes = ''): Promise<IslandModule> {
+  vi.stubEnv('PUBLIC_YEARBOOK_CODES_ENABLED', codes);
   vi.stubEnv('PUBLIC_YEARBOOK_CHECKOUT_ENABLED', value);
   vi.resetModules();
   try {
@@ -717,6 +721,7 @@ function pageStrings(page: ReturnType<typeof almanacPage>): string[] {
 
 describe('the checkout switch', () => {
   const strip = (text: string) => text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gmu, '');
+  let views: typeof import('../../islands/Yearbook2027Checkout');
   let off: IslandModule;
   let on: IslandModule;
   const islandOff = () => off;
@@ -724,6 +729,12 @@ describe('the checkout switch', () => {
   beforeAll(async () => {
     off = await islandBuiltWith('');
     on = await islandBuiltWith('1');
+    vi.stubEnv('PUBLIC_YEARBOOK_CHECKOUT_ENABLED', '1');
+    try {
+      views = await import('../../islands/Yearbook2027Checkout');
+    } finally {
+      vi.unstubAllEnvs();
+    }
   }, 120_000);
 
   describe('off, as every build is until the owner switches it on', () => {
@@ -837,6 +848,38 @@ describe('the checkout switch', () => {
     });
   });
 
+  describe('codes enabled with checkout paused', () => {
+    it('loads code entry and recovery without a price or a way to start a payment', async () => {
+      const paused = await islandBuiltWith('0', '1');
+      const words = await paused.offerWordsReady();
+      const panels = (await paused.offerViewsReady())!;
+      vi.resetModules();
+      expect(stringsIn(words)).toEqual(stringsIn(CODE_WORDS));
+      expect(stringsIn(words).join(' ')).not.toMatch(/\$\s?12|give it as a gift|give the 2027 almanac|unlock for myself/iu);
+      const html = renderHtml(h(paused.default, ISLAND_PROPS));
+      expect(html).toContain('data-yearbook-code-toggle');
+      expect(html).not.toMatch(/data-yearbook-checkout|data-yearbook-offer|data-giving|\$12/u);
+      const code = 'Z27G-ABCD-EFGH-JKMN-PQRS';
+      const opened = renderHtml(h(panels.UnlockPanel, {
+        C: CODE_WORDS, unlock: { edition: 2027, kind: 'gift', code, token: 'x', redeemed: true }, arrival: 'code', expanded: true,
+        onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, cardOpen: false,
+      }));
+      expect(opened).toContain(CODE_WORDS.giftOpenTitle);
+      expect(opened).toContain(CODE_WORDS.copyCode);
+      expect(opened).not.toMatch(/data-yearbook-checkout|data-yearbook-send-gift|\$12/u);
+      const client = await import('./checkout-client');
+      const send = vi.fn();
+      vi.stubGlobal('fetch', send);
+      try {
+        await expect(client.startPayment('gift')).rejects.toThrow();
+        await expect(client.startPayment('self')).rejects.toThrow();
+        expect(send).not.toHaveBeenCalled();
+      } finally {
+        vi.unstubAllGlobals();
+      }
+    });
+  });
+
   describe('on (PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1)', () => {
     it('offers the full year at $12 in its questions and structured data, never in the hero, which a scanned gift lands on', () => {
       const page = almanacPage(true);
@@ -846,32 +889,37 @@ describe('the checkout switch', () => {
       expect(page.chapterTags).toEqual([CHECKOUT_WORDS.chapterFree, ...Array(11).fill(CHECKOUT_WORDS.chapterLocked)]);
       expect(page.faq.map(({ q }) => q)).toEqual(['What is in the free January?', 'What does the full almanac add?', 'How does the gift work?', 'Is this a forecast of events?', CONTACT_CONFIDENCE_FAQ.q]);
       expect(page.faq[1].a).toContain('It is $12 once, with no subscription and no account.');
-      expect(page.faq[2].a).toContain('Choose Give it as a gift at checkout');
+      expect(page.faq[2].a).toContain('Choose Give the 2027 Almanac to get a code for someone 13 or older');
       const [application] = page.jsonLd as [{ offers: { name: string; price: string; priceCurrency: string }[] }];
       expect(application.offers.map(({ name, price, priceCurrency }) => [name, price, priceCurrency])).toEqual([['January 2027', '0', 'USD'], ['The full 2027 almanac', '12.00', 'USD']]);
       expect(almanacYearScoreSection(true).text).toMatch(/January is free\.$/u);
     });
 
-    it('shows nothing of the offer before a chart is open: one quiet line for a code, no price and no reserved box', async () => {
-      // Before the words arrive the line under the chooser is an empty frame of one line.
+    it('offers a direct gift before birth details while the personal offer waits for January', async () => {
+      // Wait for the address and any stored unlock before showing a price.
       const frame = renderHtml(h(on.default, ISLAND_PROPS));
-      expect(frame).toContain('<section class="yb-unlock" data-yearbook-unlock="true"><p class="yb-unlock__status" role="status"></p></section>');
+      expect(frame).toContain('<section class="yb-unlock" data-giving data-yearbook-unlock="true"><p class="yb-unlock__status" role="status"></p></section>');
       expect(frame).not.toContain(CHECKOUT_WORDS.offerPrice);
       vi.stubEnv('PUBLIC_YEARBOOK_CHECKOUT_ENABLED', '1');
       try {
         // The build's own module instances: its words and views, with the functions of those instances.
         expect(stringsIn(await on.offerWordsReady())).toEqual(stringsIn(CHECKOUT_WORDS));
-        expect(Object.keys((await on.offerViewsReady())!).sort()).toEqual(['AlmanacOffer', 'CodeBox', 'GiftCard', 'UnlockPanel', 'nextMonthBridge']);
+        expect(Object.keys((await on.offerViewsReady())!).sort()).toEqual(['AlmanacOffer', 'CodeBox', 'DirectGift', 'GiftCard', 'UnlockPanel', 'nextMonthBridge']);
       } finally {
         vi.unstubAllEnvs();
       }
       const html = renderHtml(h(on.default, ISLAND_PROPS));
-      expect(html).toContain('<section class="yb-unlock" aria-label="Gift or unlock code" data-yearbook-unlock="true" data-ready><div class="yb-unlock__cell"><p class="yb-unlock__line"><button type="button" class="yb-unlock__toggle" aria-expanded="false" aria-controls="redeem" data-yearbook-code-toggle="true">Already have a gift or unlock code?</button></p></div>');
-      for (const absent of ['data-yearbook-offer', 'data-yearbook-checkout', 'id="redeem"', 'id="yb-gift"', CHECKOUT_WORDS.offerPrice, CHECKOUT_WORDS.offerSelf, CHECKOUT_WORDS.offerGift, CHECKOUT_WORDS.offerPaymentNote]) {
+      expect(html).toContain('<section class="yb-unlock" data-giving aria-label="Gift or unlock code" data-yearbook-unlock="true" data-ready><div class="yb-unlock__cell"><p class="yb-unlock__line"><button type="button" class="yb-unlock__toggle" aria-expanded="false" aria-controls="redeem" data-yearbook-code-toggle="true">Already have a gift or unlock code?</button></p></div>');
+      expect(html).toContain('data-yearbook-checkout="gift"');
+      expect(html).toContain('Give the 2027 Almanac');
+      expect(html).toContain(CHECKOUT_WORDS.directGiftNote);
+      expect(html).toContain(CHECKOUT_WORDS.giftPrice);
+      expect(html).toContain('For someone 13 or older.');
+      expect(html.indexOf('data-yearbook-checkout="gift"')).toBeGreaterThan(html.indexOf('</form>'));
+      for (const absent of ['data-yearbook-offer', 'data-yearbook-checkout="self"', 'id="redeem"', 'id="yb-gift"', CHECKOUT_WORDS.offerPrice, CHECKOUT_WORDS.offerSelf, CHECKOUT_WORDS.offerGift, CHECKOUT_WORDS.offerPaymentNote]) {
         expect(html, absent).not.toContain(absent);
       }
-      expect(html).not.toMatch(/\$\s?12/u);
-      // The old offer's 580 to 740px of reserved room is gone; the code line holds one line.
+      // The gift action has its own space. No room is reserved for the personal offer.
       const css = readFileSync(resolve('src/styles/yearbook.css'), 'utf8');
       expect(css).not.toMatch(/\.yb-offer \{[^}]*min-height/u);
       expect(css).toMatch(/\.yb-unlock \{[^}]*min-height: 44px;/u);
@@ -883,6 +931,50 @@ describe('the checkout switch', () => {
       // The chooser is the same in both builds.
       const chooser = (markup: string) => markup.slice(markup.indexOf('<form class="yb-chooser"'), markup.indexOf('</form>') + '</form>'.length);
       expect(chooser(html)).toBe(chooser(renderHtml(h(off.default, ISLAND_PROPS))));
+    });
+
+    it('lets a buyer give a separate gift with the code panel closed or open, never on a gift arrival', () => {
+      const buy = vi.fn();
+      const giftOffer = h(views.DirectGift, { C: CHECKOUT_WORDS, unlocked: true, busy: false, onBuy: buy });
+      for (const expanded of [false, true]) {
+        for (const arrival of [null, 'paid', 'code'] as const) {
+          for (const kind of ['self', 'gift'] as const) {
+            const panel = renderHtml(h(views.UnlockPanel, {
+              C: CHECKOUT_WORDS, unlock: { edition: 2027, kind, token: 'x', code: 'example', redeemed: arrival !== 'paid' },
+              arrival, expanded, giftOffer, onExpand: () => {}, onCopy: () => {}, onSend: () => {}, onCard: () => {}, cardOpen: false,
+            }));
+            if (kind === 'self' && arrival !== 'code') {
+              expect(panel).toContain('Give it as a gift');
+              expect(panel).toContain('data-yearbook-checkout="gift"');
+              expect(panel).toContain('For someone 13 or older.');
+            } else {
+              expect(panel).not.toMatch(/data-yearbook-checkout|\$12/u);
+            }
+          }
+        }
+      }
+      expect(buy).not.toHaveBeenCalled();
+    });
+
+    it('sends just the gift kind from the direct button, even without a chart', async () => {
+      const url = 'https://checkout.stripe.com/c/pay/test';
+      const assign = vi.fn();
+      const send = vi.fn(async () => new Response(JSON.stringify({ url })));
+      vi.stubEnv('PUBLIC_YEARBOOK_CHECKOUT_ENABLED', '1');
+      vi.stubGlobal('location', { assign });
+      vi.stubGlobal('fetch', send);
+      try {
+        const client = await import('./checkout-client');
+        const button = views.DirectGift({ C: CHECKOUT_WORDS, unlocked: false, busy: false, onBuy: client.startPayment })!;
+        await button.props.children[0].props.onClick();
+        expect(send).toHaveBeenCalledExactlyOnceWith('/api/yearbook/checkout', expect.objectContaining({
+          method: 'POST', body: JSON.stringify({ kind: 'gift' }), cache: 'no-store',
+        }));
+        expect(assign).toHaveBeenCalledExactlyOnceWith(url);
+      } finally {
+        vi.unstubAllEnvs();
+        vi.unstubAllGlobals();
+      }
     });
 
     it('follows the reader’s January with their own February and the $12 offer, then the tools and the cover card', () => {
@@ -916,6 +1008,7 @@ describe('the checkout switch', () => {
       expect(offerHtml).toContain('<button type="button" class="btn btn--primary" data-yearbook-checkout="self"><span>Unlock for myself</span>');
       expect(offerHtml).toContain('<button type="button" class="btn btn--ghost" data-yearbook-checkout="gift"><span>Give it as a gift</span>');
       expect(offerHtml).toContain(CHECKOUT_WORDS.offerPaymentNote);
+      expect(offerHtml).toContain('for someone 13 or older');
       expect(offerHtml).toContain('data-yearbook-gift-preview');
       // A saved chart's reading has nothing typed to keep, so no save choice.
       expect(offerHtml).not.toContain('data-yearbook-save-chart');
@@ -977,8 +1070,9 @@ describe('the checkout switch', () => {
       expect(panel('gift', true)).toContain('<code>Z27G-ABCD-EFGH-JKMN-PQRS</code>');
       // The island holds the offer back from the first render while the code is checked, and greets the reader in the chooser once it opens.
       const island = strip(readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8'));
-      expect(island).toContain('const offer = CHECKOUT_ENABLED && C && V && edition && !edition.unlocked && arriving === null');
-      expect(island).toContain("const welcome = CHECKOUT_ENABLED && C && V && arrival === 'code' && unlock && !edition ? (unlock.kind === 'gift' ? C.giftOpenTitle : C.codeOpenTitle) : null;");
+      expect(island).toContain('const canOffer = sales && arriving === null');
+      expect(island).toContain('const offer = canOffer && V && edition && !edition.unlocked');
+      expect(island).toContain("const welcome = CODES_ENABLED && C && V && arrival === 'code' && unlock && !edition ? (unlock.kind === 'gift' ? C.giftOpenTitle : C.codeOpenTitle) : null;");
       expect(island).toContain('{welcome && <p class="yb-chooser__welcome" data-yearbook-welcome>{welcome}</p>}');
       const greet = island.slice(island.indexOf('function greetCode() {'), island.indexOf('async function confirmSession('));
       expect(greet).toContain('setEntering(true);');
@@ -1293,10 +1387,10 @@ describe('the checkout switch', () => {
     expect(code).not.toMatch(/^import\s+(?!type\b)[^;]*['"][^'"]*(?:copy-checkout|Yearbook2027Checkout|keep-chart|checkout-client)['"]/mu);
     expect(code).not.toMatch(/^export\s[^;]*from\s+['"][^'"]*(?:copy-checkout|Yearbook2027Checkout|keep-chart)['"]/mu);
     expect(code.match(/copy-checkout/gu)).toHaveLength(2);
-    expect(code).toMatch(/async function importCheckoutWords\(\) \{\s*if \(import\.meta\.env\.PUBLIC_YEARBOOK_CHECKOUT_ENABLED !== '1'\) return null;\s*return import\('\.\.\/lib\/yearbook\/copy-checkout'\);\s*\}/u);
-    expect(code).toMatch(/async function importOfferViews\(\) \{\s*if \(import\.meta\.env\.PUBLIC_YEARBOOK_CHECKOUT_ENABLED !== '1'\) return null;\s*return import\('\.\/Yearbook2027Checkout'\);\s*\}/u);
-    expect(code).toMatch(/async function importKeepChart\(\) \{\s*if \(import\.meta\.env\.PUBLIC_YEARBOOK_CHECKOUT_ENABLED !== '1'\) return null;\s*return import\('\.\.\/lib\/yearbook\/keep-chart'\);\s*\}/u);
-    expect(code).toContain('const loadCheckoutWords = createModuleLoader(importCheckoutWords);');
+    expect(code).toContain("const codeModules = import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1' || import.meta.env.PUBLIC_YEARBOOK_CODES_ENABLED === '1'");
+    expect(code).toContain("words: import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1'");
+    expect(code).toContain("views: () => import('./Yearbook2027Checkout')");
+    expect(code).toContain("keeper: () => import('../lib/yearbook/keep-chart')");
     expect(code).not.toMatch(/\$12|Z27G|In the full almanac|stripe\.com/u);
     // Nor do the words any build may show re-export them.
     for (const file of ['src/lib/yearbook/copy.ts', 'src/lib/yearbook/compose.ts', ...INSTRUMENTS]) {
@@ -1313,11 +1407,14 @@ describe('the checkout switch', () => {
   it('bundles nothing of the checkout into a build with it off: no price, no checkout, no Stripe, no locked month', async () => {
     const { build } = await import('esbuild');
     /** The island alone, as a build bundles it with the switch at this value: every import stays outside, so only its own code is read. */
-    const bundle = async (value: string) => (await build({
+    const bundle = async (value: string, codes = '') => (await build({
       entryPoints: [resolve('src/islands/Yearbook2027.tsx')],
       bundle: true, write: false, format: 'esm', minify: true, logLevel: 'silent',
       jsx: 'automatic', jsxImportSource: 'preact',
-      define: { 'import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED': JSON.stringify(value) },
+      define: {
+        'import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED': JSON.stringify(value),
+        'import.meta.env.PUBLIC_YEARBOOK_CODES_ENABLED': JSON.stringify(codes),
+      },
       // esbuild reads the filter as a Go pattern, which takes no flags.
       plugins: [{ name: 'island-only', setup(builder) { builder.onResolve({ filter: new RegExp('.*') }, (args) => (args.kind === 'entry-point' ? undefined : { path: args.path, external: true })); } }],
     })).outputFiles[0].text;
@@ -1325,6 +1422,10 @@ describe('the checkout switch', () => {
     expect(builtOff.length).toBeGreaterThan(10_000);
     expect(builtOff).not.toMatch(/\$\s?12|12\.00|checkout|stripe|in the full almanac|unlock for myself|give it as a gift/iu);
     for (const module of ['copy-checkout', 'Yearbook2027Checkout', 'keep-chart', 'checkout-client']) expect(builtOff, module).not.toContain(module);
+    expect(builtOff).not.toContain('copy-codes');
+    const paused = await bundle('0', '1');
+    expect(paused).not.toContain('copy-checkout');
+    for (const module of ['copy-codes', 'Yearbook2027Checkout', 'checkout-client']) expect(paused).toContain(module);
     // The same bundler with the switch on does reach them, so the check above reads a real build.
     const builtOn = await bundle('1');
     for (const module of ['copy-checkout', 'Yearbook2027Checkout', 'keep-chart', 'checkout-client']) expect(builtOn, module).toContain(module);
@@ -1607,6 +1708,13 @@ describe('the return from Stripe', () => {
     const page = addressBar(`?session_id=${SESSION}`);
     expect(await confirmReturnedSession(SESSION, page)).toEqual({ unavailable: true });
     expect(page.calls).toEqual([]);
+  });
+
+  it('refuses unrelated text in the code field or session id before making a request', async () => {
+    const sent = answering();
+    expect(await redeemCode('Example Place 1998-03-20 06:00')).toEqual({ refused: true });
+    expect(await confirmReturnedSession('not-a-session', addressBar(''))).toEqual({ refused: true });
+    expect(sent).toEqual([]);
   });
 
   it('marks an unlock a code opened as redeemed, and never one a payment opened', async () => {

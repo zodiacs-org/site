@@ -2,29 +2,26 @@
 
 `/2027-yearbook/` is a personal timing calendar for 2027: each month's pace,
 the turning points that land on one chart, focus days and reset days, a
-question for the month, a calendar file (.ics) and a print edition. The
-checkout is **off** until the switch-on below, and while it is off the page
-is the January edition, complete on its own and free: no price, offer, code
-box, gift card or locked month appears in the page, its questions, its
-structured data, the Year Ahead Score page's link or the assistant's site
-guide (`docs/positioning/site.md`: "With checkout off, no price appears
-anywhere a visitor or a search engine reads. A free month is a gift, not a
-teaser."). With it on, January stays free and the other eleven months open
-with a $12 one-time unlock, for yourself or as a gift; a gift is sent as a
-link or printed as a one-page card with a QR code, and anyone can preview the
-card with a sample code before buying. The price appears only after the
-reader's January has been read, never in the hero or before a chart is open
-(ZOD-461). Track B (Simastry Web and iOS sync) is parked and not touched here.
+question for the month, a calendar file (.ics) and a print edition. Both switches default off.
+The January edition stands on its own and devices already unlocked keep all
+twelve months.
 
-Every word that turns on the switch lives in one place:
-`src/lib/yearbook/copy.ts` keeps `ALMANAC_WORDS`, which any build may show,
-apart from `CHECKOUT_WORDS` in `src/lib/yearbook/copy-checkout.ts`, which only
-a build with checkout on shows (the island fetches that module behind the
-switch, so a build with checkout off neither fetches nor bundles it; the same
-goes for the checkout's views, `src/islands/Yearbook2027Checkout.tsx`, and
-for `src/lib/yearbook/keep-chart.ts`), and
-`src/lib/yearbook/page.ts` (`almanacPage`, `almanacYearScoreSection`) picks
-the page's words, questions and structured data from the switch alone. With
+| Mode | PUBLIC_YEARBOOK_CHECKOUT_ENABLED | PUBLIC_YEARBOOK_CODES_ENABLED | What visitors can do |
+| --- | --- | --- | --- |
+| January | Off | Off | Read January, print it and download its calendar |
+| Codes only | Off | 1 | Also enter a code, follow a gift link or finish a payment already made |
+| Sales | 1 | Either | Also buy a personal edition or a gift |
+
+During sales, “Give the 2027 Almanac” sits under the chart chooser. A buyer
+can give someone 13 or older a code without entering any birth details.
+A reader who already has their own edition can choose “Give it as a gift”
+under the chooser. A recipient opening a gift sees no purchase prompt.
+The personal offer still follows January. The hero never names a price.
+
+The island imports code entry and recovery words from
+`src/lib/yearbook/copy-codes.ts`. Only a sales build adds the prices and
+offers from `src/lib/yearbook/copy-checkout.ts`. The page and its structured
+data follow the sales switch alone (`src/lib/yearbook/page.ts`). With
 checkout off the structured data marks the page `isAccessibleForFree` and
 adds no Offer of its own, as `/astrocartography/` does; the built page
 carries only the zero-price Offer `SEO.astro` gives every free application.
@@ -75,11 +72,9 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
   beside its pace. The hero's button (`data-yearbook-start`) jumps to the
   chooser without a script; once the island runs, the same click opens the
   birth details, or brings a saved chart's Open button forward.
-- `src/islands/Yearbook2027Checkout.tsx`: the checkout's views, loaded only
-  behind the switch: `CodeBox` (the quiet "Already have a gift or unlock
-  code?" under the chooser), `AlmanacOffer` (the reader's February and the
-  offer, after January), `UnlockPanel` (the open year and the code to keep)
-  and `GiftCard`.
+- `src/islands/Yearbook2027Checkout.tsx` supplies `CodeBox`, `UnlockPanel`
+  and `GiftCard` where codes work. Only a sales build includes `DirectGift`
+  and the personal `AlmanacOffer` after January.
 - `src/lib/yearbook/keep-chart.ts`: with checkout on, the opt-in save of a
   typed chart and the note of which saved chart to open after paying.
 - `src/components/yearbook/AlmanacEmblem.tsx`: the inline SVG mark (horizon,
@@ -324,12 +319,11 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
 - A `#gift=` fragment (a scanned card, a sent gift or a reopen link, with a
   gift's code or a buyer's own) leaves the address as the page opens
   (`takeGiftHash`, `history.replaceState`), in every build, so the code is kept
-  neither in the address bar nor in history; with checkout on, the page
+  neither in the address bar nor in history. With either switch on, the page
   checks the code by itself, shows no price, offer or buy button while it
   does, greets the reader in the chooser ("Your 2027 almanac gift is open"),
   which the panel under it then does not repeat, and opens the birth details;
-  a code that opens nothing fills the code box. With checkout off nothing is
-  said.
+  a code that opens nothing fills the code box. With both switches off the page makes no request.
 - An unlock a code opened here (from a link, a scanned card or the code box)
   is kept marked `redeemed`, on this device only; one a payment made here
   opened is not. Only an unmarked gift is the buyer's to send, so a gift's
@@ -348,15 +342,13 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
 - `POST /api/yearbook/checkout` and `POST /api/yearbook/verify` are rewritten
   to `api/compatibility.ts` (`__zodiacs_yearbook=checkout|verify`), so the
   twelve-function count is unchanged (`tests/api/runtime-imports.test.ts`).
-- Off unless `PUBLIC_YEARBOOK_CHECKOUT_ENABLED` is exactly `1` at run time: the
-  handler answers 404 and reads nothing. The same variable at build time
-  decides whether the island bundles the checkout client at all; with it
-  unset the island renders no offer and the page makes no request.
-- With the switch on, the handler needs `STRIPE_SECRET_KEY` (`sk_` or `rk_`,
-  test or live) and `YEARBOOK_UNLOCK_SECRET` (32 characters or more); while
-  either is missing or malformed it answers 503 and names neither.
-  `YEARBOOK_PRICE_CENTS` is optional (1200 when unset; a malformed value is
-  503, never a silent fallback).
+- The same flags apply at build time for the page and at runtime for the
+  handler. Only the exact string `1` enables a switch. Disabled actions
+  return 404 before reading the request body.
+- Code verification requires only the original `YEARBOOK_UNLOCK_SECRET`
+  (at least 32 characters). A payment return also needs `STRIPE_SECRET_KEY`.
+  Only new purchases read `YEARBOOK_PRICE_CENTS` (1200 when unset).
+  A missing or invalid required setting gives a generic 503.
 - Requests must be POST, `application/json`, 256 bytes at most, with an
   `Origin` naming the host serving the request (zodiacs.org, www, a Vercel
   deployment, or localhost outside production), https in production, and no
@@ -392,7 +384,9 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
   `zodiacs.almanac-2027.v1`. `giftCode` (`Z27S-…` for yourself, `Z27G-…` for a
   gift) is 80 bits of Crockford base32: a 24-bit nonce from the session id and
   a 56-bit HMAC tag. The same session always gives the same code; a code opens
-  the almanac on any device, for whoever has it.
+  the almanac on any device, for whoever has it. Buying a gift keeps the
+  personal recovery code alongside the latest gift in the same device record.
+  Only the gift code goes on the card and in the gift link.
 - There is no database. Codes and passes are checked by signature alone, so a
   code is not single-use, and a pass cannot be revoked except by rotating
   `YEARBOOK_UNLOCK_SECRET` (which invalidates every code and pass issued).
@@ -471,10 +465,12 @@ their limitation of liability no longer calls the whole service free.
 6. For **Production**, only with Dias's yes: the same three variables with a
    live key, then the post-merge check of the live site.
 
-To switch it off again, unset `PUBLIC_YEARBOOK_CHECKOUT_ENABLED` and
-redeploy: the API answers 404 and the page is the January edition again, with
-no price anywhere. Devices already unlocked keep their unlock and their twelve
-months, with no offer panel.
+With owner approval, pause new sales by unsetting
+`PUBLIC_YEARBOOK_CHECKOUT_ENABLED`, setting `PUBLIC_YEARBOOK_CODES_ENABLED`
+to `1` and redeploying. Keep the original signing secret for existing codes
+and the Stripe key for payment returns. Check a personal code and a gift
+link on a fresh device. New checkout requests must return 404.
+With both switches off, both API actions return 404.
 
 ## Verifying
 

@@ -32,6 +32,8 @@ export interface AlmanacUnlock {
    * when a payment made here did.
    */
   redeemed?: boolean;
+  /** A buyer's own recovery code, preserved when they buy a separate gift here. */
+  personalCode?: string;
 }
 
 type Store = Pick<Storage, 'getItem' | 'setItem'>;
@@ -54,14 +56,20 @@ export function unlockFromAnswer(answer: unknown): AlmanacUnlock | null {
   return checkedUnlock({ edition: EDITION, kind, token, code: giftCode, redeemed: false });
 }
 
-function checkedUnlock(value: { edition: unknown; kind: unknown; token: unknown; code: unknown; redeemed: unknown }): AlmanacUnlock | null {
+function checkedUnlock(value: { edition: unknown; kind: unknown; token: unknown; code: unknown; redeemed?: unknown; personalCode?: unknown }): AlmanacUnlock | null {
   if (value.edition !== EDITION || (value.kind !== 'self' && value.kind !== 'gift')) return null;
   if (typeof value.token !== 'string' || typeof value.code !== 'string' || !CODE.test(value.code)) return null;
   const match = PASS.exec(value.token);
   if (!match) return null;
   const payload = decodePayload(match[1]) as { e?: unknown; k?: unknown } | null;
   if (!payload || payload.e !== EDITION || payload.k !== value.kind) return null;
-  return { edition: EDITION, kind: value.kind, token: value.token, code: value.code, ...(value.redeemed === true ? { redeemed: true } : {}) };
+  const unlock: AlmanacUnlock = { edition: EDITION, kind: value.kind, token: value.token, code: value.code };
+  if (value.redeemed === true) unlock.redeemed = true;
+  if (value.kind === 'gift' && !unlock.redeemed && typeof value.personalCode === 'string'
+    && value.personalCode.startsWith('Z27S-') && CODE.test(value.personalCode)) {
+    unlock.personalCode = value.personalCode;
+  }
+  return unlock;
 }
 
 /** The unlock this device keeps, or null. */
@@ -70,18 +78,27 @@ export function readUnlock(storage: Store | null | undefined): AlmanacUnlock | n
     const raw = storage?.getItem(UNLOCK_KEY);
     if (!raw) return null;
     const parsed = JSON.parse(raw) as Record<string, unknown>;
-    return checkedUnlock({ edition: parsed.edition, kind: parsed.kind, token: parsed.token, code: parsed.code, redeemed: parsed.redeemed });
+    return checkedUnlock({ edition: parsed.edition, kind: parsed.kind, token: parsed.token, code: parsed.code, redeemed: parsed.redeemed, personalCode: parsed.personalCode });
   } catch {
     return null;
   }
+}
+
+/** Preserve a personal code when buying a gift, separate from the code to send. */
+export function unlockForDevice(storage: Store | null, next: AlmanacUnlock): AlmanacUnlock {
+  if (next.kind !== 'gift' || next.redeemed) return next;
+  const kept = readUnlock(storage);
+  const personalCode = kept?.kind === 'self' ? kept.code : kept?.personalCode;
+  return personalCode ? { ...next, personalCode } : next;
 }
 
 /** Keeps an unlock on this device, its known fields alone; false when storage refuses it (private browsing, full storage). */
 export function writeUnlock(storage: Store | null | undefined, unlock: AlmanacUnlock): boolean {
   try {
     if (!storage) return false;
-    const { edition, kind, token, code } = unlock;
-    storage.setItem(UNLOCK_KEY, JSON.stringify({ edition, kind, token, code, ...(unlock.redeemed === true ? { redeemed: true } : {}) }));
+    const checked = checkedUnlock(unlock);
+    if (!checked) return false;
+    storage.setItem(UNLOCK_KEY, JSON.stringify(checked));
     return true;
   } catch {
     return false;

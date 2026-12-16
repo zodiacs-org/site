@@ -1,32 +1,20 @@
 /**
- * The 2027 almanac's checkout views (src/islands/Yearbook2027.tsx), loaded
- * only in a build with PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1: the island imports
- * this module behind that switch, as it does the checkout's words and client,
- * so a build with checkout off neither fetches nor bundles any of it. Every
- * word here comes from CHECKOUT_WORDS (src/lib/yearbook/copy-checkout.ts),
- * passed in; the island holds the state and does the work.
- *
- * - CodeBox: the quiet "Already have a gift or unlock code?" under the chart
- *   chooser, the only thing the checkout shows before a chart is open.
- * - AlmanacOffer: after the reader's January, their own February (its
- *   computed pace and character, and the dates everyone shares in it), then
- *   the full year's price and the two ways to buy it, with an unticked choice
- *   to save typed birth details on this device for the way back.
- * - UnlockPanel: the full year open on this device: what to do next (a gift's
- *   buyer leads with sending it; its recipient is never offered that), and the
- *   code with a copy button, an email to yourself and why to keep it.
- * - GiftCard: the printed gift card, a sample before buying and the real one
- *   once a gift is open here.
+ * Almanac code entry, recovery and gift cards. The island loads these views
+ * when codes are accepted. Only a sales build includes the two offers.
+ * A gift buyer can send the card. A recipient can only open it.
  */
 import type { ComponentChildren, Ref } from 'preact';
 import { t } from '../lib/i18n';
 import type { AlmanacEdition } from '../lib/yearbook/compose';
 import { ALMANAC_WORDS as W, characterSentence, type MonthCharacter } from '../lib/yearbook/copy';
+import type { CodeWords } from '../lib/yearbook/copy-codes';
 import type { CheckoutWords } from '../lib/yearbook/copy-checkout';
 import { ALMANAC_PATH, FREE_MONTH, MONTH_SEASON_SIGNS } from '../lib/yearbook/edition';
 import { GIFT_LINE_LIMITS, SAMPLE_GIFT_CODE, codeEmailHref } from '../lib/yearbook/gift-card';
 import type { AlmanacUnlock } from '../lib/yearbook/unlock';
 import AlmanacEmblemPrint, { type EmblemMarks } from '../components/yearbook/AlmanacEmblemPrint';
+
+const CHECKOUT_ENABLED = import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1';
 
 /** The brand lockup's ring, the one drawing the nav and the footer already load. */
 const TILTED_RING_SRC = '/assets/brand/tilted-ring.svg';
@@ -60,7 +48,7 @@ export function nextMonthBridge(edition: Pick<AlmanacEdition, 'pace' | 'months'>
 
 /** The quiet way in for a code, before or beside a reading: one line that opens the code box. */
 export function CodeBox({ C, open, code, busy, onOpen, onCode, onSubmit }: {
-  C: CheckoutWords;
+  C: CodeWords;
   open: boolean;
   code: string;
   busy: boolean;
@@ -80,6 +68,25 @@ export function CodeBox({ C, open, code, busy, onOpen, onCode, onSubmit }: {
       <button type="submit" class="btn btn--ghost" disabled={busy || !code.trim()}><span>{C.codeButton}</span></button>
     </div>
   </form>;
+}
+
+/** A gift needs neither a chart nor a reading. Show the price before leaving the site. */
+export function DirectGift({ C, unlocked, busy, onBuy }: {
+  C: CheckoutWords;
+  unlocked: boolean;
+  busy: boolean;
+  onBuy: (kind: 'gift') => void;
+}) {
+  if (!CHECKOUT_ENABLED) return null;
+  return <div class="yb-direct-gift">
+    <button type="button" class="btn btn--ghost" disabled={busy} onClick={() => onBuy('gift')} data-yearbook-checkout="gift" aria-describedby="yb-gift-terms">
+      <span>{unlocked ? C.offerGift : C.directGift}</span>
+    </button>
+    <div id="yb-gift-terms">
+      <p>{C.directGiftNote}</p>
+      <p>{C.giftPrice}</p>
+    </div>
+  </div>;
 }
 
 /**
@@ -104,6 +111,7 @@ export function AlmanacOffer({ C, edition, typed, save, onSave, busy, status, gi
   /** The gift card, when its sample is open. */
   children?: ComponentChildren;
 }) {
+  if (!CHECKOUT_ENABLED) return null;
   const bridge = nextMonthBridge(edition);
   return <section id="yb-offer" class="yb-offer" aria-labelledby="yb-offer-title" data-yearbook-offer style={bridge ? `--crest:var(--sign-${MONTH_SEASON_SIGNS[bridge.index]})` : undefined}>
     {bridge
@@ -159,8 +167,8 @@ export type UnlockArrival = 'paid' | 'code' | null;
  * offered to send. The email holds the code and its reopen link and nothing
  * else.
  */
-export function UnlockPanel({ C, unlock, arrival, expanded, onExpand, onCopy, onSend, onCard, cardOpen, greeted = false }: {
-  C: CheckoutWords;
+export function UnlockPanel({ C, unlock, arrival, expanded, onExpand, onCopy, onSend, onCard, cardOpen, greeted = false, giftOffer }: {
+  C: CodeWords;
   unlock: AlmanacUnlock;
   arrival: UnlockArrival;
   expanded: boolean;
@@ -171,13 +179,16 @@ export function UnlockPanel({ C, unlock, arrival, expanded, onExpand, onCopy, on
   cardOpen: boolean;
   /** The chooser above already greets the reader with the code's title. */
   greeted?: boolean;
+  /** A separate new gift, never a prompt on a code arrival or a recipient's device. */
+  giftOffer?: ComponentChildren;
 }) {
   const gift = unlock.kind === 'gift';
   // Only a gift bought on this device is the buyer's to send; a redeemed one is the recipient's.
   const sendable = gift && unlock.redeemed !== true;
   const buyer = arrival === 'paid' && sendable;
+  const give = CHECKOUT_ENABLED && arrival !== 'code' && !buyer && (!gift || sendable) && giftOffer;
   const show = <button type="button" class="yb-unlock__toggle" aria-expanded="false" aria-controls="yb-unlock-open" onClick={onExpand} data-yearbook-kept>{sendable && arrival === null ? C.keptShowGift : C.keptShow}</button>;
-  if (arrival === null && !expanded) return <p class="yb-unlock__line"><span>{C.keptLine}</span>{show}</p>;
+  if (arrival === null && !expanded) return <><p class="yb-unlock__line"><span>{C.keptLine}</span>{show}</p>{give}</>;
   const title = buyer ? C.giftReadyTitle : arrival === 'code' ? (gift ? C.giftOpenTitle : C.codeOpenTitle) : C.unlockedTitle;
   const body = buyer ? C.giftReadyBody : arrival === 'code' ? C.giftOpenBody : C.unlockedBody;
   const heading = arrival === 'code' && greeted ? null : <h2 class="yb-unlock__title">{title}</h2>;
@@ -197,13 +208,15 @@ export function UnlockPanel({ C, unlock, arrival, expanded, onExpand, onCopy, on
       <button type="button" class="btn btn--ghost" aria-expanded={cardOpen} aria-controls="yb-gift" onClick={onCard} data-yearbook-gift-print-open data-yearbook-gift-toggle><span>{C.giftPrintCard}</span></button>
     </div>}
     <div class="yb-recovery" data-yearbook-recovery>
-      <p class="yb-recovery__code"><span class="yb-recovery__label">{C.recoveryLabel}</span> <code>{unlock.code}</code></p>
+      <p class="yb-recovery__code"><span class="yb-recovery__label">{sendable ? C.giftCodeLabel : C.recoveryLabel}</span> <code>{unlock.code}</code></p>
       <div class="yb-recovery__actions">
         <button type="button" class="btn btn--ghost" onClick={onCopy} data-yearbook-copy-code><span>{C.copyCode}</span></button>
         <a class="btn btn--ghost" href={codeEmailHref(unlock.code, { subject: C.emailSubject, body: C.emailBody })} data-yearbook-email-code><span>{C.emailCode}</span></a>
       </div>
       <p class="sharing-note">{C.recoveryNote}</p>
+      {unlock.personalCode && <p class="yb-recovery__code"><span class="yb-recovery__label">{C.personalCodeLabel}</span> <code>{unlock.personalCode}</code></p>}
     </div>
+    {give}
     {buyer && <a class="yb-unlock__quiet" href="#almanac" data-yearbook-start>{C.openUnlocked}</a>}
   </div>;
 }
@@ -216,7 +229,7 @@ export function UnlockPanel({ C, unlock, arrival, expanded, onExpand, onCopy, on
  * directly. The lines are printed on the paper only.
  */
 export function GiftCard({ C, open, code, to, from, note, lines, qr, failed, sky, onTo, onFrom, onNote, onPrint, onClose, cardRef }: {
-  C: CheckoutWords;
+  C: CodeWords;
   open: boolean;
   /** The real gift code, or null for the sample. */
   code: string | null;

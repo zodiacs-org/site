@@ -10,7 +10,8 @@ import {
   readCode,
   verifyUnlockToken,
 } from './checkout-api';
-import { readUnlock, unlockFromAnswer, UNLOCK_KEY, writeUnlock } from './unlock';
+import { giftCardUrl, takeGiftHash } from './gift-card';
+import { readUnlock, unlockForDevice, unlockFromAnswer, UNLOCK_KEY, writeUnlock } from './unlock';
 
 const SECRET = 'unit-test-unlock-secret-0123456789abcdef';
 const ENV = {
@@ -83,6 +84,18 @@ describe('the almanac checkout switch', () => {
     }
   });
 
+  it('requires an exact 1 on either switch before reading a verification request', async () => {
+    for (const value of [undefined, '', '0', 'true', ' 1']) {
+      const req = request({ action: 'verify' });
+      const read = vi.fn();
+      Object.defineProperty(req, 'body', { get: read });
+      const { res, fetcher } = await run(req, { PUBLIC_YEARBOOK_CODES_ENABLED: value, PUBLIC_YEARBOOK_CHECKOUT_ENABLED: value });
+      expect(res.statusCode).toBe(404);
+      expect(read).not.toHaveBeenCalled();
+      expect(fetcher).not.toHaveBeenCalled();
+    }
+  });
+
   it('answers 404 for any other action', async () => {
     const { res } = await run(request({ action: 'refund' }));
     expect(res.statusCode).toBe(404);
@@ -103,6 +116,53 @@ describe('the almanac checkout switch', () => {
       expect(res.text).not.toMatch(/STRIPE|SECRET|PRICE|sk_test/u);
       expect(fetcher).not.toHaveBeenCalled();
     }
+  });
+});
+
+describe('codes without new sales', () => {
+  const codes = { PUBLIC_YEARBOOK_CHECKOUT_ENABLED: '0', PUBLIC_YEARBOOK_CODES_ENABLED: '1', YEARBOOK_UNLOCK_SECRET: SECRET };
+
+  it('refuses both kinds of purchase before reading the body, even with payment settings present', async () => {
+    for (const kind of ['self', 'gift']) {
+      const read = vi.fn(() => ({ kind }));
+      const req = request();
+      Object.defineProperty(req, 'body', { get: read });
+      const { res, fetcher } = await run(req, { ...ENV, ...codes });
+      expect(res.statusCode).toBe(404);
+      expect(read).not.toHaveBeenCalled();
+      expect(fetcher).not.toHaveBeenCalled();
+    }
+  });
+
+  it('opens a typed personal code or a scanned gift using only the signature', async () => {
+    const code = issueCode('gift', SESSION, SECRET);
+    const location = new URL(giftCardUrl(code));
+    const replaceState = vi.fn();
+    const scanned = takeGiftHash(location, { state: null, replaceState });
+    expect(scanned).toBe(code);
+    expect(replaceState).toHaveBeenCalledWith(null, '', '/2027-yearbook/');
+    const personal = issueCode('self', SESSION, SECRET);
+    for (const [kind, giftCode, canonical] of [['self', personal.toLowerCase().replaceAll('-', ' '), personal], ['gift', scanned, code]]) {
+      const { res, fetcher } = await run(request({ action: 'verify', body: { giftCode } }), codes);
+      expect(res.statusCode).toBe(200);
+      expect(unlockFromAnswer(res.json())).toMatchObject({ kind, edition: 2027, code: canonical });
+      expect(fetcher).not.toHaveBeenCalled();
+    }
+    const req = request({ action: 'verify', body: { giftCode: code } });
+    expect((await run(req, { ...codes, YEARBOOK_PRICE_CENTS: 'invalid' })).res.statusCode).toBe(200);
+    expect((await run(req, { ...codes, YEARBOOK_UNLOCK_SECRET: undefined })).res.statusCode).toBe(503);
+    expect((await run(req, { ...codes, YEARBOOK_UNLOCK_SECRET: 'x'.repeat(32) })).res.statusCode).toBe(403);
+    const foreign = request({ action: 'verify', body: { giftCode: code }, headers: { origin: 'https://other.example' } });
+    expect((await run(foreign, codes)).res.statusCode).toBe(403);
+  });
+
+  it('can finish a paid session after sales pause but never creates one', async () => {
+    const req = request({ action: 'verify', body: { sessionId: SESSION } });
+    expect((await run(req, codes)).res.statusCode).toBe(503);
+    const fetcher = vi.fn<typeof fetch>(async () => stripeReply(paidSession()));
+    const { res } = await run(req, { ...ENV, ...codes, YEARBOOK_PRICE_CENTS: 'invalid' }, fetcher);
+    expect(res.statusCode).toBe(200);
+    expect(fetcher).toHaveBeenCalledExactlyOnceWith(`https://api.stripe.com/v1/checkout/sessions/${SESSION}`, expect.objectContaining({ method: 'GET' }));
   });
 });
 
@@ -145,6 +205,7 @@ describe('what the handler accepts', () => {
   it('refuses a checkout body that carries anything but the kind, birth details included', async () => {
     for (const body of [
       { kind: 'self', birthDate: '1990-02-07' },
+      { kind: 'gift', birthDate: '1990-02-07', time: '08:30', place: 'Paris', name: 'Test' },
       { kind: 'gift', email: 'someone@example.com' },
       { kind: 'child' },
       {},
@@ -196,6 +257,13 @@ describe('checkout', () => {
     const { res } = await run(request({ body: { kind: 'gift' } }), { ...ENV, YEARBOOK_PRICE_CENTS: '999' }, fetcher);
     expect(res.statusCode).toBe(200);
     const form = new URLSearchParams(String(fetcher.mock.calls[0][1]!.body));
+    expect([...form.keys()].sort()).toEqual([
+      'mode', 'line_items[0][quantity]', 'line_items[0][price_data][currency]', 'line_items[0][price_data][unit_amount]',
+      'line_items[0][price_data][product_data][name]', 'line_items[0][price_data][product_data][description]',
+      'metadata[kind]', 'metadata[product]', 'metadata[edition]', 'success_url', 'cancel_url',
+    ].sort());
+    expect(form.get('success_url')).toBe('https://zodiacs.org/2027-yearbook/?session_id={CHECKOUT_SESSION_ID}#unlock');
+    expect(form.get('cancel_url')).toBe('https://zodiacs.org/2027-yearbook/#unlock');
     expect(form.get('metadata[kind]')).toBe('gift');
     expect(form.get('line_items[0][price_data][product_data][name]')).toBe('Zodiacs.org 2027 Almanac, gift');
     expect(form.get('line_items[0][price_data][unit_amount]')).toBe('999');
@@ -242,6 +310,21 @@ describe('verify', () => {
     expect(writeUnlock(storage, unlock)).toBe(true);
     expect([...store.keys()]).toEqual([UNLOCK_KEY]);
     expect(readUnlock(storage)).toEqual(unlock);
+  });
+
+  it('keeps the personal recovery code separate from the gift bought on an unlocked device', () => {
+    const store = new Map<string, string>();
+    const storage = { getItem: (key: string) => store.get(key) ?? null, setItem: (key: string, value: string) => { store.set(key, value); } };
+    const self = issueCode('self', SESSION, SECRET);
+    writeUnlock(storage, { edition: 2027, kind: 'self', code: self, token: issueUnlockToken('self', SECRET) });
+    for (const seed of ['first', 'second']) {
+      const code = issueCode('gift', seed, SECRET);
+      const gift = { edition: 2027, kind: 'gift', code, token: issueUnlockToken('gift', SECRET) } as const;
+      expect(writeUnlock(storage, unlockForDevice(storage, gift))).toBe(true);
+      expect(readUnlock(storage)).toEqual({ ...gift, personalCode: self });
+      expect(giftCardUrl(readUnlock(storage)!.code)).toBe(`https://zodiacs.org/2027-yearbook/#gift=${code}`);
+    }
+    expect([...store.keys()]).toEqual([UNLOCK_KEY]);
   });
 
   it('gives a gift purchase a gift code', async () => {

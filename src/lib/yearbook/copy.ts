@@ -154,7 +154,7 @@ export const ALMANAC_WORDS = {
   savedRemoved: 'That saved chart changed while the year was being read. Try again.',
   saveHint: 'Saving a chart lets you come back without typing again.',
   saveChart: 'Save a chart',
-  privacy: 'Your almanac is worked out on this device. Your birth details are not sent, stored or put in any link.',
+  privacy: 'Your almanac is calculated in your browser. Your birth details stay on this device and out of links.',
 
   // ── The cover ────────────────────────────────────────────────────────
   coverTitle: 'Your 2027',
