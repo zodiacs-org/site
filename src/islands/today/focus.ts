@@ -24,7 +24,7 @@ const points: Record<string, Entry> = {
     [
       'The beginner’s question',
       'What are you curious about but embarrassed to ask?',
-      'I want to ask the question everyone else seems to know the answer to.',
+      'I’d rather spend 40 minutes figuring it out than ask a 10-second question.',
     ],
     [
       'The awkward part',

@@ -69,3 +69,30 @@ body:has(.story-sheet[open]) { overflow:hidden; }
 @media (max-width:719px) {
   body:has(.focus-deck,.identity-story) .zguide-launcher { display:none; }
 }
+
+.story-sheet:has(.story-styles) .story-print {
+  width:min(100%,max(120px,(92dvh - 206px)*.5625));
+}
+.story-styles {
+  display:flex;
+  margin-top:12px;
+  padding:3px;
+  background:var(--void-0);
+  border:1px solid var(--hair-2);
+  border-radius:28px;
+}
+.story-styles button {
+  flex:1;
+  min-height:44px;
+  border:0;
+  border-radius:24px;
+  font:500 .9375rem var(--font-sans);
+  color:var(--ink-1);
+  cursor:pointer;
+  background:transparent;
+}
+.story-styles button[aria-pressed="true"] {
+  background:var(--ink-0);
+  color:var(--void-0);
+}
+.story-styles button:focus-visible { outline:2px solid var(--ink-1); outline-offset:2px; }
