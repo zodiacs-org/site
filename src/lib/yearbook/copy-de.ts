@@ -352,6 +352,8 @@ const WORDS: AlmanacWords = {
     signs.moon ? `Mond ${inSignTitle(signs.moon)}` : '',
     signs.rising ? `Aszendent ${inSignTitle(signs.rising)}` : '',
   ].filter(Boolean).join(' · '),
+  coverPlacements: { sun: 'Sonne', moon: 'Mond', rising: 'Aszendent' },
+  coverEclipses: 'Finsternisse',
   yearScoreLabel: 'Jahreswert',
   outOfTen: 'von 10',
   coverTier: {

@@ -327,6 +327,8 @@ const WORDS: AlmanacWords = {
     signs.moon ? `Lune en ${S(signs.moon)}` : '',
     signs.rising ? `Ascendant en ${S(signs.rising)}` : '',
   ].filter(Boolean).join(' · '),
+  coverPlacements: { sun: 'Soleil', moon: 'Lune', rising: 'Ascendant' },
+  coverEclipses: 'Éclipses',
   yearScoreLabel: 'Score de l’année',
   outOfTen: 'sur 10',
   coverTier: {

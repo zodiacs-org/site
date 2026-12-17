@@ -18,6 +18,7 @@
  * beat (src/styles/yearbook-plate.css). Transform, opacity and
  * stroke-dashoffset only; drawn finished under reduced motion and in print.
  */
+import { signIcon } from '../../lib/sign-icon';
 import type { AlmanacEdition } from '../../lib/yearbook/compose';
 import { almanacWords } from '../../lib/yearbook/copy';
 import AlmanacEmblemPrint, { type EmblemMarks } from './AlmanacEmblemPrint';
@@ -33,6 +34,7 @@ interface Props {
 export default function CoverPlate({ edition, paces, dedication, marks }: Props) {
   const W = almanacWords(edition.locale);
   const signs = W.coverSigns(edition.signs);
+  const placements = [[W.coverPlacements.sun, edition.signs.sun], [W.coverPlacements.moon, edition.signs.moon], [W.coverPlacements.rising, edition.signs.rising]] as const;
   const line = dedication.trim();
   return (
     <header class="yb-cover" data-settle>
@@ -43,7 +45,15 @@ export default function CoverPlate({ edition, paces, dedication, marks }: Props)
       <AlmanacEmblemPrint class="yb-cover__emblem" paces={paces} year={edition.score} marks={marks} size={168} settle />
       <p class="kicker yb-cover__kicker yb-cover__t" style="--k:0">{edition.unlocked ? W.fullLabel : W.januaryLabel}</p>
       <h2 id="yb-cover-title" class="display yb-cover__title yb-cover__t" style="--k:1">{W.coverTitle}</h2>
-      {signs && <p class="yb-cover__signs yb-cover__t" style="--k:2">{signs}</p>}
+      {signs && <p class="yb-cover__signs yb-cover__t" style="--k:2">
+        <span class="yb-cover__line">{signs}</span>
+        {placements.map(([label, slug]) => slug && (
+          <span key={label} class="yb-cover__sign" aria-hidden="true">
+            <img src={signIcon(128, slug)} alt="" width="40" height="40" />
+            <span><small>{label}</small>{W.signName(slug)}</span>
+          </span>
+        ))}
+      </p>}
       {line && <p class="yb-cover__dedication yb-cover__t" style="--k:2">{line}</p>}
       <p class="yb-cover__score yb-cover__t" style="--k:3"><span class="yb-cover__label">{W.yearScoreLabel}</span> <span class="yb-cover__number">{W.decimal(edition.score.toFixed(1))}</span> <span class="yb-cover__outof">{W.outOfTen}</span></p>
       <p class="yb-cover__tier yb-cover__t" style="--k:4">{edition.tier.label}</p>

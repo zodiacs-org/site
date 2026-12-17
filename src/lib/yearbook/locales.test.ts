@@ -61,6 +61,8 @@ import {
 import { giftCardUrl, reopenUrl } from './gift-card';
 import { minorGuard } from './guards';
 import { almanacCheckout, almanacPage } from './page';
+import CoverPlate from '../../components/yearbook/CoverPlate';
+import { yearbookCoverCardModel } from './cover-layout';
 import { plateWords } from './plate-words';
 import { yearbookCoverBasis, yearbookCoverShareText, yearbookCoverSignsLine } from './share';
 import { eclipseMarks, retrogradeLoops } from './sky-marks';
@@ -338,7 +340,7 @@ describe.each(NON_ENGLISH)('the almanac’s words in %s', (locale: NonEnglish) =
     const spokenEnglish = new Set([...stringsIn(ALMANAC_WORDS), ...spoken(ALMANAC_WORDS)]);
     // What is the same in any language: a number, a file name, an address, a name the site keeps.
     const shared = /^[\d\s.,:%]*$|^[A-Z]$|^x\.ics$|^https:|^Zodiacs\.org|^[ab]$|^\{day\}/u;
-    const sameEverywhere = new Set(['year-score', 'year-sky', 'good-days', 'Sam', 'Venus', 'Leo', 'Virgo', 'Aries', 'Libra', 'Pluto', 'Saturn', 'Jupiter', 'Uranus', 'Mars', 'Sagittarius', 'Capricorn', 'Cancer', 'Gemini', 'Taurus', 'Pisces', 'Scorpio', 'Aquarius', 'April', 'August', 'September', 'November', 'Mai', 'Juni', 'Juli', 'Nov', 'Sep', 'Jan', 'Apr', 'Aug', 'Mar', 'mar', 'Dez', 'X']);
+    const sameEverywhere = new Set(['year-score', 'year-sky', 'good-days', 'Sam', 'Eclipses', 'Venus', 'Leo', 'Virgo', 'Aries', 'Libra', 'Pluto', 'Saturn', 'Jupiter', 'Uranus', 'Mars', 'Sagittarius', 'Capricorn', 'Cancer', 'Gemini', 'Taurus', 'Pisces', 'Scorpio', 'Aquarius', 'April', 'August', 'September', 'November', 'Mai', 'Juni', 'Juli', 'Nov', 'Sep', 'Jan', 'Apr', 'Aug', 'Mar', 'mar', 'Dez', 'X']);
     // The method note's sentence is cut around its links, so its parts keep the spaces at their edges.
     const cut = new Set(W.methodIntro.filter((part): part is string => typeof part === 'string'));
     for (const text of all()) {
@@ -458,6 +460,30 @@ describe.each(TRANSLATED)('the %s edition, composed', (locale: Translated) => {
     expect(scoreTier(edition.score).key).toBe(edition.tier.key);
     expect(share).toBe(W.shareText(W.decimal(edition.score.toFixed(1)), W.tierInline[edition.tier.key]));
     expect(share).not.toMatch(ENGLISH_LEFTOVER);
+    // The story card drawn on the device says the same in the page's language: the placements beside their discs,
+    // the month initials, the score, the tier and the basis. Asked for no language, as the server's pictures do, it is English.
+    const model = yearbookCoverCardModel({ ...cover, paces: Array<number>(12).fill(6) } as never, null, locale);
+    const settled = [W.coverPlacements.sun, W.coverPlacements.moon, W.coverPlacements.rising].slice(0, model.signs.length);
+    expect(model.signs.map((sign) => sign.label)).toEqual(settled);
+    expect([model.kicker, model.title, model.scoreLabel, model.outOf]).toEqual([W.kicker, W.shareImageTitle, W.yearScoreLabel, W.outOfTen]);
+    expect(model.strip.months.map((month) => month.initial)).toEqual([...W.monthInitials]);
+    expect(model.score).toBe(W.decimal(Math.max(0, Math.min(10, edition.score)).toFixed(1)));
+    expect(model.tier).toBe(W.tierLabel[edition.tier.key]);
+    expect(model.basis).toBe(yearbookCoverBasis(edition.confidence, locale));
+    const english = yearbookCoverCardModel({ ...cover, paces: Array<number>(12).fill(6) } as never, null);
+    expect(english.signs.map((sign) => sign.label)).toEqual(['Sun', 'Moon', 'Rising'].slice(0, english.signs.length));
+    expect(english.tier).toBe(scoreTier(edition.score).label);
+    const drawing = readFileSync(resolve('src/lib/yearbook/cover-card.ts'), 'utf8');
+    expect(drawing).toContain('W.signName(slug)');
+    expect(drawing).toContain('text(ctx, W.coverEclipses,');
+    expect(drawing).toContain('text(ctx, W.ribbonKey.mercury,');
+    expect(drawing).not.toMatch(/'Eclipses'|'Mercury retrograde'|signBySlug\(slug\)\.name/u);
+    // The cover's sign discs on the page: each placement's label and its sign's name, in the page's language.
+    const html = renderHtml(h(CoverPlate, { edition, paces: [edition.pace[0]?.score ?? null], dedication: '', marks: { eclipses: [], loops: [] } as never }));
+    const discs = [...html.matchAll(/<span class="yb-cover__sign" aria-hidden="true"><img [^>]*><span><small>([^<]*)<\/small>([^<]*)<\/span><\/span>/gu)].map((match) => [match[1], match[2]]);
+    const placed = ([['sun', edition.signs.sun], ['moon', edition.signs.moon], ['rising', edition.signs.rising]] as const).filter(([, slug]) => slug);
+    expect(placed.length).toBeGreaterThan(0);
+    expect(discs).toEqual(placed.map(([key, slug]) => [W.coverPlacements[key], W.signName(slug!)]));
     // A gift or reopen link belongs to the checkout, which speaks English: it never points at a translated page.
     expect(giftCardUrl('Z27G-0000-0000-0000-0000', locale)).toBe(giftCardUrl('Z27G-0000-0000-0000-0000'));
     expect(reopenUrl('Z27S-0000-0000-0000-0000', locale)).toBe(reopenUrl('Z27S-0000-0000-0000-0000'));

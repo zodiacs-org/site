@@ -208,6 +208,10 @@ export const ALMANAC_WORDS = {
     signs.moon ? `Moon in ${cap(signs.moon)}` : '',
     signs.rising ? `${cap(signs.rising)} rising` : '',
   ].filter(Boolean).join(' · '),
+  /** The three placements, each beside its sign's disc on the cover and on the story card. */
+  coverPlacements: { sun: 'Sun', moon: 'Moon', rising: 'Rising' },
+  /** The story card's caption over the year's eclipses. Mercury's caption is ribbonKey.mercury. */
+  coverEclipses: 'Eclipses',
   yearScoreLabel: 'Year score',
   outOfTen: 'of 10',
   /**

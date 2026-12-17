@@ -502,7 +502,7 @@ export function AlmanacBook({ edition, sky, dedication, onDedication, status, on
   const paces = editionPaces(edition);
   const shownMonths = edition.months.filter((month) => month.open && month.spread && month.spread.days !== 'pending');
   const pendingMonth = edition.months.find((month) => month.open && month.spread?.days === 'pending') ?? null;
-  return <article class="yb-book" tabIndex={-1} ref={bookRef} aria-labelledby="yb-cover-title" data-yearbook-book data-unlocked={edition.unlocked ? '' : undefined}>
+  return <article class="yb-book" style={{ '--cover-hue': `var(--sign-${edition.signs.sun ?? 'cancer'})` }} tabIndex={-1} ref={bookRef} aria-labelledby="yb-cover-title" data-yearbook-book data-unlocked={edition.unlocked ? '' : undefined}>
     <CoverPlate edition={edition} paces={paces} dedication={dedication} marks={sky} />
     <nav class="yb-jump" aria-label={W.jumpLabel} data-yearbook-jump>
       <ul>
