@@ -1591,7 +1591,9 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of localizedUrls) {
     const twinDate = placementTwinDates.get(/^\/es(\/learn\/placements\/(?:mercury|mars)-in-[a-z]+\/)$/u.exec(url.loc)?.[1] ?? '');
     if (url.lastmod && twinDate) url.lastmod = laterDate(url.lastmod, twinDate);
-    if (/^\/es\/learn\/placements\/(?:sun|moon)-in-[a-z]+\/$/u.test(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-14');
+    if (/^\/es\/learn\/placements\/(?:sun|moon|mercury|mars)-in-[a-z]+\/$/u.test(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-14');
+    const saturnUranusTwin = placementTwinDates.get(/^\/es(\/learn\/placements\/(?:saturn|uranus)-in-[a-z]+\/)$/u.exec(url.loc)?.[1] ?? '');
+    if (url.lastmod && saturnUranusTwin) url.lastmod = laterDate(url.lastmod, saturnUranusTwin);
   }
   // The baby and coming-of-age pages were hidden (src/data/hidden-child-pages.mjs): the occasions page no longer
   // offers those occasions or links the baby pages, the tools hub drops the baby zodiac card, and the Almanac no
