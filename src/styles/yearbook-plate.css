@@ -163,6 +163,55 @@
 .yb-cover__basis small { font-size: inherit; }
 .yb-cover .yb-cover__notice { margin-top: 6px; text-align: left; }
 
+@media screen {
+  .yb-cover {
+    --lit: color-mix(in srgb, var(--cover-hue) 58%, #FFF8EF);
+    gap: 0; padding: clamp(36px, 6vw, 60px) clamp(20px, 5vw, 56px) clamp(26px, 4vw, 36px);
+    border-color: var(--hair-2);
+    background:
+      radial-gradient(90% 60% at 0% 24%, rgba(87, 68, 118, .34), transparent 100%),
+      radial-gradient(80% 56% at 100% 62%, rgba(62, 106, 147, .24), transparent 100%),
+      linear-gradient(180deg, #090D1B 0%, #0F1831 24%, #1B2C4C 45%, #111A33 66%, #0A0F1E 84%, #080B15 100%);
+    box-shadow: none;
+  }
+  .yb-cover__rule { left: 11.5px; top: 11.5px; width: calc(100% - 23px); height: calc(100% - 23px); }
+  .yb-cover__rule rect { stroke: rgba(217, 227, 244, .20); }
+  .yb-cover__kicker { order: 1; color: #D9E3F4; font-size: 19px; line-height: 1.2; }
+  .yb-cover__title { order: 2; margin-top: 6px; font-size: clamp(54px, 10vw, 84px); font-weight: 400; line-height: 1; letter-spacing: -.02em; color: #FFF8EF; }
+  .yb-cover .yb-cover__signs { order: 3; margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 26px; font: 400 21px/1.1 var(--font-serif); letter-spacing: 0; color: #FFF8EF; text-align: left; }
+  .yb-cover__sign { display: inline-flex; align-items: center; gap: 10px; }
+  .yb-cover__sign img { display: block; width: 40px; height: 40px; }
+  .yb-cover__sign small { display: block; margin-bottom: 1px; font: 500 12px/1.2 var(--font-sans); color: #AEBAD2; }
+  .yb-cover .yb-cover__dedication { order: 4; margin-top: 18px; }
+  .yb-cover__emblem { order: 5; width: min(100%, clamp(264px, 44vw, 340px)); height: auto; aspect-ratio: 1; margin: 14px 0 6px; border-radius: 50%;
+    background: radial-gradient(circle closest-side, transparent 69.5%, color-mix(in srgb, var(--cover-hue) 40%, transparent) 70%, color-mix(in srgb, var(--cover-hue) 16%, transparent) 78%, transparent 100%); }
+  .yb-cover .yb-cover__score { order: 6; margin-top: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: baseline; gap: clamp(6px, 2vw, 14px); width: 100%; }
+  .yb-cover__label { justify-self: end; font: italic 400 20px/1 var(--font-serif); color: #D9E3F4; }
+  .yb-cover__number { font-size: clamp(60px, 10vw, 72px); font-weight: 400; letter-spacing: -.02em; color: #FFF8EF; }
+  .yb-cover__outof { justify-self: start; font: italic 400 20px/1 var(--font-serif); color: #D9E3F4; }
+  .yb-cover .yb-cover__tier { order: 7; margin-top: 8px; font: italic 400 clamp(34px, 6vw, 46px)/1.1 var(--font-serif); letter-spacing: -.01em; color: var(--lit); }
+  .yb-cover .yb-cover__summary { order: 8; margin-top: 18px; max-width: 50ch; line-height: 1.6; text-wrap: balance; color: #D9E3F4; }
+  .yb-cover .yb-cover__basis { order: 9; margin-top: 30px; padding-top: 18px; max-width: 60ch; border-top: 1px solid rgba(217, 227, 244, .16); color: var(--text-2); font-size: 14px; text-wrap: pretty; }
+  .yb-cover__basis small { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; }
+  .yb-cover .yb-cover__notice { order: 10; }
+  :is(.yb-cover, .yb-share) .yb-emblem__ring { fill: rgba(9, 14, 33, .46); stroke: rgba(238, 241, 247, .72); stroke-width: .9; }
+  :is(.yb-cover, .yb-share) .yb-emblem__meridian { stroke: rgba(198, 212, 238, .30); stroke-width: .7; }
+  :is(.yb-cover, .yb-share) .yb-emblem__ecliptic { stroke: #D9E3F4; stroke-width: .8; stroke-dasharray: 1.6 3; opacity: .62; }
+  :is(.yb-cover, .yb-share) .yb-emblem__horizon { stroke: rgba(238, 241, 247, .90); stroke-width: 1.1; }
+  :is(.yb-cover, .yb-share) .yb-emblem__loop { stroke-width: 1.6; opacity: 1; }
+  :is(.yb-cover, .yb-share) .yb-emblem__observer { fill: #FFF8EF; }
+  /* The original sentence stays in the reading order and on paper. */
+  .yb-cover__line { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+@media screen and (max-width: 640px) {
+  .yb-cover .yb-cover__signs { gap: 10px 16px; font-size: 18px; }
+  .yb-cover__sign { gap: 8px; } .yb-cover__sign img { width: 32px; height: 32px; }
+}
+@media screen and (max-width: 360px) {
+  .yb-cover__label, .yb-cover__outof { font-size: 16px; }
+  .yb-cover__number { font-size: 52px; }
+}
+
 /* The plate's own marks: the horizon leans through its group, the eclipses and loops wear their hues. */
 .yb-emblem--plate .yb-emblem__horizon-g { transform-box: view-box; transform-origin: 120px 120px; transform: rotate(var(--lean, 0deg)); }
 .yb-emblem--plate .yb-emblem__month { stroke: var(--ray); }
@@ -318,6 +367,7 @@
 
   /* The cover: centred, framed by a double rule, its plate at 60 mm. */
   .yb-book .yb-cover { overflow: visible; padding: 16mm 12mm 12mm; border: 0.8mm double #222; border-radius: 0; box-shadow: none; }
+  .yb-cover__sign { display: none; }
   .yb-book .yb-cover__rule { display: none; }
   .yb-book .yb-cover__emblem { width: 60mm; height: 60mm; }
 
