@@ -1,5 +1,4 @@
 import ActionArrow from '../components/ActionArrow';
-import { BirthTimeWindowEntry } from './BirthTimeWindowEntry';
 import { CheckOurMath, ResultOpening } from './ChartTrust';
 /**
  * The calculator island — birth data in, chart out, entirely on-device.
@@ -16,10 +15,7 @@ import { settledSignIndex } from '../lib/profile/settled-signs';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { BirthFields, birthDateForChart, calendarInPlay, loadBirthCalendar, type CalendarChoice } from './BirthFields';
 import AstroTerm from './AstroTerm';
-import SignChip from './SignChip';
 import PlanetGlyph from '../components/PlanetGlyph';
-import AspectGlyph from '../components/AspectGlyph';
-import LayerChips from './explorer/LayerChips';
 import { moonAspectsUnsettled, moonCandidates, moonDegreeUnsettled, moonIsUncertain, moonLabel, moonNoticeKey } from '../lib/moon-certainty';
 import type { Engine2NoticeItem } from '../lib/chart-notices';
 import { createModuleLoader } from '../lib/module-load';
@@ -137,7 +133,7 @@ type ChartSignature = import('../lib/chart-signature').ChartSignature;
 type ShareSurfaceModule = typeof import('./PositionsShareSurface');
 type ShareDialogModule = typeof import('./ChartShareDialog');
 type ChartActionDockModule = typeof import('./ChartActionDock');
-const loadWheel = createModuleLoader(() => import('../lib/wheel/Wheel'));
+const loadWheel = createModuleLoader(() => import('./ChartWheel'));
 // The Sun card's lockup ring and the sign it turns to (ring-front.ts): small
 // and optional, so a failed download only leaves the card without its ring.
 const loadRingTurn = createModuleLoader(() => import('./RingTurn'));
@@ -387,7 +383,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const [mobilePlacement, setMobilePlacement] = useState(0);
   const [resultCount, setResultCount] = useState(0);
   const firstResult = resultCount === 1;
-  const [Wheel, setWheel] = useState<Awaited<ReturnType<typeof loadWheel>>['default'] | null>(null);
+  const [wheelViews, setWheel] = useState<Awaited<ReturnType<typeof loadWheel>> | null>(null);
+  const { default: Wheel, LayerChips, BirthTimeWindowEntry, SignChip, AspectGlyph } = wheelViews ?? {};
   const [RingTurn, setRingTurn] = useState<Awaited<ReturnType<typeof loadRingTurn>> | null>(null);
   const [mirror, setMirror] = useState<Awaited<ReturnType<typeof loadChartMirror>> | null>(null);
   const [reveal, setReveal] = useState<Awaited<ReturnType<typeof loadChartReveal>> | null>(null);
@@ -1787,7 +1784,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         chart: result, runId, inputRevision: runInputRevision, accessGeneration, requiresProfileAccess,
       };
       resultOwnerRef.current = owner;
-      if (wheel) setWheel(() => wheel.default);
+      if (wheel) setWheel(wheel);
       setTimeUpdate(comparison);
       setMobilePlacement(0);
       setResultCount((count) => count + 1);
@@ -2575,7 +2572,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       <ResultOpening locale={locale} kind={resultSubject} />
       <CheckOurMath locale={locale} utc={chart.input.utc} basis={chart.input.timeKnown ? 'birth' : 'reference'} />
       {locale === 'en' && mode === 'full' && chart.input.timeKnown
-        && !chart.flags.includes('no-time') && computedInput && (
+        && !chart.flags.includes('no-time') && computedInput && BirthTimeWindowEntry && (
         <BirthTimeWindowEntry key={String(chartContextIdRef.current)}
           utc={chart.input.utc} latitude={computedInput.city.lat} longitude={computedInput.city.lon}
           houseSystem={chart.input.houseSystem} />
@@ -2956,7 +2953,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             </details>
           )}
 
-          {mode === 'full' && scene && Wheel && (
+          {mode === 'full' && scene && Wheel && LayerChips && (
             <>
               <div class={`calc__wheel shell${tourOpen ? ' calc__wheel--tour' : ''}`}>
                 <div class="core calc__wheel-core">
@@ -3543,7 +3540,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           )}
           {PushOptIn && locale !== 'ru' && <PushOptIn locale={locale} />}
 
-          {mode === 'full' && scene && (
+          {mode === 'full' && scene && SignChip && AspectGlyph && (
             <details
               class="calc__detail"
               data-detail

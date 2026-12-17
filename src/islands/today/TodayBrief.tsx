@@ -479,7 +479,7 @@ export default function TodayBrief({
             </div>
 
             <personalized.transits.default key={personalized.chart.id + editionDate} days={personalized.reading.outlook} chartName={personalized.chart.name}
-              sun={chartSunSign?.slug} weather={personalized.reading.weather}
+              placements={personalized.transits.sharePlacements(personalized.chart)} weather={personalized.reading.weather}
               saveCalendar={weatherModule?.saveCalendarFile}
               notice={personalized.chart.birth?.timeKnown ? undefined : REFERENCE_NOTICE}
               />
