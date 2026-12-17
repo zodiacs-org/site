@@ -2301,6 +2301,7 @@
     {"path":"src/lib/hooks/useLivingChart.ts","text":"Your Living Chart remains on this device.","claim":"priv.living-chart"},
     {"path":"src/lib/hooks/useLivingChart.ts","text":"Your changes are safe on this device; retry when you’re ready.","claim":"priv.living-chart"},
     {"path":"src/lib/hooks/useLivingChart.ts","text":"Your saves are still on this device.","claim":"priv.living-chart"},
+    {"path":"src/lib/horoscope-year-2027.ts","text":"Both are free and calculated in your browser, with no account needed.","claim":"priv.on-device"},
     {"path":"src/lib/i18n/ui/en.ts","text":"Chart saved on this device.","claim":"priv.local-storage"},
     {"path":"src/lib/i18n/ui/en.ts","text":"Charts you save will live here, on your device first.","claim":"priv.local-storage"},
     {"path":"src/lib/i18n/ui/en.ts","text":"Computed UTC instant","claim":"time.visible-math"},

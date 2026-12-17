@@ -240,6 +240,7 @@ const jsonLd = [
     </div>
     {/* Every forecast carries its reading confidence (AGENTS.md): a Sun sign
         alone. The readings lead; how much birth detail they used follows. */}
+    <p class="horo-year-link"><a href="/horoscopes/2027/">2027 horoscopes for every sign <span aria-hidden="true">→</span></a></p>
     <p class="horo-confidence" data-reading-confidence><strong>{SUN_SIGN_READING_CONFIDENCE_LABEL}</strong>. {READING_CONFIDENCE_NOTE}</p>
 
     <EmailCapture placement="horoscopes" />
@@ -331,6 +332,8 @@ const jsonLd = [
   .horo-jump-label { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
   .horo-preview-title { margin: 28px 0 18px; font-size: 30px; font-weight: 400; }
   .horo-confidence { max-width: 62ch; margin: 16px 0 0; font-size: 14px; color: var(--ink-2, #b9bfcc); }
+  .horo-year-link { margin: 18px 0 0; font-size: var(--text-sm); }
+  .horo-year-link a { display: inline-flex; align-items: center; gap: 6px; min-height: 44px; color: var(--text); text-underline-offset: 3px; }
   .horo-card__yours { display: none; grid-area: yours; align-self: center; color: var(--sign); font-family: var(--font-serif); font-size: 1rem; font-style: italic; }
   .horo-hero h1 { margin: 14px 0; font-size: var(--text-2xl); line-height: 1.04; }
   .horo-hero p { margin: 0; color: var(--muted); font-size: var(--text-lg); text-wrap: pretty; }

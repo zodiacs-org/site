@@ -7,6 +7,7 @@ import type {
 } from './horoscope-program';
 import { signBySlug } from './signs';
 import { eventsOnUtcDay, exactInstant } from './nasa-instants';
+import { YEAR_HOUSE_AREA } from './horoscope-year-areas';
 
 export type HoroscopePageSurface = 'today' | 'tomorrow' | 'weekly' | 'monthly' | 'love' | 'career' | 'year' | 'year2026';
 
@@ -351,6 +352,51 @@ function yearHeading(
   return `${date} · ${cap(event.eventKind ?? 'sky event')}`;
 }
 
+const YEAR_QUARTER_HEADING = /^(January to March|April to June|July to September|October to December) · (.+)$/u;
+// Mars and Venus are the only planets that do not turn retrograde every year,
+// so a quarter that holds one of their stations is named for that station's house.
+const RARE_STATION_BODIES = new Set(['Mars', 'Venus']);
+
+/**
+ * A yearly reading's quarter heading, "January to March · Rest and closure".
+ * The renderer names a quarter for the house its dated events fall in most
+ * often and, when houses tie, for the lower house number, which says nothing
+ * about the sky. Here a tie goes to the house where Mars or Venus stations in
+ * that quarter, when exactly one of the tied houses holds one. With no tie,
+ * or no such station among the tied houses, the stored heading stands.
+ */
+export function yearQuarterHeading(
+  heading: string,
+  refs: readonly string[],
+  receipts: ReadonlyMap<string, HoroscopeEvidenceReceipt>,
+): string {
+  const match = YEAR_QUARTER_HEADING.exec(heading);
+  if (!match) return heading;
+  const houses = new Map<number, { count: number; rareStation: boolean }>();
+  // One count per event and house, as the renderer counts an event's houses.
+  const counted = new Set<string>();
+  for (const ref of new Set(refs)) {
+    const receipt = receipts.get(ref);
+    if (receipt?.kind !== 'solar-house' || typeof receipt.house !== 'number') continue;
+    const entry = houses.get(receipt.house) ?? { count: 0, rareStation: false };
+    const key = `${receipt.sourceId}|${receipt.house}`;
+    if (!counted.has(key)) {
+      counted.add(key);
+      entry.count += 1;
+    }
+    if (receipt.eventKind === 'station' && RARE_STATION_BODIES.has(receipt.body ?? '')) entry.rareStation = true;
+    houses.set(receipt.house, entry);
+  }
+  const most = Math.max(0, ...[...houses.values()].map((entry) => entry.count));
+  const leaders = [...houses.entries()].filter(([, entry]) => entry.count === most);
+  if (leaders.length < 2) return heading;
+  // Only replace a heading the renderer's own tie-break produced.
+  if (!leaders.some(([house]) => cap(YEAR_HOUSE_AREA[house]) === match[2])) return heading;
+  const stationed = leaders.filter(([, entry]) => entry.rareStation);
+  if (stationed.length !== 1) return heading;
+  return `${match[1]} · ${cap(YEAR_HOUSE_AREA[stationed[0][0]])}`;
+}
+
 function descriptionFor(
   signName: string,
   surface: Exclude<HoroscopePageSurface, 'monthly'>,
@@ -403,7 +449,9 @@ export function pageReadingFromProgram(
   const yearPage = YEAR_PAGES[surface];
   const heads = surface === 'year' || surface === 'year2026' ? null : SECTION_HEADS[surface];
   const sections = reading.passages.map((passage, index) => ({
-    heading: passage.heading
+    heading: (passage.heading && yearPage
+      ? yearQuarterHeading(passage.heading, passage.evidenceRefs, receipts)
+      : passage.heading)
       ?? heads?.[index]
       ?? yearHeading(passage.evidenceRefs, receipts, index, reading.passages.length),
     body: passage.text,

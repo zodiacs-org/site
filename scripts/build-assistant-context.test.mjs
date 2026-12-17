@@ -114,15 +114,17 @@ describe('assistant site context', () => {
       // The support page at /support/ adds one more, and one static page.
       // The iPhone app privacy policy adds one static page.
       // The 2027 almanac at /2027-yearbook/ adds one more, and one static page.
-      consumerRoutes: 723 + pagesOn,
+      // The 2027 horoscope hub at /horoscopes/2027/ adds one more, and one static page.
+      consumerRoutes: 724 + pagesOn,
       glossary: 145,
       guides: 12,
       learn: 159,
       pairs: 78,
-      staticPages: 84 + pagesOn,
+      staticPages: 85 + pagesOn,
       tools: 27,
     });
     expect(context).toContain('- /app/privacy/: How Simastry handles');
+    expect(context).toContain('- /horoscopes/2027/ \u2014');
     for (const route of Object.keys(LAUNCH_FLAGGED_ROUTES)) {
       expect(context.includes(`- ${route} \u2014`)).toBe(switchedRoutes(env).includes(route));
     }

@@ -8,6 +8,7 @@ import { NATAL_ASPECT_PAIRS, natalAspectsPublished } from '../lib/natal-aspect-p
 import natalAspectsPublication from '../data/natal-aspects-publication.json';
 import { HOROSCOPE_TEMPLATE_LASTMOD, SHARED_HOROSCOPE_TEMPLATE_LASTMOD, SIGN_PAINTING_LASTMOD, laterDate, withSignPainting } from '../lib/horoscope-template-revision.mjs';
 import { READING_CONFIDENCE_UPDATED } from '../lib/reading-confidence-note';
+import { YEAR_2027_PAGES_UPDATED } from '../lib/horoscope-year-2027';
 import type { APIRoute } from 'astro';
 import { ACCURACY_PATH, accuracyPublished } from '../accuracy/publication.mjs';
 import accuracyReceipt from '../data/accuracy/latest.json';
@@ -1178,6 +1179,8 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
       { loc: '/games/history/', priority: 0.6, lastmod: TROPHY_HALL_TIE_LASTMOD },
     ] : []),
     { loc: '/horoscopes/', priority: 0.8, lastmod: horoscopeProgram.anchorDate },
+    // The English-only hub of the twelve 2027 readings.
+    { loc: '/horoscopes/2027/', priority: 0.75, lastmod: YEAR_2027_PAGES_UPDATED },
     { loc: '/seasons/', priority: 0.75, lastmod: SEASON_PAGES_LASTMOD },
     ...SIGNS.map((sign) => ({ loc: `/seasons/${sign.slug}/`, priority: 0.7, lastmod: READING_CONFIDENCE_UPDATED })),
     // Spanish and Portuguese daily surfaces render the same edition from the
@@ -1317,6 +1320,11 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of urls) {
     if (/^\/horoscopes\/[a-z]+\/(?:weekly|monthly|2026|2027)\/$/u.test(url.loc)) {
       url.lastmod = laterDate(url.lastmod, HOROSCOPE_TEMPLATE_LASTMOD);
+    }
+    // The twelve English 2027 pages: rising sign guidance, Mars's sign changes between its stations and the
+    // January to March heading named for the Mars house. The translated 2027 pages keep their own dates.
+    if (/^\/horoscopes\/[a-z]+\/2027\/$/u.test(url.loc)) {
+      url.lastmod = laterDate(url.lastmod, YEAR_2027_PAGES_UPDATED);
     }
   }
   // Inline action arrows on the homes, tools hubs and chart forms, including

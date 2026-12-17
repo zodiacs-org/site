@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import programData from '../data/horoscope-program.json';
-import { alsoInSkyEvents, evidenceMap, horoscopeHubTeaser, pageReadingFromProgram } from './horoscope-page-data';
+import { alsoInSkyEvents, evidenceMap, horoscopeHubTeaser, pageReadingFromProgram, yearQuarterHeading } from './horoscope-page-data';
 import type { HoroscopeEvidenceReceipt, HoroscopeProgram } from './horoscope-program';
 import { eventsOnUtcDay, refineDailyEvents } from './nasa-instants';
 import type { TransitCatalog } from './today-sky';
@@ -289,6 +289,97 @@ describe('horoscope page sky strip', () => {
     expect(reading.sections[0].heading).toBe('The shape of Capricorn’s 2027');
     expect(reading.sections.map((section) => section.heading)).toContain('Love, friendship, and clear terms');
     expect(reading.sections.at(-1)?.heading).toBe('A three-date plan for the year');
+  });
+
+  it('names January to March for the Mars in Virgo house on all twelve 2027 pages', () => {
+    const expected: Record<string, string> = {
+      aries: 'January to March · Routines and workload',
+      taurus: 'January to March · Creativity, pleasure, and romance',
+      gemini: 'January to March · Home and family',
+      cancer: 'January to March · Messages and learning',
+      leo: 'January to March · Money and self-worth',
+      virgo: 'January to March · Identity and first moves',
+      libra: 'January to March · Rest and closure',
+      scorpio: 'January to March · Friends and future plans',
+      sagittarius: 'January to March · Career and visibility',
+      capricorn: 'January to March · Study and wider horizons',
+      aquarius: 'January to March · Shared commitments and intimacy',
+      pisces: 'January to March · Partnerships and agreements',
+    };
+    for (const { sign } of program.signs) {
+      const headings = pageReadingFromProgram(program, sign, 'year').sections
+        .map((section) => section.heading)
+        .filter((heading) => heading.startsWith('January to March · '));
+      expect(headings, sign).toEqual([expected[sign]]);
+    }
+  });
+
+  it('changes no other 2027 quarter heading', () => {
+    for (const { sign, readings } of program.signs) {
+      const stored = readings['yearly-2027'].passages;
+      pageReadingFromProgram(program, sign, 'year').sections.forEach((section, index) => {
+        if (/^(April to June|July to September|October to December) · /u.test(section.heading)) {
+          expect(section.heading, `${sign} ${index}`).toBe(stored[index].heading);
+        }
+      });
+    }
+  });
+
+  it('changes no 2026 heading', () => {
+    for (const { sign, readings } of program.signs) {
+      expect(pageReadingFromProgram(program, sign, 'year2026').sections.map((section) => section.heading), sign)
+        .toEqual(readings['yearly-2026'].passages.map((passage) => passage.heading));
+    }
+  });
+
+  it('leaves the 2027 passages untouched', () => {
+    for (const { sign, readings } of program.signs) {
+      expect(pageReadingFromProgram(program, sign, 'year').sections.map((section) => section.body), sign)
+        .toEqual(readings['yearly-2027'].passages.map((passage) => passage.text));
+    }
+  });
+
+  it('keeps the yearly dates the translated pages borrow', () => {
+    for (const { sign } of program.signs) {
+      const reading = pageReadingFromProgram(program, sign, 'year');
+      expect(reading.datePublished, sign).toBe('2026-07-19T00:00:00.000Z');
+      expect(reading.dateModified, sign).toBe('2026-07-19T00:00:00.000Z');
+    }
+  });
+
+  it('breaks a quarter tie only for the one tied house where Mars or Venus stations', () => {
+    const house = (id: string, source: string, number: number, body: string, eventKind: 'station' | 'eclipse' | 'ingress'): HoroscopeEvidenceReceipt => ({
+      id,
+      kind: 'solar-house',
+      sourceId: source,
+      label: `${body} maps to house ${number}`,
+      at: '2027-02-01T00:00:00.000Z',
+      body,
+      eventKind,
+      house: number,
+    });
+    const receipts = new Map([
+      house('a', 'event:a', 2, 'Moon', 'eclipse'),
+      house('b', 'event:b', 2, 'Mercury', 'station'),
+      house('c', 'event:c', 5, 'Moon', 'eclipse'),
+      house('d', 'event:d', 5, 'Venus', 'station'),
+      house('e', 'event:e', 5, 'Saturn', 'ingress'),
+      house('f', 'event:f', 2, 'Mars', 'station'),
+      house('g', 'event:g', 7, 'Moon', 'eclipse'),
+    ].map((receipt) => [receipt.id, receipt] as const));
+    const lower = 'January to March · Money and self-worth';
+
+    // No tie: house 5 leads alone.
+    expect(yearQuarterHeading('January to March · Creativity, pleasure, and romance', ['c', 'd', 'e', 'a'], receipts))
+      .toBe('January to March · Creativity, pleasure, and romance');
+    // A tie with no Mars or Venus station stands.
+    expect(yearQuarterHeading(lower, ['a', 'b', 'c', 'e'], receipts)).toBe(lower);
+    // A tie with a Venus station in the higher house goes to that house.
+    expect(yearQuarterHeading(lower, ['a', 'b', 'c', 'd'], receipts)).toBe('January to March · Creativity, pleasure, and romance');
+    // Both tied houses hold such a station: the stored heading stands.
+    expect(yearQuarterHeading(lower, ['a', 'f', 'c', 'd'], receipts)).toBe(lower);
+    // Not a quarter heading.
+    expect(yearQuarterHeading('Love, friendship, and clear terms', ['a', 'b', 'c', 'd'], receipts)).toBe('Love, friendship, and clear terms');
   });
 
   it('keeps all twelve rendered hub teasers distinct after truncation', () => {

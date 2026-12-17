@@ -1,0 +1,209 @@
+---
+import Base from '../../../layouts/Base.astro';
+import SignIcon from '../../../components/SignIcon.astro';
+import { SIGNS } from '../../../lib/signs';
+import { signDateRange } from '../../../lib/sign-display';
+import { artPageCard, artPageCardAlt } from '../../../lib/og-art-cards.mjs';
+import { SUN_SIGN_READING_CONFIDENCE_LABEL } from '../../../lib/sun-sign-reading-confidence';
+import { updatedLabel } from '../../../world-times/updated';
+import {
+  HUB_2027_COPY as COPY,
+  YEAR_2027_PAGES_UPDATED,
+  YEAR_2027_READING_CONFIDENCE_NOTE,
+  hubSkyRows2027,
+  slowPlanets2027,
+  yearEmphasis2027,
+} from '../../../lib/horoscope-year-2027';
+
+// The twelve 2027 readings in one place, with the dates they share, read
+// from the committed sky data (src/lib/horoscope-year-2027.ts). English only.
+const description = 'The 2027 horoscope for every sign, with the dates behind it: Mars retrograde in Virgo and Leo, five eclipses, Jupiter into Virgo. Start with your rising sign.';
+
+const sky = hubSkyRows2027();
+// The slow planets' sentence is written out; it holds only while the data agrees.
+const slow = slowPlanets2027();
+const stays = slow.stays.map((stay) => `${stay.planet} ${stay.sign}`).join(', ');
+if (slow.venusRetrograde || stays !== 'Saturn aries, Uranus gemini, Neptune aries, Pluto aquarius') {
+  throw new Error(`The 2027 hub's slow planets sentence no longer matches the data (Venus retrograde: ${slow.venusRetrograde}; ${stays})`);
+}
+
+const signs = SIGNS.map((sign) => ({ sign, line: yearEmphasis2027(sign.slug).line }));
+
+const url = 'https://zodiacs.org/horoscopes/2027/';
+const jsonLd = [
+  {
+    '@type': 'CollectionPage',
+    name: COPY.h1,
+    url,
+    description,
+    dateModified: `${YEAR_2027_PAGES_UPDATED}T00:00:00.000Z`,
+    isPartOf: { '@type': 'WebPage', url: 'https://zodiacs.org/horoscopes/' },
+    inLanguage: 'en',
+  },
+  {
+    '@type': 'ItemList',
+    numberOfItems: 12,
+    itemListElement: SIGNS.map((sign, index) => ({
+      '@type': 'ListItem',
+      position: index + 1,
+      name: `${sign.name} 2027 horoscope`,
+      url: `https://zodiacs.org/horoscopes/${sign.slug}/2027/`,
+    })),
+  },
+  {
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Zodiacs.org', item: 'https://zodiacs.org/' },
+      { '@type': 'ListItem', position: 2, name: 'Horoscopes', item: 'https://zodiacs.org/horoscopes/' },
+      { '@type': 'ListItem', position: 3, name: '2027', item: url },
+    ],
+  },
+];
+---
+<Base
+  title="2027 Horoscopes for All 12 Signs, Rising Sign First | Zodiacs.org"
+  description={description}
+  path="/horoscopes/2027/"
+  image={artPageCard('horoscopes')}
+  imageAlt={artPageCardAlt('horoscopes')}
+  jsonLd={jsonLd}
+>
+  <section class="section--tight container container--narrow">
+    <div class="tool-hero">
+      <a class="crumb" href="/horoscopes/"><span class="crumb__arrow" aria-hidden="true">←</span>Horoscopes</a>
+      <h1 class="display">{COPY.h1}</h1>
+      <p>{COPY.intro}</p>
+      <p class="y27-updated">Updated <time datetime={YEAR_2027_PAGES_UPDATED}>{updatedLabel(YEAR_2027_PAGES_UPDATED)}</time></p>
+    </div>
+  </section>
+
+  {/* The twelve readings come first, so a reader who knows their sign reaches it from the opening screen. */}
+  <section class="section--tight container container--narrow y27-section" aria-labelledby="y27-signs-heading">
+    <div class="section-head">
+      <h2 id="y27-signs-heading">{COPY.signsHeading}</h2>
+      <p>{COPY.signsLede}</p>
+    </div>
+    <ul class="y27-signs">
+      {signs.map(({ sign, line }) => (
+        <li>
+          <a class="tile y27-sign" href={`/horoscopes/${sign.slug}/2027/`} style={`--sign:${sign.hue}`}>
+            <SignIcon sign={sign.slug} size={44} webpOnly fetchPriority="low" class="y27-sign__disc" />
+            <span class="y27-sign__name"><b>{sign.name}</b><small>{signDateRange(sign)}</small></span>
+            <span class="y27-sign__line">{line}</span>
+            <span class="y27-sign__go" aria-hidden="true">→</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    {/* Every forecast carries its reading confidence (AGENTS.md): one sign alone, read for a rising sign or a Sun sign, as on the twelve 2027 readings. */}
+    <p class="y27-confidence" data-reading-confidence><strong>{SUN_SIGN_READING_CONFIDENCE_LABEL}</strong>. {YEAR_2027_READING_CONFIDENCE_NOTE}</p>
+    <p class="y27-links">
+      {COPY.closingDailyLead} <a href="/horoscopes/">{COPY.closingDailyLink}</a>{COPY.closingSkyLead}{' '}
+      <a href="/your-2027-sky/">{COPY.closingSkyLink}</a>{COPY.closingSkyTail}
+    </p>
+  </section>
+
+  <section class="section--tight container container--narrow y27-section" aria-labelledby="y27-rising-heading">
+    <div class="section-head">
+      <h2 id="y27-rising-heading">{COPY.risingHeading}</h2>
+    </div>
+    <div class="y27-prose">
+      <p>{COPY.risingHouses}</p>
+      <p>{COPY.risingSun}</p>
+      <p>
+        {COPY.risingFindLead} <a href="/rising-sign/">{COPY.risingFindLink}</a> {COPY.risingFindMiddle}{' '}
+        <a href="/birth-chart/">{COPY.risingChartLink}</a>{COPY.risingFindTail}
+      </p>
+    </div>
+  </section>
+
+  <section class="section--tight container container--narrow y27-section" aria-labelledby="y27-sky-heading">
+    <div class="section-head">
+      <h2 id="y27-sky-heading">{COPY.skyHeading}</h2>
+      <p>{COPY.skyLede}</p>
+    </div>
+    <div class="y27-group">
+      <h3>{COPY.marsHeading}</h3>
+      <ul class="y27-dates">
+        {sky.mars.map((row) => (
+          <li><time datetime={row.at}>{row.day}</time><span>{row.text}</span></li>
+        ))}
+      </ul>
+      <a class="textlink" href="/retrogrades/">{COPY.marsLink} <span class="arr" aria-hidden="true">→</span></a>
+    </div>
+    <div class="y27-group">
+      <h3>{COPY.eclipsesHeading}</h3>
+      <ul class="y27-dates">
+        {sky.eclipses.map((row) => (
+          <li><time datetime={row.at}>{row.day}</time><span>{row.path ? <a href={row.path}>{row.text}</a> : row.text}</span></li>
+        ))}
+      </ul>
+      <a class="textlink" href="/eclipses/2027/">{COPY.eclipsesLink} <span class="arr" aria-hidden="true">→</span></a>
+    </div>
+    <div class="y27-group">
+      <h3>{COPY.jupiterHeading}</h3>
+      <ul class="y27-dates">
+        {sky.jupiter.map((row) => (
+          <li><time datetime={row.at}>{row.day}</time><span>{row.path ? <a href={row.path}>{row.text}</a> : row.text}</span></li>
+        ))}
+      </ul>
+      <p class="y27-note">{COPY.slowPlanets}</p>
+    </div>
+  </section>
+</Base>
+
+<style>
+  .y27-updated { margin: 10px 0 0; color: var(--muted); font-size: var(--text-sm); }
+  .y27-section { padding-top: 0; }
+  .y27-prose p { max-width: 62ch; margin: 0; color: var(--text-2); line-height: 1.6; }
+  .y27-prose p + p { margin-top: 0.9em; }
+  .y27-prose a, .y27-links a, .y27-dates a { color: var(--text); text-underline-offset: 3px; }
+  .y27-group + .y27-group { margin-top: 40px; }
+  .y27-group h3 { margin: 0 0 12px; color: var(--ink-0); font-family: var(--font-sans); font-size: 1rem; font-weight: 600; }
+  .y27-dates { margin: 0 0 16px; padding: 0; list-style: none; }
+  .y27-dates li {
+    display: grid;
+    grid-template-columns: 8.5rem minmax(0, 1fr);
+    gap: 4px 16px;
+    padding: 10px 0;
+    border-top: 1px solid var(--hair-1);
+    line-height: 1.5;
+  }
+  .y27-dates time { color: var(--muted); font-family: var(--font-mono); font-size: 0.875rem; font-variant-numeric: tabular-nums; }
+  .y27-dates span { color: var(--text-2); }
+  .y27-note { max-width: 62ch; margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.6; }
+  .y27-signs {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 12px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+  @media (min-width: 700px) { .y27-signs { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  @media (min-width: 1000px) { .y27-signs { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+  .y27-sign {
+    display: grid;
+    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-areas: 'disc name go' 'line line line';
+    /* Rows pack at the top, so a one-line summary leaves its tile's name where the others are. */
+    align-content: start;
+    align-items: center;
+    gap: 10px 12px;
+    height: 100%;
+    min-height: 44px;
+    padding: 14px 16px 16px;
+    color: var(--text);
+  }
+  .y27-sign :global(.y27-sign__disc) { grid-area: disc; }
+  .y27-sign__name { display: flex; flex-direction: column; grid-area: name; min-width: 0; }
+  .y27-sign__name b { font-weight: 600; }
+  .y27-sign__name small { color: var(--muted); font-size: var(--text-sm); }
+  .y27-sign__line { grid-area: line; color: var(--text-2); font-size: 0.9375rem; line-height: 1.5; }
+  .y27-sign__go { grid-area: go; color: var(--sign); }
+  .y27-confidence { max-width: 62ch; margin: 24px 0 0; font-size: 14px; color: var(--ink-2, #b9bfcc); }
+  .y27-links { max-width: 62ch; margin: 18px 0 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.6; }
+  @media (max-width: 560px) {
+    .y27-dates li { grid-template-columns: minmax(0, 1fr); }
+  }
+</style>
