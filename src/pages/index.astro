@@ -84,16 +84,16 @@ const tools = [
   { href: '/compatibility/', title: 'Compatibility', promise: 'See how two charts connect.', icon: 'compatibility' as const },
 ];
 
-/** The shared tools, as one light row under the four calculators. */
-const together = [
-  { href: '/group-charts/', label: 'Group charts' },
-  { href: '/compatibility/invite/', label: 'Invite a friend to compare' },
-  { href: '/big-three/', label: 'Big three card to share' },
-  { href: '/eclipses/', label: 'Eclipses through 2030' },
-];
+const shareTools = [
+  { href: '/2027-yearbook/', title: 'Your 2027 Almanac', promise: 'Read your January transits and follow the year’s sky month by month.', icon: 'sky-calendar' },
+  { href: '/big-three/', title: 'Big Three card', promise: 'Share your Sun, Moon and Rising signs on one card.', icon: 'big-three' },
+  { href: '/group-charts/', title: 'Group charts', promise: 'Compare the charts of three to eight friends in one view.', icon: 'group-charts' },
+  { href: '/compatibility/invite/', title: 'Invite a friend to compare', promise: 'Add your chart first and send the link. Your friend adds theirs.', icon: 'invite' },
+] as const;
 
-/** A second light row: tools and guides the four calculators don't lead to. */
 const also = [
+  { href: '/chart-twins/', label: 'Chart twins' },
+  { href: '/eclipses/', label: 'Eclipses through 2030' },
   { href: '/void-of-course-moon/', label: 'Void-of-course Moon' },
   { href: '/numerology/', label: 'Numerology' },
   { href: '/learn/chinese-zodiac/', label: 'Chinese zodiac' },
@@ -755,7 +755,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     </div>
   </section>
 
-  <!-- 05 · Tools: one grid, then the shared tools and a few more as light rows. -->
+  <!-- 05 · Chart tools, then sharing and planning. -->
   <section class="kwrap home-tools-band">
     <div class="section-head section-head--row reveal">
       <div>
@@ -775,10 +775,20 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
         </a>
       ))}
     </div>
-    <div class="home-together">
-      <span class="home-together__label">Together:</span>
-      {together.map((item) => (
-        <a class="pill" href={item.href}>{item.label}</a>
+  </section>
+
+  <section class="kwrap home-share" aria-labelledby="home-share-title">
+    <div class="section-head">
+      <h2 class="h-2" id="home-share-title">Share &amp; plan ahead</h2>
+    </div>
+    <div class="grid-4">
+      {shareTools.map((t) => (
+        <a class="kcard home-tool" href={t.href}>
+          <ToolIcon name={t.icon} size={44} />
+          <h3 class="h-4">{t.title}</h3>
+          <p>{t.promise}</p>
+          <span class="kcard__go" aria-hidden="true">→</span>
+        </a>
       ))}
     </div>
     <div class="home-together">
@@ -1443,10 +1453,12 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   }
 
   /* ── Tools ── */
-  .home-tools-band { padding-bottom: clamp(64px, 8vw, 120px); }
+  .home-tools-band, .home-share { padding-bottom: clamp(64px, 8vw, 120px); }
   .home-tool { display: flex; flex-direction: column; min-height: 230px; padding: 26px; }
   .home-tool .h-4 { margin-top: 44px; font-size: 1.2rem; }
   .home-tool p { padding-right: 36px; }
+  .home-share .section-head { max-width: none; margin-bottom: clamp(24px, 3vw, 36px); }
+  .home-share .h-4 { margin-top: 24px; text-wrap: balance; }
   .home-together { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 18px; }
   .home-together__label { margin-right: 6px; font-size: 0.9375rem; color: var(--muted); }
   @media (max-width: 760px) {
@@ -1454,6 +1466,12 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     .home-tool .h-4 { margin-top: 20px; font-size: 1.06rem; }
     .home-tool p { padding-right: 0; }
     .home-tool .kcard__go { display: none; }
+  }
+  @media (max-width: 600px) {
+    .home-share .grid-4 { grid-template-columns: 1fr; gap: 12px; }
+    .home-share .home-tool { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; }
+    .home-share :global(.tool-icon) { grid-row: span 2; }
+    .home-share .h-4 { margin-top: 0; }
   }
 
   /* ── The twelve signs, with their painted panels ── */
