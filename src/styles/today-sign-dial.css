@@ -10,7 +10,7 @@
    keeps the height the row had, so nothing around it moves. A visitor with
    no sign yet keeps the four-across grid: all twelve at once, one tap.
    What the dial does is in src/lib/today/cards.mjs (`bootSignDial`). */
-@media (max-width: 760px) {
+@media (max-width: 919.5px) {
   :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-picker {
     --dial-stop: 76px;
     position: relative;
@@ -71,7 +71,7 @@
 }
 /* The sign under the index is the large one, as the thumb moves. */
 @supports (animation-timeline: view()) {
-  @media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+  @media (max-width: 919.5px) and (prefers-reduced-motion: no-preference) {
     :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-picker .today-sign {
       animation: today-dial-near linear both;
       animation-timeline: view(inline);

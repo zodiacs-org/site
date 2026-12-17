@@ -6,7 +6,7 @@
    src/lib/today/what-changed.ts. The cards draw on phones only. */
 .card-since,
 .card-since__new { display: none; }
-@media (max-width: 760px) {
+@media (max-width: 919.5px) {
   .today-cards__card .card-since {
     display: block;
     grid-area: rest;
@@ -128,7 +128,7 @@
   .today-cards__card .card-since__new > span { color: var(--sign); }
 }
 /* Short phones: the count sits 4px higher there, and so do these. */
-@media (max-width: 760px) and (max-height: 700px) {
+@media (max-width: 919.5px) and (max-height: 700px) {
   .today-cards__card:not(:has(.card-why[open])) .card-since > summary { top: 5px; }
   :root[data-edition-state="current"] [data-today-returning] .today-cards__card:not(:has(.card-why[open])) .card-since__new { top: 33px; }
 }

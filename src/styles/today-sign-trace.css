@@ -1,6 +1,6 @@
 /* A sign's own hue over its existing picture. Both layouts have an art row.
    The three-part reader gets this treatment on the opening card alone. */
-@media (max-width: 760px) {
+@media (max-width: 919.5px) {
   :is(.today-sign-reading[data-today-sun-sign="aries"], .today-cards__row[data-sign="aries"]) {
     --sign-trace: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Cpath fill='none' stroke='white' stroke-linecap='round' stroke-linejoin='round' stroke-width='1.6' d='M16 27C16 15 13 4 8 5C2 6 4 14 7 14M16 27C16 15 19 4 24 5C30 6 28 14 25 14'/%3E%3C/svg%3E");
   }
@@ -52,7 +52,7 @@
     mask: var(--sign-trace) center / contain no-repeat;
   }
 }
-@media (max-width: 760px) and (prefers-reduced-motion: no-preference) {
+@media (max-width: 919.5px) and (prefers-reduced-motion: no-preference) {
   .today-fallback--picked .today-sign-reading:not(.today-sign-reading--compact) .today-sign-reading__icon::after,
   .today-cards__row > .today-cards__card:first-child:not(.today-cards__end) .today-cards__who::after {
     animation: sign-trace-in 440ms cubic-bezier(.23,1,.32,1) both;

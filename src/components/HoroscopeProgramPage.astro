@@ -288,7 +288,7 @@ const heroFacts = [
   { label: capitalize(sign.modality) },
   { label: `Ruled by ${sign.ruler}`, class: 'hz-hero__ruler' },
 ];
-const heroArtSizes = '(min-width: 761px) 74vw, calc(100vw - 16px)';
+const heroArtSizes = '(min-width: 920px) 74vw, calc(100vw - 16px)';
 const signRailLabel = 'Switch sign';
 
 // ── The sky behind the reading ──
@@ -899,7 +899,7 @@ const ctaLede = edgeMoon && moonHouse
     font-style: italic;
     white-space: nowrap;
   }
-  @media (width > 760px) {
+  @media (width > 919.5px) {
     /* Size the first column from the nav's name while its visible text streams. */
     .hz-signrail::before {
       content: attr(aria-label);
@@ -1346,7 +1346,7 @@ const ctaLede = edgeMoon && moonHouse
     .hz-more { grid-template-columns: minmax(0, 1fr); }
     .hz-guide { max-width: 480px; }
   }
-  @media (max-width: 760px) {
+  @media (max-width: 919.5px) {
     /* Short enough that the reading starts on a phone's first screen. */
     .hz-hero { height: 336px; margin: calc(8px - var(--nav-space, 64px)) 8px 0; border-radius: 24px; }
     /* Keep the medallion clear of the breadcrumbs and the dated reading. */
@@ -1421,6 +1421,11 @@ const ctaLede = edgeMoon && moonHouse
     .program__more p { font-size: 0.9rem; }
     .program__more .hz-go { grid-column: 2; grid-row: 1 / span 2; }
     .hz-guide__cap { left: 18px; right: 18px; bottom: 18px; }
+  }
+  @media (761px <= width < 920px) {
+    .hz-hero :global(.hz-hero__art) { width: 49%; height: 100%; top: 0; }
+    .hz-hero::before { background: linear-gradient(90deg, var(--void-1) 50%, transparent 73%), linear-gradient(0deg, var(--void-1), transparent 32%); }
+    .hz-hero__body { right: 40%; }
   }
   @media (max-width: 420px) {
     /* One line of facts on a phone; the ruler is in the sign guide. */
