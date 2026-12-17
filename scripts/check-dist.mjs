@@ -1294,7 +1294,8 @@ for (const artifact of ['/llms.txt', '/llms-full.txt', '/registry/zodiacs.regist
 }
 {
   // The 2027 hub links all twelve 2027 readings, and each reading links back, names the rising sign tool and
-  // carries the note on Mars's sign changes between its stations.
+  // carries the note on Mars's sign changes between its stations. Its sky list keeps to four rows or fewer,
+  // with both sign changes dated inside the Mars station rows.
   const hub = await readFile(resolve(root, 'horoscopes/2027/index.html'), 'utf8').catch(() => null);
   if (hub === null) fail('horoscopes/2027/index.html: missing');
   else {
@@ -1307,6 +1308,12 @@ for (const artifact of ['/llms.txt', '/llms-full.txt', '/registry/zodiacs.regist
     const html = await readFile(resolve(root, `horoscopes/${slug}/2027/index.html`), 'utf8').catch(() => '');
     for (const needle of ['href="/horoscopes/2027/"', 'href="/rising-sign/"', 'data-mars-bridge', 'data-rising-first']) {
       if (!html.includes(needle)) fail(`/horoscopes/${slug}/2027/: missing ${needle}`);
+    }
+    const skyList = html.match(/<ul class="program__sky-markers[^"]*"[^>]*>([\s\S]*?)<\/ul>/u)?.[1] ?? '';
+    const skyRows = skyList.match(/<li class="program__sky-marker[\s"]/gu)?.length ?? 0;
+    if (skyRows < 1 || skyRows > 4) fail(`/horoscopes/${slug}/2027/: the sky behind the reading lists ${skyRows} rows, not one to four`);
+    for (const needle of ['Then backs into Leo, still retrograde, Feb 21, ', 'Then returns to Virgo May 14, ']) {
+      if (!skyList.includes(needle)) fail(`/horoscopes/${slug}/2027/: the sky list does not carry "${needle.trim()}"`);
     }
   }
 }

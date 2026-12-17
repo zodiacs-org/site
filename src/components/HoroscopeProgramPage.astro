@@ -45,8 +45,9 @@ import {
   YEAR_2027_PAGES_UPDATED,
   YEAR_2027_Q1_LABEL,
   marsBridge2027,
-  marsIngressRows2027,
+  marsBridgeSkyRows2027,
   risingFirstCopy,
+  type YearSkyRow2027,
 } from '../lib/horoscope-year-2027';
 
 interface Props {
@@ -324,11 +325,9 @@ const fallbackSky: HoroscopeSkyPlanet[] = reading.skyStrip.markers.map((marker, 
   date: marker.datetime ? shortDate(marker.datetime) : '',
   at: marker.datetime ?? reading.datePublished,
 }));
-// The 2027 pages add Mars's two sign changes between its stations, in date order.
+// The 2027 pages fold Mars's two sign changes between its stations into its two station rows.
 const baseSky = reading.sky && reading.sky.length > 0 ? reading.sky : fallbackSky;
-const skySource = risingFirst && reading.sky && reading.sky.length > 0
-  ? [...reading.sky, ...marsIngressRows2027(sign.slug)].sort((left, right) => left.at.localeCompare(right.at))
-  : baseSky;
+const skySource: YearSkyRow2027[] = risingFirst ? marsBridgeSkyRows2027(baseSky) : baseSky;
 const skyRows = skySource.map((row) => {
   const hue = row.sign ? signBySlug(row.sign).hue : 'var(--ink-2)';
   const sameEditionMoon = row.body === 'Moon' && row.at.slice(0, 10) === daily.date && !row.detail.startsWith('Exact');
@@ -337,7 +336,10 @@ const skyRows = skySource.map((row) => {
     : row.detail;
   const dated = !daySpan && !/\d{1,2}:\d{2} UTC$/u.test(detail) && row.body ? `${row.date}: ${detail}` : detail;
   const house = row.house ? HOUSE_THEME[row.house] : '';
-  return { ...row, hue, line: house ? `${dated}. For ${sign.name}: ${house}.` : dated };
+  const line = house ? `${dated}. For ${sign.name}: ${house}.` : dated;
+  // A 2027 Mars station row goes on, after its house, to the sign change that follows it.
+  const then = row.then ? ` ${row.then}.` : '';
+  return { ...row, hue, line: then && !house ? `${line}.${then}` : `${line}${then}` };
 });
 const skySub = daySpan
   ? 'Each part of the reading starts from one of these.'

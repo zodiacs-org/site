@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import programData from '../data/horoscope-program.json';
 import { solarHouse } from './daily';
+import { pageReadingFromProgram } from './horoscope-page-data';
+import type { HoroscopeProgram } from './horoscope-program';
 import { SIGNS } from './signs';
 import {
   HUB_2027_COPY,
@@ -9,13 +12,14 @@ import {
   hubSkyRows2027,
   jupiter2027,
   marsBridge2027,
-  marsIngressRows2027,
+  marsBridgeSkyRows2027,
   marsLoop2027,
   risingFirstCopy,
   slowPlanets2027,
   yearEmphasis2027,
 } from './horoscope-year-2027';
 
+const program = programData as HoroscopeProgram;
 const MINUTE = 60_000;
 const near = (at: string, expected: string) => Math.abs(Date.parse(at) - Date.parse(expected)) <= 2 * MINUTE;
 
@@ -76,21 +80,55 @@ describe('Mars’s 2027 loop', () => {
     expect(marsBridge2027('libra')).toBe('Mars does not spend the whole retrograde in Virgo. It backs into Leo on February 21 while still retrograde, turns direct there on April 1, and returns to Virgo on May 14. For Libra, the Mars story moves between rest and closure (Virgo) and friends and future plans (Leo) until Mars leaves Virgo for Libra on July 15.');
   });
 
-  it('adds two sky rows, Leo then Virgo, each ending in its UTC time and dated in place of a degree', () => {
-    for (const sign of SIGNS) {
-      const rows = marsIngressRows2027(sign.slug);
-      expect(rows.map((row) => row.sign)).toEqual(['leo', 'virgo']);
-      expect(rows[0].at < rows[1].at).toBe(true);
-      for (const row of rows) {
-        expect(row.body).toBe('Mars');
-        expect(row.detail).toMatch(/\d{2}:\d{2} UTC$/u);
-        expect(row.house).toBe(solarHouse(row.sign as string, sign.slug));
-        expect(row.value).toBe(row.date);
-        expect(row.value).toMatch(/^[A-Z][a-z]{2} \d{1,2}$/u);
-      }
-      expect(rows.map((row) => row.value)).toEqual(['Feb 21', 'May 14']);
-      expect(rows[0].detail).toMatch(/^Backs into Leo, still retrograde, Feb 21, 14:1\d UTC$/u);
-      expect(rows[1].detail).toMatch(/^Returns to Virgo May 14, 14:4\d UTC$/u);
+  it('folds the move back into Leo into the retrograde station row and the return to Virgo into the direct one', () => {
+    const loop = marsLoop2027();
+    const station = (id: string, sign: string, at: string, detail: string) => ({
+      id, body: 'Mars', sign, title: `Mars in ${sign}`, detail, house: 6, value: 'Jan 1', date: 'Jan 1', at,
+    });
+    const mercury = { id: 'mercury', body: 'Mercury', sign: 'gemini', title: 'Mercury in Gemini', detail: 'Stations direct', house: 3, value: 'Jul 4', date: 'Jul 4', at: '2027-07-04T19:39:23.000Z' };
+    const sky = [
+      station('rx', 'virgo', loop.retrograde.at, 'Stations retrograde'),
+      station('d', 'leo', loop.direct.at, 'Stations direct'),
+      mercury,
+    ];
+    const rows = marsBridgeSkyRows2027(sky);
+    expect(rows).toHaveLength(3);
+    expect(rows.map((row) => row.then)).toEqual([
+      'Then backs into Leo, still retrograde, Feb 21, 14:13 UTC',
+      'Then returns to Virgo May 14, 14:47 UTC',
+      undefined,
+    ]);
+    // Everything else about a station row stays, and any other row comes back as it was.
+    rows.forEach((row, index) => expect({ ...row, then: undefined }).toEqual({ ...sky[index], then: undefined }));
+    expect(rows[2]).toBe(mercury);
+    // Only Mars at a station's own instant.
+    expect(marsBridgeSkyRows2027([{ ...mercury, at: loop.retrograde.at }, station('x', 'virgo', loop.intoLeo.at, 'Enters Leo')]).every((row) => row.then === undefined)).toBe(true);
+  });
+
+  it('keeps every English 2027 page to four sky rows that still date both of Mars’s sign changes', () => {
+    const loop = marsLoop2027();
+    for (const { sign } of program.signs) {
+      const sky = pageReadingFromProgram(program, sign, 'year').sky ?? [];
+      const rows = marsBridgeSkyRows2027(sky);
+      expect(rows.length, sign).toBeGreaterThanOrEqual(1);
+      expect(rows.length, sign).toBeLessThanOrEqual(4);
+      expect(rows.map((row) => [row.title, row.value]), sign).toEqual([
+        ['Mars in Virgo', 'Jan 10'],
+        ['Mars in Leo', 'Apr 1'],
+        ['Mercury in Gemini', 'Jul 4'],
+        ['Mercury in Scorpio', 'Oct 7'],
+      ]);
+      // Each Mars row keeps its station's instant, sign and house; the sign change only follows it.
+      const [retrograde, direct, ...mercury] = rows;
+      expect([retrograde.at, direct.at], sign).toEqual([loop.retrograde.at, loop.direct.at]);
+      expect([retrograde.house, direct.house], sign).toEqual([solarHouse('virgo', sign), solarHouse('leo', sign)]);
+      expect(retrograde.detail, sign).toBe('Stations retrograde Jan 10, 12:59 UTC');
+      expect(retrograde.then, sign).toBe('Then backs into Leo, still retrograde, Feb 21, 14:13 UTC');
+      expect(direct.detail, sign).toBe('Stations direct Apr 1, 14:08 UTC');
+      expect(direct.then, sign).toBe('Then returns to Virgo May 14, 14:47 UTC');
+      expect(mercury.map((row) => row.then), sign).toEqual([undefined, undefined]);
+      const text = rows.flatMap((row) => [row.detail, row.then ?? '']).join(' ');
+      for (const day of ['Feb 21', 'May 14']) expect(text, sign).toContain(day);
     }
   });
 });
@@ -198,7 +236,7 @@ describe('every word this module prints', () => {
       ...[...rows.mars, ...rows.eclipses, ...rows.jupiter].flatMap((row) => [row.day, row.text]),
       ...SIGNS.flatMap((sign) => [
         marsBridge2027(sign.slug),
-        ...marsIngressRows2027(sign.slug).flatMap((row) => [row.title, row.detail, row.value]),
+        ...marsBridgeSkyRows2027(pageReadingFromProgram(program, sign.slug as never, 'year').sky ?? []).map((row) => row.then ?? ''),
         yearEmphasis2027(sign.slug).line,
         ...Object.values(risingFirstCopy(sign.name)),
       ]),

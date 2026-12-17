@@ -177,30 +177,33 @@ export function marsBridge2027(signSlug: string): string {
     + `For ${sign.name}, the Mars story moves between ${virgoArea} (Virgo) and ${leoArea} (Leo) until Mars leaves Virgo for Libra on ${longDay(loop.intoLibra.at)}.`;
 }
 
+/** A row of a 2027 page's "The sky behind this reading". */
+export interface YearSkyRow2027 extends HoroscopeSkyPlanet {
+  /** A sentence printed after the row's house clause: the sign change that follows its station. */
+  then?: string;
+}
+
 /**
- * Mars's two sign changes inside the loop, as rows for a 2027 page's "The sky
- * behind this reading". The detail ends in its UTC time, so the rows print it
- * as the station rows do, and the value is the date: Mars crosses into Leo at
- * the end of the sign, so no degree would read true.
+ * A 2027 page's sky rows with Mars's two sign changes inside the loop folded
+ * into its two station rows, so the list keeps one row per station: the
+ * retrograde station in Virgo goes on to the move back into Leo, and the
+ * direct station in Leo to the return to Virgo. A station row keeps its sign,
+ * house, date and instant, and the sign change follows its house clause, so
+ * the house still reads as the station sign's. Each sign change ends in its
+ * UTC time, as the station rows do. A sky without those station rows comes
+ * back unchanged.
  */
-export function marsIngressRows2027(signSlug: string): HoroscopeSkyPlanet[] {
-  const sign = signBySlug(signSlug);
+export function marsBridgeSkyRows2027(sky: readonly HoroscopeSkyPlanet[]): YearSkyRow2027[] {
   const loop = marsLoop2027();
-  const row = (id: string, event: DatedSign, detail: string): HoroscopeSkyPlanet => ({
-    id: `year-2027:mars:${id}`,
-    body: 'Mars',
-    sign: event.sign,
-    title: `Mars in ${signName(event.sign)}`,
-    detail,
-    house: solarHouse(event.sign, sign.slug),
-    value: shortDay(event.at),
-    date: shortDay(event.at),
-    at: event.at,
+  const exact = (at: string) => `${shortDay(at)}, ${clock(at)} UTC`;
+  const after = new Map([
+    [loop.retrograde.at, `Then backs into ${signName(loop.intoLeo.sign)}, still retrograde, ${exact(loop.intoLeo.at)}`],
+    [loop.direct.at, `Then returns to ${signName(loop.backToVirgo.sign)} ${exact(loop.backToVirgo.at)}`],
+  ]);
+  return sky.map((row) => {
+    const then = row.body === 'Mars' ? after.get(row.at) : undefined;
+    return then ? { ...row, then } : row;
   });
-  return [
-    row('into-leo', loop.intoLeo, `Backs into ${signName(loop.intoLeo.sign)}, still retrograde, ${shortDay(loop.intoLeo.at)}, ${clock(loop.intoLeo.at)} UTC`),
-    row('back-to-virgo', loop.backToVirgo, `Returns to ${signName(loop.backToVirgo.sign)} ${shortDay(loop.backToVirgo.at)}, ${clock(loop.backToVirgo.at)} UTC`),
-  ];
 }
 
 let eclipses: Eclipse2027[] | undefined;

@@ -41,7 +41,8 @@ describe('the 2027 horoscope hub', () => {
 
   it('is linked back from each 2027 reading, which leads with the rising sign and notes Mars’s sign changes', async () => {
     const page = await read('src/components/HoroscopeProgramPage.astro');
-    for (const needle of ['data-mars-bridge', 'data-rising-first', 'YEAR_2027_HUB_PATH', 'RISING_SIGN_PATH']) {
+    // Mars's sign changes fold into its station rows, so the sky list keeps its four rows.
+    for (const needle of ['data-mars-bridge', 'data-rising-first', 'YEAR_2027_HUB_PATH', 'RISING_SIGN_PATH', 'marsBridgeSkyRows2027(baseSky)']) {
       expect(page, needle).toContain(needle);
     }
     // The other surfaces keep their Sun sign wording.
