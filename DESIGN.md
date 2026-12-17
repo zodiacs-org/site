@@ -36,6 +36,11 @@ animated signs as the opening film. The chart preview remains interactive.
 - Imagery: real zodiac/celestial artifacts, chart surfaces, sign icons, and
   computed-result previews. No vague stock mysticism.
 
+On 17 December 2026 Dias approved a midnight sky gradient for the 2027
+Almanac cover on screen and for its shared images. The folio says
+"Your 2027" and prints on white paper. Shared images say "My 2027"
+and close with the lockup alone. The link travels with the share.
+
 ## Brand Lockup
 
 One lockup wherever the brand signs its work (owner-chosen 2026-10-19): the
