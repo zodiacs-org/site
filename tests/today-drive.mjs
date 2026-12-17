@@ -218,6 +218,33 @@ async function inspectReturningMobile(BASE, browser, fixtureProfile, state, expe
       && await page.locator('.focus-why').textContent().then(text => text.includes('° from exact') === (state === 'active')),
   );
   if (OUT) await page.screenshot({ path: `${OUT}/today-returning-${scenario}-360.png`, fullPage: true });
+  if (scenario === 'active') {
+    const preview = page.locator('.story-sheet');
+    const open = page.locator('.focus-actions .story-open');
+    const choice = preview.locator('.story-styles button[aria-pressed=true]');
+    const photo = preview.locator('.story-print img');
+    const readPreview = async (label) => {
+      await preview.locator('.story-send:enabled').waitFor();
+      const result = await photo.evaluate(async (img) => {
+        await img.decode();
+        return { url: img.src, width: img.naturalWidth, height: img.naturalHeight };
+      });
+      check(`Daily share selects ${label} at full Story resolution`,
+        (await choice.textContent()) === label && result.width === 1080 && result.height === 1920);
+      return result.url;
+    };
+    await open.click();
+    const note = await readPreview('The Note');
+    await preview.getByRole('button', { name: 'Moonrise' }).click();
+    const moonrise = await readPreview('Moonrise');
+    await preview.getByRole('button', { name: 'The Note' }).click();
+    check('Daily designs are distinct and switching back restores the first image',
+      moonrise !== note && await readPreview('The Note') === note);
+    await preview.getByRole('button', { name: 'Close' }).click();
+    await preview.waitFor({ state: 'detached' });
+    await open.click();
+    await readPreview('The Note');
+  }
   await page.close();
 }
 
