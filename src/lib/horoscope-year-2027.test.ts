@@ -3,11 +3,14 @@ import programData from '../data/horoscope-program.json';
 import { solarHouse } from './daily';
 import { pageReadingFromProgram } from './horoscope-page-data';
 import type { HoroscopeProgram } from './horoscope-program';
+import { READING_CONFIDENCE_NOTE } from './reading-confidence-note';
 import { SIGNS } from './signs';
+import { SUN_SIGN_READING_CONFIDENCE_LABEL } from './sun-sign-reading-confidence';
 import {
   HUB_2027_COPY,
   YEAR_2027_FOCUS_SIGNS,
   YEAR_2027_PAGES_UPDATED,
+  YEAR_2027_READING_CONFIDENCE_NOTE,
   eclipses2027,
   hubSkyRows2027,
   jupiter2027,
@@ -228,10 +231,24 @@ describe('the rising sign guidance', () => {
   });
 });
 
+describe('the 2027 reading confidence note', () => {
+  it('reads 40% as one sign alone, rising or Sun, with no personal birth details', () => {
+    expect(YEAR_2027_READING_CONFIDENCE_NOTE).toBe('Reading confidence says how much birth detail the reading used: 40% for one sign alone (whether you read it for your rising sign or your Sun sign, with no personal birth details), 55% for a date alone, 70% for a date, time and place. It is not the chance that anything happens.');
+    expect(YEAR_2027_READING_CONFIDENCE_NOTE).not.toContain('Sun sign alone');
+  });
+
+  it('keeps the site’s scale and changes only how the 40% step is worded', () => {
+    expect(SUN_SIGN_READING_CONFIDENCE_LABEL).toBe('Reading confidence 40%');
+    const step = '40% for one sign alone (whether you read it for your rising sign or your Sun sign, with no personal birth details)';
+    expect(YEAR_2027_READING_CONFIDENCE_NOTE.replace(step, '40% for a Sun sign alone')).toBe(READING_CONFIDENCE_NOTE);
+  });
+});
+
 describe('every word this module prints', () => {
   it('has no dashes and none of the banned vocabulary', () => {
     const rows = hubSkyRows2027();
     const strings = [
+      YEAR_2027_READING_CONFIDENCE_NOTE,
       ...Object.values(HUB_2027_COPY),
       ...[...rows.mars, ...rows.eclipses, ...rows.jupiter].flatMap((row) => [row.day, row.text]),
       ...SIGNS.flatMap((sign) => [

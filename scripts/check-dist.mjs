@@ -1295,7 +1295,15 @@ for (const artifact of ['/llms.txt', '/llms-full.txt', '/registry/zodiacs.regist
 {
   // The 2027 hub links all twelve 2027 readings, and each reading links back, names the rising sign tool and
   // carries the note on Mars's sign changes between its stations. Its sky list keeps to four rows or fewer,
-  // with both sign changes dated inside the Mars station rows.
+  // with both sign changes dated inside the Mars station rows. The hub's first reading link comes before its
+  // rising sign explainer and its 2027 sky, and the hub and each reading say their 40% is one sign alone,
+  // read for a rising sign or a Sun sign.
+  const year2027Confidence = (page, html) => {
+    const text = (html.match(/<p\b[^>]*\bdata-reading-confidence\b[^>]*>([\s\S]*?)<\/p>/u)?.[1] ?? '').replace(/<[^>]+>/gu, '');
+    if (!text.includes('rising sign') || !text.includes('Sun sign') || text.includes('for a Sun sign alone')) {
+      fail(`${page}: the reading confidence note does not explain one sign alone, rising or Sun: "${text}"`);
+    }
+  };
   const hub = await readFile(resolve(root, 'horoscopes/2027/index.html'), 'utf8').catch(() => null);
   if (hub === null) fail('horoscopes/2027/index.html: missing');
   else {
@@ -1303,12 +1311,20 @@ for (const artifact of ['/llms.txt', '/llms-full.txt', '/registry/zodiacs.regist
     for (const slug of ZODIAC_SIGN_SLUGS) {
       if (!hub.includes(`href="/horoscopes/${slug}/2027/"`)) fail(`/horoscopes/2027/: no link to the ${slug} 2027 reading`);
     }
+    const firstReading = hub.search(/href="\/horoscopes\/[a-z]+\/2027\/"/u);
+    for (const heading of ['Read your rising sign first', 'The 2027 sky']) {
+      const at = hub.search(new RegExp(`<h2\\b[^>]*>${heading}</h2>`, 'u'));
+      if (at === -1) fail(`/horoscopes/2027/: no "${heading}" heading`);
+      else if (firstReading === -1 || firstReading > at) fail(`/horoscopes/2027/: the first 2027 reading link comes after "${heading}"`);
+    }
+    year2027Confidence('/horoscopes/2027/', hub);
   }
   for (const slug of ZODIAC_SIGN_SLUGS) {
     const html = await readFile(resolve(root, `horoscopes/${slug}/2027/index.html`), 'utf8').catch(() => '');
     for (const needle of ['href="/horoscopes/2027/"', 'href="/rising-sign/"', 'data-mars-bridge', 'data-rising-first']) {
       if (!html.includes(needle)) fail(`/horoscopes/${slug}/2027/: missing ${needle}`);
     }
+    year2027Confidence(`/horoscopes/${slug}/2027/`, html);
     const skyList = html.match(/<ul class="program__sky-markers[^"]*"[^>]*>([\s\S]*?)<\/ul>/u)?.[1] ?? '';
     const skyRows = skyList.match(/<li class="program__sky-marker[\s"]/gu)?.length ?? 0;
     if (skyRows < 1 || skyRows > 4) fail(`/horoscopes/${slug}/2027/: the sky behind the reading lists ${skyRows} rows, not one to four`);

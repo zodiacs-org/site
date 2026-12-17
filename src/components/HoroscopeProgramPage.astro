@@ -44,6 +44,7 @@ import {
   YEAR_2027_HUB_PATH,
   YEAR_2027_PAGES_UPDATED,
   YEAR_2027_Q1_LABEL,
+  YEAR_2027_READING_CONFIDENCE_NOTE,
   marsBridge2027,
   marsBridgeSkyRows2027,
   risingFirstCopy,
@@ -608,8 +609,10 @@ const ctaLede = rising ? rising.ctaLede : (edgeMoon && moonHouse
         )}
 
         {/* Every forecast carries its reading confidence (AGENTS.md): a Sun sign
-            alone, as on the localized reading pages and the event pages. */}
-        <p class="hz-confidence" data-reading-confidence><strong>{SUN_SIGN_READING_CONFIDENCE_LABEL}</strong>. {READING_CONFIDENCE_NOTE}</p>
+            alone, as on the localized reading pages and the event pages. The
+            English 2027 readings say theirs is one sign alone, read for a rising
+            sign or a Sun sign, as on the 2027 hub. */}
+        <p class="hz-confidence" data-reading-confidence><strong>{SUN_SIGN_READING_CONFIDENCE_LABEL}</strong>. {risingFirst ? YEAR_2027_READING_CONFIDENCE_NOTE : READING_CONFIDENCE_NOTE}</p>
 
         {hasEnhancement && <slot name="enhancement" />}
 

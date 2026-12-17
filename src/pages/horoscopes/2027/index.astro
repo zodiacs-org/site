@@ -4,12 +4,12 @@ import SignIcon from '../../../components/SignIcon.astro';
 import { SIGNS } from '../../../lib/signs';
 import { signDateRange } from '../../../lib/sign-display';
 import { artPageCard, artPageCardAlt } from '../../../lib/og-art-cards.mjs';
-import { READING_CONFIDENCE_NOTE } from '../../../lib/reading-confidence-note';
 import { SUN_SIGN_READING_CONFIDENCE_LABEL } from '../../../lib/sun-sign-reading-confidence';
 import { updatedLabel } from '../../../world-times/updated';
 import {
   HUB_2027_COPY as COPY,
   YEAR_2027_PAGES_UPDATED,
+  YEAR_2027_READING_CONFIDENCE_NOTE,
   hubSkyRows2027,
   slowPlanets2027,
   yearEmphasis2027,
@@ -77,6 +77,32 @@ const jsonLd = [
     </div>
   </section>
 
+  {/* The twelve readings come first, so a reader who knows their sign reaches it from the opening screen. */}
+  <section class="section--tight container container--narrow y27-section" aria-labelledby="y27-signs-heading">
+    <div class="section-head">
+      <h2 id="y27-signs-heading">{COPY.signsHeading}</h2>
+      <p>{COPY.signsLede}</p>
+    </div>
+    <ul class="y27-signs">
+      {signs.map(({ sign, line }) => (
+        <li>
+          <a class="tile y27-sign" href={`/horoscopes/${sign.slug}/2027/`} style={`--sign:${sign.hue}`}>
+            <SignIcon sign={sign.slug} size={44} webpOnly fetchPriority="low" class="y27-sign__disc" />
+            <span class="y27-sign__name"><b>{sign.name}</b><small>{signDateRange(sign)}</small></span>
+            <span class="y27-sign__line">{line}</span>
+            <span class="y27-sign__go" aria-hidden="true">→</span>
+          </a>
+        </li>
+      ))}
+    </ul>
+    {/* Every forecast carries its reading confidence (AGENTS.md): one sign alone, read for a rising sign or a Sun sign, as on the twelve 2027 readings. */}
+    <p class="y27-confidence" data-reading-confidence><strong>{SUN_SIGN_READING_CONFIDENCE_LABEL}</strong>. {YEAR_2027_READING_CONFIDENCE_NOTE}</p>
+    <p class="y27-links">
+      {COPY.closingDailyLead} <a href="/horoscopes/">{COPY.closingDailyLink}</a>{COPY.closingSkyLead}{' '}
+      <a href="/your-2027-sky/">{COPY.closingSkyLink}</a>{COPY.closingSkyTail}
+    </p>
+  </section>
+
   <section class="section--tight container container--narrow y27-section" aria-labelledby="y27-rising-heading">
     <div class="section-head">
       <h2 id="y27-rising-heading">{COPY.risingHeading}</h2>
@@ -123,31 +149,6 @@ const jsonLd = [
       </ul>
       <p class="y27-note">{COPY.slowPlanets}</p>
     </div>
-  </section>
-
-  <section class="section--tight container container--narrow y27-section" aria-labelledby="y27-signs-heading">
-    <div class="section-head">
-      <h2 id="y27-signs-heading">{COPY.signsHeading}</h2>
-      <p>{COPY.signsLede}</p>
-    </div>
-    <ul class="y27-signs">
-      {signs.map(({ sign, line }) => (
-        <li>
-          <a class="tile y27-sign" href={`/horoscopes/${sign.slug}/2027/`} style={`--sign:${sign.hue}`}>
-            <SignIcon sign={sign.slug} size={44} webpOnly fetchPriority="low" class="y27-sign__disc" />
-            <span class="y27-sign__name"><b>{sign.name}</b><small>{signDateRange(sign)}</small></span>
-            <span class="y27-sign__line">{line}</span>
-            <span class="y27-sign__go" aria-hidden="true">→</span>
-          </a>
-        </li>
-      ))}
-    </ul>
-    {/* Every forecast carries its reading confidence (AGENTS.md): a Sun sign alone, as on /horoscopes/. */}
-    <p class="y27-confidence" data-reading-confidence><strong>{SUN_SIGN_READING_CONFIDENCE_LABEL}</strong>. {READING_CONFIDENCE_NOTE}</p>
-    <p class="y27-links">
-      {COPY.closingDailyLead} <a href="/horoscopes/">{COPY.closingDailyLink}</a>{COPY.closingSkyLead}{' '}
-      <a href="/your-2027-sky/">{COPY.closingSkyLink}</a>{COPY.closingSkyTail}
-    </p>
   </section>
 </Base>
 

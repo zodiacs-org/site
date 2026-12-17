@@ -314,6 +314,14 @@ export function risingFirstCopy(signName: string) {
   };
 }
 
+/**
+ * The note after the 40% reading confidence label on the 2027 hub and the twelve
+ * English 2027 readings. It keeps the site's scale (READING_CONFIDENCE_NOTE in
+ * ./reading-confidence-note) and says what 40% means here: one sign alone, read
+ * for the reader's rising sign or their Sun sign, with no personal birth details.
+ */
+export const YEAR_2027_READING_CONFIDENCE_NOTE = 'Reading confidence says how much birth detail the reading used: 40% for one sign alone (whether you read it for your rising sign or your Sun sign, with no personal birth details), 55% for a date alone, 70% for a date, time and place. It is not the chance that anything happens.';
+
 const FOCUS_NAMES = YEAR_2027_FOCUS_SIGNS.map(signName);
 
 /** The 2027 hub's words; its meta description is a literal in the page, where the site guide reads it. */
