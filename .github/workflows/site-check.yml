@@ -18,8 +18,11 @@ permissions:
   contents: read
 
 concurrency:
-  group: site-check-${{ github.event.pull_request.number || github.ref }}
-  # Superseded PR checks can stop; production checks finish normally.
+  # Superseded PR checks can stop. Each push to main gets a group of its own
+  # (its commit), so a check waiting behind another main check is never
+  # replaced by a newer one: GitHub keeps only the newest pending run in a
+  # group, which used to cancel main checks when merges landed close together.
+  group: site-check-${{ github.event.pull_request.number || (github.event_name == 'push' && github.sha) || github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
