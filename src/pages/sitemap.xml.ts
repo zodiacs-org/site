@@ -988,9 +988,10 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // The hero film and its posters again, v6: the same film with the Cancer circle's glyph laid level
   // (scripts/build-hero-clip-cancer.py, 2026-12-10), on the day of the daily edition it was built with, last so it wins.
   ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-10'] as const),
-  // The 2027 almanac's one hero button, the key to its chapters' sky marks and its example January's focus days
-  // without a verdict (ZOD-461), on the day of the daily edition it was built with, last so it wins.
-  ['/2027-yearbook/', '2026-12-10'] as const,
+  // The 2027 almanac's gift and code entry, including disclosures during a sales pause.
+  ['/privacy/', '2026-12-16'] as const,
+  ['/terms/', '2026-12-16'] as const,
+  ['/2027-yearbook/', '2026-12-16'] as const,
   // Live trust fixes (2026-12-10): the occasions page's answer on the timing note under a planned day's card, the
   // compatibility page's invite line (the comparison opens on the invited person's own device), and the English
   // invite page and the sharing links on the English sharing pages.
@@ -1011,6 +1012,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // Developer packages, hosted MCP setup, Sky-Bench and the app guides' engine links.
   ...['/developers/', '/developers/ai/', '/apps/cursor/', '/apps/claude-code/']
     .map((loc) => [loc, '2026-12-16'] as const),
+  // Homepage cards for the 2027 Almanac and sharing tools.
+  ['/', '2026-12-17'] as const,
 ]);
 
 function getLastmod(loc: string): string {
