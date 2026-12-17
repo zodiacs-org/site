@@ -110,7 +110,8 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
   (`src/lib/year-sky/copy.ts`) and a short section on `/year-score/`
   (`almanacYearScoreSection`), which names January alone while checkout is off.
 - `src/pages/sitemap.xml.ts` (the page and both pages that link to it,
-  2026-12-08, and the page again 2026-12-10 for ZOD-461; the terms
+  2026-12-08, ZOD-461 on 2026-12-10 and the cover update on 2026-12-17,
+  the terms
   2026-12-07; the privacy page 2026-12-07 and
   2026-12-08), `scripts/check-dist.mjs` (sitemap total 1541, and the
   checkout-off guard on the built page),
@@ -124,15 +125,20 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
 instrument and a book at once. Every graphic is drawn from one geometry, the
 horizon, the meridian, the ecliptic at 23.44° and the twelve seasons round a
 ring with January at twelve o'clock, in the Cosmic Void palette with the
-twelve sign hues as the only colour. No pictures: everything is canvas or
-inline SVG drawn from the page's own data, so it reacts to the reader's
-year, stays sharp in print and is held to the data by tests.
+twelve sign hues as the only colour. The instruments use canvas and inline
+SVG drawn from the page's own data. The printed plate stays sharp at any scale.
+
+On 17 December 2026 Dias approved a midnight sky gradient on the cover
+folio and the shared images. The on-screen folio keeps "Your 2027" and
+shows the settled signs with their discs. It lights the plate in the Sun
+sign's hue and centres the score under it. The original signs sentence
+stays in the reading order and on paper. The sky and discs stay off paper.
 
 | Instrument | Where | File |
 | --- | --- | --- |
 | The Meridian Plate: stars, an engraved bezel, the seasons, Jupiter, Saturn and Uranus on their true 2027 paths, Neptune and Pluto still, the five eclipses and Mercury's three retrogrades, and a year cursor that turns once in 90 s, each eclipse glinting as it passes. Pointing at a season or using its twelve month links shows that month's shared dates and goes to its page or chapter | Hero | `src/components/yearbook/MeridianPlate.tsx`, `scenes/meridian-plate.ts` |
 | The example folio: one true January 2027 for an example chart, marked "An example" | Hero | `src/components/yearbook/SpecimenFolio.astro` |
-| The cover plate, centred in a double rule, with the reader's own plate (the horizon leaning with the year, every month's ray grown with its pace, in either edition) | The almanac's first page | `src/components/yearbook/CoverPlate.tsx`, `AlmanacEmblemPrint.tsx` |
+| The cover plate, under the signs on screen and above the title on paper (the horizon leaning with the year, every month's ray grown with its pace, in either edition) | The almanac's first page | `src/components/yearbook/CoverPlate.tsx`, `AlmanacEmblemPrint.tsx` |
 | The cadence ribbon: pace by month for all twelve months as one line over the ordinary month, washed in each season's hue, with the eclipses above, Mercury's retrogrades below and a bar under each month in its character's ink (solid for focus, a hairline for even, dotted for reset, as its key draws them); a two-line readout over it names one month at a time | "Pace by month" | `src/components/yearbook/CadenceRibbon.tsx` |
 | Each month's crest (a ringed season disc and a hairline in its hue to the season's name, nothing behind the name) and rhythm strip (focus days as filled discs, reset days as rings, a planet over each turning point, its numbers set in CSS pixels so they read on a phone), and a track under each turning point for the window it spans | Each month's page; the crest on each chapter | `ChapterCrest.tsx`, `RhythmStrip.tsx`, `TurnTrack` in the island |
 
@@ -196,18 +202,18 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
 
 - The story image, 1080 × 1920, is drawn on the reader's device only when
   they ask for it (`src/lib/yearbook/cover-card.ts`, loaded on the click, so
-  the page's first load carries none of it): the void in a double hairline
-  rule, the plate at 440 px in the cover's own geometry
-  (`src/lib/yearbook/emblem.ts`, held to `AlmanacEmblemPrint` coordinate for
-  coordinate by `cover-card.test.ts`), "The 2027 almanac", "Your 2027", the
-  signs in mono, the year score and its tier, the cadence of the months the
-  edition holds against the year's eclipses and Mercury's retrogrades, under
-  it the basis "Slow planets across 2027 · Reading confidence NN%", the
-  address, and the lockup with its ring turned to the Sun sign. Signs on two
-  lines (Sagittarius three times) make their room above them, so the strip,
-  the basis and the address keep their places. It is saved as
-  `zodiacs-2027-almanac-cover.png`, the same name for everyone. Until it is
-  made, the preview box holds the reader's own plate.
+  the page's first load carries none of it). The borderless sky holds
+  "The 2027 almanac", "My 2027", a row of sign discs, a 600 px plate, the
+  year score centred by its ink, and its tier in the Sun sign's hue.
+  The first disc loads all twelve pictures together. An unsettled Sun
+  leaves the row out, uses Cancer's hue for the light and keeps the
+  brand's usual ring. The cadence marks each month's pace in the season
+  hue, with eclipses above and Mercury retrogrades below. The reading's
+  basis follows the month initials. The lockup signs the card alone.
+  The file is `zodiacs-2027-almanac-cover.png` for everyone.
+  The 270 × 480 preview scales down on small screens. The waiting plate
+  sits at the finished plate's centre. The status line reserves room for
+  the link if the clipboard is unavailable.
 - The link, `/share/2027-almanac/` (`src/lib/yearbook/share.ts`), carries
   `s` the Sun sign, `m` the Moon sign only when the chart settles it, `r` the
   rising sign only with the Moon (the big three's rule), `v` the year score as
@@ -234,9 +240,9 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
   do; the picture's alt text ends on the same basis, "Slow planets across
   2027. Reading confidence NN%." The preview picture, `/api/og/almanac-cover`,
   is a 1200 × 630 PNG drawn from the link and the committed eclipse and
-  retrograde tables alone: the plate at the left, "2027 ALMANAC", "My 2027",
-  the signs, the year score and its tier, and at the foot the basis "Slow
-  planets across 2027 · Reading confidence NN%" over the lockup turned to
+  retrograde tables alone. The plate sits on the left. On the right are
+  "The 2027 almanac", "My 2027", the signs, score, tier and cadence, then
+  "Slow planets across 2027 · Reading confidence NN%" over the lockup turned to
   the Sun sign. It has no launch switch, since the page is live in every
   build, and neither the card, the page nor the pictures say anything about
   a price or the checkout. A query that is not a cover opens the plain page
@@ -247,18 +253,14 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
   cover's own query (a `ref` word is never carried on), saved as
   `zodiacs-2027-almanac-cover.png`, the device card's name. It is the
   device card drawn on the server, a 1080 × 1920 PNG from the link and the
-  same tables: the same geometry and baselines (`ALMANAC_STORY_*`, held to
-  `cover-card.ts` by `result-preview.test.ts`), "The 2027 almanac", the
-  plate at 440 px, "My 2027" as the preview picture says it, the signs broken
-  where the device card breaks them (between parts, at most two lines), the
-  year score and its tier, the cadence with its month initials, under them
-  the basis with its "Reading confidence NN%", the address and the lockup
-  (28 px, as on the other stories) turned to the Sun sign. Its words and
-  marks stay between 250 px and 1670 px, inside the stories' safe area, and
-  its data lines are set in Noto Sans, as the preview picture's are, since
-  the renderer has no mono face. It answers what the preview picture
-  answers: 405 for any method but GET, 400 for a query that is not a cover,
-  503 if the tables or the renderer fail.
+  same tables. `src/lib/yearbook/cover-layout.ts` gives both renderers
+  the baselines, sign placements, plate geometry from `emblem.ts` and
+  cadence. The plate sits at (240, 490), the basis at 1604 px and the
+  lockup at 1664 px. Words and data stay between 250 and 1700 px.
+  The server uses local sign discs and Noto Sans for data, with vector
+  lighting and sparks. Only the device adds the seeded stars and film
+  grain. Both picture routes return 405 for methods other than GET,
+  400 for an invalid query and 503 if the tables or the renderer fail.
 - The print edition leaves the card out (`src/styles/yearbook.css`).
 
 ## Privacy

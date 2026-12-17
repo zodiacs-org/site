@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { h } from 'preact';
 import { render } from 'preact-render-to-string';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import eclipsesData from '../../data/eclipses.json';
 import skyData from '../../data/sky.json';
 import ingressesData from '../../data/ingresses.json';
@@ -11,10 +11,10 @@ import { refineIngressWindows, refineRetrogradeWindows } from '../nasa-instants'
 import { generalSky, type IngressWindowRecord, type SkyRetrograde } from '../year-sky/general';
 import type { EclipseRecord } from '../upcoming';
 import { TILTED_RING_DOTS, tiltedRingDots } from '../brand-lockup.mjs';
-import { STORY_INK_2, STORY_LOCKUP, STORY_MONO, STORY_SAFE } from '../story-card';
+import { STORY_MONO, STORY_SERIF, STORY_SAFE } from '../story-card';
 import { eclipseMarks, retrogradeLoops } from './sky-marks';
 import { PLATE, horizonLean, plateEclipses, plateLoops, platePaces, plateRays, plateSkyMarks, rayLength } from './emblem';
-import { COVER_LINES, COVER_STRIP, UNSHOWN_RAY_ALPHA, YEARBOOK_COVER_FILENAME, prepareYearbookCoverCard, yearbookCoverCardModel } from './cover-card';
+import { COVER_LINES, COVER_STRIP, UNSHOWN_RAY_ALPHA, YEARBOOK_COVER_FILENAME, yearbookCoverCardModel } from './cover-card';
 import { yearbookCoverBasis, type YearbookCover } from './share';
 
 const ECLIPSES = (eclipsesData as { eclipses: EclipseRecord[] }).eclipses;
@@ -23,7 +23,7 @@ const RETROGRADES = skyData.retrogrades as SkyRetrograde[];
 const MARKS = plateSkyMarks(ECLIPSES, RETROGRADES);
 const YEAR: YearbookCover = { sun: 'leo', moon: 'scorpio', rising: 'libra', score: 6.6, paces: [7, 8, 6, 5, 6, 7, 8, 9, 7, 3, 6, 7], confidence: 70 };
 const JANUARY: YearbookCover = { sun: 'capricorn', moon: null, rising: null, score: 4.2, paces: [7], confidence: 55 };
-/** The longest signs line, which takes two lines on the card. */
+/** Three of the longest names must still fit in one row. */
 const LONG: YearbookCover = { sun: 'sagittarius', moon: 'sagittarius', rising: 'sagittarius', score: 10, paces: Array(12).fill(10), confidence: 70 };
 /** What a reader typed, saved or wrote on the printed cover: none of it may reach the card. */
 const SECRETS = { name: 'Test Person', dedication: 'For Sam', birthDate: '1998-03-20', birthTime: '06:00', birthplace: 'London', zone: 'Europe/London', latitude: 51.5, longitude: -0.12, giftCode: 'Z27G-ABCD-EFGH-JKMN-PQRS' };
@@ -94,14 +94,13 @@ describe('the cover card’s model', () => {
     const model = yearbookCoverCardModel(YEAR, MARKS);
     expect(model).toMatchObject({
       kicker: 'The 2027 almanac',
-      title: 'Your 2027',
-      signs: ['Sun in Leo', 'Moon in Scorpio', 'Libra rising'],
+      title: 'My 2027',
+      signs: [{ label: 'Sun', slug: 'leo' }, { label: 'Moon', slug: 'scorpio' }, { label: 'Rising', slug: 'libra' }],
       scoreLabel: 'Year score',
       score: '6.6',
       outOf: 'of 10',
       tier: 'A supportive year',
       basis: 'Slow planets across 2027 · Reading confidence 70%',
-      address: 'zodiacs.org/2027-yearbook/',
       filename: 'zodiacs-2027-almanac-cover.png',
       front: 'leo',
     });
@@ -124,7 +123,7 @@ describe('the cover card’s model', () => {
   it('draws the January edition: January’s ray and level alone, the other months faint with the dates everyone shares', () => {
     const model = yearbookCoverCardModel(JANUARY, MARKS);
     expect(model.rays.map((ray) => ray.shown)).toEqual([true, ...Array(11).fill(false)]);
-    expect(model.signs).toEqual(['Sun in Capricorn']);
+    expect(model.signs).toEqual([{ label: 'Sun', slug: 'capricorn' }]);
     expect(model.tier).toBe('A balanced year');
     expect(model.basis).toBe('Slow planets across 2027 · Reading confidence 55%');
     const january = COVER_STRIP.bottom - 0.7 * (COVER_STRIP.bottom - COVER_STRIP.top);
@@ -160,7 +159,7 @@ describe('the cover card’s model', () => {
     const island = readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8');
     expect(island).not.toMatch(/^import[^;]*cover-card/mu);
     expect(island).toContain("const loadCoverCard = createModuleLoader(() => import('../lib/yearbook/cover-card'));");
-    for (const file of ['src/lib/yearbook/cover-card.ts', 'src/lib/yearbook/share.ts', 'src/lib/yearbook/emblem.ts']) {
+    for (const file of ['src/lib/yearbook/cover-card.ts', 'src/lib/yearbook/cover-layout.ts', 'src/lib/yearbook/share.ts', 'src/lib/yearbook/emblem.ts']) {
       const source = readFileSync(resolve(file), 'utf8');
       expect(source, file).not.toMatch(DASHES);
       expect(source, file).not.toMatch(/\$\d|checkout|stripe|copy-checkout|CHECKOUT_WORDS/iu);
@@ -170,129 +169,219 @@ describe('the cover card’s model', () => {
   });
 });
 
-/** A 2D context that records what is painted, and a canvas that hands it out. */
-function recordingCanvas() {
-  const painted: { text: string; font: string; fill: unknown; y: number }[] = [];
-  const arcs: { fill: unknown; r: number }[] = [];
+/** A separate drawing surface for every allocation, including the grain and the masked wash. */
+function recordingCanvas(mode: 'ink' | 'width' | 'no canvas' | 'no pattern' = 'ink') {
+  const painted: { text: string; font: string; fill: unknown; x: number; y: number; align: string; tracking: string }[] = [];
+  const arcs: { x: number; y: number; r: number; fill: unknown }[] = [];
+  const images: { src: string; bounds: number[] }[] = [];
+  const strokes: { width: number; path?: string }[] = [];
+  const curves: number[][] = [];
   const paths: string[] = [];
-  const state: Record<string, unknown> = {
-    font: '', fillStyle: '', strokeStyle: '', globalAlpha: 1, lineWidth: 1, lineCap: 'butt', lineJoin: 'miter',
-    textAlign: 'start', textBaseline: 'alphabetic', letterSpacing: '0px',
+  const pixels: Uint8ClampedArray[] = [];
+  const gradients: { coords: number[]; stops: [number, string][] }[] = [];
+  const operations: string[] = [];
+  const surfaces: { width: number; height: number }[] = [];
+  const gradient = (...coords: number[]) => {
+    const stops: [number, string][] = [];
+    gradients.push({ coords, stops });
+    return { addColorStop: (at: number, ink: string) => stops.push([at, ink]) };
   };
-  // The vertical offset of translate() calls, so a painted line's y is where it lands on the card.
-  let dy = 0;
-  const saved: number[] = [];
-  const context = new Proxy(state, {
-    get(target, key: string) {
-      if (key in target) return target[key];
-      if (key === 'fillText') return (text: string, _x: number, y: number) => painted.push({ text, font: String(target.font), fill: target.fillStyle, y: y + dy });
-      if (key === 'save') return () => { saved.push(dy); };
-      if (key === 'restore') return () => { dy = saved.pop() ?? 0; };
-      if (key === 'translate') return (_x: number, y: number) => { dy += y; };
-      // Every face measures as a monospace one would: 0.6 of the size a letter.
-      if (key === 'measureText') return (text: string) => ({ width: [...text].length * Number(/(\d+)px/u.exec(String(target.font))?.[1] ?? 10) * 0.6 });
-      if (key === 'arc') return (_x: number, _y: number, r: number) => arcs.push({ fill: target.fillStyle, r });
-      return () => undefined;
-    },
-    set(target, key: string, value) {
-      target[key] = value;
-      return true;
-    },
-  });
-  const canvas = { width: 0, height: 0, getContext: () => context, toBlob: (done: (blob: Blob) => void) => done(new Blob(['png'], { type: 'image/png' })) };
   class RecordedPath {
-    constructor(d: string) { paths.push(d); }
+    d: string;
+    constructor(source: string | RecordedPath) {
+      this.d = typeof source === 'string' ? source : source.d;
+      if (typeof source === 'string') paths.push(source);
+    }
+    lineTo() {}
+    closePath() {}
   }
-  return { canvas, painted, arcs, paths, RecordedPath };
+  const createElement = () => {
+    const state = {
+      font: '', fillStyle: '' as unknown, strokeStyle: '', globalAlpha: 1, lineWidth: 1, lineCap: 'butt', lineJoin: 'miter',
+      textAlign: 'start', textBaseline: 'alphabetic', letterSpacing: '0px', globalCompositeOperation: 'source-over',
+      dx: 0, dy: 0, sx: 1, sy: 1,
+    };
+    const saved: (typeof state)[] = [];
+    const canvas = { width: 0, height: 0, toBlob: (done: (blob: Blob) => void) => done(new Blob(['png'], { type: 'image/png' })) };
+    const main = surfaces.length === 0;
+    surfaces.push(canvas);
+    const context = Object.assign(state, {
+      canvas, createLinearGradient: gradient, createRadialGradient: gradient,
+      createPattern: () => mode === 'no pattern' ? null : 'grain',
+      createImageData: (w: number, h: number) => ({ data: new Uint8ClampedArray(w * h * 4) }),
+      putImageData: (image: ImageData) => pixels.push(image.data),
+      save: () => saved.push({ ...state }),
+      restore: () => Object.assign(state, saved.pop()),
+      translate: (x: number, y: number) => { state.dx += x * state.sx; state.dy += y * state.sy; },
+      scale: (x: number, y: number) => { state.sx *= x; state.sy *= y; },
+      fillText: (text: string, x: number, y: number) => {
+        operations.push('text');
+        painted.push({ text, x: x * state.sx + state.dx, y: y * state.sy + state.dy, font: state.font, fill: state.fillStyle, align: state.textAlign, tracking: state.letterSpacing });
+      },
+      measureText: (text: string) => {
+        const size = Number(/([\d.]+)px/u.exec(state.font)?.[1]);
+        const width = text.length * size * (state.font.includes(STORY_MONO) ? 0.6 : 0.45);
+        if (mode === 'width' || size !== 124) return { width };
+        // Asymmetric side bearings, including a reversal for the four-character score.
+        const delta = text === '10.0' ? -4 : 3;
+        return { width, actualBoundingBoxLeft: width / 2 - 6 + delta, actualBoundingBoxRight: width / 2 - 6 - delta };
+      },
+      beginPath() {}, moveTo() {}, lineTo() {}, setLineDash() {}, ellipse() {}, fill() {},
+      arc: (x: number, y: number, r: number) => arcs.push({ x: x * state.sx + state.dx, y: y * state.sy + state.dy, r: r * state.sx, fill: typeof state.fillStyle === 'string' ? state.fillStyle : 'gradient' }),
+      quadraticCurveTo: (...coords: number[]) => curves.push(coords),
+      fillRect: () => operations.push(state.fillStyle === 'grain' ? 'grain' : state.globalCompositeOperation),
+      stroke: (path?: RecordedPath) => {
+        operations.push('stroke');
+        strokes.push({ width: state.lineWidth, path: path?.d });
+      },
+      drawImage: ({ src }: HTMLImageElement, ...bounds: number[]) => { if (src) images.push({ src, bounds }); },
+    });
+    return Object.assign(canvas, { getContext: () => main || mode !== 'no canvas' ? context : null });
+  };
+  const requests: string[] = [];
+  class Image {
+    private url = '';
+    set src(value: string) { this.url = value; requests.push(value); }
+    get src() { return this.url; }
+    async decode() {}
+  }
+  const load = vi.fn(async (_font: string) => []);
+  vi.stubGlobal('Image', Image);
+  vi.stubGlobal('Path2D', RecordedPath);
+  vi.stubGlobal('document', { createElement, fonts: { ready: Promise.resolve(), load } });
+  return { surfaces, painted, arcs, paths, images, requests, gradients, strokes, curves, pixels, operations, load };
 }
 
 describe('drawing the cover card', () => {
-  async function draw(cover: YearbookCover) {
-    const recorded = recordingCanvas();
-    const fetch = vi.fn(() => { throw new Error('The cover card fetches nothing.'); });
+  // The icon cache lives for one page. Each test starts a new page.
+  beforeEach(() => { vi.resetModules(); });
+
+  async function draw(cover: YearbookCover, mode?: Parameters<typeof recordingCanvas>[0]) {
+    const recorded = recordingCanvas(mode);
+    const fetch = vi.fn();
     vi.stubGlobal('fetch', fetch);
-    vi.stubGlobal('Path2D', recorded.RecordedPath);
-    vi.stubGlobal('document', { createElement: () => recorded.canvas, fonts: { ready: Promise.resolve(), load: async () => [] } });
+    const { prepareYearbookCoverCard } = await import('./cover-card');
     const card = await prepareYearbookCoverCard(cover, MARKS);
     expect(fetch).not.toHaveBeenCalled();
     return { card, ...recorded };
   }
 
-  it('paints the reader’s cover at 1080 × 1920: the kicker, the title, the signs in mono, the score, its tier and the address', async () => {
-    const { card, canvas, painted, paths } = await draw(YEAR);
+  it('paints only the selected discs from the complete set, with every placement on one row', async () => {
+    const { card, surfaces, painted, paths, images, requests, load } = await draw(YEAR);
     expect(card.filename).toBe('zodiacs-2027-almanac-cover.png');
     expect(card.blob.type).toBe('image/png');
-    expect([canvas.width, canvas.height]).toEqual([1080, 1920]);
+    expect(surfaces.map(({ width, height }) => [width, height])).toEqual([[1080, 1920], [256, 256], [900, 112]]);
+    expect(requests).toHaveLength(12);
+    expect(new Set(requests).size).toBe(12);
+    expect(images.map(({ src }) => src)).toEqual(['leo', 'scorpio', 'libra'].map((s) => `/assets/zodiac-icons/128/${s}.webp`));
+    expect(load).toHaveBeenCalledWith(expect.stringContaining('500 28px "Instrument Sans"'));
     const texts = painted.map((entry) => entry.text);
-    for (const text of ['The 2027 almanac', 'Your 2027', 'Year score', '6.6', 'of 10', 'A supportive year', 'zodiacs.org/2027-yearbook/']) expect(texts, text).toContain(text);
-    // The signs line in mono, broken only between its parts.
-    const signs = painted.filter((entry) => entry.font.includes(STORY_MONO) && entry.text.includes(' in '));
-    expect(signs.map((entry) => entry.text).join(' · ')).toBe('Sun in Leo · Moon in Scorpio · Libra rising');
-    expect(texts.filter((text) => /^[JFMASOND]$/u.test(text)).join('')).toBe('JFMAMJJASOND');
-    // The lockup's capitals, and one line through the twelve months.
-    expect(texts.join(' ')).toMatch(/ZODIACS[\s\S]*ORG/u);
-    expect(paths).toHaveLength(1);
-    expect(paths[0]).toBe(yearbookCoverCardModel(YEAR, MARKS).strip.path);
+    for (const text of ['The 2027 almanac', 'My 2027', 'Sun', 'Moon', 'Rising', 'Year score', '6.6', 'of 10', 'A supportive year', 'Eclipses', 'Mercury retrograde']) expect(texts).toContain(text);
+    expect(painted.find(({ text }) => text === 'My 2027')).toMatchObject({ font: `400 144px ${STORY_SERIF}`, y: 402, tracking: '-3px' });
+    expect(texts.join(' ')).not.toMatch(/Your 2027|zodiacs\.org|yearbook\//iu);
+    expect(texts.slice(-3)).toEqual(['ZODIACS', '·', 'ORG']);
+    expect(paths).toEqual([yearbookCoverCardModel(YEAR, MARKS).strip.path]);
+    const long = await draw(LONG);
+    expect(long.requests).toEqual([]);
+    expect(long.images).toHaveLength(3);
+    for (const { bounds: [x, y, width, height] } of long.images) {
+      expect([y, width, height]).toEqual([COVER_LINES.signs - 32, 64, 64]);
+      expect(y).toBeGreaterThan(402 + 41);
+      expect(x).toBeGreaterThan(60);
+    }
+    expect(long.painted.filter(({ text }) => text === 'Sagittarius').map(({ y }) => y)).toEqual([504, 504, 504]);
   });
 
-  it('turns the lockup’s ring to the reader’s Sun sign, and keeps the brand’s own without one', async () => {
+  it('keeps the numeral ink centred, with equal 24px gaps, including without ink metrics', async () => {
+    for (const score of [0, 2.1, 4.5, 6.6, 9.9, 10]) {
+      for (const mode of ['ink', 'width'] as const) {
+        const { painted } = await draw({ ...YEAR, score }, mode);
+        const number = painted.find((entry) => entry.text === score.toFixed(1))!;
+        const half = number.text.length * 124 * 0.45 / 2 - (mode === 'ink' ? 6 : 0);
+        const shift = mode === 'width' ? 0 : score === 10 ? -4 : 3;
+        expect(number).toMatchObject({ x: 540 + shift, y: 1180, tracking: '-3px', align: 'center', font: `400 124px ${STORY_SERIF}` });
+        expect(painted.find((entry) => entry.text === 'Year score')).toMatchObject({ x: 540 - half - 24, align: 'right', y: 1180 });
+        expect(painted.find((entry) => entry.text === 'of 10')).toMatchObject({ x: 540 + half + 24, align: 'left', y: 1180 });
+        expect(painted.find((entry) => entry.y === 1264)).toMatchObject({ x: 540, font: `italic 400 80px ${STORY_SERIF}` });
+      }
+    }
+  });
+
+  it('draws the Sun ring last and leaves the brand ring and a lower heading without a settled Sun', async () => {
     const ringFills = (arcs: { fill: unknown }[]) => arcs.slice(-TILTED_RING_DOTS.length).map((arc) => arc.fill);
     expect(ringFills((await draw(YEAR)).arcs)).toEqual(tiltedRingDots('leo').map((dot) => dot.fill));
-    expect(ringFills((await draw({ ...JANUARY, sun: null })).arcs)).toEqual(TILTED_RING_DOTS.map((dot) => dot.fill));
+    const none = await draw({ ...JANUARY, sun: null });
+    expect(ringFills(none.arcs)).toEqual(TILTED_RING_DOTS.map((dot) => dot.fill));
+    expect(none.images).toEqual([]);
+    expect(none.painted.slice(0, 2).map(({ y }) => y)).toEqual([330, 446]);
+    expect(none.gradients[3].stops[0][1]).toBe('rgba(182, 212, 228, 0.3)');
   });
 
-  it('paints no name, cover line or birth detail, whatever reaches it', async () => {
-    for (const cover of [YEAR, JANUARY]) {
-      const { painted } = await draw({ ...cover, ...SECRETS } as YearbookCover);
-      const all = painted.map((entry) => entry.text).join(' | ');
-      for (const word of FORBIDDEN) expect(all, word).not.toContain(word);
-      expect(all).not.toMatch(DASHES);
-      expect(all).not.toMatch(/\$|checkout|unlock|preview|full almanac/iu);
+  it('keeps all geometry, text and grain deterministic even with private fields on the input', async () => {
+    const clean = await draw(YEAR);
+    const extra = await draw({ ...YEAR, ...SECRETS });
+    for (const key of ['painted', 'images', 'arcs', 'paths', 'curves', 'gradients', 'strokes'] as const) expect(extra[key]).toEqual(clean[key]);
+    expect(Buffer.from(clean.pixels[0]).equals(Buffer.from(extra.pixels[0]))).toBe(true);
+    expect(clean.pixels[0].length).toBe(256 * 256 * 4);
+    expect(clean.curves).toHaveLength(7 * 4);
+    expect(clean.operations.indexOf('grain')).toBeLessThan(clean.operations.indexOf('stroke'));
+    expect(clean.operations.indexOf('grain')).toBeLessThan(clean.operations.indexOf('text'));
+    expect(clean.strokes.filter(({ width }) => width === 0.7 || width === 0.4)).toHaveLength(144);
+    const stars = clean.arcs.filter(({ fill }) => String(fill).startsWith('rgba(255, 250, 240,'));
+    expect(stars).toHaveLength(620);
+    for (const { x, y, fill } of stars) {
+      const alpha = Number(String(fill).split(', ').at(-1)!.slice(0, -1));
+      if (x > 90 && x < 990 && ((y > 250 && y < 515) || (y > 1100 && y < 1700))) expect(alpha).toBeLessThanOrEqual(0.1);
+      if (Math.hypot(x - 540, y - 790) < 270) expect(alpha).toBeLessThanOrEqual(0.34);
+    }
+    const all = extra.painted.map(({ text }) => text).join(' | ');
+    for (const word of FORBIDDEN) expect(all).not.toContain(word);
+    expect(all).not.toMatch(DASHES);
+    expect(all).not.toMatch(/\$|checkout|unlock|preview|full almanac/iu);
+  });
+
+  it('keeps linework and type when a secondary context or pattern is unavailable', async () => {
+    const clean = await draw(YEAR);
+    for (const mode of ['no canvas', 'no pattern'] as const) {
+      const result = await draw(YEAR, mode);
+      expect(result.operations).not.toContain('grain');
+      expect(result.strokes).toEqual(clean.strokes);
+      expect(result.painted).toEqual(clean.painted);
     }
   });
 
-  it('breaks a long signs line between its parts, never inside one', async () => {
-    const { painted } = await draw(LONG);
-    const lines = painted.filter((entry) => entry.font.includes(STORY_MONO) && entry.text.includes('Sagittarius')).map((entry) => entry.text);
-    expect(lines).toEqual(['Sun in Sagittarius · Moon in Sagittarius', 'Sagittarius rising']);
+  it('fades the season wash to nothing at pace five and draws only the January level for an old link', async () => {
+    for (const cover of [LONG, YEAR, JANUARY]) {
+      const { gradients, operations, strokes, arcs } = await draw(cover);
+      expect(strokes.filter(({ path }) => path).map(({ width }) => width)).toEqual([9, 3.5]);
+      expect(arcs.filter(({ r, fill }) => r === 14 && fill === '#0B1122')).toHaveLength(cover.paces.length);
+      if (cover === JANUARY) {
+        expect(operations).not.toContain('destination-in');
+        expect(arcs.filter(({ r, y }) => r === 7 && y === 1422)).toHaveLength(11);
+      } else {
+        expect(operations).toContain('destination-in');
+        expect(gradients.at(-2)?.stops).toHaveLength(12);
+        expect(gradients.at(-1)).toEqual({
+          coords: [0, 1366, 0, 1478],
+          stops: [[0, 'rgba(255, 248, 239, 0.28)'], [0.5, 'rgba(255, 248, 239, 0)'], [1, 'rgba(255, 248, 239, 0.28)']],
+        });
+      }
+    }
   });
 
-  it('prints the reading’s confidence once, in the basis at the foot under the cadence, apart from the score and the tier, on one signs line or two', async () => {
-    const at = (painted: { text: string; y: number }[], text: string) => {
-      const found = painted.filter((entry) => entry.text === text);
-      expect(found, text).toHaveLength(1);
-      return found[0].y;
-    };
-    const feet: number[][] = [];
-    for (const cover of [YEAR, JANUARY, LONG]) {
+  it('keeps the basis and single confidence line below the months and inside the story safe area', async () => {
+    for (const cover of [YEAR, JANUARY, LONG, { ...JANUARY, sun: null }]) {
       const { painted } = await draw(cover);
-      const model = yearbookCoverCardModel(cover, MARKS);
-      const basis = yearbookCoverBasis(cover.confidence);
-      expect(model.basis).toBe(basis);
-      expect(basis).toBe(`Slow planets across 2027 · Reading confidence ${cover.confidence}%`);
-      // Once, in the basis, in the strip's mono and muted ink: never beside the score or the tier.
-      const labels = painted.filter((entry) => entry.text.includes('Reading confidence'));
-      expect(labels.map((entry) => entry.text)).toEqual([basis]);
-      expect(labels[0].font).toBe(`400 22px ${STORY_MONO}`);
-      expect(labels[0].fill).toBe(STORY_INK_2);
-      const score = at(painted, model.score);
-      const tier = at(painted, model.tier);
-      const initials = [...new Set(painted.filter((entry) => /^[JFMASOND]$/u.test(entry.text)).map((entry) => entry.y))];
-      expect(initials).toHaveLength(1);
-      const line = at(painted, basis);
-      const address = at(painted, model.address);
-      // From the top: the score, the tier, the strip and its initials, the basis, the address and the lockup, each clear of the next.
-      expect(tier - score).toBeGreaterThanOrEqual(60);
-      expect(initials[0] - tier).toBeGreaterThanOrEqual(200);
-      expect(line - initials[0]).toBeGreaterThanOrEqual(40);
-      expect(address - line).toBeGreaterThanOrEqual(60);
-      expect(STORY_LOCKUP.centerY - address).toBeGreaterThanOrEqual(40);
-      // A second signs line makes its room above the signs: the kicker stays in the safe area, and nothing under the signs moves.
-      expect(at(painted, model.kicker) - 44 * 0.75).toBeGreaterThanOrEqual(STORY_SAFE.top);
-      expect(address).toBeLessThanOrEqual(STORY_SAFE.bottom);
-      feet.push([score, tier, initials[0], line, address]);
+      const labels = painted.filter(({ text }) => text.includes('Reading confidence'));
+      expect(labels).toHaveLength(1);
+      expect(labels[0]).toMatchObject({ text: yearbookCoverBasis(cover.confidence), y: 1604, font: `400 26px ${STORY_MONO}`, fill: '#AEBAD2' });
+      const initials = painted.filter(({ text }) => /^[JFMASOND]$/u.test(text));
+      expect(initials.map(({ text }) => text).join('')).toBe('JFMAMJJASOND');
+      expect(initials.every(({ font, y }) => y === 1550 && font.startsWith('500 28px "Instrument Sans"'))).toBe(true);
+      expect(labels[0].y - COVER_LINES.tier).toBe(340);
+      expect(painted[0].y - 42 * 0.75).toBeGreaterThanOrEqual(STORY_SAFE.top);
+      expect(painted.at(-1)!.y).toBeCloseTo(1664 + 41 * 10 / 11 * 0.65 / 2);
+      expect(COVER_LINES.lockup + 31).toBeLessThanOrEqual(STORY_SAFE.bottom);
     }
-    expect(feet[0]).toEqual([COVER_LINES.score, COVER_LINES.tier, COVER_LINES.initials, COVER_LINES.basis, COVER_LINES.address]);
-    expect(feet[2]).toEqual(feet[0]);
   });
 });
