@@ -1278,7 +1278,7 @@ for (const artifact of ['/llms.txt', '/llms-full.txt', '/registry/zodiacs.regist
   // Every forecast carries its reading confidence (AGENTS.md, ZOD-431): the
   // English horoscopes hub, each sign's reading pages and Today's notes from
   // each sign print the Sun-sign label once, with the note that explains it.
-  const englishForecastPages = ['today/index.html', 'horoscopes/index.html', ...ZODIAC_SIGN_SLUGS.flatMap((slug) =>
+  const englishForecastPages = ['today/index.html', 'horoscopes/index.html', 'horoscopes/2027/index.html', ...ZODIAC_SIGN_SLUGS.flatMap((slug) =>
     ['', 'tomorrow/', 'weekly/', 'monthly/', 'love/', 'career/', '2026/', '2027/']
       .map((surface) => `horoscopes/${slug}/${surface}index.html`))];
   for (const page of englishForecastPages) {
@@ -1289,6 +1289,24 @@ for (const artifact of ['/llms.txt', '/llms-full.txt', '/registry/zodiacs.regist
     const text = labels[0][1].replace(/<[^>]+>/gu, '');
     if (!text.startsWith('Reading confidence 40%. ') || !text.includes('It is not the chance that anything happens.')) {
       fail(`${page}: the reading confidence label reads "${text}"`);
+    }
+  }
+}
+{
+  // The 2027 hub links all twelve 2027 readings, and each reading links back, names the rising sign tool and
+  // carries the note on Mars's sign changes between its stations.
+  const hub = await readFile(resolve(root, 'horoscopes/2027/index.html'), 'utf8').catch(() => null);
+  if (hub === null) fail('horoscopes/2027/index.html: missing');
+  else {
+    if (canonicalHref(hub) !== 'https://zodiacs.org/horoscopes/2027/') fail('/horoscopes/2027/: canonical is not its own URL');
+    for (const slug of ZODIAC_SIGN_SLUGS) {
+      if (!hub.includes(`href="/horoscopes/${slug}/2027/"`)) fail(`/horoscopes/2027/: no link to the ${slug} 2027 reading`);
+    }
+  }
+  for (const slug of ZODIAC_SIGN_SLUGS) {
+    const html = await readFile(resolve(root, `horoscopes/${slug}/2027/index.html`), 'utf8').catch(() => '');
+    for (const needle of ['href="/horoscopes/2027/"', 'href="/rising-sign/"', 'data-mars-bridge', 'data-rising-first']) {
+      if (!html.includes(needle)) fail(`/horoscopes/${slug}/2027/: missing ${needle}`);
     }
   }
 }
@@ -1544,7 +1562,8 @@ const sitemapPolicy = {
   // +1 for /support/, the support page, linked from /about/.
   // +1 for /app/privacy/, the iPhone app policy linked from /support/.
   // +1 for /2027-yearbook/, the English-only 2027 almanac (January free, the rest behind a one-time unlock).
-  total: 1541 + (dailyPublishedDays.length + (dailyPublishedDays.length ? 1 : 0)) * 6 + Number(registryAuraIndexed) + Number(raceIndexed) + Number(trophyHallIndexed)
+  // +1 for /horoscopes/2027/, the English-only hub of the twelve 2027 horoscopes.
+  total: 1542 + (dailyPublishedDays.length + (dailyPublishedDays.length ? 1 : 0)) * 6 + Number(registryAuraIndexed) + Number(raceIndexed) + Number(trophyHallIndexed)
     + Number(yearScoreIndexed) + Number(birthdayReportIndexed) + Number(vedicSignsIndexed) + Number(retrogradesForYouIndexed) + Number(astrocartographyIndexed) + Number(yourDayIndexed) + Number(goodDaysIndexed) + Number(tarotIndexed)
     + listedEventPaths.size + indexablePeoplePaths.size
     // +3 natal aspect pair pages once their publication record is released.

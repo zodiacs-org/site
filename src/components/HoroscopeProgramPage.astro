@@ -39,6 +39,15 @@ import {
   type HoroscopeProgramPageReading,
   type HoroscopeSkyPlanet,
 } from '../lib/horoscope-page-data';
+import {
+  RISING_SIGN_PATH,
+  YEAR_2027_HUB_PATH,
+  YEAR_2027_PAGES_UPDATED,
+  YEAR_2027_Q1_LABEL,
+  marsBridge2027,
+  marsIngressRows2027,
+  risingFirstCopy,
+} from '../lib/horoscope-year-2027';
 
 interface Props {
   signSlug: string;
@@ -170,6 +179,15 @@ const path = surfacePath(sign.slug, surface);
 // The 2026 pages have no art card of their own yet, so they share the sign guide's.
 const ogImage = surface === 'year2026' ? signArtCard(sign.slug) : horoscopeArtCard(sign.slug, surface);
 const pageYear = horoscopePageYear(surface);
+// The 2027 pages lead with the rising sign: a reading counts its houses from
+// the sign it is written for, as whole sign houses count from a rising sign.
+const risingFirst = surface === 'year';
+const rising = risingFirst ? risingFirstCopy(sign.name) : null;
+const marsBridge = risingFirst ? marsBridge2027(sign.slug) : '';
+const isMarsBridgeSection = (heading: string) => risingFirst && heading.startsWith(`${YEAR_2027_Q1_LABEL} · `);
+if (risingFirst && reading.sections.filter((section) => isMarsBridgeSection(section.heading)).length !== 1) {
+  throw new Error(`${sign.slug} 2027: expected one ${YEAR_2027_Q1_LABEL} section for the Mars note`);
+}
 const canonicalUrl = `https://zodiacs.org${path}`;
 const hasEditorial = Astro.slots.has('editorial');
 const hasEnhancement = Astro.slots.has('enhancement');
@@ -219,12 +237,16 @@ const moreRows: Array<{ key: SurfaceKey; title: string; note: string; teaser: st
 const switchKeys: SurfaceKey[] = ['today', 'weekly', 'monthly'];
 const moreList = moreRows.filter((row) => row.key !== surface || !switchKeys.includes(row.key));
 
-const faq = [
+const faq: Array<{ q: string; a: string; link?: { href: string; label: string } }> = [
   {
     q: `What does this ${sign.name} ${meta.nav.toLowerCase()} horoscope cover?`,
-    a: displayText(meta.faq),
+    a: displayText(rising ? rising.faqCover : meta.faq),
   },
-  {
+  rising ? {
+    q: `Is this reading only for people with ${sign.name} as their Sun sign?`,
+    a: rising.faqAnswer,
+    link: { href: RISING_SIGN_PATH, label: rising.faqLinkLabel },
+  } : {
     q: `Is this reading only for people with ${sign.name} as their Sun sign?`,
     a: `Start with ${sign.name} as your Sun sign. If you know your rising sign, read that too; your full birth chart gives the most personal picture.`,
   },
@@ -241,7 +263,8 @@ const jsonLd = [
     description: displayText(reading.description),
     url: canonicalUrl,
     datePublished: reading.datePublished,
-    dateModified: reading.dateModified,
+    // The English 2027 pages changed on their own day; the translated pages keep the reading's dates.
+    dateModified: risingFirst ? `${YEAR_2027_PAGES_UPDATED}T00:00:00.000Z` : reading.dateModified,
     author: EDITOR_AUTHOR,
     publisher: { '@id': 'https://zodiacs.org/#org' },
     mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
@@ -301,7 +324,12 @@ const fallbackSky: HoroscopeSkyPlanet[] = reading.skyStrip.markers.map((marker, 
   date: marker.datetime ? shortDate(marker.datetime) : '',
   at: marker.datetime ?? reading.datePublished,
 }));
-const skyRows = (reading.sky && reading.sky.length > 0 ? reading.sky : fallbackSky).map((row) => {
+// The 2027 pages add Mars's two sign changes between its stations, in date order.
+const baseSky = reading.sky && reading.sky.length > 0 ? reading.sky : fallbackSky;
+const skySource = risingFirst && reading.sky && reading.sky.length > 0
+  ? [...reading.sky, ...marsIngressRows2027(sign.slug)].sort((left, right) => left.at.localeCompare(right.at))
+  : baseSky;
+const skyRows = skySource.map((row) => {
   const hue = row.sign ? signBySlug(row.sign).hue : 'var(--ink-2)';
   const sameEditionMoon = row.body === 'Moon' && row.at.slice(0, 10) === daily.date && !row.detail.startsWith('Exact');
   const detail = sameEditionMoon && row.detail === daily.moon.phase
@@ -368,9 +396,9 @@ const edgeMoon = readingMoon
   ? { sign: readingMoon.sign as string }
   : surface === 'today' ? daily.bodies.find((body) => body.body === 'Moon') : undefined;
 const moonHouse = edgeMoon ? ((SIGNS.findIndex((entry) => entry.slug === edgeMoon.sign) - signIndex + 12) % 12) + 1 : null;
-const ctaLede = edgeMoon && moonHouse
+const ctaLede = rising ? rising.ctaLede : (edgeMoon && moonHouse
   ? `This reading counts the wheel from ${sign.name}, so the Moon in ${capitalize(edgeMoon.sign)} falls in the part linked with ${HOUSE_THEME[moonHouse]}. Your birth chart counts from your own rising sign, so the same Moon may touch a different part of your life.`
-  : `This reading counts the wheel from ${sign.name}. Your birth chart counts from your own rising sign, so the same sky may touch a different part of your life.`;
+  : `This reading counts the wheel from ${sign.name}. Your birth chart counts from your own rising sign, so the same sky may touch a different part of your life.`);
 ---
 <Base
   inlineCriticalCss
@@ -538,6 +566,14 @@ const ctaLede = edgeMoon && moonHouse
         <h2 id="reading-heading" class="hz-note__title">
           {editionDate ? <EditionText current={reading.intro} editionDate={editionDate} /> : reading.intro}
         </h2>
+        {rising && (
+          <p class="hz-rising" data-rising-first>
+            {rising.lead}{' '}
+            <a href={RISING_SIGN_PATH}>{rising.faqLinkLabel}</a>
+            <span aria-hidden="true"> · </span>
+            <a href={YEAR_2027_HUB_PATH}>{rising.hubLinkLabel}</a>
+          </p>
+        )}
 
         {hasEditorial && (
           <div class="program__editorial prose hz-note__body hz-note__prose">
@@ -562,6 +598,7 @@ const ctaLede = edgeMoon && moonHouse
                   <p class:list={[index === 0 && 'dropcap']}>
                     {editionDate ? <EditionText current={section.body} editionDate={editionDate} /> : section.body}
                   </p>
+                  {isMarsBridgeSection(section.heading) && <p class="hz-bridge" data-mars-bridge>{marsBridge}</p>}
                 </section>
               );
             })}
@@ -575,7 +612,7 @@ const ctaLede = edgeMoon && moonHouse
         {hasEnhancement && <slot name="enhancement" />}
 
         <p class="hz-note__foot">
-          Written for {sign.name} as a Sun sign. The sky positions are calculated; their meaning is an astrological interpretation. Use what helps you reflect, without treating it as a prediction of events.{' '}
+          {rising ? rising.foot : `Written for ${sign.name} as a Sun sign.`} The sky positions are calculated; their meaning is an astrological interpretation. Use what helps you reflect, without treating it as a prediction of events.{' '}
           <a href="/methodology/">How our readings are written</a>
         </p>
 
@@ -679,7 +716,7 @@ const ctaLede = edgeMoon && moonHouse
           <figcaption>{wheelCaption}</figcaption>
         </figure>
         <div class="hz-cta__head">
-          <span class="kicker">Beyond your Sun sign</span>
+          <span class="kicker">{rising ? rising.ctaKicker : 'Beyond your Sun sign'}</span>
           <h2 id="chart-cta-heading" class="h-2">See where this sky falls in your own chart.</h2>
         </div>
         <div class="hz-cta__body">
@@ -731,7 +768,9 @@ const ctaLede = edgeMoon && moonHouse
           <h2 id="signs-heading" class="h-2">Read another sign</h2>
           <p>{surface === 'today' ? 'Today’s reading for all twelve signs, written from the same sky.' : `The ${meta.nav.toLowerCase()} reading for all twelve signs, written from the same sky.`}</p>
         </div>
-        <a class="textlink only-desktop" href="/horoscopes/">All horoscopes <span class="arr">→</span></a>
+        {risingFirst
+          ? <a class="textlink only-desktop" href={YEAR_2027_HUB_PATH}>All twelve 2027 horoscopes <span class="arr">→</span></a>
+          : <a class="textlink only-desktop" href="/horoscopes/">All horoscopes <span class="arr">→</span></a>}
       </div>
       <nav class="program__signs" aria-label={`Other signs for ${meta.nav.toLowerCase()} horoscopes`}>
         <ul class="signgrid">
@@ -759,10 +798,10 @@ const ctaLede = edgeMoon && moonHouse
         <p>More on our approach: <a href="/methodology/">editorial standards and method</a>.</p>
       </div>
       <div class="kfaq">
-        {faq.map(({ q, a }, index) => (
+        {faq.map(({ q, a, link }, index) => (
           <details open={index === 0}>
             <summary>{q}</summary>
-            <p>{a}</p>
+            <p>{a}{link && <>{' '}<a href={link.href}>{link.label}</a></>}</p>
           </details>
         ))}
       </div>
@@ -1028,6 +1067,10 @@ const ctaLede = edgeMoon && moonHouse
   }
   .hz-note__foot a { color: var(--muted); text-underline-offset: 3px; }
   .hz-confidence { max-width: 62ch; margin: 16px 0 0; font-size: 14px; color: var(--ink-2, #b9bfcc); }
+  .hz-rising { max-width: 62ch; margin: 18px 0 0; color: var(--ink-2, #b9bfcc); font-size: 0.9375rem; line-height: 1.6; }
+  .hz-rising a { color: var(--ink-1); text-underline-offset: 3px; }
+  /* Out-ranks .hz-note__part p, the reading's serif, at every width. */
+  .hz-note__part .hz-bridge { max-width: 62ch; margin-top: 16px; padding-left: 14px; border-left: 2px solid color-mix(in oklab, var(--sign) 45%, transparent); color: var(--ink-2, #b9bfcc); font-family: var(--font-sans); font-size: 0.9375rem; line-height: 1.6; }
   .hz-note > :global(.identity-share) { margin-top: 18px; }
   .hz-note > :global(.ask-guide-line) { margin-top: 18px; font-size: 0.9375rem; }
   /* Guide's ready questions stay one quiet row under the line. */

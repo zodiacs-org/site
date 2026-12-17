@@ -29,6 +29,8 @@ const FIXTURE = [...new Set([
     ...CHINESE_ZODIAC_PATHS,
     ...eventsPublication.pages.map((page) => page.path),
   ].map((path) => `${locale}${path}`)),
+  // The 2027 horoscope hub is English only.
+  '/horoscopes/2027/',
   '/terminal/', '/terminal/research/', '/astrofolio/', '/registry/', '/registry/aries/', '/registry/technical/',
   // The Mandarin editions publish only the Chinese zodiac guide.
   ...['/zh-hans', '/zh-hant'].flatMap((locale) => ['/learn/chinese-zodiac/', '/learn/chinese-zodiac/rat/'].map((path) => `${locale}${path}`)),
@@ -72,6 +74,7 @@ describe('section sitemaps', () => {
     expect(sitemapSection('/learn/chinese-zodiac/')).toBe('chinese-zodiac');
     expect(sitemapSection('/learn/chinese-zodiac/rat/')).toBe('chinese-zodiac');
     expect(sitemapSection('/horoscopes/aries/tomorrow/')).toBe('horoscopes');
+    expect(sitemapSection('/horoscopes/2027/')).toBe('horoscopes');
     expect(sitemapSection('/new-moon/2026-11-09/')).toBe('sky-events');
     expect(sitemapSection('/full-moon/2026-11-24/')).toBe('sky-events');
     expect(sitemapSection('/eclipses/2027/')).toBe('sky-events');
