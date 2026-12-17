@@ -533,7 +533,7 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
     .bc-anat__wheel { width: 100%; max-width: 520px; margin-inline: auto; }
     .bc-nt { grid-template-columns: minmax(0, 1fr); }
   }
-  @media (max-width: 760px) {
+  @media (max-width: 919.5px) {
     .bc-crumbs { margin-bottom: 8px; font-size: 12px; }
     .bc-title { font-size: clamp(2.05rem, 8.5vw, 2.5rem); }
     .bc-lede { margin-top: 8px; font-size: 0.98rem; line-height: 1.42; }
@@ -599,7 +599,7 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
     .bc-pos-head .kfacts { display: none; }
   }
 
-  @media (width < 720px) {
+  @media (width < 920px) {
     /* Choosing a city moves focus to the read-only confirmation. A
        smaller font there zooms iOS Safari in and clips the next result. */
     .bc-main .calc__form .place__chip-value { font-size: max(16px, 1rem); }
@@ -611,6 +611,17 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
     .bc-title { font-size: 1.875rem; }
     .bc-main .calc__fields > .field + .field { margin-top: 10px; }
     .bc-main .calc__submit { margin-top: 12px; }
+  }
+  @media (641px <= width < 920px) {
+    .bc-hero .bc-grid { max-width: 700px; }
+    .bc-title { font-size: 2.5rem; }
+    .bc-lede { max-width: 52ch; font-size: 1.06rem; }
+    .bc-main .calc .calc__form.shell > .calc__core { padding: 24px; }
+    .bc-main .calc__submit { width: 100%; }
+    .bc-main .chart-glance { gap: 12px; }
+    .bc-main .chart-glance__choices { gap: 12px; }
+    .bc-main .chart-glance__reading p { text-wrap: balance; }
+    .bc-main .calc__result:has(.chart-reveal) .xplr__wheelbox { max-width: clamp(224px,100svh - 448px,510px); }
   }
 </style>
 

@@ -479,7 +479,7 @@
   /* Keyboard focus makes the card visible even during its delay. */
   [data-wheel-reveal="first"] .three-card:focus-within { opacity: 1 !important; transform: none !important; }
 }
-@media (width < 720px) and (prefers-reduced-motion: no-preference) {
+@media (width < 920px) and (prefers-reduced-motion: no-preference) {
   .wheel--settle .wheel__sign-ring,
   .wheel--settle .wheel__body { animation-name: wheel-fade; }
 }

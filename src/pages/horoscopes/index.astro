@@ -47,7 +47,7 @@ const cards = SIGNS.map((sign) => {
 const yours = `:is(${SIGNS.map((sign) => `:root[data-your-sign="${sign.slug}"] .horo-card[data-sign="${sign.slug}"]`).join(',')})`;
 const yourSignCss = [
   ...SIGNS.map((sign) => `.horo-card[data-sign="${sign.slug}"]{--horo-art:url('/assets/sign-card/${sign.slug}-720.webp?v=vespro')}`),
-  `@media (max-width:640px){`,
+  `@media (max-width:919.5px){`,
   ...SIGNS.map((sign) => `:root[data-your-sign="${sign.slug}"] .horo-picker a[data-name="${sign.name}"]{border-color:var(--sign);color:var(--sign)}`),
   // Row one is held for the remembered sign from the first byte: the empty
   // box keeps the other eleven out of it while the list is still arriving.
@@ -72,7 +72,7 @@ const yourSignCss = [
     slugs: SIGNS.map((sign) => sign.slug),
     signCard: (slug) => `.horo-card[data-sign="${slug}"]`,
     card: yours,
-    maxWidth: 640,
+    maxWidth: 919.5,
   }),
 ].join('');
 
@@ -155,7 +155,7 @@ const jsonLd = [
         <article data-sun={sign.slug} hidden style={`--sign:${sign.hue}`}>
           <div class="horo-painting" aria-hidden="true">
             <picture>
-              <source media="(max-width: 719px)" data-srcset={`/assets/sign-art/${sign.slug}-1200.webp`} />
+              <source media="(max-width: 919.5px)" data-srcset={`/assets/sign-art/${sign.slug}-1200.webp`} />
               <img alt="" width="1200" height="800" />
             </picture>
           </div>
@@ -280,7 +280,7 @@ const jsonLd = [
 <style>
   .horo-personal { display: none; }
 
-  @media (max-width: 719px) {
+  @media (max-width: 919.5px) {
     :global(body:has(.horo-personal:not([hidden])) .zguide-launcher) { display:none; }
     :global(html[data-horo-reading]) .horo-personal { display:block; }
     :global(html[data-horo-reading]) .horo-personal[hidden] { visibility:hidden; }
@@ -412,7 +412,7 @@ const jsonLd = [
 
   /* A direct route to all twelve signs. Keep the remembered reading
      at the head of the previews, below the picker. */
-  @media (max-width: 640px) {
+  @media (max-width: 919.5px) {
     .horo-hero { margin-bottom: 18px; }
     .horo-hero h1 { margin: 6px 0 8px; font-size: 2.25rem; }
     .horo-hero p { font-size: 1rem; line-height: 1.5; }
@@ -459,7 +459,7 @@ const jsonLd = [
     .horo-card:active { background: rgba(198, 204, 218, 0.04); }
   }
 
-  @media (max-width: 640px) {
+  @media (max-width: 919.5px) {
     section:has(> .horo-hero) { padding-top: 12px; }
     .horo-hero p:not(.dateline) { display: none; }
     .horo-picker { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; }
@@ -477,5 +477,21 @@ const jsonLd = [
     }
     .horo-picker a:active { background: color-mix(in oklab,var(--sign) 14%,var(--void-1)); }
     .horo-picker a :global(.sign-icon) { width: 30px; height: 30px; }
+  }
+
+  @media (641px <= width < 920px) {
+    section:has(> .horo-hero) { max-width: 744px; padding-top: 24px; }
+    section .horo-hero { max-width: none; display: flex; flex-wrap: wrap; gap: 4px 16px; align-items: baseline; justify-content: space-between; }
+    section .horo-hero p.dateline { margin: 0; }
+    .horo-hero h1 { font-size: 2.625rem; }
+    .horo-picker { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 12px; }
+    .horo-picker a { min-height: clamp(78px,10svh,100px); font-size: .95rem; gap: 8px; }
+    .horo-picker a :global(.sign-icon) { width: 36px; height: 36px; }
+    .horo-personal article { padding: 0 26px 24px; }
+    .horo-painting { margin-inline: -26px; aspect-ratio: 2.3; }
+    .horo-painting img { width: 100%; }
+    .horo-personal article p { min-height: 2lh; font-size: 1.25rem; }
+    .horo-card__today { font-size: 1rem; }
+    .horo-card { padding-block: 20px; column-gap: 16px; }
   }
 </style>

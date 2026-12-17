@@ -174,6 +174,36 @@ try { await withPreview({ port: 8784 }, async baseURL => {
     };
     try {
       await journey('startup-input', page => earlyTyping(page, baseURL, engine));
+      await journey('tablet-reading', async page => {
+        // The embedded browser can be resized without a navigation. A fresh
+        // tab has a sign picker and an unsaved chart carries into both tabs.
+        await page.setViewportSize({ width: 919, height: 890 });
+        await page.goto(new URL('/today/', baseURL).href);
+        await page.locator('[data-today-state="empty"]').waitFor();
+        check('The last sign fits above the dock on a tablet', await page.locator('.today-sign').last().evaluate(el =>
+          el.getBoundingClientRect().bottom <= document.querySelector('.mobile-dock').getBoundingClientRect().top));
+        await page.goto(new URL('/birth-chart/', baseURL).href);
+        await calculate(page);
+        await page.setViewportSize({ width: 920, height: 890 });
+        await page.locator('.chart-glance').waitFor({ state: 'hidden' });
+        await page.setViewportSize({ width: 765, height: 890 });
+        await page.locator('.chart-glance').waitFor();
+        await page.locator('.mobile-dock a[href="/today/"]').click();
+        await page.locator('.focus-days button').first().waitFor();
+        check('Tablet Today keeps five days', await page.locator('.focus-days button').count() === 5);
+        await fits(page, 'Tablet Today');
+        await page.locator('.mobile-dock a[href="/horoscopes/"]').click();
+        const art = page.locator('.horo-painting img:visible');
+        await art.waitFor();
+        await art.evaluate(img => img.decode());
+        check('Tablet horoscope uses the full painting', await art.evaluate(img => img.naturalWidth === 1200));
+        await page.setViewportSize({ width: 919, height: 890 });
+        check('Tablet picker retains all twelve signs', await page.locator('.horo-picker a:visible').count() === 12);
+        await fits(page, 'Tablet horoscopes');
+        await page.setViewportSize({ width: 920, height: 890 });
+        await page.locator('.horo-personal').waitFor({ state: 'hidden' });
+        await page.locator('.horo-jump-label').waitFor();
+      });
       await journey('quick-horoscope', async page => {
         await page.goto(baseURL);
         await page.getByRole('link', { name: 'See your horoscope', exact: true }).click();

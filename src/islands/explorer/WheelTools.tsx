@@ -136,9 +136,9 @@ export default function WheelTools({ scene, placement }: { scene: ChartSceneMode
       toggle.current?.focus({ preventScroll: true });
     }
   }, [zoom]);
-  const [compact, setCompact] = useState(() => globalThis.matchMedia?.('(width < 720px)').matches);
+  const [compact, setCompact] = useState(() => globalThis.matchMedia?.('(width < 920px)').matches);
   useEffect(() => {
-    const query = globalThis.matchMedia?.('(width < 720px)');
+    const query = globalThis.matchMedia?.('(width < 920px)');
     if (!query) return;
     const update = () => setCompact(query.matches);
     update();
