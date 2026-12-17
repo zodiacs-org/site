@@ -9,7 +9,7 @@
  * tab bar. Two short lines, the question and then the step, in a 44px tap
  * area. Phones only, as the cards are.
  */
-@media (max-width: 760px) {
+@media (max-width: 919.5px) {
   .today-cards__exact {
     display: flex;
     justify-content: center;
@@ -44,7 +44,7 @@
   }
   .today-cards__exact a:focus-visible { outline: 2px solid var(--ink-0); outline-offset: 0; }
 }
-@media (max-width: 760px) and (prefers-reduced-motion: reduce) {
+@media (max-width: 919.5px) and (prefers-reduced-motion: reduce) {
   .today-cards__exact,
   .today-cards[data-today-cards-ended] .today-cards__exact { transition: none; }
 }

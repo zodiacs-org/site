@@ -88,12 +88,12 @@ const signCardGlide = signCardGlideCss({
   slugs: SIGNS.map((sign) => sign.slug),
   signCard: (slug) => `:is(.today-sign-reading[data-today-sun-sign="${slug}"], .today-cards__row[data-sign="${slug}"])`,
   card: ':is(:root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-reading--compact, .today-sign-reading:not(.today-sign-reading--compact), .today-cards__card)',
-  maxWidth: 760,
+  maxWidth: 919.5,
   enter: 'today-art-in',
 });
 // On a phone, the one sign's cards that show: the sign the head script
 // found, or one just picked in the brief (data-today-picked).
-const todayCardsRowCss = `@media (max-width: 760px){${SIGNS.map((sign) => (
+const todayCardsRowCss = `@media (max-width: 919.5px){${SIGNS.map((sign) => (
   `:root[data-today-sun-sign="${sign.slug}"] .today-fallback:not([data-today-picked]) .today-cards__row[data-sign="${sign.slug}"],`
   + `.today-fallback[data-today-picked="${sign.slug}"] .today-cards__row[data-sign="${sign.slug}"]`
 )).join(',')}{display:flex}}`;
@@ -871,7 +871,7 @@ const monthDay = (iso: string) => ({
   .today-signs__about { display: grid; gap: 8px; min-width: 0; max-width: 820px; }
   .today-signs__about p { max-width: 64ch; margin: 0; color: var(--muted); font-size: var(--text-sm); line-height: 1.6; text-wrap: pretty; }
   .today-signs__about .today-confidence { color: var(--ink-2, #b9bfcc); }
-  @media (max-width: 760px) { .today-hide-m { display: none; } }
+  @media (max-width: 919.5px) { .today-hide-m { display: none; } }
 
   /* ── 1. Hero: the day in one sentence, the wheel beside it ─────── */
   .today-hero {
@@ -1738,13 +1738,13 @@ const monthDay = (iso: string) => ({
     .today-rt__row { grid-template-columns: 200px minmax(0, 1fr); }
     .today-fallback__personalize { flex-direction: column; align-items: flex-start; }
   }
-  @media (max-width: 860px) {
+  @media (max-width: 919.5px) {
     .today-hero { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-top: 104px; }
     .today-hero__body { padding-top: 0; }
     .today-hero__wheel { width: 100%; max-width: 520px; margin-inline: auto; }
     .today-method { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   }
-  @media (max-width: 760px) {
+  @media (max-width: 919.5px) {
     .today-hero {
       gap: 36px;
       margin: calc(8px - var(--nav-space, 64px)) 8px 0;
@@ -1829,7 +1829,7 @@ const monthDay = (iso: string) => ({
      follows at once, on that sign's painting. Source order is the screen
      order from the opening through the note, so nothing that arrives later
      in the response can move what is already painted. */
-  @media (max-width: 760px) {
+  @media (max-width: 919.5px) {
     .today-hero {
       display: block;
       padding: 70px 20px 14px;
@@ -2289,7 +2289,7 @@ const monthDay = (iso: string) => ({
      reading cards leave it (above); here its heading is a little smaller, so
      the ending, with its button, is never the card that makes the row
      taller. Taller screens keep the cards as they are. */
-  @media (max-width: 760px) and (max-height: 700px) {
+  @media (max-width: 919.5px) and (max-height: 700px) {
     .today-cards__card { --art-h: max(96px, min(clamp(128px, calc(46svh - 170px), 218px), calc(65vw - 56px), calc(100svh - 522px))); }
     :root[data-edition-state="dated"] .today-cards__card { --art-h: max(80px, min(clamp(128px, calc(46svh - 170px), 218px), calc(65vw - 56px), calc(100svh - 556px))); }
     .today-cards__end .today-cards__done { font-size: 1.75rem; }
@@ -2333,8 +2333,30 @@ const monthDay = (iso: string) => ({
     .today-cards__card::before { animation: none; }
   }
 
+  @media (761px <= width < 920px) {
+    .today-hero { background-image: url('/assets/art/today-sunrise-1200.webp'); }
+  }
+  @media (641px <= width < 920px) {
+    .today-signs { max-width: 712px; }
+    .today-hero .today-hero__lede { max-width: 44ch; font-size: 1.125rem; }
+    .today-hero .today-hero__body { max-width: 712px; margin-inline: auto; }
+    .focus-deck .focus-hero { border-radius: 22px 22px 0 0; overflow: hidden; }
+    .focus-deck .focus-hero::after {
+      background: linear-gradient(0deg,var(--void-0),transparent 45%),
+        linear-gradient(90deg,var(--void-0),rgb(6 7 9 / .6) 33%,transparent 76%,var(--void-0));
+    }
+    .today-reading--resolved .focus-hero, .focus-pending .focus-hero { margin-inline: 0; }
+    .focus-deck .focus-date { padding: clamp(8px, 100svh - 668px, 32px) 0 0; }
+    @media (min-height: 760px) {
+      .focus-deck .focus-date time { font-size: 3.25rem; }
+    }
+    .focus-deck .focus-caption { left: 0; }
+    .focus-deck .focus-days { gap: 12px; margin-bottom: 28px; }
+    .focus-deck .focus-days button { min-height: 72px; font-size: .9375rem; }
+    .focus-deck .focus-note { font-size: 1.25rem; text-wrap: balance; }
+  }
   .focus-deck, .focus-pending { display: none; }
-  @media (max-width: 719px) {
+  @media (max-width: 919.5px) {
     :root[data-today-saved-chart] .today-hero { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
     :root[data-today-saved-chart] .today-hero__actions,
     :root[data-today-saved-chart] .today-signs > .today-head,

@@ -972,7 +972,7 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']
     .map((loc) => [loc, '2026-12-10'] as const),
   // Above-the-fold birth chart form layout, post-chart full-width level bar, and PersonalSkyEmblem (ZOD-423, ZOD-426).
-  ['/birth-chart/', '2026-12-07'] as const,
+  ['/birth-chart/', '2026-12-17'] as const,
   // Returning Home SkyHorizonArc and ZOD-449 cold hero (ZOD-424 / ZOD-426 / ZOD-449).
   ['/', '2026-12-07'] as const,
   // The owner's picture of Mercury under its retrograde loop behind the headline (src/components/art/HeroArt.astro)
