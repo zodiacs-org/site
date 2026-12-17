@@ -760,7 +760,9 @@
       "target": "yücelim"
     },
     "detriment": {
-      "target": "zararlı"
+      "target": "zarar",
+      "predicate": "zarardadır",
+      "note": "Owner's term, locked: \"Mars Terazi'de zarardadır\", \"zarar\" (noun), \"zararda\" (in detriment). Not \"zararlı\" (it reads as \"harmful\") and never \"sürgün\"."
     },
     "fall": {
       "target": "düşüş"
@@ -910,6 +912,27 @@
     "openMenu": "Menüyü aç",
     "closeMenu": "Menüyü kapat",
     "languageName": "Türkçe"
+  },
+  "pairHeadings": {
+    "locked": true,
+    "note": "Canonical H2s of every Turkish sign pair page (src/content/pairs twins), in this order, byte for byte. Each target stands in the place of the English heading beside it. scripts/i18n-staging-check.mjs holds staged pairs/ pages to this list and holds the English twins to the English column; a change needs the script's PAIR_LOCKS, this list and the owner's yes together.",
+    "headings": [
+      { "en": "How this pairing runs", "target": "Bu çift nasıl işler" },
+      { "en": "In love", "target": "Aşkta" },
+      { "en": "Where it grinds", "target": "Nerede sürtüşme çıkar" },
+      { "en": "What makes it last", "target": "Neyle uzun sürer" }
+    ]
+  },
+  "pairTitle": {
+    "locked": true,
+    "note": "Canonical title of every Turkish sign pair page: {A} and {B} are the signs' nominative names from signs.*.target, in zodiac order, so Terazi, Yay, Kova and Balık always read \"X burcu\" (\"Terazi ve Yay burcu uyumu\"). A pair of the same sign repeats it (\"Koç ve Koç burcu uyumu\"). The title stays within 60 characters.",
+    "en": "{A} and {B} compatibility",
+    "pattern": "{A} ve {B} burcu uyumu"
+  },
+  "dignityTerms": {
+    "neverUse": ["sürgün"],
+    "avoidInDignitySentences": ["zararlı"],
+    "note": "Detriment is \"zarar\", \"zararda\" or the predicate \"zarardadır\", and fall is \"düşüş\" (additionalTerms). \"Sürgün\" (exile) is never used for either, in content or in catalog.json, with or without the diacritics. \"Zararlı\" (harmful) is not the term for detriment: scripts/i18n-staging-check.mjs warns when it stands in a sentence about dignity. The check reads content only; this file and the deck may name the words."
   },
   "bannedTerms": {
     "note": "Proposed for R0, written for Turkish agglutination and the dotted/dotless-i casing split: JavaScript \\b treats ç, ğ, ı, İ, ö, ş and ü as non-word characters, so every pattern uses \\p{L} lookarounds. Furthermore, JavaScript's /iu flag uses Unicode simple case folding, where I does NOT fold to ı and İ does NOT fold to i (/yatırım/iu fails on YATIRIM and /piyasa/iu fails on PİYASA). Every Turkish regex therefore writes [ıI] for dotless ı/I and [iİ] for dotted i/İ. All test vectors below (including ALL-CAPS forms) were verified directly in Node 26 on 2026-12-14.",

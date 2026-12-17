@@ -38,6 +38,26 @@ names `tr`, nothing under `src/` is touched, and
     `footerCollectNote`)
   - `git status` confirms ONLY files under `docs/i18n/staging/tr/` are added
 
+- [x] Staging validator (ZOD-562): `node scripts/i18n-staging-check.mjs`
+  (`--locale tr` for one language; no npm script, because `package.json` is in
+  the Phase 1 evidence hash). It runs on every staged page and file here, and
+  on `docs/i18n/staging/de/`. It checks dash glyphs and hyphenated number
+  ranges, title and description length (60 and 155), the glossary's banned
+  terms, the "X burcu" rule for Terazi, Yay, Kova and Balık (title,
+  description, every H2 and every link text), zero "sürgün", a warning for
+  "zararlı" beside dignity words (detriment is `zarar`, predicate
+  `zarardadır`), H2, FAQ and link parity with the English twin, and the locked
+  `pairHeadings` and `pairTitle` in `glossary.json` ("Bu çift nasıl işler",
+  "Aşkta", "Nerede sürtüşme çıkar", "Neyle uzun sürer"; "{A} ve {B} burcu
+  uyumu"). Run it before every page batch.
+  - A staged page mirrors its twin's path (`pairs/aries-cancer.mdx` against
+    `src/content/pairs/aries-cancer.mdx`; `rising/` against `learn/rising/`).
+  - A page that translates an Astro page or data has no twin: put it in a
+    folder that is not an English collection (`yearbook-2027/`, `hubs/`,
+    `r1-horoscopes-moons/`) or write `twin: none` in its front matter. Parity
+    is skipped for it and the run counts those pages.
+  - `/learn/glossary/` links may be kept or left out of a translation.
+
 ## Waiting
 
 - [ ] Keyword Planner volumes filled in `docs/visibility/keywords/tr.csv`
