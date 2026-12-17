@@ -12,7 +12,10 @@
  * PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1, the page is the January edition,
  * complete on its own, and names no price or payment; with it on, the
  * English page alone offers the other eleven months (docs/YEARBOOK_2027.md).
- * A translated page is the January edition in either build.
+ * A translated page is the January edition in either build. Every
+ * sales-dependent page word comes from almanacPage.
+ * PUBLIC_YEARBOOK_CODES_ENABLED only affects the English island and
+ * verification. It never changes a page's pricing, FAQ or structured data.
  *
  * The sky everyone shares is rendered here at build time from the committed
  * eclipse, retrograde and ingress tables, exactly as /your-2027-sky/ renders
@@ -139,8 +142,9 @@ const moreLinks = [
   { path: '/transits/', label: W.moreLinks.transits },
 ].map((link) => ({ label: link.label, ...linkTo(link.path) }));
 ---
-<Base privateSurface clientUi locale={locale} path={path} noindex={!english} title={`${W.pageTitle} | Zodiacs.org`} description={page.description} image={image} imageAlt={imageAlt} jsonLd={page.jsonLd}>
-  <section class="section--tight container yb-page">
+<Base privateSurface clientUi stableTypography locale={locale} path={path} noindex={!english} title={`${W.pageTitle} | Zodiacs.org`} description={page.description} image={image} imageAlt={imageAlt} jsonLd={page.jsonLd}>
+  {/* Match return-visits.css before the browser reaches the discovery links at the end of the page. */}
+  <section class="section--tight container yb-page" style="padding-block: 0">
     <header class="yb-hero">
       <div class="yb-hero__text">
         <p class="kicker">{W.kicker}</p>

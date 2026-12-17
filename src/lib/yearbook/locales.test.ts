@@ -649,8 +649,16 @@ describe('the checkout switch and the translated pages', () => {
     }
     const island = readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8');
     expect(island).toContain('const CHECKOUT_ENABLED = CHECKOUT_BUILT && ALMANAC_OFFER_LOCALES.includes(locale);');
-    // The checkout's words stay in one English file; no translated copy of them exists.
-    for (const locale of NON_ENGLISH) expect(existsSync(resolve(`src/lib/yearbook/copy-checkout-${locale}.ts`))).toBe(false);
+    // The code panel a codes-only build keeps (PUBLIC_YEARBOOK_CODES_ENABLED) follows the same rule.
+    expect(island).toContain('const CODES_ENABLED = CODES_BUILT && ALMANAC_OFFER_LOCALES.includes(locale);');
+    // Nothing in the island reads either build constant past those two lines, but the printed appendix's lede, which needs the checkout's words.
+    expect(island.match(/\bCODES_BUILT\b/gu)).toHaveLength(2);
+    expect(island.match(/\bCHECKOUT_BUILT\b/gu)).toHaveLength(3);
+    // The checkout's and the code panel's words stay in one English file each; no translated copy of them exists.
+    for (const locale of NON_ENGLISH) {
+      expect(existsSync(resolve(`src/lib/yearbook/copy-checkout-${locale}.ts`))).toBe(false);
+      expect(existsSync(resolve(`src/lib/yearbook/copy-codes-${locale}.ts`))).toBe(false);
+    }
   });
 
   it.each(NON_ENGLISH)('prints the %s page as the January edition in either build: no price, no offer, nothing locked', (locale: NonEnglish) => {

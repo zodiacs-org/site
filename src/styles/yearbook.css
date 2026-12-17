@@ -97,14 +97,27 @@ main > section.yb-page.section--tight.container { width: min(100% - 40px, 1120px
 .yb-chooser__label { display: inline-grid; justify-items: start; }
 .yb-chooser__label > * { grid-area: 1 / 1; }
 .yb-chooser__label > :not([data-on]) { visibility: hidden; }
-/* A gift or code opened from a link greets the reader under the title, only with checkout on. */
+/* A gift or code opened from a link greets the reader under the title. */
 .yb-chooser__welcome { margin: -6px 0 0; font: italic 400 var(--text-xl) / 1.3 var(--font-serif); color: var(--text); }
 .yb-pending { min-height: 100svh; }
 
-/* ── Codes and the open year, under the chooser, only with checkout on.
-   One reserved line before anything is asked; a code being checked and the
-   year it opens share one grid cell. ───────────────────────────────── */
+/* Reserve the code line and, only during sales, the gift action through hydration. */
 .yb-unlock { display: grid; min-height: 44px; margin-top: 12px; scroll-margin-top: 90px; }
+.yb-unlock[data-giving] { align-content: start; min-height: 112px; }
+.yb-gift-details { padding-top: 12px; border-top: 1px solid var(--hair-1); }
+.yb-gift-details summary { cursor: pointer; }
+.yb-gift-details summary::-webkit-details-marker { display: none; }
+.yb-gift-details .yb-direct-gift { border-top: 0; flex-direction: column-reverse; align-items: flex-start; gap: 12px; }
+.yb-direct-gift {
+  display: flex; align-items: center; gap: 20px; padding-top: 16px;
+  border-top: 1px solid var(--hair-1); color: var(--text-2); font-size: var(--text-sm); line-height: 1.5;
+}
+.yb-direct-gift .btn { flex: none; }
+.yb-direct-gift p { max-width: 60ch; margin: 0; }
+.yb-direct-gift p + p { margin-top: 4px; color: var(--text); }
+@media (max-width: 639.98px) {
+  .yb-direct-gift { flex-direction: column; align-items: stretch; gap: 10px; }
+}
 .yb-unlock__cell { display: grid; min-width: 0; }
 .yb-unlock__line { margin: 0; min-height: 44px; display: flex; flex-wrap: wrap; align-items: center; gap: 0 10px; color: var(--text-2); font-size: var(--text-sm); }
 .yb-unlock__toggle {
@@ -128,6 +141,8 @@ main > section.yb-page.section--tight.container { width: min(100% - 40px, 1120px
 .yb-unlock__status:not(:empty) { padding-top: 8px; }
 .yb-unlock__retry { justify-self: start; margin-top: 10px; }
 /* The code to keep: in mono, with a copy button and an email to yourself. */
+.yb-purchase { display: grid; gap: 10px; border-top: 1px solid var(--hair-1); padding-top: 14px; }
+.yb-purchase .yb-recovery { border-top: 0; padding-top: 0; }
 .yb-recovery { display: grid; gap: 10px; padding-top: 14px; border-top: 1px solid var(--hair-1); }
 .yb-recovery__code { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 12px; }
 .yb-recovery__label { color: var(--muted); font-size: var(--text-sm); }
@@ -136,6 +151,10 @@ main > section.yb-page.section--tight.container { width: min(100% - 40px, 1120px
 .yb-recovery .sharing-note { margin: 0; max-width: 62ch; }
 @media (max-width: 559.98px) {
   .yb-unlock__actions .btn, .yb-recovery__actions .btn { width: 100%; justify-content: space-between; }
+  .yb-recovery [data-yearbook-copy-code] {
+    min-height: 48px; justify-content: center; font-weight: 600;
+    color: var(--void-0); background: var(--ink-0);
+  }
 }
 
 /* ── The book: reading first, then the offer, the tools and the card ── */
@@ -382,6 +401,7 @@ main > section.yb-page.section--tight.container { width: min(100% - 40px, 1120px
    gift card prints alone, on one page, only while its own button has set
    data-yb-print="gift-card"; any other printing leaves it out. ── */
 @media print {
+  .yb-gift-details, .yb-direct-gift { display: none !important; }
   @page { margin: 16mm 14mm; }
   :root:not([data-yb-print="gift-card"]) .yb-gift { display: none !important; }
   :root[data-yearbook-print], :root[data-yearbook-print] body { background: #fff !important; color: #111 !important; }
