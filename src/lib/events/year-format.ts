@@ -35,10 +35,13 @@ const opposite = (slug: string) => {
 const eclipseLabel = (facts: EventFacts) => `${facts.eclipseKind} ${facts.subtype} eclipse`;
 const article = (word: string) => (/^[aeiou]/iu.test(word) ? 'an' : 'a');
 
-/** The sign a retrograde starts in and the sign it ends in (the catalog lists them end first). */
+/**
+ * The sign a retrograde starts in and the sign it ends in. The catalog lists them in the order the
+ * planet crosses them, so the first is where it turns retrograde and the last is where it turns direct.
+ */
 function stationSigns(facts: EventFacts): { start: string; end: string } {
-  const end = facts.signs[0];
-  const start = facts.signs[facts.signs.length - 1];
+  const start = facts.signs[0];
+  const end = facts.signs[facts.signs.length - 1];
   return { start, end };
 }
 

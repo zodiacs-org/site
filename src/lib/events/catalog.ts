@@ -217,8 +217,9 @@ function retrogradeFacts(): EventFacts[] {
       signForLongitude(startLon).slug,
       ...(endLon === null ? [] : [signForLongitude(endLon).slug]),
     ])];
-    // The retrograde runs high-degree → low-degree; list signs in that order.
-    signs.reverse();
+    // A retrograde moves from a higher longitude to a lower one, so the station
+    // signs are already in the order the planet crosses them (Mars: Virgo, then
+    // Leo). Do not reverse them: the page reads "Crosses back from Virgo into Leo".
     const committedBase = {
       family: 'retrograde' as const,
       subtype: 'cycle',

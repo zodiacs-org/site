@@ -120,13 +120,13 @@ const CHANGED_074 = [
 ];
 
 describe('Zodiacs 0.7.4', () => {
-  it('reports 0.7.5 and developer 0.3.71 everywhere they are named', async () => {
+  it('reports 0.7.5 and developer 0.3.72 everywhere they are named', async () => {
     expect(AI_VERSION).toBe('0.7.5');
     for (const path of ['../../plugins/zodiacs-sky/plugin.json', '../../plugins/zodiacs-sky/.claude-plugin/plugin.json', '../../plugins/zodiacs-sky/.codex-plugin/plugin.json', '../../integrations/mcp-registry/server.json']) {
       expect(JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')).version, path).toBe('0.7.5');
     }
     for (const path of ['../../plugins/zodiacs-developer/package.json', '../../plugins/zodiacs-developer/plugin.json', '../../plugins/zodiacs-developer/.codex-plugin/plugin.json']) {
-      expect(JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')).version, path).toBe('0.3.71');
+      expect(JSON.parse(readFileSync(new URL(path, import.meta.url), 'utf8')).version, path).toBe('0.3.72');
     }
     const notes = JSON.parse(readFileSync(new URL('../../plugins/zodiacs-sky/plugin.json', import.meta.url), 'utf8')).extensions['com.openai'].publication.release_notes as string;
     expect(notes.startsWith('0.7.5: ')).toBe(true);
@@ -803,7 +803,7 @@ describe('Zodiacs 0.7.4', () => {
   it('ships the current packages beside every earlier one, byte for byte', () => {
     const packages = new URL('../../integrations/packages/', import.meta.url);
     const manifest = JSON.parse(readFileSync(new URL('manifest.json', packages), 'utf8')) as { packages: { name: string; version: string; file: string; bytes: number }[] };
-    expect(manifest.packages.map((entry) => [entry.name, entry.version])).toEqual([['zodiacs-sky', '0.7.5'], ['zodiacs-developer', '0.3.71']]);
+    expect(manifest.packages.map((entry) => [entry.name, entry.version])).toEqual([['zodiacs-sky', '0.7.5'], ['zodiacs-developer', '0.3.72']]);
     for (const entry of manifest.packages) expect(statSync(new URL(entry.file, packages)).size, entry.file).toBe(entry.bytes);
     for (const earlier of ['zodiacs-developer-0.3.70.zip', 'zodiacs-sky-0.7.4.zip', 'zodiacs-developer-0.3.69.zip', 'zodiacs-sky-0.7.3.zip', 'zodiacs-developer-0.3.68.zip', 'zodiacs-sky-0.7.2.zip', 'zodiacs-developer-0.3.67.zip']) expect(existsSync(new URL(earlier, packages)), earlier).toBe(true);
   });

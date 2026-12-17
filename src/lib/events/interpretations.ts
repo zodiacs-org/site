@@ -634,7 +634,7 @@ function editorialFactsById(): Map<string, EventFacts> {
     const signs = [...new Set([
       signForLongitude(startLongitude).slug,
       ...(endLongitude === undefined ? [] : [signForLongitude(endLongitude).slug]),
-    ])].reverse();
+    ])];
     const id = retrogradeId(window.planet, window.from);
     keep({
       id,
