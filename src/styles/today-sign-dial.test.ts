@@ -35,7 +35,7 @@ describe('the sign dial (ZOD-468)', () => {
     const scoped = selectors.filter((line) => line.includes('.today-sign'));
     expect(scoped.length).toBeGreaterThan(8);
     for (const line of scoped) expect(line).toContain(':root[data-today-sun-sign]:not([data-today-saved-chart]) .today-sign-picker');
-    expect(rules(dial).split('@media (max-width: 760px)')[0].trim()).toBe('');
+    expect(rules(dial).split('@media (max-width: 919.5px)')[0].trim()).toBe('');
   });
 
   it('follows the thumb only where motion is welcome', () => {

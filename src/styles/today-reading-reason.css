@@ -1,5 +1,5 @@
 .card-why__map { display:none }
-@media (max-width:760px) {
+@media (max-width:919.5px) {
   button[data-why-lead] {
     appearance:none; padding:0; border:0; background:none; font-weight:400; text-align:left; cursor:pointer;
   }

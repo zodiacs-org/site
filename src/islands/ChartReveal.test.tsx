@@ -134,15 +134,15 @@ describe('ChartReveal', () => {
     expect(island).toContain("behavior: reduced() ? 'auto' : 'smooth'");
   });
 
-  it('is fetched on phones only, for the English full chart, and waited for with the result', () => {
+  it('is fetched at dock widths only, for the English full chart, and waited for with the result', () => {
     expect(calculator).toContain("const loadChartReveal = createModuleLoader(() => import('./ChartReveal'));");
-    expect(calculator).toContain("mode === 'full' && showsEnglishInterpretation && globalThis.matchMedia?.('(width < 720px)').matches");
+    expect(calculator).toContain("mode === 'full' && showsEnglishInterpretation && globalThis.matchMedia?.('(width < 920px)').matches");
     expect(css).toMatch(/^\.chart-reveal \{ display: none; \}$/mu);
     // Its sheet comes with the island, so no other calculator page fetches it,
     // and no import suffix stops the esbuild drives from reading their inputs.
     expect(island).toContain("import { CHART_REVEAL_CSS } from './chart-reveal-sheet';");
     expect(island).not.toMatch(/\.css['?]/u);
-    expect(css).toContain('@media (width < 720px)');
+    expect(css).toContain('@media (width < 920px)');
     // Drawn in the same render as the result, before the full result's opening line.
     const reveal = calculator.indexOf('<reveal.default');
     expect(reveal).toBeGreaterThan(calculator.indexOf('class="calc__result"'));
