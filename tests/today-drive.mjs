@@ -281,7 +281,7 @@ async function drive(BASE, browser) {
   if (OUT) await desktop.screenshot({ path: `${OUT}/today-1440.png`, fullPage: true });
   await desktop.close();
 
-  const failedMainIsland = await newTodayPage(browser, { viewport: { width: 900, height: 1400 } });
+  const failedMainIsland = await newTodayPage(browser, { viewport: { width: 960, height: 1400 } });
   await observeLayoutShifts(failedMainIsland);
   let failedMainAborts = 0;
   let resolveFailedMainRetry;
@@ -374,7 +374,7 @@ async function drive(BASE, browser) {
     && await lateAccess.locator('html').getAttribute('data-today-chart-sun-sign') === null);
   await lateAccess.close();
 
-  const failedTransits = await newTodayPage(browser, { viewport: { width: 900, height: 1400 } });
+  const failedTransits = await newTodayPage(browser, { viewport: { width: 960, height: 1400 } });
   await observeLayoutShifts(failedTransits);
   const failedTransitsErrors = [];
   failedTransits.on('pageerror', (error) => failedTransitsErrors.push(error.message));
@@ -404,7 +404,7 @@ async function drive(BASE, browser) {
   check('failed transit chunk has exactly zero CLS', failedTransitsCls === 0, String(failedTransitsCls));
   await failedTransits.close();
 
-  const invalidProfile = await newTodayPage(browser, { viewport: { width: 900, height: 1000 } });
+  const invalidProfile = await newTodayPage(browser, { viewport: { width: 960, height: 1000 } });
   const invalidProfileErrors = [];
   invalidProfile.on('pageerror', (error) => invalidProfileErrors.push(error.message));
   await invalidProfile.addInitScript(() => {
@@ -464,7 +464,7 @@ async function drive(BASE, browser) {
   );
   await hintedInvalidProfile.close();
 
-  const returningSign = await newTodayPage(browser, { viewport: { width: 900, height: 1400 } });
+  const returningSign = await newTodayPage(browser, { viewport: { width: 960, height: 1400 } });
   await observeLayoutShifts(returningSign);
   await returningSign.addInitScript(() => {
     localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo');
@@ -481,7 +481,7 @@ async function drive(BASE, browser) {
     const failureDir = OUT ?? 'tests/visual/artifacts/today';
     await mkdir(failureDir, { recursive: true });
     await writeFile(`${failureDir}/stored-sign-layout-shifts.json`, JSON.stringify(returningSignShifts, null, 2));
-    await returningSign.screenshot({ path: `${failureDir}/stored-sign-layout-shift-900.png`, fullPage: true });
+    await returningSign.screenshot({ path: `${failureDir}/stored-sign-layout-shift-960.png`, fullPage: true });
   }
   const returningSignState = await returningSign.evaluate(() => ({
     totalReadings: document.querySelectorAll('#today-sun-sign-reading [data-today-sun-sign]').length,
@@ -500,7 +500,7 @@ async function drive(BASE, browser) {
   );
   await returningSign.close();
 
-  const empty = await newTodayPage(browser, { viewport: { width: 900, height: 1400 } });
+  const empty = await newTodayPage(browser, { viewport: { width: 960, height: 1400 } });
   const emptyPersonalizationRequests = [];
   empty.on('request', (request) => {
     const pathname = new URL(request.url()).pathname;
@@ -535,7 +535,7 @@ async function drive(BASE, browser) {
   check('edition details are summarized without leading the page', await empty.locator('.today-provenance summary').isVisible());
   check('edition details are closed by default', await empty.locator('.today-provenance').evaluate((node) => !node.open));
   check('public provenance link remains available', await empty.locator('a[href="/data/daily-publication.json"]').count() === 1);
-  if (OUT) await empty.screenshot({ path: `${OUT}/today-empty-900.png`, fullPage: true });
+  if (OUT) await empty.screenshot({ path: `${OUT}/today-empty-960.png`, fullPage: true });
   await empty.locator('a[href="#today-sun-sign-leo"]').click();
   await empty.waitForFunction(() => document.querySelectorAll('#today-sun-sign-reading [data-today-sun-sign]').length === 1);
   check('enhanced sign link narrows to one note', await empty.locator('#today-sun-sign-reading [data-today-sun-sign="leo"]').count() === 1);
@@ -569,7 +569,7 @@ async function drive(BASE, browser) {
   await empty.close();
 
   const noJs = await newTodayPage(browser, {
-    viewport: { width: 900, height: 800 },
+    viewport: { width: 960, height: 800 },
     javaScriptEnabled: false,
   });
   await noJs.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
@@ -593,7 +593,7 @@ async function drive(BASE, browser) {
     'Today does not lead with AI-operations language',
     await noJs.getByText('Zodiacs.org is AI-operated.', { exact: false }).count() === 0,
   );
-  if (OUT) await noJs.screenshot({ path: `${OUT}/today-nojs-900.png`, fullPage: true });
+  if (OUT) await noJs.screenshot({ path: `${OUT}/today-nojs-960.png`, fullPage: true });
   await noJs.close();
 
   const fallbackMobile = await newTodayPage(browser, {
@@ -2159,7 +2159,7 @@ async function drive(BASE, browser) {
   await guideReader.close();
 
   const reduced = await newTodayPage(browser, {
-    viewport: { width: 900, height: 800 },
+    viewport: { width: 960, height: 800 },
     reducedMotion: 'reduce',
   });
   await reduced.addInitScript((value) => {

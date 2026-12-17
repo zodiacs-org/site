@@ -387,7 +387,20 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const { default: Wheel, LayerChips, BirthTimeWindowEntry, SignChip, AspectGlyph } = wheelViews ?? {};
   const [RingTurn, setRingTurn] = useState<Awaited<ReturnType<typeof loadRingTurn>> | null>(null);
   const [mirror, setMirror] = useState<Awaited<ReturnType<typeof loadChartMirror>> | null>(null);
+  // A desktop calculation can move into a narrower tab or split view.
+  // Keep the same chart and wheel when the placement controls arrive.
   const [reveal, setReveal] = useState<Awaited<ReturnType<typeof loadChartReveal>> | null>(null);
+  useEffect(() => {
+    if (!chart || reveal || mode !== 'full' || !showsEnglishInterpretation) return;
+    const media = globalThis.matchMedia?.('(width < 920px)');
+    if (!media) return;
+    const load = () => {
+      if (media.matches) void loadChartReveal().then(setReveal, () => {});
+    };
+    load();
+    media.addEventListener('change', load);
+    return () => media.removeEventListener('change', load);
+  }, [chart, reveal, mode, showsEnglishInterpretation]);
   // Read on the birthplace's own local mean time. Since engine rc.15 the
   // `lmt` flag says so too, whole minutes included; before, it marked only an
   // offset with seconds, which a whole-minute mean time lacked.
@@ -1686,7 +1699,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         ? loadChartMirror().catch(() => null)
         : null;
       // Optional, and for phones only: a failed download leaves the result as it was.
-      const revealReady = mode === 'full' && showsEnglishInterpretation && globalThis.matchMedia?.('(width < 720px)').matches
+      const revealReady = mode === 'full' && showsEnglishInterpretation && globalThis.matchMedia?.('(width < 920px)').matches
         ? loadChartReveal().catch(() => null)
         : null;
       const engine = await loadEngine();
@@ -2611,7 +2624,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         class="calc__form shell"
         onFocusCapture={() => {
           void loadEngine();
-          if (mode === 'full' && locale === 'en' && window.matchMedia('(max-width: 719px)').matches) {
+          if (mode === 'full' && locale === 'en' && window.matchMedia('(width < 920px)').matches) {
             preloadSignIcons(128);
             preloadSignIcons(48);
           }

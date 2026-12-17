@@ -8,7 +8,7 @@
  * with esbuild read every bundled input by its path, so they take no Vite
  * import suffix such as ?inline.
  *
- * Phones only: from 720px the result is unchanged. The row is the reader's
+ * With the bottom dock: from 920px the result is unchanged. The row is the reader's
  * own scroll, snapping card by card, with the next card showing at the right
  * edge; no script drags it, and nothing here animates (docs/MOTION.md:
  * results never wait). The look follows Today's cards: hairline bars for
@@ -23,7 +23,7 @@
  */
 export const CHART_REVEAL_CSS = `
 .chart-reveal { display: none; }
-@media (width < 720px) {
+@media (width < 920px) {
 .chart-reveal { --reveal-gutter: 20px; display: block; margin: 0 0 8px; }
 /* The calculator owns the one interactive wheel. Do not draw a preview
    above it or interleave the three long readings with the controls. */
@@ -122,7 +122,7 @@ export const CHART_REVEAL_CSS = `
 .chart-reveal__actions .btn { width: 100%; min-height: 44px; justify-content: space-between; padding-block: 5px; }
 .chart-reveal__actions .btn > span:first-child { overflow: hidden; min-width: 0; text-overflow: ellipsis; white-space: nowrap; }
 }
-@media (width < 720px) {
+@media (width < 920px) {
   .chart-reveal__row { scroll-margin-top: calc(var(--nav-space, 64px) + 12px); }
   .notice ~ .chart-reveal .chart-reveal__actions { margin-top: 0; }
   /* Keep Next on screen even when the unknown-time notice wraps. Grid
@@ -139,7 +139,7 @@ export const CHART_REVEAL_CSS = `
   .notice ~ .chart-reveal .chart-reveal__go { gap: 8px; padding: 0 0 0 4px; }
   .notice ~ .chart-reveal .chart-reveal__orb { width: 34px; height: 34px; }
 }
-@media (width < 720px) and (height <= 780px) {
+@media (width < 920px) and (height <= 780px) {
   .chart-reveal__disc { width: 46px; height: 46px; margin-top: 10px; }
   .chart-reveal__sign { margin-top: 6px; }
   .chart-reveal__line { margin-top: 12px; }
