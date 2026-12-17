@@ -234,10 +234,12 @@ const learnLocalized = defineCollection({
  * Spanish entries render at src/pages/es/learn/{planets,houses,placements}/
  * [slug].astro and must be listed in src/data/learn-translations.json, which
  * drives hreflang, the sitemap and the fallback exclusions. Kept apart from
- * `learnLocalized` so the rising routes keep their narrower type.
+ * `learnLocalized` so the rising routes keep their narrower type. Russian
+ * (`ru`) is accepted so reviewed drafts can sit here as `draft: true` before
+ * Russian Learn routes exist; no ru route reads this collection yet.
  */
 const localizedLearnBase = {
-  locale: z.enum(['es', 'pt', 'fr', 'it']),
+  locale: z.enum(['es', 'pt', 'fr', 'it', 'ru']),
   title: z.string().max(60),
   description: z.string().max(155),
   faq: faqSchema.min(3),
