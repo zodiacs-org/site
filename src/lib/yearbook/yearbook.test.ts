@@ -495,6 +495,20 @@ describe('the Observatory Folio’s stylesheet', () => {
     expect(css).not.toMatch(/yb-ribbon__bar[^{]*\{[^}]*--sign-/u);
   });
 
+  it('keeps the sky on screen and reserves the entire preview and clipboard fallback before drawing', () => {
+    const screen = blockAfter(css, '@media screen {');
+    expect(screen).toContain('linear-gradient(180deg, #090D1B');
+    expect(screen).toContain('var(--cover-hue) 58%');
+    expect(screen).toContain('.yb-cover__sign img { display: block; width: 40px; height: 40px; }');
+    const print = blockAfter(css, '@media print {');
+    expect(print).toContain('.yb-cover__sign { display: none; }');
+    expect(print).not.toContain('gradient(');
+    const share = blockAfter(readFileSync(resolve('src/styles/yearbook.css'), 'utf8'), '@media screen {');
+    expect(share).toContain('width: min(100%, 270px); height: auto; aspect-ratio: 9 / 16');
+    expect(share).toContain('top: 41.1458%');
+    expect(share).toMatch(/\.story-share__status \{[^}]*height: 8em; overflow: auto;/u);
+  });
+
   it('prints the instruments finished: the cover in a double rule with its plate in one ink, each month with a running head', () => {
     const print = blockAfter(css, '@media print {');
     expect(print).toContain('.yb-book .yb-cover { overflow: visible; padding: 16mm 12mm 12mm; border: 0.8mm double #222;');
@@ -1518,6 +1532,11 @@ describe('the checkout switch', () => {
       expect(paces).toEqual(edition.pace.map((month) => month.score));
       const html = renderHtml(h(CoverPlate, { edition, paces, dedication: '', marks }));
       const block = (name: string) => html.match(new RegExp(`<p class="${name}[^"]*"[^>]*>[\\s\\S]*?</p>`, 'u'))![0];
+      expect(html).toContain('>Your 2027</h2>');
+      const signs = Object.values(edition.signs).filter(Boolean);
+      expect(html.match(/class="yb-cover__sign" aria-hidden="true"/gu) ?? []).toHaveLength(signs.length);
+      for (const slug of signs) expect(html).toContain(`src="/assets/zodiac-icons/128/${slug}.webp" alt width="40" height="40"`);
+      if (signs.length) expect(html).toContain(`<span class="yb-cover__line">${ALMANAC_WORDS.coverSigns(edition.signs)}</span>`);
       const basis = block('yb-cover__basis');
       expect(basis).toContain(`Reading confidence ${edition.confidence}%.`);
       // Every mention of reading confidence on the cover is in its basis line.
@@ -1644,6 +1663,7 @@ describe('the checkout switch', () => {
           edition, sky: marks, dedication: '', onDedication: () => {}, status: '', onCalendar: () => {}, onPrint: () => {}, origin: 'https://zodiacs.org',
         }));
         const at = (marker: string) => { const index = html.indexOf(marker); expect(index, marker).toBeGreaterThan(-1); return index; };
+        expect(html).toContain(`--cover-hue:var(--sign-${edition.signs.sun ?? 'cancer'})`);
         const order = ['class="yb-cover"', 'data-yearbook-jump', 'class="yb-overview"', 'class="yb-ribbon"', 'id="yb-month-2027-01"', 'data-yearbook-tools', 'data-yearbook-share'];
         for (let index = 1; index < order.length; index += 1) expect(at(order[index - 1]), order[index]).toBeLessThan(at(order[index]));
         if (unlocked) {
