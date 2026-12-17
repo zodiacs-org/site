@@ -1,4 +1,5 @@
 ---
+import "../../styles/story-share.css";
 import ActionArrow from '../../components/ActionArrow';
 import Base from '../../layouts/Base.astro';
 import { artPageCard, artPageCardAlt } from '../../lib/og-art-cards.mjs';
@@ -8,6 +9,8 @@ import DailyWheelLegend from '../../components/DailyWheelLegend.astro';
 import EditionText from '../../components/EditionText.astro';
 import '../../styles/today-sign-trace.css';
 import '../../styles/today-reading-reason.css';
+import '../../styles/today-changed.css';
+import '../../styles/today-sign-dial.css';
 import EvidenceDisclosure from '../../components/EvidenceDisclosure.astro';
 import AskGuideLine from '../../components/AskGuideLine.astro';
 import GuideQuickPrompts from '../../components/GuideQuickPrompts.astro';
@@ -20,6 +23,7 @@ import Wheel from '../../lib/wheel/Wheel';
 import dailyData from '../../data/daily.json';
 import publicationData from '../../data/daily-publication.json';
 import programData from '../../data/horoscope-program.json';
+import windowData from '../../data/horoscope-window.json';
 import skyData from '../../data/sky.json';
 import eclipseData from '../../data/eclipses.json';
 import { eventsPublication as eventsData } from '../../lib/events/site-publication';
@@ -31,6 +35,7 @@ import { pageReadingFromProgram } from '../../lib/horoscope-page-data';
 import todayCardsScript from '../../lib/today/cards.mjs?raw';
 import sendCardUrl from '../../lib/today/send-card.js?url';
 import { lunationFor, lunationRings, nextSkyRoom, utcWhen } from '../../lib/today/cards.mjs';
+import { litFraction, priorEditionDate, whatChanged, type EditionSky } from '../../lib/today/what-changed';
 import { editionDateLabel } from '../../lib/edition-freshness';
 import { ASPECT_GLYPH, PLANET_GLYPH } from '../../lib/glyphs/paths';
 import { livingChartCaptureEnabled, livingChartSyncEnabled } from '../../lib/living-chart/feature-flags';
@@ -126,7 +131,7 @@ const rows = planetRows(daily);
 // so the island needs no ephemeris. Keep full precision when checking a crossing.
 const SKY_WEATHER_BODIES = new Set(daily.bodies.map((body) => body.body));
 const baseNoonMs = Date.parse(`${daily.date}T12:00:00.000Z`);
-const upcomingDays = [1, 2, 3, 4].map((offset) => {
+function sampleDay(offset: number) {
   const instant = new Date(baseNoonMs + offset * 86_400_000);
   const date = instant.toISOString().slice(0, 10);
   const bodies = computeBodies(instant)
@@ -137,7 +142,9 @@ const upcomingDays = [1, 2, 3, 4].map((offset) => {
       retrograde: entry.retrograde,
     }));
   return { date, bodies };
-});
+}
+const upcomingDays = [1, 2, 3, 4].map(sampleDay);
+const priorDays = Array.from({length: 14}, (_, i) => sampleDay(i - 14));
 
 const weatherSamples = skyWeatherSamples(daily.date, upcomingDays.length + 1, SKY_WEATHER_BODIES);
 
@@ -183,17 +190,74 @@ const coming = comingUp(daily, catalogs, eclipseData.eclipses, refinePublishedAn
 // so a reader who opens the edition before noon UTC still sees an event due
 // that morning; without JavaScript the line names the first event after the
 // edition's noon, as the rest of the page does.
-const cardRows = SIGNS.map((sign) => ({
-  slug: sign.slug,
-  name: sign.name,
-  hue: sign.hue,
-  sections: pageReadingFromProgram(programData as unknown as HoroscopeProgram, sign.slug, 'today').sections
+// What differs from the edition before (ZOD-473), for the first card. The
+// earlier edition's sky is calculated here for its own noon UTC, by the
+// engine and the rounding the edition's snapshot uses; the same calculation
+// for the edition's own noon has to give back what the edition publishes,
+// and if it ever does not, the page compares nothing. The earlier passages
+// are the ones the edition window keeps for the day before. Nothing is
+// stored, sent or counted: two dated editions, compared while the page is
+// built.
+const skyAtNoon = (date: string): EditionSky | null => {
+  const bodies = computeBodies(new Date(`${date}T12:00:00.000Z`)).filter((entry) => SKY_WEATHER_BODIES.has(entry.body));
+  const lonOf = (name: string) => bodies.find((entry) => entry.body === name)?.lon;
+  const sunLon = lonOf('Sun');
+  const moonLon = lonOf('Moon');
+  if (sunLon === undefined || moonLon === undefined) return null;
+  return {
+    date,
+    illumination: litFraction(sunLon, moonLon),
+    bodies: bodies.map((entry) => ({
+      body: entry.body,
+      sign: SIGNS[Math.floor((((entry.lon % 360) + 360) % 360) / 30)].slug,
+      retrograde: entry.retrograde,
+    })),
+  };
+};
+const priorDate = daily.date === publication.date ? priorEditionDate(publication.date) : null;
+const editionSky: EditionSky = {
+  date: daily.date,
+  illumination: daily.moon.illumination,
+  bodies: daily.bodies.map((body) => ({ body: body.body, sign: body.sign, retrograde: body.retrograde })),
+};
+const recalculated = priorDate ? skyAtNoon(daily.date) : null;
+const skyHolds = recalculated !== null
+  && recalculated.illumination === editionSky.illumination
+  && editionSky.bodies.every((body) => {
+    const again = recalculated.bodies.find((entry) => entry.body === body.body);
+    return again?.sign === body.sign && again.retrograde === body.retrograde;
+  });
+const priorSky = priorDate && skyHolds ? skyAtNoon(priorDate) : null;
+type WindowEdition = { anchorDate: string; signs: Record<string, { today?: { passages?: Array<{ text: string }> } }> };
+const windowEditions = (windowData as unknown as { editions: WindowEdition[] }).editions;
+const passagesOn = (date: string | null, slug: string) => windowEditions
+  .find((edition) => edition.anchorDate === date)?.signs[slug]?.today?.passages?.map((passage) => passage.text) ?? null;
+
+const cardRows = SIGNS.map((sign) => {
+  const sections = pageReadingFromProgram(programData as unknown as HoroscopeProgram, sign.slug, 'today').sections
     .map(({ heading, body, planet }) => ({
       heading,
       body,
       planet: planet && { body: planet.body, sign: planet.sign, title: planet.title },
-    })),
-}));
+    }));
+  // The window's passages for the edition's own day have to be the ones the
+  // cards print; only then are its passages for the day before the same
+  // reading a day earlier.
+  const own = passagesOn(publication.date, sign.slug);
+  const sameSource = own !== null && sections.slice(0, 3).every((section, index) => section.body.trim() === own[index]?.trim());
+  return {
+    slug: sign.slug,
+    name: sign.name,
+    hue: sign.hue,
+    sections,
+    changed: priorSky ? whatChanged({
+      prior: priorSky,
+      current: editionSky,
+      priorPassages: sameSource ? passagesOn(priorDate, sign.slug) : null,
+      sections: sections.slice(0, 3),
+    }) : null,
+  };
+});
 const cardWindow = (at: string) => Math.abs(Date.parse(at) - Date.parse(snapshotAt)) < 75 * 86_400_000;
 const cardMoons = {
   newMoons: skyData.moons.filter((entry) => entry.type === 'new' && cardWindow(entry.at)).map((entry) => entry.at),
@@ -214,7 +278,7 @@ const cardNextSkyRoom = nextSkyRoom(cardEvents);
 // Send today's card: the sheet's script, fetched only when the ending card's
 // button is tapped, and the edition the picture and the link name.
 const todayCardsSend = { src: sendCardUrl, date: publication.date, label: publicationLabel };
-const todayCardsData = JSON.stringify({ ...cardMoons, events: cardEvents, send: todayCardsSend }).replace(/</gu, '\\u003c');
+const todayCardsData = JSON.stringify({ ...cardMoons, events: cardEvents, send: todayCardsSend, prior: priorSky ? priorDate : null }).replace(/</gu, '\\u003c');
 const eclipseAhead = nextEclipse(daily, eclipseData.eclipses);
 const timeline = retrogradeTimeline(daily, refineRetrogradeWindows(skyData.retrogrades));
 const allAspects = aspectsToday(daily);
@@ -457,6 +521,7 @@ const monthDay = (iso: string) => ({
         client:idle
         editionDate={daily.date}
         bodies={daily.bodies}
+        priorDays={priorDays}
         upcomingDays={upcomingDays}
         weatherSamples={weatherSamples}
         sunSignReadings={sunSignReadings}
@@ -478,6 +543,15 @@ const monthDay = (iso: string) => ({
           <p class="today-confidence" data-reading-confidence><strong>{SUN_SIGN_READING_CONFIDENCE_LABEL}</strong>. {READING_CONFIDENCE_NOTE}</p>
         </div>
       </TodayBrief>
+      <script is:inline>
+        // The sign reading is in the HTML. Keep it reachable even if the
+        // personalized code fails to download or never finishes starting.
+        // Account unlock and visit-chart handoff can both happen after
+        // parsing. Cap the loader for the page, independent of those events.
+        setTimeout(function () {
+          document.documentElement.setAttribute('data-today-delay', '');
+        }, 5000);
+      </script>
       <!-- The cards' rings, count and next event on the reader's clock, and
            Next and Done (src/lib/today/cards.mjs). Runs after parsing. -->
       <script type="application/json" is:inline id="today-cards-data" set:html={todayCardsData}></script>
@@ -493,6 +567,7 @@ const monthDay = (iso: string) => ({
     </div>
 
     <!-- 4. The two lights, in the site's own sign art, and the lunar cycle. -->
+
     <section class="kwrap today-sec" aria-labelledby="today-lights-heading">
       <div class="section-head--row today-head">
         <div>
@@ -1773,7 +1848,7 @@ const monthDay = (iso: string) => ({
 
     /* The note leads its section: the island's own title is the visible
        one, and the section heading stays for assistive technology. */
-    .today-signs { padding-top: 12px; }
+    .today-signs { padding-top: 0; }
     :root:not([data-today-saved-chart]) .today-signs > .today-head {
       position: absolute;
       width: 1px;
@@ -1828,15 +1903,10 @@ const monthDay = (iso: string) => ({
       -webkit-mask-image: linear-gradient(90deg, #000 86%, transparent);
       mask-image: linear-gradient(90deg, #000 86%, transparent);
     }
-    :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-card__head { top: 12px; right: 12px; z-index: 2; }
-    :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-streak {
-      grid-template-columns: max-content max-content;
-      padding: 5px 11px;
-      border-radius: var(--r-full);
-      background: rgba(10, 12, 17, 0.66);
-      color: var(--ink-1);
-    }
-    :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-streak__count { font-size: 17px; }
+    /* The rings replace the count here. Remove the entire absolute box:
+       during streamed HTML its width changes when the unit arrives, even
+       with the count itself hidden. */
+    :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-card__head { display: none; }
 
     /* The note as a card: the sign's painting, its disc and name, the line,
        and the whole card a link to the full horoscope. The painting takes
@@ -2235,6 +2305,19 @@ const monthDay = (iso: string) => ({
     .today-cards__sky { margin-block: 12px 0; padding-block: 10px; }
     .today-cards__fine { margin-block: 8px 0; }
   }
+  /* The same on a narrow short phone (320 by 700 and the like, up to 349px
+     wide): the line under the kicker takes two lines there and the reading
+     wraps sooner, so the painting gives up more, by the same floors, and
+     Next stays above the tab bar. An earlier day's edition names its date in
+     the ending's heading, which ran to three lines at this width and made
+     the ending the tallest card in the row; a smaller heading there keeps
+     the row to what its readings need. The page settles which edition it
+     shows before it paints, so nothing moves. */
+  @media (max-width: 349px) and (max-height: 700px) {
+    .today-cards__card { --art-h: max(96px, min(calc(65vw - 56px), calc(100svh - 580px))); }
+    :root[data-edition-state="dated"] .today-cards__card { --art-h: max(80px, min(calc(65vw - 56px), calc(100svh - 604px))); }
+    :root[data-edition-state="dated"] .today-cards__end .today-cards__done { font-size: 1.375rem; }
+  }
   @media (prefers-reduced-motion: reduce) {
     .today-streak__count { animation: none; }
     .today-sign,
@@ -2249,6 +2332,130 @@ const monthDay = (iso: string) => ({
     .today-sign-reading::before,
     .today-cards__card::before { animation: none; }
   }
+
+  .focus-deck, .focus-pending { display: none; }
+  @media (max-width: 719px) {
+    :root[data-today-saved-chart] .today-hero { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
+    :root[data-today-saved-chart] .today-hero__actions,
+    :root[data-today-saved-chart] .today-signs > .today-head,
+    :root[data-today-saved-chart] .today-card__head,
+    :root[data-today-saved-chart] .today-reading__head .today-reading__intro,
+    .today-reading--resolved .today-reading__body { display: none; }
+    :root[data-today-saved-chart] .today-signs { padding-top: 0; }
+    :root[data-today-saved-chart] .today-card.shell > .today-card__core {
+      padding: 0; background: none; border: 0; overflow: visible;
+    }
+
+    .today-reading--resolved, .today-returning-chart-placeholder:has(.focus-pending) { gap: 14px; }
+
+
+    :root[data-today-saved-chart]:not([data-today-delay]) .focus-pending {
+      display: block; background: #0d1017; border-radius: 26px; overflow: hidden;
+      padding-bottom:calc(88px + env(safe-area-inset-bottom));
+    }
+    .focus-pending p { padding: 18px 22px; margin:0; font: 500 1.7rem var(--font-serif); }
+    /* Match the calendar, copy and action rows while keeping the device's
+       own type metrics for the reflection, journal and privacy text. */
+    .focus-pending .focus-days { min-height:62px; }
+    .focus-pending .focus-actions { min-height:44px; }
+    .focus-pending .focus-reading { display:flow-root; }
+    :root[data-today-saved-chart]:not([data-today-delay]) .focus-pending ~ * { visibility:hidden; }
+    :root[data-today-saved-chart]:not([data-today-delay]) .focus-pending ~ :is(.today-reading__head,.today-reading__body,.today-weather,.today-method-details) { display:none; }
+    /* Keep the fallback above the dock, including on short phones. */
+    :root[data-today-saved-chart] .today-returning-chart-placeholder .today-reading__body--fallback {
+      min-height: 0; align-content: start;
+    }
+    :root[data-today-delay] .focus-pending ~ .today-reading__body .today-returning-chart-status,
+    :root[data-today-delay] .focus-pending ~ :is(.today-weather--placeholder, .living-moment-slot) { display:none; }
+    :root[data-today-saved-chart] .today-returning-sun-baseline > a { display:flex; align-items:center; min-height:44px; gap:6px; }
+    :root[data-today-saved-chart] .zguide-launcher { display:none; }
+    :is(.today-reading--resolved, .today-returning-chart-placeholder:has(.focus-pending)) .today-private { margin-top:12px; }
+    .focus-date > div { min-width:0; max-width:100%; }
+    .focus-date h3 { margin:0; font:inherit; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
+    .focus-date > div > span { font-size:min(.94rem,5vw); }
+    .focus-hero { min-height:5.6rem; }
+    .focus-reading { overflow-wrap:anywhere; }
+    .today-ptable { container-type:inline-size; }
+    @container (max-width: 17rem) {
+      .today-prow { grid-template-columns:30px minmax(0,1fr); }
+      .today-prow__sign,.today-prow__deg,.today-prow .today-pm:is(.is-rx, .is-station, .is-moon) { grid-column:2; grid-row:auto; text-align:left; }
+      .today-prow__name,.today-prow__sign { overflow-wrap:anywhere; }
+      .focus-deck .focus-date { padding-top:8px; }
+      .focus-deck .focus-date time { font-size:min(2rem,12vw); }
+      .focus-deck .focus-caption { font-size:min(.82rem,5vw); }
+      .focus-deck .focus-hero { min-height:134px; }
+      .focus-deck .focus-reading h2 { font-size:min(2rem,13vw); }
+    }
+    .today-head > div, .today-head .h-2, .today-tool, .today-asp, .today-cycle b { min-width:0; overflow-wrap:anywhere; }
+    .today-head .h-2 { white-space:normal; }
+    .today-light__body { overflow-wrap:anywhere; }
+    .focus-why ul { padding-inline-start:18px; font-size:.9rem; color:var(--muted); }
+    .today-reading--resolved > .today-method-details { display:none; }
+    .today-reading--resolved > :is(.today-reading__head, .today-weather) { display:none; }
+    .today-reading--resolved > .today-reading__head:has([data-visit-open]) { display:block; }
+    .today-reading--resolved > .today-reading__head > :not([data-today-chart-source]) { display:none; }
+    .today-reading--resolved [data-today-chart-source] :is(a,button) { display:inline-flex; align-items:center; min-height:44px; }
+    .today-reading--resolved > .focus-deck { order:-1; }
+    .focus-deck { display:block; container-type:inline-size; min-width:0; --sky:var(--sign-cancer); }
+    .focus-hero, .focus-art { position:relative; height:clamp(90px, 100svh - 536px, 244px); margin-inline:-20px; background:center / cover; }
+    .focus-art { margin:0; padding:18px 16px; }
+    .today-reading--resolved > .focus-deck { padding-bottom:calc(88px + env(safe-area-inset-bottom)); }
+    .focus-scene { position:absolute; inset:0; opacity:0; isolation:isolate; }
+    .focus-scene img { width:100%; height:100%; object-fit:cover; object-position:right center; }
+    .focus-scene[style] img { mix-blend-mode:multiply; }
+    .focus-scene[data-visible] { opacity:1; }
+    .focus-hero::after { content:''; position:absolute; inset:0; background:linear-gradient(0deg,var(--void-0),transparent 48%),linear-gradient(90deg,var(--void-0),rgb(6 7 9 / .65) 36%,transparent 85%); }
+    .focus-date, .focus-why summary { display:flex; justify-content:space-between; align-items:center; }
+    .focus-date { position:relative; z-index:1; padding:20px 16px 0 20px; align-items:flex-start; color:var(--ink-1); font-size:.94rem; }
+    .focus-date time { display:block; color:var(--ink-0); font:400 2.5rem/1.08 var(--font-serif); }
+    .focus-caption { position:absolute; top:100%; left:20px; font-size:.82rem; color:var(--ink-1); }
+    .focus-days { position:relative; display:grid; grid-template-columns:repeat(var(--count),minmax(0,1fr)); gap:6px; margin:0 0 21px; }
+    .focus-range { position:absolute; left:calc(5% / var(--count)); width:calc(100% / var(--count)); bottom:-9px; height:2px; background:var(--sky); transform-origin:left; }
+    .focus-days button { display:grid; place-items:center; background:transparent; border-radius:16px; border:1px solid var(--hair-2); min-height:62px; padding:6px 0; color:var(--ink-1); font:500 min(.81rem,4.5vw) var(--font-sans); cursor:pointer; }
+    .focus-days b { font:500 min(1.44rem,9vw)/1 var(--font-serif); }
+    .focus-days button { position:relative; isolation:isolate; }
+    .focus-days button::before { content:''; position:absolute; inset:-1px; z-index:-1; background:var(--sky); border-radius:inherit; opacity:0; }
+    .focus-days button[aria-pressed=true] { color:var(--void-0); border-color:transparent; }
+    .focus-days button[aria-pressed=true]::before { opacity:1; }
+    .focus-reading p { margin:0; }
+    .focus-reading > [aria-live] { min-height:201px; }
+    @media (max-height:640px), (max-width:360px) { .focus-reading > [aria-live] { min-height:170px; } }
+    .focus-duration { font:550 .875rem/1.35 var(--font-sans); color:var(--sky); }
+    .focus-duration span { color:var(--muted); font-weight:400; }
+    .focus-reading .focus-aspect { margin-top:5px; font-size:.9375rem; color:var(--ink-1); line-height:1.33; text-wrap:pretty; }
+    .focus-reading h2 { margin:9px 0 10px; font:400 clamp(2.1rem,10.5vw,3.3rem)/1.03 var(--font-serif); letter-spacing:-.022em; text-wrap:balance; }
+    .focus-note { font:400 1.13rem/1.4 var(--font-sans); color:var(--ink-1); text-wrap:pretty; }
+    .focus-actions { container-type:inline-size; position:relative; margin-top:16px; }
+    .focus-why summary,.focus-actions .story-open { border:1px solid var(--hair-2); border-radius:32px; padding:0 16px; width:fit-content; color:var(--ink-0); gap:10px; min-height:44px; }
+    .focus-actions .story-open { position:absolute; top:0; right:0; }
+    .focus-why[open] summary { margin-bottom:14px; }
+    .focus-why button { scroll-margin-bottom:calc(90px + env(safe-area-inset-bottom)); }
+    .focus-actions .story-open svg { width:17px; }
+    .focus-why { min-height:44px; }
+    @container (max-width: 18rem) { .focus-why summary, .focus-actions .story-open { padding-inline:11px; gap:6px; } }
+    @container (max-width: 14rem) { .focus-actions .story-open { position:static; margin-top:10px; } }
+    .focus-why summary { cursor:pointer; min-height:44px; font-size:.94rem; }
+    .focus-why summary::after { content:'+'; font-size:22px; }
+    .focus-why[open] summary::after { content:'−'; }
+    .focus-why p,.focus-reading .focus-notice,.focus-why span { color:var(--ink-1); font-size:.94rem; margin:8px 0 12px; }
+    .focus-why button { min-height:44px; border:1px solid var(--hair-2); background:none; border-radius:24px; color:var(--ink-0); padding:0 16px; margin:0 0 12px; }
+    @media (prefers-reduced-motion:no-preference) {
+      .focus-deck:not([data-instant]) .focus-scene { transition:opacity 180ms cubic-bezier(.23,1,.32,1); }
+      .focus-deck:not([data-instant]) .focus-range { transition:transform 180ms cubic-bezier(.23,1,.32,1); }
+      .focus-deck:not([data-instant]) .focus-days button::before { transition:opacity 120ms ease-out; }
+    }
+    @media (max-height:640px), (max-width:360px) {
+      .focus-date { padding-top:4px; }
+      .focus-date time { font-size:2rem; }
+      .focus-days { margin-bottom:17px; gap:4px; }
+      .focus-pending .focus-days, .focus-days button { min-height:54px; }
+      .focus-reading h2 { font-size:1.94rem; margin:7px 0; }
+      .focus-note { font-size:1rem; line-height:1.32; }
+      .focus-actions { margin-top:10px; }
+      .focus-reading .focus-aspect { font-size:.875rem; }
+    }
+  }
+
 </style>
 
 {livingChartEnabled && (

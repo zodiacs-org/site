@@ -111,9 +111,10 @@ async function drive(base, width, height, reducedMotion) {
       assert.equal(await page.inputValue('#birth-time'), '12:30', 'quick tap after ' + wait + 'ms');
     }
     await check('quick-taps');
-    await dock('profile');
-    await page.locator('[data-profile-identity] [data-visit-open]').waitFor();
-    await page.locator('.pfd__today').waitFor();
+    await page.locator('.nav__profile-shortcut').click();
+    await page.waitForURL(base + '/profile/');
+    await page.locator('[data-profile-identity] .identity-visit[data-visit-open]').waitFor();
+    await page.locator('.identity-guides').waitFor();
     assert.equal(await page.locator('.pfd__year').count(), 0);
     assert.equal(await page.locator('[data-card-share-toggle]').count(), 0);
     await check('me');
@@ -121,6 +122,9 @@ async function drive(base, width, height, reducedMotion) {
     await page.waitForURL(base + '/');
     await page.locator('.wb-chart [data-visit-open]').waitFor();
     assert.equal(await page.locator('.hero__ctas a:visible').count(), 2);
+    // The first visit's sign choice (ZOD-470) is for someone with no chart yet.
+    assert.equal(await page.locator('.hero__signs a').count(), 12);
+    assert.equal(await page.locator('.hero__signs a:visible').count(), 0);
     await check('home');
     // Exercise an ordinary same-tab link beyond the four dock items. A
     // synthetic link keeps this independent of editorial homepage ordering.
@@ -154,7 +158,7 @@ async function drive(base, width, height, reducedMotion) {
     await wheel();
     assert.ok(await page.locator('.field__time-switch').first().isChecked());
     await check('untimed');
-    await page.locator('[data-save-chart]').first().click();
+    await page.locator('.chart-glance__save [data-chart-reveal-save]').click();
     await page.locator('[data-your-page-ready]').waitFor({state:'attached'});
     await page.goto(base + '/today/', {waitUntil:'domcontentloaded'});
     await page.locator('[data-today-state="chart"]').waitFor({state:'attached'});
@@ -163,10 +167,18 @@ async function drive(base, width, height, reducedMotion) {
     const reopened = await context.newPage();
     await reopened.goto(base + '/today/');
     await reopened.locator('[data-today-state="chart"]').waitFor({state:'attached'});
+    // A custom label on the saved self chart does not change its owner.
+    await reopened.evaluate(() => {
+      const profile = JSON.parse(localStorage.getItem('zodiacs.profile.v1'));
+      profile.charts[0].name = 'River';
+      localStorage.setItem('zodiacs.profile.v1', JSON.stringify(profile));
+    });
     await reopened.close();
     await dock('birth-chart');
     await wheel();
     await check('saved-chart', true);
+    assert.equal(await page.locator('.chart-glance__head h3').innerText(), 'Your birth chart');
+    assert.ok(await page.locator('.chart-glance__save [data-saved-today]').isVisible());
     assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('zodiacs.profile.v1')).charts.length), 1);
     // The saved chart, corrected here and calculated again, is the one in use.
     await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
@@ -218,17 +230,19 @@ async function backButton(base, width, height, reducedMotion) {
     time: window.zodiacsVisit?.read()?.chart.birth.time ?? null,
     today: !!document.querySelector('[data-today-state="chart"]'),
   }));
-  const open = async () => {
+  const open = async (sign = null) => {
     const context = await kept.newContext({ viewport: { width, height }, isMobile: true, hasTouch: true, reducedMotion, serviceWorkers: 'block' });
     await context.route('**/*', route => new URL(route.request().url()).origin === origin ? route.continue() : route.abort());
     await context.addInitScript(() => addEventListener('pageshow', event => { if (event.persisted) window.wokenByBack = true; }));
+    if (sign) await context.addInitScript(slug => localStorage.setItem('zodiacs:today-sun-sign:v1', slug), sign);
     const page = await context.newPage();
     page.setDefaultTimeout(22000);
     await page.goto(base + '/birth-chart/', { waitUntil: 'domcontentloaded' });
     return { context, page };
   };
   try {
-    const corrected = await open();
+    // A remembered sign, so Today has its cards to show again after Back.
+    const corrected = await open('leo');
     await enter(corrected.page, '1990-01-01', '12:30');
     await dock(corrected.page, 'today');
     assert.deepEqual(await carried(corrected.page), { time: '12:30', today: true });
@@ -237,6 +251,12 @@ async function backButton(base, width, height, reducedMotion) {
     await enter(corrected.page, '1990-01-01', '18:45');
     await back(corrected.page, 'today');
     assert.deepEqual(await carried(corrected.page), { time: null, today: false }, 'Back does not bring an older chart back');
+    await corrected.page.locator('.today-cards__row[data-sign="leo"] [data-today-cards-go]').first().tap();
+    await corrected.page.waitForTimeout(700);
+    assert.ok(await corrected.page.evaluate(() => {
+      const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+      return Math.abs(row.scrollLeft - (row.children[1].offsetLeft - row.children[0].offsetLeft)) <= 1;
+    }), 'the sign cards shown again after Back answer to Next');
     await corrected.page.evaluate(() => { setTimeout(() => history.forward(), 0); });
     await corrected.page.waitForURL(base + '/birth-chart/', { waitUntil: 'commit' });
     await corrected.page.waitForTimeout(1500);
