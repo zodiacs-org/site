@@ -1011,6 +1011,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // Developer packages, hosted MCP setup, Sky-Bench and the app guides' engine links.
   ...['/developers/', '/developers/ai/', '/apps/cursor/', '/apps/claude-code/']
     .map((loc) => [loc, '2026-12-16'] as const),
+  // Homepage cards for the 2027 Almanac and sharing tools.
+  ['/', '2026-12-17'] as const,
   // One quiet link below the page's own answer to the Zodiacs app in ChatGPT (src/components/ChatGptLink.astro), on
   // the birth chart, compatibility and full moon pages here, with the Spanish and Portuguese birth chart and
   // compatibility pages, on the English and translated Mercury retrograde hubs above, and on the English, Spanish and
