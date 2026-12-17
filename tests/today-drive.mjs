@@ -145,10 +145,10 @@ async function inspectReturningMobile(BASE, browser, fixtureProfile, state, expe
   const evidence = await page.evaluate(() => new Promise((resolveEvidence) => {
     requestAnimationFrame(() => requestAnimationFrame(() => {
       const reading = document.querySelector('.today-reading--resolved');
-      const chartName = document.querySelector('.today-reading__chart-name');
-      const body = reading.querySelector('.today-reading__body');
-      const bodyLast = body.querySelector('.today-lines li:last-child, .today-quiet__baseline');
-      const details = reading.querySelector('.today-method-details');
+      const chartName = reading.querySelector('.focus-date h3');
+      const body = reading.querySelector('.focus-reading');
+      const bodyLast = body.querySelector('.focus-actions');
+      const details = reading.querySelector('.today-private');
       const streak = document.querySelector('.today-streak');
       const count = document.querySelector('.today-streak__count');
       const unit = document.querySelector('.today-streak > span');
@@ -211,10 +211,11 @@ async function inspectReturningMobile(BASE, browser, fixtureProfile, state, expe
   check(
     `360px returning ${scenario}: expected contact state renders`,
     await page.locator('.today-lines li').count() === expectedContacts
-      && (state === 'quiet'
-        ? await page.locator('[data-today-quiet] .today-quiet__baseline').isVisible()
-          && await page.getByText(`${QUIET_SUN.sign} Sun-sign baseline`, { exact: true }).isVisible()
-        : true),
+      && await page.locator('.focus-deck .focus-note').isVisible()
+      && await page.locator('.focus-deck .focus-why summary').isVisible()
+      && await page.locator('.focus-days button[aria-pressed=true]').count() === 1
+      && await page.locator('.focus-days button').count() === 5
+      && await page.locator('.focus-why').textContent().then(text => text.includes('° from exact') === (state === 'active')),
   );
   if (OUT) await page.screenshot({ path: `${OUT}/today-returning-${scenario}-360.png`, fullPage: true });
   await page.close();
@@ -304,7 +305,47 @@ async function drive(BASE, browser) {
   );
   const failedMainCls = await measuredCls(failedMainIsland);
   check('failed Today island fallback has exactly zero CLS', failedMainCls === 0, String(failedMainCls));
+  // The mobile loading illustration must give way to the useful server
+  // reading even when neither the initial module nor its retry can load.
+  await failedMainIsland.setViewportSize({ width: 390, height: 680 });
+  await failedMainIsland.locator('[data-today-chart-sun="aries"] a').waitFor({ state: 'visible', timeout: 7500 });
+  check('phone: failed Today island releases the loader and shows the chart sign and link',
+    !(await failedMainIsland.locator('.focus-pending').isVisible())
+    && await failedMainIsland.getByText('Aries Sun-sign baseline', { exact: true }).isVisible()
+    && await failedMainIsland.locator('[data-today-chart-sun="aries"] a[href="/horoscopes/aries/"]').evaluate(link => {
+      const box = link.getBoundingClientRect();
+      return box.height >= 44 && box.top > 0 && box.bottom <= innerHeight - 70;
+    }));
   await failedMainIsland.close();
+
+  const lateAccess = await newTodayPage(browser, { viewport: { width: 390, height: 680 } });
+  await lateAccess.context().route('**/_astro/TodayBrief.*.js*', route => route.abort());
+  // Start locked. Grant access after the HTML (including the fallback) has
+  // parsed, then revoke it again. The timeout must never grant access itself.
+  await lateAccess.addInitScript(value => {
+    localStorage.setItem('zodiacs.profile.v1', JSON.stringify(value));
+    window.zodiacsProfileAccess = { canRead: () => false };
+    new MutationObserver((_, observer) => {
+      if (!document.documentElement) return;
+      document.documentElement.setAttribute('data-account-sync-v2', '');
+      observer.disconnect();
+    }).observe(document, { childList: true });
+  }, profile);
+  await lateAccess.goto(BASE + '/today/', { waitUntil: 'domcontentloaded' });
+  const lateLink = lateAccess.locator('[data-today-chart-sun="aries"] a');
+  check('phone: locked profile does not reveal the saved sign', !(await lateLink.isVisible())
+    && await lateAccess.locator('html').getAttribute('data-today-saved-chart') === null);
+  const access = allowed => lateAccess.evaluate(canRead => {
+    window.zodiacsProfileAccess = { canRead: () => canRead };
+    window.dispatchEvent(new Event('zodiacs:profile-access'));
+  }, allowed);
+  await access(true);
+  await lateLink.waitFor({ state: 'visible', timeout: 7500 });
+  check('phone: late access still releases the failed loader', !(await lateAccess.locator('.focus-pending').isVisible()));
+  await access(false);
+  check('phone: revoking access hides the fallback', !(await lateLink.isVisible())
+    && await lateAccess.locator('html').getAttribute('data-today-chart-sun-sign') === null);
+  await lateAccess.close();
 
   const failedTransits = await newTodayPage(browser, { viewport: { width: 900, height: 1400 } });
   await observeLayoutShifts(failedTransits);
@@ -640,6 +681,7 @@ async function drive(BASE, browser) {
         .map((row) => [row.getAttribute('data-sign'), row.querySelectorAll('.today-cards__card').length]),
       note: getComputedStyle(document.querySelector('#today-sun-sign-reading')).display,
       streak: getComputedStyle(document.querySelector('.today-streak')).visibility,
+      streakBoxes: document.querySelector('.today-card__head').getClientRects().length,
     };
   });
   check('390px stored Sun sign loads with exactly zero CLS', returningPhoneCls === 0, String(returningPhoneCls));
@@ -673,7 +715,8 @@ async function drive(BASE, browser) {
     '390px stored Sun sign shows its own three cards and ending in place of its note, with no visit count',
     JSON.stringify(returningPhoneState.rows) === JSON.stringify([['leo', 4]])
       && returningPhoneState.note === 'none'
-      && returningPhoneState.streak === 'hidden',
+      && returningPhoneState.streak === 'hidden'
+      && returningPhoneState.streakBoxes === 0,
     JSON.stringify(returningPhoneState),
   );
   if (OUT) await returningPhone.screenshot({ path: `${OUT}/today-stored-sign-390.png` });

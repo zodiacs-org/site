@@ -88,7 +88,7 @@ await withPreview({ port: 4410 }, async (baseURL) => {
     const path = locale === 'es' ? '/es/birth-chart/' : '/birth-chart/';
     await page.goto(`${baseURL}${path}${chartFragment(name, subject)}`, { waitUntil: 'domcontentloaded' });
     await page.locator('.calc__result').waitFor({ timeout: 30_000 });
-    await page.locator('[data-save-chart]').waitFor();
+    await page.locator('.chart-glance__save [data-chart-reveal-save]:visible, [data-save-chart]:visible').waitFor();
   }
 
   async function openPrompt(page) {
@@ -139,12 +139,15 @@ await withPreview({ port: 4410 }, async (baseURL) => {
   {
     const page = await preparedPage([]);
     await openChart(page, { subject: 'self' });
-    await page.locator('[data-save-chart]').click();
-    const confirmed = await nearbySaveConfirmation(page);
+    await page.locator('.chart-glance__save [data-chart-reveal-save]').click();
+    const status = page.locator('.chart-glance__save [role=status]');
+    await status.waitFor();
+    const confirmed = await status.textContent() === 'Saved on this device';
     check('self chart saves in one tap', await page.locator('[data-save-prompt]').count() === 0
-      && await page.locator('[data-save-chart]').count() === 1);
+      && await page.locator('.chart-glance__save [data-saved-today]').isVisible());
     check('self chart keeps visible save confirmation beside the action dock', confirmed);
-    check('one-tap confirmation receives connected focus', await confirmationHasFocus(page));
+    await page.waitForFunction(() => document.activeElement?.matches('.chart-glance__save [data-saved-today]'));
+    check('one-tap save focuses the next action', await page.evaluate(() => document.activeElement.isConnected));
     const state = await page.evaluate((key) => JSON.parse(localStorage.getItem(key)), PROFILE_KEY);
     check('one-tap save persists the auto-name', state.charts[0]?.name === 'Cancer Sun · 1907-07-06');
     await page.close();
@@ -155,26 +158,32 @@ await withPreview({ port: 4410 }, async (baseURL) => {
     const page = await preparedPage([]);
     await openChart(page, { subject: 'self' });
     await page.evaluate(() => {
+      window.originalSetItem = Storage.prototype.setItem;
       Storage.prototype.setItem = () => { throw new Error('blocked for test'); };
     });
-    await page.locator('[data-save-chart]').click();
+    await page.locator('.chart-glance__save [data-chart-reveal-save]').click();
     const alert = page.getByRole('alert');
     await alert.waitFor();
-    const blockedFocus = await saveButtonHasFocus(page);
+    await page.waitForFunction(() => document.activeElement?.matches('.chart-glance__save [data-chart-reveal-save]'));
+    const blockedFocus = await page.evaluate(() => document.activeElement.getAttribute('aria-describedby') === 'phone-save-error');
     await page.waitForFunction(() => {
-      const element = document.querySelector('.xplr__aside > [role="alert"]');
+      const element = document.querySelector('.chart-glance__save [role="alert"]');
       const rect = element?.getBoundingClientRect();
-      return Boolean(rect && rect.top >= 0 && rect.bottom <= window.innerHeight);
+      return Boolean(rect && rect.top >= 0 && rect.bottom <= document.querySelector(".mobile-dock").getBoundingClientRect().top);
     });
     check('blocked storage surfaces a clear error',
       await alert.textContent() === "Couldn't save. Your browser may be blocking local storage."
-      && await page.locator('.xplr__aside > [role="alert"]').count() === 1
+      && await page.locator('.chart-glance__save [role="alert"]').count() === 1
       && await page.evaluate(() => {
-        const element = document.querySelector('.xplr__aside > [role="alert"]');
+        const element = document.querySelector('.chart-glance__save [role="alert"]');
         const rect = element?.getBoundingClientRect();
-        return Boolean(rect && rect.top >= 0 && rect.bottom <= window.innerHeight);
+        return Boolean(rect && rect.top >= 0 && rect.bottom <= document.querySelector(".mobile-dock").getBoundingClientRect().top);
       })
       && blockedFocus);
+    await page.evaluate(() => { Storage.prototype.setItem = window.originalSetItem; });
+    await page.locator('.chart-glance__save [data-chart-reveal-save]').click();
+    await page.locator('.chart-glance__save [data-saved-today]').waitFor();
+    check('retry after storage recovers clears the error', await alert.count() === 0);
     await page.close();
   }
 

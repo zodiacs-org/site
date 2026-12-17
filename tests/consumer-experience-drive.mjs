@@ -62,9 +62,19 @@ async function calculate(page, { unknown = false } = {}) {
   await page.locator('.calc__result').waitFor();
   check('The placements table is accessible on the first result', await page.locator('.calc__detail').getByRole('table').isVisible());
   check('The result heading has focus', await page.locator('.calc__result > h2').evaluate(heading => document.activeElement === heading));
-  // A phone's result opens with its five cards (ZOD-467); the full result follows.
+  // Read any placement directly, before the optional five-card tour.
+  const choices = page.locator('.chart-glance__choices button');
+  check('All three placements are available immediately', await choices.count() === 3);
+  const opening = '.chart-glance__choices';
+  check('The chart opens above the dock', await page.locator(opening).evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    return rect.height > 0 && rect.top >= 0 && rect.bottom <= document.querySelector('.mobile-dock').getBoundingClientRect().top;
+  }));
+  await choices.nth(1).click();
+  check('Moon is available without the tour', await choices.nth(1).getAttribute('aria-pressed') === 'true');
+  await choices.first().click();
   const cards = page.locator('.calc__result [data-chart-reveal] .chart-reveal__card');
-  check('The phone result opens with five cards', await cards.count() === 5, String(await cards.count()));
+  check('The optional phone tour has five cards', await cards.count() === 5, String(await cards.count()));
   check('The cards come before the full result', await page.locator('.calc__result').evaluate(result =>
     Boolean(result.querySelector('[data-chart-reveal]')?.compareDocumentPosition(result.querySelector('.calc__three')) & Node.DOCUMENT_POSITION_FOLLOWING)));
   check('The rising card waits for a birth time only without one',
@@ -196,7 +206,7 @@ try { await withPreview({ port: 8784 }, async baseURL => {
         }
         await page.locator('[data-your-page-ready]').waitFor();
         check(`${engine}: save confirmation explains device storage`, (await page.locator('[data-your-page-ready]').textContent()).includes('on this device'));
-        const daily = page.locator('[data-chart-action-dock] [data-saved-today]');
+        const daily = page.locator('.chart-glance__save [data-saved-today]');
         await page.waitForFunction(() => document.activeElement?.matches('[data-saved-today]'));
         check(`${engine}: daily reading follows save above the dock`, await daily.evaluate(el => {
           const box = el.getBoundingClientRect();
@@ -227,9 +237,9 @@ try { await withPreview({ port: 8784 }, async baseURL => {
         const result = await page.locator('.calc__result').textContent();
         check(`${engine}: unknown time omits houses and rising`, /no houses|houses.*(?:omitted|hidden|unknown)|without.*houses/i.test(result), result.slice(0, 600));
         await page.locator('[data-first-reading-dismiss]').click();
-        await page.locator('[data-save-chart]').click();
+        await page.locator('.chart-glance__save [data-chart-reveal-save]').click();
         await page.locator('[data-your-page-ready]').waitFor();
-        await page.locator('[data-primary-action="today"]').click();
+        await page.locator('.chart-glance__save [data-saved-today]').click();
         await page.locator('.today-reading--resolved').waitFor();
         await fits(page, 'Unknown-time Today');
         await shot(page, `${engine}-unknown-time-today`);

@@ -36,6 +36,9 @@ const boundaryFragment = `#c=1.${Buffer.from(JSON.stringify({
 })).toString('base64url')}`;
 
 async function waitForResult(page) {
+  await page.locator('.calc__result').waitFor({ state: 'visible', timeout: TIMEOUT });
+  const disclosure = page.locator('.chart-glance__tools [aria-expanded=false]');
+  if (await disclosure.isVisible()) await disclosure.click();
   await page.locator('.reading-path').waitFor({ state: 'visible', timeout: TIMEOUT });
   await page.waitForFunction(() => document.querySelector('.calc__form')?.getAttribute('aria-busy') === 'false', null, { timeout: TIMEOUT });
 }
