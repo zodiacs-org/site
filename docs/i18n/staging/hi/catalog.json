@@ -1,0 +1,1814 @@
+{
+  "trustDueIntro": {
+    "en": "A due date offers a glimpse of the sky around your baby’s arrival, rather than a fixed birth chart.",
+    "hi": "प्रसव की अनुमानित तारीख से शिशु के आगमन के आसपास के आकाश की एक झलक मिलती है, कोई तय जन्म कुंडली नहीं।"
+  },
+  "buyWithFomo": {
+    "en": "Buy with Fomo",
+    "hi": "Fomo से खरीदें"
+  },
+  "trustSkyReference": {
+    "en": "Reference UTC instant (no time was supplied)",
+    "hi": "संदर्भ UTC क्षण (कोई समय नहीं दिया गया)"
+  },
+  "trustRecordInstant": {
+    "en": "Public record UTC instant",
+    "hi": "सार्वजनिक रिकॉर्ड का UTC क्षण"
+  },
+  "trustAddressGuide": {
+    "en": "How to buy a Zodiac",
+    "hi": "Zodiac कैसे खरीदें"
+  },
+  "trustAddressIntro": {
+    "en": "Choose a sign below to check its official public address. Purchasing takes place in an independent service.",
+    "hi": "किसी राशि का आधिकारिक सार्वजनिक पता जाँचने के लिए नीचे उसे चुनें। खरीद एक स्वतंत्र सेवा में होती है।"
+  },
+  "trustQuestions": {
+    "en": "Common questions",
+    "hi": "आम सवाल"
+  },
+  "trustFreeQuestion": {
+    "en": "Is it free?",
+    "hi": "क्या यह मुफ़्त है?"
+  },
+  "trustFreeAnswer": {
+    "en": "Our astrology tools and guides are free, with no signup required. Zodiacs.org also operates Astrofolio, the Zodiac token collection.",
+    "hi": "हमारे ज्योतिष टूल और मार्गदर्शिकाएँ मुफ़्त हैं, और इनके लिए साइन अप की ज़रूरत नहीं। Zodiacs.org, Zodiac टोकन संग्रह Astrofolio भी चलाता है।"
+  },
+  "trustDisclosure": {
+    "en": "Read our disclosure",
+    "hi": "हमारा प्रकटीकरण पढ़ें"
+  },
+  "trustAccuracyQuestion": {
+    "en": "How accurate are the charts?",
+    "hi": "कुंडलियाँ कितनी सटीक हैं?"
+  },
+  "trustAccuracyAnswer": {
+    "en": "We test our planetary calculations against astronomical reference data. The precision of your chart also depends on the birth details you enter; astrology is an interpretive practice, not a scientifically validated prediction.",
+    "hi": "हम अपनी ग्रह गणनाओं को खगोलीय संदर्भ आँकड़ों से मिलाकर जाँचते हैं। आपकी कुंडली कितनी सटीक होगी, यह आपके दिए जन्म विवरण पर भी निर्भर करता है। ज्योतिष व्याख्या की एक परंपरा है, वैज्ञानिक रूप से प्रमाणित भविष्यवाणी नहीं।"
+  },
+  "trustMethodology": {
+    "en": "How we calculate charts",
+    "hi": "हम कुंडलियों की गणना कैसे करते हैं"
+  },
+  "trustMath": {
+    "en": "Check our math",
+    "hi": "हमारी गणना जाँचें"
+  },
+  "trustInstant": {
+    "en": "Computed UTC instant",
+    "hi": "गणना किया गया UTC क्षण"
+  },
+  "trustReference": {
+    "en": "Reference UTC instant (birth time unknown; no rising sign or houses)",
+    "hi": "संदर्भ UTC क्षण (जन्म समय अज्ञात, इसलिए लग्न राशि और भाव नहीं)"
+  },
+  "trustMissingInstant": {
+    "en": "The original UTC instant was not shared with these positions.",
+    "hi": "इन स्थितियों के साथ मूल UTC क्षण साझा नहीं किया गया।"
+  },
+  "trustReturnInstant": {
+    "en": "Return UTC instant",
+    "hi": "वापसी का UTC क्षण"
+  },
+  "trustApproxReturn": {
+    "en": "Approximate return UTC date, based on a reference birth time",
+    "hi": "वापसी की अनुमानित UTC तारीख, एक संदर्भ जन्म समय के आधार पर"
+  },
+  "trustIntro": {
+    "en": "Your chart can help you reflect on your needs, strengths, and relationships.",
+    "hi": "आपकी कुंडली आपकी ज़रूरतों, खूबियों और रिश्तों पर सोचने में मदद कर सकती है।"
+  },
+  "trustOtherIntro": {
+    "en": "This chart can help you reflect on this person’s needs, strengths, and relationships.",
+    "hi": "यह कुंडली इस व्यक्ति की ज़रूरतों, खूबियों और रिश्तों पर सोचने में मदद कर सकती है।"
+  },
+  "trustPairIntro": {
+    "en": "Your differences can be a starting point for understanding each other.",
+    "hi": "आपके बीच के अंतर एक दूसरे को समझने की शुरुआत बन सकते हैं।"
+  },
+  "trustReturnIntro": {
+    "en": "Your return chart offers a moment to reflect on what you want to nurture next.",
+    "hi": "आपकी वापसी कुंडली यह सोचने का एक मौका है कि आगे किस चीज़ को सँवारना और बढ़ाना है।"
+  },
+  "trustSaturnIntro": {
+    "en": "Your Saturn return is a chance to reflect on the commitments you want to keep.",
+    "hi": "आपकी शनि वापसी यह सोचने का मौका है कि किन प्रतिबद्धताओं को निभाते रहना है।"
+  },
+  "trustGamesTitle": {
+    "en": "Zodiac Games",
+    "hi": "राशि खेल"
+  },
+  "trustGamesScore": {
+    "en": "Twelve zodiac teams compete for participation points: 100 for your first join, then 25 for one check-in per UTC week.",
+    "hi": "बारह राशि टीमें भागीदारी अंकों के लिए मुकाबला करती हैं: पहली बार जुड़ने पर 100, फिर हर UTC सप्ताह में एक हाज़िरी पर 25।"
+  },
+  "trustGamesLink": {
+    "en": "See the standings",
+    "hi": "अंक तालिका देखें"
+  },
+  "trustGamesIndependent": {
+    "en": "Participation is free. Token ownership and prices do not affect the score.",
+    "hi": "भागीदारी मुफ़्त है। टोकन का स्वामित्व और कीमतें अंकों पर असर नहीं डालतीं।"
+  },
+  "chartDepthOpen": {
+    "en": "See it in three dimensions",
+    "hi": "इसे तीन आयामों में देखें"
+  },
+  "chartDepthClose": {
+    "en": "Hide the third dimension",
+    "hi": "तीसरा आयाम छिपाएँ"
+  },
+  "calculationLoadError": {
+    "en": "The calculation files could not load. Check your connection and try again.",
+    "hi": "गणना की फ़ाइलें लोड नहीं हो सकीं। अपना कनेक्शन जाँचें और फिर से कोशिश करें।"
+  },
+  "calculationReload": {
+    "en": "Reload page",
+    "hi": "पेज फिर से लोड करें"
+  },
+  "calculationReloadWarning": {
+    "en": "Reloading clears unsaved entries.",
+    "hi": "पेज फिर से लोड करने पर बिना सहेजी जानकारी मिट जाएगी।"
+  },
+  "calculationRetry": {
+    "en": "Try again",
+    "hi": "फिर से कोशिश करें"
+  },
+  "pfdYearError": {
+    "en": "We couldn’t finish your year-ahead reading. Try again.",
+    "hi": "आने वाले साल की आपकी व्याख्या पूरी नहीं हो सकी। फिर से कोशिश करें।"
+  },
+  "placeSearching": {
+    "en": "Searching places…",
+    "hi": "जगहें खोजी जा रही हैं…"
+  },
+  "chartWheelActions": {
+    "en": "Chart actions",
+    "hi": "कुंडली के विकल्प"
+  },
+  "chartWheelGuide": {
+    "en": "Take the guided tour",
+    "hi": "कदम दर कदम परिचय देखें"
+  },
+  "chartWheelReplay": {
+    "en": "Replay the tour",
+    "hi": "परिचय फिर से देखें"
+  },
+  "chartWheelAnother": {
+    "en": "Read another chart",
+    "hi": "दूसरी कुंडली पढ़ें"
+  },
+  "chartWheelSignatureSelf": {
+    "en": "Your chart signature",
+    "hi": "आपकी कुंडली की पहचान"
+  },
+  "chartWheelSignatureOther": {
+    "en": "Their chart signature",
+    "hi": "उनकी कुंडली की पहचान"
+  },
+  "chartWheelCompareMine": {
+    "en": "Compare with mine",
+    "hi": "मेरी कुंडली से तुलना करें"
+  },
+  "chartWheelCompareAdd": {
+    "en": "Add my chart to compare",
+    "hi": "तुलना के लिए मेरी कुंडली जोड़ें"
+  },
+  "chartWheelShareOther": {
+    "en": "Share this chart",
+    "hi": "यह कुंडली साझा करें"
+  },
+  "navPrimary": {
+    "en": "Primary",
+    "hi": "मुख्य मेनू"
+  },
+  "navSigns": {
+    "en": "Signs",
+    "hi": "राशियाँ"
+  },
+  "navTools": {
+    "en": "Tools",
+    "hi": "टूल"
+  },
+  "navLearn": {
+    "en": "Learn",
+    "hi": "सीखें"
+  },
+  "navHoroscopes": {
+    "en": "Horoscopes",
+    "hi": "राशिफल"
+  },
+  "navCollect": {
+    "en": "Astrofolio",
+    "hi": "Astrofolio"
+  },
+  "navSavedCharts": {
+    "en": "Saved charts",
+    "hi": "सहेजी गई कुंडलियाँ"
+  },
+  "navMenu": {
+    "en": "Menu",
+    "hi": "मेनू"
+  },
+  "navSite": {
+    "en": "The site",
+    "hi": "साइट"
+  },
+  "navTwelve": {
+    "en": "The twelve",
+    "hi": "बारह राशियाँ"
+  },
+  "footerTag": {
+    "en": "Free astrology tools and sign guides, with charts calculated privately in your browser.",
+    "hi": "मुफ़्त ज्योतिष टूल और राशि मार्गदर्शिकाएँ। कुंडलियों की गणना आपके ब्राउज़र में निजी रूप से होती है।"
+  },
+  "footerStartHere": {
+    "en": "Learn astrology",
+    "hi": "ज्योतिष सीखें"
+  },
+  "footerPlanets": {
+    "en": "The planets",
+    "hi": "ग्रह"
+  },
+  "footerHouses": {
+    "en": "The houses",
+    "hi": "भाव"
+  },
+  "footerZodiacDates": {
+    "en": "Zodiac dates",
+    "hi": "राशियों की तारीखें"
+  },
+  "footerGlossary": {
+    "en": "Glossary",
+    "hi": "शब्दावली"
+  },
+  "footerCompute": {
+    "en": "How charts are calculated",
+    "hi": "कुंडलियों की गणना कैसे होती है"
+  },
+  "footerRegistry": {
+    "en": "Registry",
+    "hi": "Registry"
+  },
+  "footerThesis": {
+    "en": "Thesis",
+    "hi": "शोध प्रबंध"
+  },
+  "footerArchive": {
+    "en": "Archive",
+    "hi": "अभिलेखागार"
+  },
+  "footerSdk": {
+    "en": "SDK",
+    "hi": "SDK"
+  },
+  "footerCollectNote": {
+    "en": "Registry records, lookups, catalogue profiles, and the SDK are read-only. Astrofolio’s optional buying tool uses independent Jupiter and your own wallet; Zodiacs.org holds no keys or funds. Nothing here is financial advice.",
+    "hi": "रजिस्ट्री रिकॉर्ड, खोज, कैटलॉग प्रोफ़ाइल और SDK केवल पढ़ने के लिए हैं। Astrofolio का वैकल्पिक खरीद टूल स्वतंत्र Jupiter सेवा और आपके अपने वॉलेट का उपयोग करता है; Zodiacs.org कोई कुंजी या धनराशि नहीं रखता। यहाँ कुछ भी वित्तीय सलाह नहीं है।"
+  },
+  "footerMethodology": {
+    "en": "Methodology",
+    "hi": "कार्यप्रणाली"
+  },
+  "footerAbout": {
+    "en": "About",
+    "hi": "परिचय"
+  },
+  "footerPrivacy": {
+    "en": "Privacy",
+    "hi": "गोपनीयता"
+  },
+  "footerTerms": {
+    "en": "Terms",
+    "hi": "शर्तें"
+  },
+  "footerPlaceData": {
+    "en": "Place data",
+    "hi": "स्थान डेटा"
+  },
+  "footerFonts": {
+    "en": "Fonts under",
+    "hi": "फ़ॉन्ट लाइसेंस:"
+  },
+  "skipContent": {
+    "en": "Skip to content",
+    "hi": "सीधे सामग्री पर जाएँ"
+  },
+  "open": {
+    "en": "Open",
+    "hi": "खोलें"
+  },
+  "birthChart": {
+    "en": "Birth chart",
+    "hi": "जन्म कुंडली"
+  },
+  "compatibility": {
+    "en": "Compatibility",
+    "hi": "अनुकूलता"
+  },
+  "moonSign": {
+    "en": "Moon sign",
+    "hi": "चंद्र राशि"
+  },
+  "risingSign": {
+    "en": "Rising sign",
+    "hi": "लग्न राशि"
+  },
+  "moonPhase": {
+    "en": "Moon phase",
+    "hi": "चंद्र कला"
+  },
+  "saturnReturn": {
+    "en": "Saturn return",
+    "hi": "शनि वापसी"
+  },
+  "transits": {
+    "en": "Transits",
+    "hi": "गोचर"
+  },
+  "birthday": {
+    "en": "Birthday",
+    "hi": "जन्मदिन (अंग्रेज़ी)"
+  },
+  "retrogrades": {
+    "en": "Retrogrades",
+    "hi": "वक्री ग्रह"
+  },
+  "sun": {
+    "en": "Sun",
+    "hi": "सूर्य"
+  },
+  "moon": {
+    "en": "Moon",
+    "hi": "चंद्रमा"
+  },
+  "rising": {
+    "en": "Rising",
+    "hi": "लग्न"
+  },
+  "body": {
+    "en": "Body",
+    "hi": "ग्रह"
+  },
+  "position": {
+    "en": "Position",
+    "hi": "अंश"
+  },
+  "sign": {
+    "en": "Sign",
+    "hi": "राशि"
+  },
+  "house": {
+    "en": "House",
+    "hi": "भाव"
+  },
+  "chart": {
+    "en": "Chart",
+    "hi": "कुंडली"
+  },
+  "date": {
+    "en": "Date",
+    "hi": "तारीख"
+  },
+  "time": {
+    "en": "Time",
+    "hi": "समय"
+  },
+  "place": {
+    "en": "Place",
+    "hi": "स्थान"
+  },
+  "motion": {
+    "en": "Motion",
+    "hi": "गति"
+  },
+  "optional": {
+    "en": "optional",
+    "hi": "वैकल्पिक"
+  },
+  "birthDate": {
+    "en": "Birth date",
+    "hi": "जन्म तिथि"
+  },
+  "birthTime": {
+    "en": "Birth time",
+    "hi": "जन्म समय"
+  },
+  "birthplace": {
+    "en": "Birthplace",
+    "hi": "जन्म स्थान"
+  },
+  "birthDateRequired": {
+    "en": "Enter your birth date.",
+    "hi": "अपनी जन्म तिथि भरें।"
+  },
+  "birthDateRange": {
+    "en": "Choose a birth date from 1800 through 2199.",
+    "hi": "1800 से 2199 के बीच की जन्म तिथि चुनें।"
+  },
+  "birthTimeRequired": {
+    "en": "Enter your birth time.",
+    "hi": "अपना जन्म समय भरें।"
+  },
+  "houseSystem": {
+    "en": "House system",
+    "hi": "भाव पद्धति"
+  },
+  "wholeSignDefault": {
+    "en": "Whole sign (default)",
+    "hi": "पूर्ण राशि भाव (डिफ़ॉल्ट)"
+  },
+  "placidus": {
+    "en": "Placidus",
+    "hi": "प्लेसिडस"
+  },
+  "houseSystemHelp": {
+    "en": "How the chart divides into twelve areas of life. Whole sign gives each sign one house; Placidus varies house sizes by exact birth time and place. Planets stay put. Only house boundaries move.",
+    "hi": "कुंडली को जीवन के बारह क्षेत्रों में कैसे बाँटा जाता है। पूर्ण राशि पद्धति में हर राशि एक भाव होती है; प्लेसिडस में भावों का आकार सटीक जन्म समय और स्थान के हिसाब से बदलता है। ग्रह अपनी जगह रहते हैं। केवल भावों की सीमाएँ खिसकती हैं।"
+  },
+  "computing": {
+    "en": "Computing…",
+    "hi": "गणना हो रही है…"
+  },
+  "checking": {
+    "en": "Checking…",
+    "hi": "जाँच हो रही है…"
+  },
+  "comparing": {
+    "en": "Comparing…",
+    "hi": "तुलना हो रही है…"
+  },
+  "save": {
+    "en": "Save",
+    "hi": "सहेजें"
+  },
+  "rename": {
+    "en": "Rename",
+    "hi": "नाम बदलें"
+  },
+  "remove": {
+    "en": "Remove",
+    "hi": "हटाएँ"
+  },
+  "getBirthChart": {
+    "en": "Get your free birth chart",
+    "hi": "अपनी मुफ़्त जन्म कुंडली पाएँ"
+  },
+  "findMoonSign": {
+    "en": "Find your moon sign",
+    "hi": "अपनी चंद्र राशि जानें"
+  },
+  "findRisingSign": {
+    "en": "Find your rising sign",
+    "hi": "अपनी लग्न राशि जानें"
+  },
+  "savedCharts": {
+    "en": "Saved charts",
+    "hi": "सहेजी गई कुंडलियाँ"
+  },
+  "profile": {
+    "en": "Your profile",
+    "hi": "आपकी प्रोफ़ाइल"
+  },
+  "read": {
+    "en": "Read",
+    "hi": "पढ़ें:"
+  },
+  "rightNow": {
+    "en": "Right now",
+    "hi": "इस समय"
+  },
+  "enterBirthDetails": {
+    "en": "Enter birth details…",
+    "hi": "जन्म विवरण भरें…"
+  },
+  "privacyDevice": {
+    "en": "Private by default. Your birth details stay in this browser.",
+    "hi": "डिफ़ॉल्ट रूप से निजी। आपका जन्म विवरण इसी ब्राउज़र में रहता है।"
+  },
+  "placePlaceholder": {
+    "en": "Start typing a city…",
+    "hi": "शहर का नाम लिखना शुरू करें…"
+  },
+  "placeChange": {
+    "en": "Change birthplace",
+    "hi": "जन्म स्थान बदलें"
+  },
+  "placePickHint": {
+    "en": "Pick your birthplace from the list.",
+    "hi": "सूची से अपना जन्म स्थान चुनें।"
+  },
+  "placeNoResults": {
+    "en": "Not listed? Choose the nearest town. A few km rarely changes the chart.",
+    "hi": "सूची में नहीं है? सबसे पास का कस्बा चुनें। कुछ किलोमीटर के फ़र्क से कुंडली शायद ही बदलती है।"
+  },
+  "placeError": {
+    "en": "Couldn't load the place index. Check your connection and try again.",
+    "hi": "स्थानों की सूची लोड नहीं हो सकी। अपना कनेक्शन जाँचें और फिर से कोशिश करें।"
+  },
+  "searchGeo": {
+    "en": "Enter the city or town where you were born. Place data: GeoNames (CC BY 4.0).",
+    "hi": "वह शहर या कस्बा लिखें जहाँ आपका जन्म हुआ। स्थान डेटा: GeoNames (CC BY 4.0)।"
+  },
+  "chartError": {
+    "en": "Something went wrong computing the chart. Please try again.",
+    "hi": "कुंडली की गणना में कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।"
+  },
+  "moonError": {
+    "en": "Something went wrong computing that moon. Please try again.",
+    "hi": "उस चंद्रमा की गणना में कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।"
+  },
+  "localDateReferenceError": {
+    "en": "We couldn’t establish a calculation time within this local date. Check the date and place.",
+    "hi": "इस स्थानीय तारीख के भीतर गणना का समय तय नहीं हो सका। तारीख और स्थान जाँचें।"
+  },
+  "returnError": {
+    "en": "Something went wrong computing the return. Please try again.",
+    "hi": "वापसी की गणना में कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।"
+  },
+  "transitError": {
+    "en": "Something went wrong computing the transits. Please try again.",
+    "hi": "गोचर की गणना में कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।"
+  },
+  "compareError": {
+    "en": "Something went wrong comparing the charts. Please try again.",
+    "hi": "कुंडलियों की तुलना में कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।"
+  },
+  "noBirthTime": {
+    "en": "I don't know it",
+    "hi": "मुझे नहीं पता"
+  },
+  "risingTimeHelp": {
+    "en": "Rising signs change every two hours. The clock matters here.",
+    "hi": "लग्न राशि लगभग हर दो घंटे में बदलती है। यहाँ घड़ी मायने रखती है।"
+  },
+  "chartTimeHelp": {
+    "en": "You can continue without a birth time. We cannot show your rising sign or houses, and your Moon sign may be uncertain.",
+    "hi": "जन्म समय के बिना भी आगे बढ़ा जा सकता है। तब हम आपकी लग्न राशि या भाव नहीं दिखा सकते, और आपकी चंद्र राशि अनिश्चित हो सकती है।"
+  },
+  "chartSavedDevice": {
+    "en": "Saved · on this device",
+    "hi": "सहेजी गई · इसी डिवाइस पर"
+  },
+  "saveThisChart": {
+    "en": "Save this chart",
+    "hi": "यह कुंडली सहेजें"
+  },
+  "chartSavedStatus": {
+    "en": "Chart saved on this device.",
+    "hi": "कुंडली इसी डिवाइस पर सहेज ली गई।"
+  },
+  "chartSaveFull": {
+    "en": "You can save up to 40 charts. Remove one first.",
+    "hi": "अधिकतम 40 कुंडलियाँ सहेजी जा सकती हैं। पहले कोई एक हटाएँ।"
+  },
+  "profileSaveUnavailable": {
+    "en": "The save couldn't start. Please try again.",
+    "hi": "सहेजना शुरू नहीं हो सका। कृपया फिर से कोशिश करें।"
+  },
+  "chartSaveError": {
+    "en": "Couldn't save. Your browser may be blocking local storage.",
+    "hi": "सहेजा नहीं जा सका। हो सकता है आपका ब्राउज़र लोकल स्टोरेज रोक रहा हो।"
+  },
+  "chartSavedMessage": {
+    "en": "Saved to your charts. Sign in here when you want them on every device.",
+    "hi": "आपकी कुंडलियों में सहेज ली गई। इन्हें हर डिवाइस पर देखना हो तो यहाँ साइन इन करें।"
+  },
+  "linkCopied": {
+    "en": "Link copied",
+    "hi": "लिंक कॉपी हो गया"
+  },
+  "copyChartLink": {
+    "en": "Copy a link to this chart",
+    "hi": "इस कुंडली का लिंक कॉपी करें"
+  },
+  "rendering": {
+    "en": "Rendering…",
+    "hi": "तैयार हो रहा है…"
+  },
+  "cardSaved": {
+    "en": "Card saved",
+    "hi": "कार्ड सहेज लिया गया"
+  },
+  "saveChartCard": {
+    "en": "Save a chart card",
+    "hi": "कुंडली कार्ड सहेजें"
+  },
+  "shareChart": {
+    "en": "Share your chart",
+    "hi": "अपनी कुंडली साझा करें"
+  },
+  "linkToChart": {
+    "en": "Link to this chart",
+    "hi": "इस कुंडली का लिंक"
+  },
+  "chartLinkCopied": {
+    "en": "Chart link copied to your clipboard.",
+    "hi": "कुंडली का लिंक आपके क्लिपबोर्ड पर कॉपी हो गया।"
+  },
+  "chartCardSaved": {
+    "en": "Chart card saved.",
+    "hi": "कुंडली कार्ड सहेज लिया गया।"
+  },
+  "cardError": {
+    "en": "Couldn't draw the card in this browser. The wheel above will screenshot just as well.",
+    "hi": "इस ब्राउज़र में कार्ड नहीं बन सका। ऊपर के चक्र का स्क्रीनशॉट भी उतना ही अच्छा रहेगा।"
+  },
+  "shareNote": {
+    "en": "The link carries the birth details you entered. They are not sent to us, but anyone who has the link can open it, including anyone it is forwarded to. The card is a 1080×1350 image drawn on your device.",
+    "hi": "इस लिंक में वह जन्म विवरण है जो आपने भरा। यह हमें नहीं भेजा जाता, लेकिन जिसके पास भी यह लिंक हो, वह इसे खोल सकता है, उन लोगों समेत जिन्हें यह आगे भेजा जाए। कार्ड 1080×1350 की एक तस्वीर है जो आपके डिवाइस पर बनती है।"
+  },
+  "needsBirthTime": {
+    "en": "Needs a birth time",
+    "hi": "जन्म समय चाहिए"
+  },
+  "yourMoonSign": {
+    "en": "Your Moon sign",
+    "hi": "आपकी चंद्र राशि"
+  },
+  "yourRisingSign": {
+    "en": "Your Rising sign",
+    "hi": "आपकी लग्न राशि"
+  },
+  "moonPhaseAtBirth": {
+    "en": "Moon phase at birth",
+    "hi": "जन्म के समय चंद्र कला"
+  },
+  "chartRuler": {
+    "en": "Chart ruler",
+    "hi": "लग्नेश"
+  },
+  "planetSteering": {
+    "en": "the planet steering your rising sign.",
+    "hi": "वह ग्रह जो आपकी लग्न राशि का स्वामी है।"
+  },
+  "aspectsFound": {
+    "en": "Aspects",
+    "hi": "दृष्टियाँ"
+  },
+  "found": {
+    "en": "found",
+    "hi": "मिलीं"
+  },
+  "applying": {
+    "en": "applying",
+    "hi": "बनती हुई"
+  },
+  "wholeSignHouses": {
+    "en": "Whole sign houses",
+    "hi": "पूर्ण राशि भाव"
+  },
+  "placidusHouses": {
+    "en": "Placidus houses",
+    "hi": "प्लेसिडस भाव"
+  },
+  "engine": {
+    "en": "engine v",
+    "hi": "इंजन v"
+  },
+  "readInOrder": {
+    "en": "Reading it in order",
+    "hi": "क्रम से पढ़ें"
+  },
+  "readIntro": {
+    "en": "Top to bottom, the way an astrologer would take it in. The tables above are the data; this is what they say.",
+    "hi": "ऊपर से नीचे, उसी क्रम में जैसे कोई ज्योतिषी कुंडली देखता है। ऊपर की तालिकाएँ आँकड़े हैं; यह हिस्सा बताता है कि वे क्या कहती हैं।"
+  },
+  "readBigThree": {
+    "en": "Start with the big three",
+    "hi": "मुख्य तीन से शुरू करें"
+  },
+  "readBigThreeBody": {
+    "en": "Sun, Moon, rising: the three cards at the top. Identity, instinct, entrance. Everything below refines them; nothing replaces them.",
+    "hi": "सूर्य, चंद्रमा, लग्न: सबसे ऊपर के तीन कार्ड। पहचान, सहज वृत्ति, पहली छाप। नीचे का सब कुछ इन्हें और निखारता है; कुछ भी इनकी जगह नहीं लेता।"
+  },
+  "readRooms": {
+    "en": "Planets, room by room",
+    "hi": "ग्रह, भाव दर भाव"
+  },
+  "readNoHouses": {
+    "en": "Without a birth time there are no houses, so each planet reads by sign alone. Add a time and this section gains its rooms.",
+    "hi": "जन्म समय के बिना भाव नहीं बनते, इसलिए हर ग्रह केवल अपनी राशि से पढ़ा जाता है। समय जोड़ें तो इस हिस्से में भाव भी जुड़ जाएँगे।"
+  },
+  "readAspects": {
+    "en": "The aspects doing the most work",
+    "hi": "सबसे ज़्यादा काम करने वाली दृष्टियाँ"
+  },
+  "readWeather": {
+    "en": "The chart’s weather",
+    "hi": "कुंडली का मिज़ाज"
+  },
+  "readIn": {
+    "en": "in",
+    "hi": "की स्थिति:"
+  },
+  "today": {
+    "en": "today",
+    "hi": "आज"
+  },
+  "todayBySignTitle": {
+    "en": "The sky today, by sign",
+    "hi": "आज का आकाश, राशि के अनुसार"
+  },
+  "todayBySignPrompt": {
+    "en": "Tap your Sun sign for a clear reading for today, no birth time needed.",
+    "hi": "आज की साफ़ व्याख्या के लिए अपनी सूर्य राशि पर टैप करें, जन्म समय की ज़रूरत नहीं।"
+  },
+  "todaySolarNote": {
+    "en": "read from your sign’s solar houses",
+    "hi": "आपकी सूर्य राशि से गिने गए भावों के आधार पर"
+  },
+  "whyThisReading": {
+    "en": "Why this reading",
+    "hi": "यह व्याख्या क्यों"
+  },
+  "todayHoroscopeLink": {
+    "en": "{sign} horoscope",
+    "hi": "{sign} राशिफल"
+  },
+  "or": {
+    "en": "or",
+    "hi": "या"
+  },
+  "chartSavedBeforeLink": {
+    "en": "Saved to your charts. Sign in",
+    "hi": "आपकी कुंडलियों में सहेज ली गई। हर डिवाइस पर देखने के लिए"
+  },
+  "chartSavedLink": {
+    "en": "here",
+    "hi": "यहाँ"
+  },
+  "chartSavedAfterLink": {
+    "en": "when you want them on every device.",
+    "hi": "साइन इन करें।"
+  },
+  "signedInAs": {
+    "en": "Signed in as {email}",
+    "hi": "साइन इन: {email}"
+  },
+  "removeChartConfirm": {
+    "en": "Remove \"{name}\" from this device?",
+    "hi": "\"{name}\" को इस डिवाइस से हटाएँ?"
+  },
+  "compareSavedHeading": {
+    "en": "Compare {a} & {b}",
+    "hi": "{a} और {b} की तुलना करें"
+  },
+  "compareSavedPitch": {
+    "en": "Two charts saved is a comparison waiting to happen: every cross-chart aspect, read honestly, computed on this device.",
+    "hi": "दो सहेजी गई कुंडलियाँ, यानी एक तुलना तैयार है: दोनों कुंडलियों के बीच की हर दृष्टि, ईमानदारी से पढ़ी गई और इसी डिवाइस पर गणना की गई।"
+  },
+  "saturnDateHelp": {
+    "en": "The date alone pins your return years. Time and place sharpen the dates by a few days, never the year.",
+    "hi": "केवल तारीख से आपकी वापसी के साल तय हो जाते हैं। समय और स्थान तारीखों को कुछ दिनों तक और सटीक करते हैं, साल को कभी नहीं बदलते।"
+  },
+  "saturnReturnHeading": {
+    "en": "{ordinal} return",
+    "hi": "{ordinal} वापसी"
+  },
+  "skyMercuryRetrograde": {
+    "en": "Mercury retrograde",
+    "hi": "बुध वक्री"
+  },
+  "skyMercuryDirect": {
+    "en": "Mercury direct",
+    "hi": "बुध मार्गी"
+  },
+  "skyPlanetRetrograde": {
+    "en": "{planet} retrograde",
+    "hi": "{planet} वक्री"
+  },
+  "skyFullMoon": {
+    "en": "Full moon",
+    "hi": "पूर्णिमा"
+  },
+  "skyNewMoon": {
+    "en": "New moon",
+    "hi": "अमावस्या"
+  },
+  "skyMoonOn": {
+    "en": "{event} · {date}",
+    "hi": "{event} · {date}"
+  },
+  "skyAsOf": {
+    "en": "{date} · 12 UTC",
+    "hi": "{date} · 12 UTC"
+  },
+  "skyTickerAria": {
+    "en": "Sky positions for {date} at 12:00 UTC",
+    "hi": "{date} को 12:00 UTC पर आकाश में ग्रहों की स्थिति"
+  },
+  "moonDiscAria": {
+    "en": "Moon, {percent}% illuminated",
+    "hi": "चंद्रमा, {percent}% प्रकाशित"
+  },
+  "pairingCta": {
+    "en": "Read the {a} and {b} pairing",
+    "hi": "{a} और {b} की जोड़ी के बारे में पढ़ें"
+  },
+  "inviteWith": {
+    "en": "Invite someone to compare with {name}",
+    "hi": "{name} से तुलना के लिए किसी को आमंत्रित करें"
+  },
+  "inviteNamedNote": {
+    "en": "The link carries {name}'s birth details and opens this page with that side filled in. Nothing is sent to us. Worth their okay if that isn't you.",
+    "hi": "इस लिंक में {name} का जन्म विवरण है, और यह इस पेज को वह हिस्सा भरकर खोलता है। हमें कुछ नहीं भेजा जाता। अगर यह आपका विवरण नहीं है, तो उनकी सहमति ले लेना ठीक रहेगा।"
+  },
+  "transitMiddayUtc": {
+    "en": "{date} · midday UTC",
+    "hi": "{date} · दोपहर UTC"
+  },
+  "planetReturn": {
+    "en": "{planet} return",
+    "hi": "{planet} वापसी"
+  },
+  "natalPlanet": {
+    "en": "Natal {planet}",
+    "hi": "जन्मकालीन {planet}"
+  },
+  "pfdToday": {
+    "en": "Today for this chart",
+    "hi": "इस कुंडली के लिए आज"
+  },
+  "pfdComing": {
+    "en": "Coming up for this chart",
+    "hi": "इस कुंडली के लिए आगे क्या है"
+  },
+  "pfdYearAhead": {
+    "en": "The year ahead for this chart",
+    "hi": "इस कुंडली के लिए आने वाला साल"
+  },
+  "pfdYearBusy": {
+    "en": "Computing the year on your device, a few seconds…",
+    "hi": "आपके डिवाइस पर साल की गणना हो रही है, कुछ सेकंड…"
+  },
+  "pfdYearNote": {
+    "en": "Computed from your saved chart: exact dates for the next twelve months.",
+    "hi": "आपकी सहेजी गई कुंडली से गणना: अगले बारह महीनों की सटीक तारीखें।"
+  },
+  "saveYearAheadNote": {
+    "en": "Save your chart to use it with Today and return without entering your birth details again.",
+    "hi": "अपनी कुंडली सहेजें, ताकि आज की व्याख्या के साथ उसका इस्तेमाल हो सके और लौटने पर जन्म विवरण दोबारा न भरना पड़े।"
+  },
+  "recordLabel": {
+    "en": "Collector’s wing",
+    "hi": "संग्रह कक्ष"
+  },
+  "recordOneOfTwelve": {
+    "en": "also exists as one of the Twelve, a canonical record in the registry.",
+    "hi": "रजिस्ट्री में भी मौजूद है, बारह में से एक मानक रिकॉर्ड के रूप में।"
+  },
+  "recordViewLink": {
+    "en": "View the record →",
+    "hi": "रिकॉर्ड देखें (अभी केवल अंग्रेज़ी में) →"
+  },
+  "recordChartSun": {
+    "en": "Your Sun is in {sign}.",
+    "hi": "आपका सूर्य {sign} में है।"
+  },
+  "recordChartBody": {
+    "en": "{sign} is one of the Twelve, with its own artwork, history, and official Registry record.",
+    "hi": "{sign} उन बारह में से एक है जिनकी अपनी कलाकृति, अपना इतिहास और आधिकारिक रजिस्ट्री रिकॉर्ड है।"
+  },
+  "recordChartLink": {
+    "en": "Explore the {sign} Registry →",
+    "hi": "{sign} का रजिस्ट्री रिकॉर्ड देखें (अभी केवल अंग्रेज़ी में) →"
+  },
+  "babyDueDate": {
+    "en": "Due date",
+    "hi": "प्रसव की अनुमानित तारीख"
+  },
+  "babyCompute": {
+    "en": "Explore baby’s zodiac signs",
+    "hi": "शिशु की राशियाँ देखें"
+  },
+  "babyNeedDate": {
+    "en": "Enter a due date first.",
+    "hi": "पहले प्रसव की अनुमानित तारीख भरें।"
+  },
+  "babyError": {
+    "en": "Something went wrong computing the sky. Please try again.",
+    "hi": "आकाश की गणना में कुछ गड़बड़ हो गई। कृपया फिर से कोशिश करें।"
+  },
+  "babySunHead": {
+    "en": "Sun sign, near certain",
+    "hi": "सूर्य राशि, लगभग तय"
+  },
+  "babySunSingle": {
+    "en": "A birth on this date gets the Sun in",
+    "hi": "इस तारीख को जन्म होने पर सूर्य राशि:"
+  },
+  "babySunNearEdge": {
+    "en": "The date sits close to the edge of the sign, so arriving more than a day early or late can tip into",
+    "hi": "यह तारीख राशि की सीमा के पास है, इसलिए एक दिन से ज़्यादा पहले या देर से जन्म होने पर सूर्य राशि यह भी हो सकती है:"
+  },
+  "babySunNearEdgeTail": {
+    "en": "(the birth date decides).",
+    "hi": "(जन्म की तारीख तय करती है)।"
+  },
+  "babySunSplitA": {
+    "en": "The Sun changes signs on this date: a birth comes out",
+    "hi": "सूर्य इस तारीख को राशि बदलता है: जन्म के समय के हिसाब से शिशु की सूर्य राशि"
+  },
+  "babySunSplitOr": {
+    "en": "or",
+    "hi": "या"
+  },
+  "babySunSplitTail": {
+    "en": "depending on the hour. The exact birth moment decides.",
+    "hi": "होगी। जन्म का सटीक क्षण ही यह तय करता है।"
+  },
+  "babyNoonNote": {
+    "en": "signs read at midday universal time",
+    "hi": "राशियाँ सार्वभौमिक समय की दोपहर के हिसाब से पढ़ी गईं"
+  },
+  "babyMoonHead": {
+    "en": "Moon sign, one of a few",
+    "hi": "चंद्र राशि, कुछ में से एक"
+  },
+  "babyMoonBody": {
+    "en": "The Moon changes signs every two or three days, so a due week usually spans two or three moon signs. Babies born the same week can carry different ones. The birth day and hour decide.",
+    "hi": "चंद्रमा हर दो या तीन दिन में राशि बदलता है, इसलिए प्रसव का एक सप्ताह आम तौर पर दो या तीन चंद्र राशियों में फैला होता है। एक ही सप्ताह में जन्मे शिशुओं की चंद्र राशियाँ अलग हो सकती हैं। जन्म का दिन और घंटा तय करता है।"
+  },
+  "babyRetroHead": {
+    "en": "Retrograde at birth",
+    "hi": "जन्म के समय वक्री"
+  },
+  "babyRetroBody": {
+    "en": "these planets are in their retrograde stretch around the due date. In a birth chart a retrograde planet reads as more inward than usual, common and nothing to fix.",
+    "hi": "ये ग्रह प्रसव की अनुमानित तारीख के आसपास अपने वक्री काल में हैं। जन्म कुंडली में वक्री ग्रह सामान्य से ज़्यादा भीतर की ओर मुड़ा हुआ पढ़ा जाता है। यह आम बात है और इसमें ठीक करने जैसा कुछ नहीं।"
+  },
+  "babyRisingHead": {
+    "en": "Rising sign, unknowable until the minute",
+    "hi": "लग्न राशि, जन्म के मिनट तक अज्ञात"
+  },
+  "babyRisingBody": {
+    "en": "The rising sign changes roughly every two hours, so no due date can predict it. It is the one placement that has to wait for the birth certificate.",
+    "hi": "लग्न राशि लगभग हर दो घंटे में बदलती है, इसलिए कोई अनुमानित तारीख इसे पहले से नहीं बता सकती। यही एक स्थिति है जिसके लिए जन्म प्रमाणपत्र का इंतज़ार करना पड़ता है।"
+  },
+  "babyDateLink": {
+    "en": "Read this birthday in depth",
+    "hi": "इस जन्मदिन के बारे में विस्तार से पढ़ें"
+  },
+  "babyChartLink": {
+    "en": "After the birth: the full chart",
+    "hi": "जन्म के बाद: पूरी कुंडली"
+  },
+  "pfdChartPick": {
+    "en": "Chart",
+    "hi": "कुंडली"
+  },
+  "pfdQuietSky": {
+    "en": "A quiet sky for this chart today, nothing within 3° of a natal point.",
+    "hi": "आज इस कुंडली के लिए आकाश शांत है, किसी जन्मकालीन बिंदु के 3° के भीतर कुछ नहीं।"
+  },
+  "pfdQuietAhead": {
+    "en": "Nothing major on this chart’s horizon in the computed window.",
+    "hi": "गणना की गई अवधि में इस कुंडली के लिए कुछ बड़ा नहीं दिखता।"
+  },
+  "pfdSaturnBusy": {
+    "en": "Computing Saturn windows on your device…",
+    "hi": "आपके डिवाइस पर शनि की अवधियों की गणना हो रही है…"
+  },
+  "pfdEmptyTitle": {
+    "en": "Your sky, once you save a chart",
+    "hi": "कुंडली सहेजते ही आपका आकाश"
+  },
+  "pfdEmptyBody": {
+    "en": "Save a birth chart and this page opens each day with its transits, its houses, and what’s coming for it.",
+    "hi": "एक जन्म कुंडली सहेजें, फिर यह पेज हर दिन उसके गोचर, उसके भाव और उसके लिए आगे क्या है, यह दिखाते हुए खुलेगा।"
+  },
+  "pfdWindows": {
+    "en": "windows",
+    "hi": "अवधियाँ"
+  },
+  "openChart": {
+    "en": "Open",
+    "hi": "खोलें"
+  },
+  "dignityDomicile": {
+    "en": "domicile",
+    "hi": "स्वराशि"
+  },
+  "dignityExaltation": {
+    "en": "exaltation",
+    "hi": "उच्च"
+  },
+  "dignityDetriment": {
+    "en": "detriment",
+    "hi": "प्रतिकूल"
+  },
+  "dignityFall": {
+    "en": "fall",
+    "hi": "नीच"
+  },
+  "explorerHint": {
+    "en": "Tap any planet, sign, house, or aspect line to inspect it, or focus the wheel and use the arrow keys.",
+    "hi": "किसी ग्रह, राशि, भाव या दृष्टि रेखा पर टैप करके उसे देखें, या चक्र पर फ़ोकस करके तीर कुंजियों का इस्तेमाल करें।"
+  },
+  "explorerLabel": {
+    "en": "Interactive birth chart",
+    "hi": "इंटरैक्टिव जन्म कुंडली"
+  },
+  "explorerSelectPart": {
+    "en": "Choose a chart part",
+    "hi": "कुंडली का कोई हिस्सा चुनें"
+  },
+  "explorerNoSelection": {
+    "en": "No selection",
+    "hi": "कुछ नहीं चुना गया"
+  },
+  "explorerAngles": {
+    "en": "Angles",
+    "hi": "केंद्र बिंदु"
+  },
+  "explorerControlsLoading": {
+    "en": "Loading chart readings and controls…",
+    "hi": "कुंडली की व्याख्याएँ और नियंत्रण लोड हो रहे हैं…"
+  },
+  "explorerControlsError": {
+    "en": "Your chart is ready, but its readings and controls could not load. Check your connection and try again.",
+    "hi": "आपकी कुंडली तैयार है, लेकिन उसकी व्याख्याएँ और नियंत्रण लोड नहीं हो सके। अपना कनेक्शन जाँचें और फिर से कोशिश करें।"
+  },
+  "explorerKeyHint": {
+    "en": "Left and right arrow keys move between placements; Enter opens the details panel.",
+    "hi": "बाएँ और दाएँ तीर कुंजियों से एक स्थिति से दूसरी पर जाएँ; Enter दबाने पर विवरण पैनल खुलता है।"
+  },
+  "selectionCleared": {
+    "en": "Selection cleared.",
+    "hi": "चयन हटा दिया गया।"
+  },
+  "inspectorClose": {
+    "en": "Close details",
+    "hi": "विवरण बंद करें"
+  },
+  "speed": {
+    "en": "Speed",
+    "hi": "दैनिक गति"
+  },
+  "day": {
+    "en": "day",
+    "hi": "दिन"
+  },
+  "dignity": {
+    "en": "Standing",
+    "hi": "स्थिति"
+  },
+  "separating": {
+    "en": "separating",
+    "hi": "छूटती हुई"
+  },
+  "dates": {
+    "en": "Dates",
+    "hi": "तारीखें"
+  },
+  "element": {
+    "en": "Element",
+    "hi": "तत्त्व"
+  },
+  "ruler": {
+    "en": "Ruler",
+    "hi": "स्वामी"
+  },
+  "inThisSign": {
+    "en": "In this sign",
+    "hi": "इस राशि में"
+  },
+  "inThisHouse": {
+    "en": "In this house",
+    "hi": "इस भाव में"
+  },
+  "cusp": {
+    "en": "Cusp",
+    "hi": "भाव आरंभ"
+  },
+  "span": {
+    "en": "Span",
+    "hi": "विस्तार"
+  },
+  "emptyHouseNote": {
+    "en": "No planets here. An empty house isn't a blank. Its themes run through the planet that rules it.",
+    "hi": "यहाँ कोई ग्रह नहीं। खाली भाव का मतलब शून्य नहीं है। इसके विषय इसके स्वामी ग्रह के ज़रिए सामने आते हैं।"
+  },
+  "angleAscNote": {
+    "en": "The Ascendant, the degree rising on the eastern horizon at the birth moment. It anchors the whole wheel.",
+    "hi": "लग्न, यानी जन्म के क्षण पूर्वी क्षितिज पर उदित होता अंश। पूरा चक्र इसी पर टिका है।"
+  },
+  "angleDscNote": {
+    "en": "The Descendant, the degree setting in the west, opposite the Ascendant. The traditional doorway to partners.",
+    "hi": "सप्तम बिंदु, यानी लग्न के ठीक सामने पश्चिम में डूबता अंश। साथियों का पारंपरिक द्वार।"
+  },
+  "angleMcNote": {
+    "en": "The Midheaven, the degree culminating overhead at birth. Career, reputation, the visible life.",
+    "hi": "मध्य आकाश, यानी जन्म के समय सिर के ऊपर सबसे ऊँचाई पर पहुँचा अंश। कार्यक्षेत्र, प्रतिष्ठा, दुनिया को दिखने वाला जीवन।"
+  },
+  "angleIcNote": {
+    "en": "The IC, the lowest point of the wheel, opposite the Midheaven. Home, roots, the private life.",
+    "hi": "पाताल बिंदु, कुंडली का सबसे निचला बिंदु, मध्य आकाश के ठीक सामने। घर, जड़ें, निजी जीवन।"
+  },
+  "layersLabel": {
+    "en": "Chart layers",
+    "hi": "कुंडली की परतें"
+  },
+  "layerHouses": {
+    "en": "Houses",
+    "hi": "भाव"
+  },
+  "editedBy": {
+    "en": "Published by",
+    "hi": "प्रकाशक:"
+  },
+  "tourStart": {
+    "en": "Take the tour",
+    "hi": "परिचय शुरू करें"
+  },
+  "firstReadingLabel": {
+    "en": "Understand your chart in 2 minutes",
+    "hi": "2 मिनट में अपनी कुंडली समझें"
+  },
+  "firstReadingTitle": {
+    "en": "Start with your Sun, Moon, and rising sign",
+    "hi": "अपने सूर्य, चंद्रमा और लग्न से शुरू करें"
+  },
+  "firstReadingBody": {
+    "en": "Read what your placements mean, explore one pattern, then save your chart to use it with today’s reading.",
+    "hi": "पढ़ें कि आपकी ग्रह स्थितियों का क्या अर्थ है, एक पैटर्न को करीब से देखें, फिर अपनी कुंडली सहेजें ताकि आज की व्याख्या के साथ उसका इस्तेमाल हो सके।"
+  },
+  "firstReadingResumeTitle": {
+    "en": "Your reading is waiting",
+    "hi": "आपकी व्याख्या आपका इंतज़ार कर रही है"
+  },
+  "firstReadingResumeBody": {
+    "en": "Continue where you left off on this device.",
+    "hi": "इस डिवाइस पर जहाँ छोड़ा था, वहीं से आगे बढ़ें।"
+  },
+  "firstReadingStart": {
+    "en": "Read my chart",
+    "hi": "मेरी कुंडली पढ़ें"
+  },
+  "firstReadingExplore": {
+    "en": "Explore on my own",
+    "hi": "खुद देखें"
+  },
+  "firstReadingResume": {
+    "en": "Continue my reading",
+    "hi": "मेरी व्याख्या जारी रखें"
+  },
+  "firstReadingStep": {
+    "en": "Step",
+    "hi": "चरण"
+  },
+  "firstReadingFullTour": {
+    "en": "See how the chart works (advanced tour)",
+    "hi": "देखें कि कुंडली कैसे काम करती है (विस्तृत परिचय)"
+  },
+  "firstReadingReplay": {
+    "en": "Replay my chart story",
+    "hi": "मेरी कुंडली की कहानी फिर से देखें"
+  },
+  "chartActionsMore": {
+    "en": "More ways to use this chart",
+    "hi": "इस कुंडली के और उपयोग"
+  },
+  "chartReceiptDownload": {
+    "en": "Download calculation receipt (.json)",
+    "hi": "गणना रसीद डाउनलोड करें (.json)"
+  },
+  "chartReceiptPrivacy": {
+    "en": "This file contains sensitive birth details and chart data. Keep it private.",
+    "hi": "इस फ़ाइल में संवेदनशील जन्म विवरण और कुंडली का डेटा है। इसे निजी रखें।"
+  },
+  "chartReceiptError": {
+    "en": "The file could not be downloaded. Please try again.",
+    "hi": "फ़ाइल डाउनलोड नहीं हो सकी। कृपया फिर से कोशिश करें।"
+  },
+  "chartReceiptUnavailable": {
+    "en": "A calculation receipt is not available for this chart.",
+    "hi": "इस कुंडली के लिए गणना रसीद उपलब्ध नहीं है।"
+  },
+  "seeTodaySky": {
+    "en": "Open my daily reading",
+    "hi": "मेरी दैनिक व्याख्या खोलें"
+  },
+  "contextHelpCue": {
+    "en": "Dotted terms can be tapped for a plain-English explanation.",
+    "hi": "बिंदीदार रेखांकन वाले शब्दों पर टैप करें, उनकी सरल भाषा में व्याख्या खुलेगी।"
+  },
+  "editorialHow": {
+    "en": "editorial standards",
+    "hi": "संपादकीय मानक"
+  },
+  "dstGapNotice": {
+    "en": "That clock time was skipped when the clocks jumped forward, so it never quite existed. We shifted forward across the gap, the standard convention.",
+    "hi": "घड़ियाँ आगे किए जाने पर वह समय छूट गया था, इसलिए वह कभी असल में आया ही नहीं। मानक तरीके के अनुसार हमने उस अंतराल के पार आगे का समय लिया।"
+  },
+  "dstFoldNotice": {
+    "en": "Clocks repeated that hour where you were born; we used the earlier pass. If you know it was the later one, your chart barely changes. The Moon moves about half a degree an hour.",
+    "hi": "आपके जन्म स्थान पर घड़ियों ने वह घंटा दोहराया था; हमने पहली बार वाला समय लिया। अगर पता हो कि वह दूसरी बार वाला था, तो भी आपकी कुंडली बहुत कम बदलेगी। चंद्रमा एक घंटे में लगभग आधा अंश चलता है।"
+  },
+  "lmtNotice": {
+    "en": "Born before standardized time zones. We used local mean time for that era, the same convention professional software uses.",
+    "hi": "यह जन्म मानक समय क्षेत्रों के लागू होने से पहले का है। हमने उस दौर का स्थानीय माध्य समय इस्तेमाल किया, वही तरीका जो पेशेवर सॉफ़्टवेयर अपनाते हैं।"
+  },
+  "polarNotice": {
+    "en": "Placidus houses aren't defined that close to the pole, so this chart uses whole sign houses instead.",
+    "hi": "ध्रुव के इतने पास प्लेसिडस भाव परिभाषित नहीं होते, इसलिए यह कुंडली पूर्ण राशि भाव इस्तेमाल करती है।"
+  },
+  "referenceChartName": {
+    "en": "Reference",
+    "hi": "संदर्भ"
+  },
+  "unknownTimeSunReference": {
+    "en": "Birth time is unknown. These are reference-moment positions; the Sun sign has not been verified across the whole birth date.",
+    "hi": "जन्म समय अज्ञात है। ये संदर्भ क्षण की स्थितियाँ हैं; पूरी जन्म तारीख के दौरान सूर्य राशि की पुष्टि नहीं की गई है।"
+  },
+  "noTimeNotice": {
+    "en": "Without a birth time, we show reference positions and omit the rising sign, angles, and houses.",
+    "hi": "जन्म समय के बिना हम संदर्भ स्थितियाँ दिखाते हैं और लग्न राशि, केंद्र बिंदु और भाव छोड़ देते हैं।"
+  },
+  "moonUnverifiedNotice": {
+    "en": "The Moon’s possible signs across this birth date are unverified. Add a birth time for a result at that moment.",
+    "hi": "इस जन्म तारीख के दौरान चंद्रमा की संभावित राशियों की पुष्टि नहीं हुई है। उस क्षण का परिणाम पाने के लिए जन्म समय जोड़ें।"
+  },
+  "moonAmbiguousNotice": {
+    "en": "The Moon also changed signs that day. Reading both neighbors is fair until you find the time.",
+    "hi": "उस दिन चंद्रमा ने राशि भी बदली थी। जब तक समय पता न चले, दोनों पड़ोसी राशियाँ पढ़ना ठीक है।"
+  },
+  "fromLinkNotice": {
+    "en": "Opened from a shared link. The birth details came in the link itself, and the chart was computed on your device just now.",
+    "hi": "साझा किए गए लिंक से खोला गया। जन्म विवरण लिंक में ही था, और कुंडली की गणना अभी आपके डिवाइस पर हुई।"
+  },
+  "howWeCompute": {
+    "en": "How we compute",
+    "hi": "हम गणना कैसे करते हैं"
+  },
+  "welcomeBack": {
+    "en": "Welcome back.",
+    "hi": "फिर से स्वागत है।"
+  },
+  "savedChartAria": {
+    "en": "Your saved chart",
+    "hi": "आपकी सहेजी गई कुंडली"
+  },
+  "todayAgainstChart": {
+    "en": "Today against your chart",
+    "hi": "आपकी कुंडली पर आज का आकाश"
+  },
+  "yourCharts": {
+    "en": "Your charts",
+    "hi": "आपकी कुंडलियाँ"
+  },
+  "recommendedNext": {
+    "en": "Recommended next",
+    "hi": "आगे के लिए सुझाव"
+  },
+  "todayForName": {
+    "en": "See what today means for {name}",
+    "hi": "देखें कि आज का दिन {name} के लिए क्या कहता है"
+  },
+  "savedChartTodayBody": {
+    "en": "Read today’s sky alongside your saved chart. Save an observation if something stands out, then revisit it in your timeline.",
+    "hi": "आज का आकाश अपनी सहेजी गई कुंडली के साथ पढ़ें। कुछ खास लगे तो एक टिप्पणी सहेज लें, फिर अपनी समयरेखा में उसे दोबारा देखें।"
+  },
+  "openSavedChart": {
+    "en": "Open saved chart",
+    "hi": "सहेजी गई कुंडली खोलें"
+  },
+  "moonReadingSky": {
+    "en": "Reading the sky…",
+    "hi": "आकाश पढ़ा जा रहा है…"
+  },
+  "illuminated": {
+    "en": "illuminated",
+    "hi": "प्रकाशित"
+  },
+  "moonIn": {
+    "en": "Moon in",
+    "hi": "चंद्र राशि:"
+  },
+  "findThatMoon": {
+    "en": "Find that moon",
+    "hi": "वह चंद्रमा खोजें"
+  },
+  "dateHelp": {
+    "en": "A birthday, an anniversary, any date at all.",
+    "hi": "जन्मदिन, सालगिरह, कोई भी तारीख।"
+  },
+  "placeHelpMoon": {
+    "en": "Converts your local date and time to universal time.",
+    "hi": "आपकी स्थानीय तारीख और समय को सार्वभौमिक समय में बदलता है।"
+  },
+  "referenceLocalCaption": {
+    "en": "Reference result for this local date. The Moon’s sign and phase may differ at other times that day. Add a birth time to calculate a specific moment.",
+    "hi": "इस स्थानीय तारीख का संदर्भ परिणाम। उस दिन के दूसरे समय पर चंद्रमा की राशि और कला अलग हो सकती है। किसी खास क्षण की गणना के लिए जन्म समय जोड़ें।"
+  },
+  "utcTimeCaption": {
+    "en": "The time is read as universal time. Add a birthplace to convert your local clock.",
+    "hi": "समय को सार्वभौमिक समय माना गया है। अपनी स्थानीय घड़ी का समय बदलने के लिए जन्म स्थान जोड़ें।"
+  },
+  "referenceUtcCaption": {
+    "en": "Reference result for this UTC date. The Moon’s sign and phase may differ at other times that day. Add a time and place to calculate a local moment.",
+    "hi": "इस UTC तारीख का संदर्भ परिणाम। उस दिन के दूसरे समय पर चंद्रमा की राशि और कला अलग हो सकती है। किसी स्थानीय क्षण की गणना के लिए समय और स्थान जोड़ें।"
+  },
+  "moonPhaseAtReference": {
+    "en": "Moon phase at reference time",
+    "hi": "संदर्भ समय पर चंद्र कला"
+  },
+  "birthChartForDate": {
+    "en": "Get the birth chart for this date",
+    "hi": "इस तारीख की जन्म कुंडली देखें"
+  },
+  "natalSaturn": {
+    "en": "Your natal Saturn",
+    "hi": "आपका जन्मकालीन शनि"
+  },
+  "addBirthDetails": {
+    "en": "Add birth time and place (optional)",
+    "hi": "जन्म समय और स्थान जोड़ें (वैकल्पिक)"
+  },
+  "findSaturnReturn": {
+    "en": "Find your Saturn return",
+    "hi": "अपनी शनि वापसी जानें"
+  },
+  "returnApprox": {
+    "en": "Dates computed from a noon reading. With a birth time and place they can shift by a few days either way.",
+    "hi": "तारीखें दोपहर की गणना से निकाली गई हैं। जन्म समय और स्थान के साथ ये कुछ दिन आगे या पीछे हो सकती हैं।"
+  },
+  "complete": {
+    "en": "Complete",
+    "hi": "पूरी हो चुकी"
+  },
+  "underwayNow": {
+    "en": "Underway now",
+    "hi": "अभी जारी"
+  },
+  "aheadOfYou": {
+    "en": "Ahead of you",
+    "hi": "अभी आनी है"
+  },
+  "first": {
+    "en": "First",
+    "hi": "पहली"
+  },
+  "second": {
+    "en": "Second",
+    "hi": "दूसरी"
+  },
+  "third": {
+    "en": "Third",
+    "hi": "तीसरी"
+  },
+  "fourth": {
+    "en": "Fourth",
+    "hi": "चौथी"
+  },
+  "aroundAge29": {
+    "en": "around age 29",
+    "hi": "लगभग 29 की उम्र में"
+  },
+  "aroundAge58": {
+    "en": "around age 58",
+    "hi": "लगभग 58 की उम्र में"
+  },
+  "aroundAge88": {
+    "en": "around age 88",
+    "hi": "लगभग 88 की उम्र में"
+  },
+  "retrogradePass": {
+    "en": "retrograde pass",
+    "hi": "वक्री गति में"
+  },
+  "threePasses": {
+    "en": "Three exact passes: Saturn crosses your degree, backs over it in retrograde, then seals it on the way out. The whole span is the return.",
+    "hi": "तीन सटीक संपर्क: शनि आपके अंश को पार करता है, वक्री होकर उस पर से पीछे लौटता है, फिर आगे जाते हुए उस पर मुहर लगा देता है। यह पूरा दौर ही वापसी है।"
+  },
+  "seeSaturnChart": {
+    "en": "See Saturn in your birth chart",
+    "hi": "अपनी जन्म कुंडली में शनि देखें"
+  },
+  "whatSaturnMeans": {
+    "en": "What Saturn means",
+    "hi": "शनि का क्या अर्थ है"
+  },
+  "yourChart": {
+    "en": "Your chart",
+    "hi": "आपकी कुंडली"
+  },
+  "theSky": {
+    "en": "The sky",
+    "hi": "आकाश"
+  },
+  "transitRingLede": {
+    "en": "Draw your chart, then move a slider to watch the planets travel over it, forward or back, up to a year.",
+    "hi": "अपनी कुंडली बनाएँ, फिर स्लाइडर खिसकाकर ग्रहों को उस पर से गुज़रते देखें, आगे या पीछे, एक साल तक।"
+  },
+  "checkTransits": {
+    "en": "Check your transits",
+    "hi": "अपने गोचर देखें"
+  },
+  "savedChartHelp": {
+    "en": "Charts you calculate and save appear here as one-tap choices, so the next check skips the typing.",
+    "hi": "गणना करके सहेजी गई कुंडलियाँ यहाँ एक टैप वाले विकल्पों के रूप में दिखती हैं, ताकि अगली बार टाइप न करना पड़े।"
+  },
+  "noTransitTimeNotice": {
+    "en": "No birth time on this chart, so its Moon is a midday estimate. It can sit up to six degrees off, and a transit to the Moon near the edge of its orb may come or go with the real time.",
+    "hi": "इस कुंडली में जन्म समय नहीं है, इसलिए इसका चंद्रमा दोपहर के आधार पर अनुमानित है। यह छह अंश तक हटकर हो सकता है, और दीप्तांश की सीमा के पास चंद्रमा पर कोई गोचर असली समय के साथ बन या हट सकता है।"
+  },
+  "skyAt": {
+    "en": "Sky at",
+    "hi": "आकाश की स्थिति:"
+  },
+  "noTransitsWithin": {
+    "en": "No transits within",
+    "hi": "कोई गोचर नहीं, दायरा:"
+  },
+  "activeTransitsWithin": {
+    "en": "active transits within",
+    "hi": "सक्रिय गोचर, दायरा:"
+  },
+  "activeTransitWithin": {
+    "en": "active transit within",
+    "hi": "सक्रिय गोचर, दायरा:"
+  },
+  "ofExact": {
+    "en": "of exact",
+    "hi": "(सटीक बिंदु से)"
+  },
+  "transitMoonOmitted": {
+    "en": "transiting Moon left out (it crosses the whole chart every month)",
+    "hi": "गोचर का चंद्रमा शामिल नहीं (यह हर महीने पूरी कुंडली पार करता है)"
+  },
+  "quietSky": {
+    "en": "A quiet sky by the tight orb this page uses. Nothing pressing. Check back in a few days, or widen your reading to the month's events below.",
+    "hi": "इस पेज के कड़े दीप्तांश के हिसाब से आकाश शांत है। कुछ भी दबाव वाला नहीं। कुछ दिन बाद फिर देखें, या नीचे महीने की घटनाओं तक अपनी व्याख्या बढ़ाएँ।"
+  },
+  "natal": {
+    "en": "Natal",
+    "hi": "जन्मकालीन"
+  },
+  "forYourChart": {
+    "en": "For your chart",
+    "hi": "आपकी कुंडली के लिए"
+  },
+  "orb": {
+    "en": "orb",
+    "hi": "दीप्तांश"
+  },
+  "openDailyBrief": {
+    "en": "Open my full daily brief",
+    "hi": "मेरा पूरा दैनिक सार खोलें"
+  },
+  "allTransits": {
+    "en": "All your transits",
+    "hi": "आपके सभी गोचर"
+  },
+  "personA": {
+    "en": "Person A",
+    "hi": "व्यक्ति A"
+  },
+  "personB": {
+    "en": "Person B",
+    "hi": "व्यक्ति B"
+  },
+  "sharedChart": {
+    "en": "Shared chart",
+    "hi": "साझा की गई कुंडली"
+  },
+  "sharedWithYou": {
+    "en": "shared with you",
+    "hi": "आपके साथ साझा की गई"
+  },
+  "removeSharedChart": {
+    "en": "Remove the shared chart",
+    "hi": "साझा की गई कुंडली हटाएँ"
+  },
+  "sharedSideHelp": {
+    "en": "This side arrived in the link. Clear it to enter someone else.",
+    "hi": "यह हिस्सा लिंक से आया है। किसी और का विवरण भरने के लिए इसे खाली करें।"
+  },
+  "name": {
+    "en": "Name",
+    "hi": "नाम"
+  },
+  "compareCharts": {
+    "en": "Compare the charts",
+    "hi": "कुंडलियों की तुलना करें"
+  },
+  "sameChart": {
+    "en": "That's the same chart twice. Pick two different ones to compare.",
+    "hi": "यह एक ही कुंडली दो बार है। तुलना के लिए दो अलग कुंडलियाँ चुनें।"
+  },
+  "compareSavedHelp": {
+    "en": "Charts you calculate and save appear here as one-tap choices, so the second comparison is faster than the first.",
+    "hi": "गणना करके सहेजी गई कुंडलियाँ यहाँ एक टैप वाले विकल्पों के रूप में दिखती हैं, ताकि दूसरी तुलना पहली से तेज़ हो।"
+  },
+  "compareNoTimeNotice": {
+    "en": "No birth time for",
+    "hi": "जन्म समय नहीं दिया गया:"
+  },
+  "moonMiddayEstimate": {
+    "en": "so that Moon is a midday estimate. It can sit up to six degrees off, and a Moon aspect near the edge of its orb may come or go with the real time.",
+    "hi": "इसलिए उनका चंद्रमा दोपहर के आधार पर अनुमानित है। यह छह अंश तक हटकर हो सकता है, और दीप्तांश की सीमा के पास चंद्रमा की कोई दृष्टि असली समय के साथ बन या हट सकती है।"
+  },
+  "crossChartAspects": {
+    "en": "cross-chart aspects",
+    "hi": "दोनों कुंडलियों के बीच की दृष्टियाँ"
+  },
+  "easeful": {
+    "en": "easeful",
+    "hi": "सहज"
+  },
+  "charged": {
+    "en": "charged",
+    "hi": "खिंचाव भरी"
+  },
+  "readPairing": {
+    "en": "Read the pairing",
+    "hi": "जोड़ी के बारे में पढ़ें"
+  },
+  "inviteCompare": {
+    "en": "Invite someone to compare",
+    "hi": "तुलना के लिए किसी को आमंत्रित करें"
+  },
+  "inviteLink": {
+    "en": "Invite link",
+    "hi": "आमंत्रण लिंक"
+  },
+  "inviteNote": {
+    "en": "The link carries this person's birth details and opens this page with that side filled in. Nothing is sent to us. Worth their okay if that isn't you.",
+    "hi": "इस लिंक में इस व्यक्ति का जन्म विवरण है, और यह इस पेज को वह हिस्सा भरकर खोलता है। हमें कुछ नहीं भेजा जाता। अगर यह आपका विवरण नहीं है, तो उनकी सहमति ले लेना ठीक रहेगा।"
+  },
+  "inviteCopied": {
+    "en": "Invite link copied to your clipboard.",
+    "hi": "आमंत्रण लिंक आपके क्लिपबोर्ड पर कॉपी हो गया।"
+  },
+  "syncOn": {
+    "en": "Chart sync is paused",
+    "hi": "कुंडली सिंक अभी रुका हुआ है"
+  },
+  "keepEveryDevice": {
+    "en": "Chart sync is paused",
+    "hi": "कुंडली सिंक अभी रुका हुआ है"
+  },
+  "signedIn": {
+    "en": "Signed in",
+    "hi": "साइन इन है"
+  },
+  "syncCopyOn": {
+    "en": "Your charts are still saved on this device. Nothing new is being sent to your account. You can still remove charts you synced before.",
+    "hi": "आपकी कुंडलियाँ अब भी इस डिवाइस पर सहेजी हुई हैं। आपके खाते में कुछ नया नहीं भेजा जा रहा। पहले सिंक की गई कुंडलियाँ अब भी हटाई जा सकती हैं।"
+  },
+  "syncCopyOff": {
+    "en": "Saved charts stay in this browser. Chart sync is paused for now.",
+    "hi": "सहेजी गई कुंडलियाँ इसी ब्राउज़र में रहती हैं। कुंडली सिंक फ़िलहाल रुका हुआ है।"
+  },
+  "weeklyDigestTitle": {
+    "en": "Weekly sky email",
+    "hi": "साप्ताहिक आकाश ईमेल"
+  },
+  "weeklyDigestCopy": {
+    "en": "One email a week: the sky against your saved charts. Unsubscribe any time.",
+    "hi": "हफ़्ते में एक ईमेल: आपकी सहेजी गई कुंडलियों पर आकाश। कभी भी सदस्यता छोड़ें।"
+  },
+  "weeklyDigestAria": {
+    "en": "Weekly digest opt-in",
+    "hi": "साप्ताहिक सार की सदस्यता"
+  },
+  "digestSaved": {
+    "en": "Digest preference saved.",
+    "hi": "सार की पसंद सहेज ली गई।"
+  },
+  "digestFailed": {
+    "en": "Couldn't update digest preference. Please try again.",
+    "hi": "सार की पसंद अपडेट नहीं हो सकी। कृपया फिर से कोशिश करें।"
+  },
+  "checkEmail": {
+    "en": "Check your email for a sign-in link.",
+    "hi": "साइन इन लिंक के लिए अपना ईमेल देखें।"
+  },
+  "syncFailed": {
+    "en": "Sync failed. Please try again.",
+    "hi": "सिंक नहीं हो सका। कृपया फिर से कोशिश करें।"
+  },
+  "syncing": {
+    "en": "Syncing…",
+    "hi": "सिंक हो रहा है…"
+  },
+  "synced": {
+    "en": "Sync paused",
+    "hi": "सिंक रुका हुआ है"
+  },
+  "syncNow": {
+    "en": "Sync now",
+    "hi": "अभी सिंक करें"
+  },
+  "signOut": {
+    "en": "Sign out",
+    "hi": "साइन आउट करें"
+  },
+  "emailSyncAria": {
+    "en": "Email for profile sync",
+    "hi": "प्रोफ़ाइल सिंक के लिए ईमेल"
+  },
+  "sending": {
+    "en": "Sending…",
+    "hi": "भेजा जा रहा है…"
+  },
+  "sendSignIn": {
+    "en": "Send sign-in link",
+    "hi": "साइन इन लिंक भेजें"
+  },
+  "nothingSaved": {
+    "en": "Nothing saved yet.",
+    "hi": "अभी कुछ सहेजा नहीं गया।"
+  },
+  "emptyProfile": {
+    "en": "Charts you save will live here, on your device first. Run a chart and tap Save this chart to start your saved charts.",
+    "hi": "आपकी सहेजी गई कुंडलियाँ यहाँ रहेंगी, सबसे पहले आपके डिवाइस पर। कोई कुंडली बनाएँ और \"यह कुंडली सहेजें\" पर टैप करें, ताकि सहेजी गई कुंडलियों की शुरुआत हो।"
+  },
+  "saved": {
+    "en": "saved",
+    "hi": "सहेजी गई"
+  },
+  "chartSingular": {
+    "en": "chart",
+    "hi": "कुंडली"
+  },
+  "chartPlural": {
+    "en": "charts",
+    "hi": "कुंडलियाँ"
+  },
+  "savedChartSingular": {
+    "en": "saved chart",
+    "hi": "सहेजी गई कुंडली"
+  },
+  "savedChartPlural": {
+    "en": "saved charts",
+    "hi": "सहेजी गई कुंडलियाँ"
+  },
+  "syncedWhenSignedIn": {
+    "en": "synced when signed in",
+    "hi": "साइन इन होने पर सिंक"
+  },
+  "storedBrowser": {
+    "en": "stored in this browser",
+    "hi": "इस ब्राउज़र में सहेजी गई"
+  },
+  "chartName": {
+    "en": "Chart name",
+    "hi": "कुंडली का नाम"
+  },
+  "timeUnknown": {
+    "en": "time unknown",
+    "hi": "समय अज्ञात"
+  },
+  "needsTime": {
+    "en": "needs a time",
+    "hi": "समय चाहिए"
+  },
+  "compareThese": {
+    "en": "Compare these two charts",
+    "hi": "इन दो कुंडलियों की तुलना करें"
+  },
+  "addAnotherChart": {
+    "en": "Add another chart",
+    "hi": "एक और कुंडली जोड़ें"
+  },
+  "footerWidgets": {
+    "en": "Widgets",
+    "hi": "विजेट"
+  },
+  "footerDisclosure": {
+    "en": "Disclosure",
+    "hi": "प्रकटीकरण"
+  },
+  "emailCaptureKicker": {
+    "en": "Free weekly forecast",
+    "hi": "मुफ़्त साप्ताहिक राशिफल"
+  },
+  "emailCaptureTitle": {
+    "en": "Your week ahead.",
+    "hi": "आपका आने वाला सप्ताह।"
+  },
+  "emailCapturePersonalTitle": {
+    "en": "Your {sign} week ahead.",
+    "hi": "{sign} राशि के लिए आपका आने वाला सप्ताह।"
+  },
+  "emailCaptureCopy": {
+    "en": "A weekly forecast for your sign. Free, unsubscribe anytime.",
+    "hi": "आपकी राशि का साप्ताहिक राशिफल। मुफ़्त, कभी भी सदस्यता छोड़ें।"
+  },
+  "emailCaptureEmailLabel": {
+    "en": "Email address",
+    "hi": "ईमेल पता"
+  },
+  "emailCaptureEmailPlaceholder": {
+    "en": "you@example.com",
+    "hi": "you@example.com"
+  },
+  "emailCaptureSignLegend": {
+    "en": "Your sun sign (optional)",
+    "hi": "आपकी सूर्य राशि (वैकल्पिक)"
+  },
+  "emailCaptureNoSign": {
+    "en": "Skip the sign",
+    "hi": "राशि छोड़ें"
+  },
+  "emailCaptureUsingSign": {
+    "en": "Using your Sun sign: {sign}",
+    "hi": "आपकी सूर्य राशि: {sign}"
+  },
+  "emailCaptureChangeSign": {
+    "en": "Change",
+    "hi": "बदलें"
+  },
+  "emailCaptureSubmit": {
+    "en": "Send my week",
+    "hi": "मेरा सप्ताह भेजें"
+  },
+  "emailCaptureSubmitting": {
+    "en": "Joining…",
+    "hi": "जोड़ा जा रहा है…"
+  },
+  "emailCaptureSuccess": {
+    "en": "Check your email to confirm your subscription.",
+    "hi": "अपनी सदस्यता की पुष्टि के लिए अपना ईमेल देखें।"
+  },
+  "emailCaptureErrorTitle": {
+    "en": "Subscription unavailable",
+    "hi": "सदस्यता उपलब्ध नहीं"
+  },
+  "emailCaptureError": {
+    "en": "Couldn't start the subscription. Please try again.",
+    "hi": "सदस्यता शुरू नहीं हो सकी। कृपया फिर से कोशिश करें।"
+  },
+  "emailCapturePrivacy": {
+    "en": "We store your email with your chosen sign only, never your birth data.",
+    "hi": "हम आपका ईमेल केवल आपकी चुनी हुई राशि के साथ सहेजते हैं, आपका जन्म विवरण कभी नहीं।"
+  },
+  "emailCaptureHoneypot": {
+    "en": "Leave this field blank",
+    "hi": "इस फ़ील्ड को खाली छोड़ें"
+  },
+  "emailPendingTitle": {
+    "en": "Check your email.",
+    "hi": "अपना ईमेल देखें।"
+  },
+  "emailPendingBody": {
+    "en": "Use the confirmation link we sent before your weekly forecast begins.",
+    "hi": "आपका साप्ताहिक राशिफल शुरू होने से पहले, हमारे भेजे पुष्टि लिंक का इस्तेमाल करें।"
+  },
+  "emailConfirmSubject": {
+    "en": "Confirm your Zodiacs.org weekly forecast",
+    "hi": "Zodiacs.org के अपने साप्ताहिक राशिफल की पुष्टि करें"
+  },
+  "emailConfirmMessage": {
+    "en": "Confirm that you want the free Zodiacs.org weekly forecast:",
+    "hi": "Zodiacs.org का मुफ़्त साप्ताहिक राशिफल पाने के लिए पुष्टि करें:"
+  },
+  "emailConfirmIgnore": {
+    "en": "If you did not request this, ignore this email. Nothing will be subscribed.",
+    "hi": "अगर यह अनुरोध आपने नहीं किया, तो इस ईमेल को अनदेखा करें। कोई सदस्यता शुरू नहीं होगी।"
+  },
+  "emailConfirmTitle": {
+    "en": "One last check.",
+    "hi": "बस एक आखिरी जाँच।"
+  },
+  "emailConfirmBody": {
+    "en": "Confirm this subscription to begin the free weekly forecast. Until then, no weekly subscription is active.",
+    "hi": "मुफ़्त साप्ताहिक राशिफल शुरू करने के लिए इस सदस्यता की पुष्टि करें। तब तक कोई साप्ताहिक सदस्यता सक्रिय नहीं है।"
+  },
+  "emailConfirmAction": {
+    "en": "Confirm subscription",
+    "hi": "सदस्यता की पुष्टि करें"
+  },
+  "emailConfirmedTitle": {
+    "en": "Subscription confirmed.",
+    "hi": "सदस्यता की पुष्टि हो गई।"
+  },
+  "emailConfirmedBody": {
+    "en": "Your free weekly forecast is on. Every message includes an unsubscribe link.",
+    "hi": "आपका मुफ़्त साप्ताहिक राशिफल शुरू हो गया है। हर संदेश में सदस्यता छोड़ने का लिंक होता है।"
+  },
+  "emailConfirmInvalidTitle": {
+    "en": "This link is not valid.",
+    "hi": "यह लिंक मान्य नहीं है।"
+  },
+  "emailConfirmInvalidBody": {
+    "en": "The confirmation link is invalid or has expired. Return to Zodiacs.org to request another.",
+    "hi": "पुष्टि लिंक अमान्य है या उसकी अवधि खत्म हो गई है। नया लिंक माँगने के लिए Zodiacs.org पर लौटें।"
+  },
+  "emailReturnHome": {
+    "en": "Return to Zodiacs.org",
+    "hi": "Zodiacs.org पर लौटें"
+  },
+  "trustWalletNotice": {
+    "en": "Zodiacs.org does not connect wallets, request signatures, or submit transactions. Public address lookups use an address you paste. Purchase links open independent services with their own terms and risks.",
+    "hi": "Zodiacs.org वॉलेट नहीं जोड़ता, हस्ताक्षर नहीं माँगता और लेनदेन नहीं भेजता। सार्वजनिक पते की जाँच उसी पते से होती है जो आप पेस्ट करें। खरीद के लिंक स्वतंत्र सेवाएँ खोलते हैं, जिनकी अपनी शर्तें और जोखिम हैं।"
+  },
+  "trustGuideNotice": {
+    "en": "Guide sends the questions you type, recent Guide messages, and enabled public page or sky context to our cloud service. It does not automatically attach your saved birth chart or personal chart placements. Avoid entering private birth details in Guide.",
+    "hi": "Guide आपके लिखे सवाल, Guide के हाल के संदेश और चालू किया गया सार्वजनिक पेज या आकाश का संदर्भ हमारी क्लाउड सेवा को भेजता है। यह आपकी सहेजी गई जन्म कुंडली या निजी ग्रह स्थितियाँ अपने आप नहीं जोड़ता। Guide में निजी जन्म विवरण न लिखें।"
+  }
+}
