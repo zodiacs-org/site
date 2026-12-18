@@ -147,9 +147,9 @@ What the script does with them:
   one on the other they make the still card. On Today and the Signs tab, in
   browsers with scroll-driven animations and for readers who have not asked
   for reduced motion, the clock face turns 3.2 degrees clockwise under the
-  still figure over the first 240px of scrolling, about the centre of the
+  still figure between 120px and 480px of scrolling, about the centre of the
   circle its band of discs lies on; on a 390px phone the discs travel about
-  37px in the first 170px. The figure's shadow stays with the figure. Every
+  37px by 390px. The figure's shadow stays with the figure. Every
   other browser and reader gets the still card, and only it is fetched. The
   script refuses to write the layers if the turn would show an edge of the
   picture on any card shape or bring a disc under a figure;

@@ -49,13 +49,15 @@ export const SIGN_CARD_DIAL = Object.freeze({
 export const SIGN_CARD_WINDOW = Object.freeze({ minRatio: 0.25, maxRatio: 0.65 });
 
 /**
- * Pixels of scrolling, from the top of the page, over which the dial makes
- * its whole turn, slowing to a stop. The turn follows the page's own scroll
- * and not the card's place on the screen: the text above the card changes
- * height with each day's sentence, and a turn measured from the card would
- * start part turned on a short day and late on a long one.
+ * Pixels of scrolling, from the top of the page, between which the dial makes
+ * its whole turn, slowing to a stop. Today opens with the Moon, so the card
+ * stands at the foot of the first screen: the turn begins once its picture
+ * has come in and ends as the card reaches the top. It follows the page's own
+ * scroll and not the card's place on the screen: the text above the card
+ * changes height with each day's sentence, and a turn measured from the card
+ * would start part turned on a short day and late on a long one.
  */
-export const SIGN_CARD_TURN_SCROLL = 240;
+export const SIGN_CARD_TURN_SCROLL = Object.freeze([120, 480]);
 
 /** The two layer files for a sign. */
 export const signCardDialUrl = (slug) => `/assets/sign-card/${slug}-dial-900.webp?v=vespro`;
@@ -98,7 +100,7 @@ export function signCardGlideCss({ slugs, signCard, card, maxWidth, pad = 18, bl
   const dialIn = enter ? 'sign-card-dial-in 700ms cubic-bezier(0.22, 1, 0.36, 1) both, ' : '';
   const dialTimeline = enter ? 'auto, ' : '';
   const dialRange = enter ? 'normal, ' : '';
-  const range = `0px ${SIGN_CARD_TURN_SCROLL}px`;
+  const range = SIGN_CARD_TURN_SCROLL.map((at) => `${at}px`).join(' ');
   return [
     `@media (max-width: ${maxWidth}px) and (prefers-reduced-motion: no-preference) {`,
     `@supports (animation-timeline: scroll()) and (animation-range: normal) {`,

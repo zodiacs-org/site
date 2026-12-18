@@ -180,8 +180,12 @@ try { await withPreview({ port: 8784 }, async baseURL => {
         await page.setViewportSize({ width: 919, height: 890 });
         await page.goto(new URL('/today/', baseURL).href);
         await page.locator('[data-today-state="empty"]').waitFor();
-        check('The last sign fits above the dock on a tablet', await page.locator('.today-sign').last().evaluate(el =>
-          el.getBoundingClientRect().bottom <= document.querySelector('.mobile-dock').getBoundingClientRect().top));
+        // The signs stand one tap under the day's Moon (src/components/TodayMoon.astro).
+        await page.locator('.moon-days__read').tap();
+        const signsFit = () => [...document.querySelectorAll('.today-sign')].at(-1).getBoundingClientRect().bottom
+          <= document.querySelector('.mobile-dock').getBoundingClientRect().top;
+        check('The last sign fits above the dock on a tablet, one tap from the Moon',
+          await page.waitForFunction(signsFit, undefined, { timeout: 5_000 }).then(() => true, () => false));
         await page.goto(new URL('/birth-chart/', baseURL).href);
         await calculate(page);
         await page.setViewportSize({ width: 920, height: 890 });

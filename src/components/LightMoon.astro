@@ -1,0 +1,148 @@
+---
+/**
+ * "Light today's Moon": how Today ends on a phone for a reader with a chart
+ * of their own (asked for by the site owner, 18 December 2026). A press held
+ * for nine tenths of a second lets the light cross the Moon, and the day
+ * joins the ones this browser keeps (src/lib/today/moon-light.ts), so its
+ * small Moon is lit here and at the top of the page. The three sign cards
+ * need none of it: their last card keeps the day by itself.
+ *
+ * Only for the day's own edition. The script also lights the read days at
+ * the top of the page, for every reader; it and the opening's share nothing,
+ * so Astro writes both into the page and neither is a file to fetch.
+ */
+import SmallMoon from './SmallMoon.astro';
+import { FACE_SIZE } from '../lib/today/moon-face.js';
+import { RING_SLOTS } from '../lib/today/cards.mjs';
+
+interface Props {
+  /** The edition's Moon, the picture the page opens with. */
+  picture: string;
+}
+
+const { picture } = Astro.props;
+---
+<section class="kwrap moon-light" data-moon-light aria-labelledby="moon-light-title">
+  <h2 id="moon-light-title"><span data-light-dark>Light today’s Moon</span><span data-light-lit>Today is lit</span></h2>
+  <p class="moon-light__say"><span data-light-dark>Press and hold. Each day you read adds one.</span><span data-light-lit>Come back tomorrow for the next one.</span></p>
+  <button type="button" class="moon-light__press" data-light-press aria-labelledby="moon-light-title" aria-describedby="moon-light-count">
+    <span class="moon-light__moon">
+      <picture>
+        <source media="(max-width: 919.5px)" type="image/webp" srcset={picture} />
+        <img alt="" width={FACE_SIZE} height={FACE_SIZE} loading="lazy" decoding="async" draggable="false" />
+      </picture>
+      <i></i>
+    </span>
+  </button>
+  <p class="moon-light__count" id="moon-light-count" role="status" data-light-count>Each day you read lights one Moon.</p>
+  <div class="moon-light__month" aria-hidden="true">
+    {Array.from({ length: RING_SLOTS }, (_, index) => <SmallMoon angle={(index + 0.5) * 360 / RING_SLOTS} />)}
+  </div>
+  <p class="moon-light__note">A missed day stays dark. Nothing resets.</p>
+</section>
+
+<script>
+  import { TODAY_RECORD_KEY, settleTick } from '../lib/today/cards.mjs';
+  import { litDays, litMonth, withLitDay } from '../lib/today/moon-light';
+
+  // The days read to the end on this device, at the top of the page
+  // (TodayMoon.astro) and here, where only a reader with a chart sees them.
+  // Storage may be refused; a Moon lit now still shows.
+  const light = document.querySelector<HTMLElement>('[data-moon-light]')!;
+  const press = light.querySelector<HTMLElement>('[data-light-press]')!;
+  const month = [...light.querySelectorAll<SVGElement>('.small-moon')];
+  const tabs = document.querySelectorAll<HTMLElement>('[data-today-moon] [data-date]');
+  const moons = JSON.parse(document.getElementById('today-cards-data')!.textContent!) as { newMoons: string[]; fullMoons: string[] };
+  let kept: unknown = null;
+  function paintLit() {
+    try { kept = JSON.parse(localStorage.getItem(TODAY_RECORD_KEY) ?? 'null') ?? kept; } catch { /* What this visit knows stands. */ }
+    const now = Date.now();
+    const days = litDays(kept, now);
+    for (const tab of tabs) tab.toggleAttribute('data-read', days.includes(tab.dataset.date!));
+    const own = litMonth(kept, now, moons);
+    if (!own || !document.documentElement.hasAttribute('data-today-saved-chart')) return;
+    month.forEach((moon, index) => {
+      moon.toggleAttribute('data-read', own.lit[index] ?? false);
+      moon.toggleAttribute('data-now', index === own.today);
+      moon.style.display = index < own.lit.length ? '' : 'none';
+    });
+    light.querySelector('[data-light-count]')!.textContent = `${own.lit.filter(Boolean).length} of ${own.lit.length} Moons lit this month.`;
+    const done = own.lit[own.today];
+    light.toggleAttribute('data-lit', done);
+    press.setAttribute('aria-disabled', String(done));
+  }
+  paintLit();
+  window.addEventListener('today-read', paintLit);
+  // A chart kept behind an account can arrive after the page has.
+  new MutationObserver(paintLit).observe(document.documentElement, { attributeFilter: ['data-today-saved-chart'] });
+  window.addEventListener('pageshow', (event) => { if (event.persisted) paintLit(); });
+
+  // Held for this long, the press lights the day. Letting go before, or a
+  // finger that moves on to scroll, leaves it as it was.
+  const HOLD_MS = 900;
+  let holding: ReturnType<typeof setTimeout> | undefined;
+  function letGo() {
+    clearTimeout(holding);
+    light.removeAttribute('data-hold');
+  }
+  function lightToday() {
+    letGo();
+    const now = Date.now();
+    const own = litMonth(kept, now, moons);
+    if (!own || own.lit[own.today]) return;
+    kept = withLitDay(kept, now, own.first);
+    try { localStorage.setItem(TODAY_RECORD_KEY, JSON.stringify(kept)); } catch { /* Lit for this visit. */ }
+    paintLit();
+    settleTick(window);
+  }
+  press.addEventListener('pointerdown', (event) => {
+    if (event.button || light.hasAttribute('data-lit')) return;
+    light.setAttribute('data-hold', '');
+    holding = setTimeout(lightToday, HOLD_MS);
+  });
+  for (const type of ['pointerup', 'pointerleave', 'pointercancel']) press.addEventListener(type, letGo);
+  press.addEventListener('contextmenu', (event) => event.preventDefault());
+  // A key, or a screen reader's own tap, cannot hold: it lights the day at once.
+  press.addEventListener('click', (event) => { if (event.detail === 0) lightToday(); });
+</script>
+
+<style>
+  .moon-light { display: none; }
+
+  @media screen and (max-width: 919.5px) {
+    :global(:root[data-today-saved-chart][data-edition-state='current']) .moon-light { display: block; padding-block: 12px 52px; text-align: center; }
+    .moon-light:not([data-lit]) [data-light-lit],
+    .moon-light[data-lit] [data-light-dark] { display: none; }
+    .moon-light p { margin: 0; }
+    .moon-light h2 { margin: 0; font: 500 1.75rem / 1.15 var(--font-serif); letter-spacing: -0.015em; }
+    .moon-light .moon-light__say { margin-top: 8px; color: var(--ink-1); font-size: 1rem; }
+    .moon-light__press { position: relative; display: grid; place-items: center; width: 168px; height: 168px; margin: 20px auto 0; padding: 0; border: 0; border-radius: 50%; background: none; cursor: pointer; touch-action: manipulation; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+    .moon-light__press::before,
+    .moon-light__press::after { content: ''; position: absolute; inset: 0; border: 1px solid var(--hair-2); border-radius: 50%; }
+    /* The ring that grows out to the hairline while the press is held. Time passes evenly, so it does too; letting go is quick. */
+    .moon-light__press::after { border-color: var(--ink-0); opacity: 0; transform: scale(0.76); transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1), opacity 200ms linear; }
+    .moon-light__press:focus-visible { outline: 2px solid var(--ink-0); outline-offset: 4px; }
+    .moon-light__moon { position: relative; display: block; width: 128px; height: 128px; overflow: hidden; border-radius: 50%; pointer-events: none; }
+    .moon-light__moon img { display: block; width: 100%; height: 100%; }
+    .moon-light__moon i { position: absolute; inset: 0 -70% 0 0; background: linear-gradient(90deg, var(--void-0) 60%, transparent); opacity: 0.76; transition: transform 200ms cubic-bezier(0.23, 1, 0.32, 1), opacity 200ms linear; }
+    .moon-light[data-hold] .moon-light__press::after { opacity: 1; transform: none; transition: transform 900ms linear, opacity 120ms linear; }
+    .moon-light[data-hold] .moon-light__moon i { transform: translateX(-100%); transition: transform 900ms linear; }
+    .moon-light[data-lit] .moon-light__press { cursor: default; }
+    .moon-light[data-lit] .moon-light__press::after { opacity: 1; transform: none; transition: none; }
+    .moon-light[data-lit] .moon-light__moon i { transform: translateX(-100%); transition: none; }
+
+    .moon-light .moon-light__count { margin-top: 16px; color: var(--ink-0); font-size: 1rem; font-weight: 500; font-variant-numeric: tabular-nums; }
+    .moon-light__month { display: grid; grid-template-columns: repeat(10, 20px); gap: 12px 10px; justify-content: center; margin-top: 18px; }
+    .moon-light .moon-light__note { margin-top: 18px; color: var(--ink-2); font-size: 0.9375rem; }
+  }
+  /* Nothing crosses the screen: the Moon brightens for as long as it is held. */
+  @media (prefers-reduced-motion: reduce) {
+    .moon-light__press::after { transform: none; }
+    .moon-light[data-hold] .moon-light__press::after { transition: opacity 900ms linear; }
+    .moon-light[data-hold] .moon-light__moon i { opacity: 0; transform: none; transition: opacity 900ms linear; }
+  }
+  /* Nothing can be kept without scripts. */
+  @media (scripting: none) {
+    .moon-light { display: none !important; }
+  }
+</style>

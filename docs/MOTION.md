@@ -20,9 +20,10 @@ bounces, shakes, parallax and infinite loops.
 
 Marks always arrive. Cards, tiles and rows may rise once on pages people
 visit occasionally, and on the horoscope pages. Words, controls, heroes and
-results never wait, and Today never moves, except the sign card's clock face
-on a phone, which turns with the scroll by the owner's request (see The dial turn),
-and its three cards, which the reader swipes (see Today's cards).
+results never wait, and Today never moves, except on a phone by the owner's
+request: the Moon it opens with (see Today's Moon), the sign card's clock face,
+which turns with the scroll (see The dial turn), and its three cards, which the
+reader swipes (see Today's cards).
 
 | Thing | Motion |
 | --- | --- |
@@ -70,7 +71,7 @@ and the checks for marked tags, daily pages and result blocks.
 ## Not moving, on purpose
 
 - Home hero, sign page mastheads, pair page heroes, horoscope heroes: the picture or heading is the LCP element.
-- Today: opened daily, a reader comes for a line of text. Nothing on it is marked, not even cards or discs. (The sign card's clock face turns with the scroll on a phone; see The dial turn. It is tied to the scroll, never an entrance.)
+- Today: opened daily, a reader comes for a line of text. Nothing on it is marked, not even cards or discs. (On a phone the light crosses the Moon once as the page opens, and the sign card's clock face turns with the scroll; see Today's Moon and The dial turn.)
 - Horoscope readings, heroes and period controls: the reading crossfades in place when the period changes, so it never also rises.
 - Paragraphs, headings, question rows' text, "On this page" lists: words people read.
 - Forms, buttons, place autocomplete, tabs, sign pickers, aspect chips, `details` / `summary`: controls people act on, often many times per visit.
@@ -292,7 +293,7 @@ a carved piece standing above the dial.
 | Part | Rule |
 | --- | --- |
 | Where | The stored or chosen sign's cards on Today (up to 760px wide; each of the three reading cards and the ending card) and the "Your sign" card on the Signs tab (up to 640px). Nowhere else. |
-| How | The clock face turns 3.2 degrees clockwise about the centre of the circle its band of discs lies on, so the discs travel along the band and never come nearer the figure. The turn follows the page's scroll: at rest at the top of the page, turned fully once the page has scrolled 240px, slowing to a stop (`cubic-bezier(.333, .667, .667, 1)`). Scrolling back turns it back. It does not follow the card's place on the screen, which moves with the height of each day's text above it. The figure and its cast shadow do not move. |
+| How | The clock face turns 3.2 degrees clockwise about the centre of the circle its band of discs lies on, so the discs travel along the band and never come nearer the figure. The turn follows the page's scroll: at rest at the top of the page, turning between 120px and 480px of scrolling, while the card comes up from the foot of the first screen, and slowing to a stop (`cubic-bezier(.333, .667, .667, 1)`). Scrolling back turns it back. It does not follow the card's place on the screen, which moves with the height of each day's text above it. The figure and its cast shadow do not move. |
 | What changes | The `rotate` of the card's `::before` only, on the compositor, driven by the page's own CSS scroll timeline. No script, no layout change. |
 | Reduced motion, and browsers without scroll-driven animations | The still card, the only picture they fetch. |
 | Code | `src/lib/sign-card-glide.mjs` (numbers and CSS, held to the still's placement by `sign-card-glide.test.ts`); the two picture layers come from `scripts/build-sign-art.mjs`. |
@@ -315,6 +316,27 @@ fading in beside it, and the day's picture fades in once it has loaded. With
 reduced motion the sheet and the picture simply appear. The sheet is a modal
 dialog in the top layer, so nothing on the page moves when it opens. Code:
 `src/lib/today/send-card.js`.
+
+## Today's Moon
+
+By the site owner's request (18 December 2026), Today opens on a phone with
+the Moon as it is, and the days of its month to turn under it. A reader with
+a chart of their own ends the page by holding a press until the light has
+crossed the day's Moon. Apart from the light at the opening, everything here
+moves because the reader moved it.
+
+| Part | Rule |
+| --- | --- |
+| Where | The top of `/today/`, English, below 920px, and the section "Light today's Moon" after the reading, for a reader with a chart. Nowhere else. |
+| The opening | Once, as the page loads, the light crosses the Moon from left to right in 1.1 s (`cubic-bezier(.23, 1, .32, 1)`). The words, the days and the button are there from the first frame. |
+| Turning the days | A finger anywhere on the Moon, the words or the row of days scrolls the row natively, and it snaps day by day. The Moon's light moves with that scroll, so it is never ahead of the finger or behind it. The day's words change at once, at the halfway point, in the same places: nothing below moves. |
+| A tap on a day, "Next big day" and "Back to today" | The browser's own smooth scroll. |
+| The white button | Scrolls smoothly to the signs, or to the reading. |
+| "Light today's Moon" | While the press is held, the light crosses the Moon and a ring grows out to its line, evenly, over 900 ms. Letting go early takes both back in 200 ms. Lit, the Moon stands still. |
+| What changes | `transform` and `opacity`, and the Moon's own picture, drawn again for each place between two days. No loop, glow, bounce, sound or vibration. |
+| Reduced motion | No light crossing at the opening, and the days change at once; the Moon follows the reader's own swipe, as the page follows a scroll. While the press is held the Moon brightens in place. |
+| Read aloud | The days are tabs: the arrow keys, Page Up, Page Down, Home and End move between them. The press is a button that a key, or a screen reader's own tap, completes at once, and the count of lit Moons is said in a polite status line. |
+| Code | `src/components/TodayMoon.astro` (the opening), `src/components/LightMoon.astro` (the press, and which days are lit in both), `src/lib/today/moon-face.js` (how the Moon is drawn, fetched once the page is at rest), `moon-days.ts` (the days and their words) and `moon-light.ts` (which days are lit), each held by its own test. |
 
 ## Files
 
