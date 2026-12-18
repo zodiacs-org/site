@@ -1,9 +1,9 @@
 /* Your 2027 almanac's instruments, "the Observatory Folio" (docs/YEARBOOK_2027.md):
-   the Meridian Plate and the example folio in the hero, the cover plate, the
-   cadence ribbon, each month's crest, rhythm strip and turning point tracks,
-   the gift card's frame and the brand lockup. Cosmic Void throughout: void
-   surfaces, hairlines, the twelve sign hues as the only chroma, EB Garamond,
-   Instrument Sans and JetBrains Mono.
+   the Meridian Plate and the example January in the hero, the cover plate,
+   the cadence ribbon, each month's crest, rhythm strip and turning point
+   tracks, the gift card's frame and the brand lockup. Void surfaces and
+   hairlines, the twelve sign hues the only chroma, and no light around
+   anything; EB Garamond, Instrument Sans and JetBrains Mono.
 
    Every box is sized before anything draws (aspect-ratio or a fixed height),
    so nothing moves. Motion is transform, opacity and stroke-dashoffset only,
@@ -14,70 +14,113 @@
    paper: the cover in a double rule with its plate in one ink, each month
    with a running head and its strip in the season's deeper ink. */
 
-/* ── The Meridian Plate ───────────────────────────────────────────── */
-.yb-plate { display: grid; gap: 10px; width: 100%; max-width: 520px; margin-inline: auto; }
+/* ── The Meridian Plate ─────────────────────────────────────────────
+   The turning figure on the page's own void: a dark globe, a shade lighter
+   toward its upper left, stands behind the drawing, whose lines are ink and
+   whose seasons carry the only colour. ───────────────────────────────── */
+.yb-plate { position: relative; display: grid; gap: 10px; width: 100%; max-width: 520px; margin-inline: auto; }
 .yb-plate__box {
+  --ink-2: var(--ink-1);
   position: relative; aspect-ratio: 1;
   -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 60%, transparent 100%);
   mask-image: radial-gradient(circle at 50% 50%, #000 60%, transparent 100%);
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
+/* The globe sits on the plate's ring: 75.45% of the box across. */
+.yb-plate__box::before {
+  content: ''; position: absolute; inset: 12.27%; border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, var(--void-2) 0%, var(--void-1) 52%, var(--void-0) 100%);
+}
 .yb-plate__box[data-pointing] { cursor: pointer; }
 /* The still sits where the canvas will draw: its ring on the plate's ring (75.45% of the box against 70% of the mark). */
-.yb-plate__still { position: absolute; left: -3.9%; top: -3.9%; width: 107.8%; height: 107.8%; transition: opacity 700ms var(--ease); }
+.yb-plate__still { position: absolute; left: -3.9%; top: -3.9%; width: 107.8%; max-width: none; height: 107.8%; transition: opacity 700ms var(--ease); }
 .yb-plate__canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; opacity: 0; transition: opacity 700ms var(--ease); }
 .yb-plate__box.is-drawn .yb-plate__canvas { opacity: 1; }
 .yb-plate__box.is-drawn .yb-plate__still { opacity: 0; }
-.yb-plate__band { position: relative; height: 84px; }
+.yb-plate__band { position: relative; height: 58px; }
 .yb-plate__lens {
   position: absolute; inset: 0; margin: auto; box-sizing: border-box;
-  width: min(100%, 320px); height: 78px; padding: 8px 14px; overflow: hidden;
-  display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: center; gap: 4px 12px;
-  border: 1px solid var(--hair-2); border-radius: var(--r-md); background: var(--void-1);
+  width: min(100%, 420px); height: 58px; overflow: hidden; text-align: center;
+  display: flex; flex-wrap: wrap; justify-content: center; align-content: center; align-items: baseline; gap: 4px 12px;
 }
-.yb-plate__lens[data-rest] { grid-template-columns: minmax(0, 1fr); border-color: var(--hair-1); }
-.yb-plate__name { font: 500 20px/1.1 var(--font-serif); color: var(--text); }
-.yb-plate__season { justify-self: end; display: inline-flex; align-items: center; gap: 6px; font: 400 11px/1 var(--font-mono); color: var(--muted); }
+.yb-plate__name { font: 400 22px/1.2 var(--font-serif); color: var(--text); }
+.yb-plate__season { display: inline-flex; align-items: center; gap: 7px; font-size: 14px; line-height: 1.2; color: var(--muted); }
 .yb-plate__season i { width: 9px; height: 9px; border-radius: 50%; background: var(--crest); }
-.yb-plate__events { grid-column: 1 / -1; display: block; margin: 0; padding: 0; list-style: none; font: 400 11px/1.4 var(--font-mono); color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yb-plate__events { flex: 1 0 100%; display: block; margin: 0; padding: 0; list-style: none; font-size: 14px; line-height: 1.5; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .yb-plate__events li { display: inline; }
-.yb-plate__events li + li::before { content: ''; display: inline-block; width: 3px; height: 3px; margin: 0 8px 2px; border-radius: 50%; background: var(--hair-3); vertical-align: middle; }
-.yb-plate__rest { font: italic 400 14px/1.3 var(--font-serif); color: var(--text-2); }
-.yb-plate__bezel { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 3px; }
+.yb-plate__events li + li::before { content: ''; display: inline-block; width: 3px; height: 3px; margin: 0 8px 3px; border-radius: 50%; background: var(--muted); vertical-align: middle; }
+.yb-plate__rest { font-size: 15px; line-height: 1.5; color: var(--text-2); text-wrap: balance; }
+.yb-plate__bezel { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 2px; }
 .yb-plate__month {
-  display: grid; justify-items: center; align-content: center; gap: 4px; height: 36px;
-  border: 1px solid var(--hair-1); border-radius: 6px;
-  color: var(--faint); font: 400 11px/1 var(--font-mono); text-decoration: none;
+  display: grid; justify-items: center; align-content: center; gap: 7px; height: 46px;
+  border: 1px solid transparent; border-radius: var(--r-full);
+  color: var(--text-2); font: 500 14px/1 var(--font-sans); text-decoration: none;
   -webkit-tap-highlight-color: transparent; touch-action: manipulation;
 }
-.yb-plate__month i { width: 6px; height: 6px; border-radius: 50%; background: var(--crest); opacity: 0.8; }
+.yb-plate__month i { width: 7px; height: 7px; border-radius: 50%; background: var(--crest); }
 .yb-plate__month[data-on] { border-color: var(--crest); color: var(--text); }
-.yb-plate__month:focus-visible { outline: none; border-color: var(--crest); box-shadow: 0 0 0 1px var(--crest); color: var(--text); }
+.yb-plate__month:focus-visible { outline: 2px solid var(--crest); outline-offset: -1px; color: var(--text); }
+/* On the narrowest phones the twelve links share every pixel, so each stays 24px wide. */
+@media (max-width: 359.98px) { .yb-plate__bezel { gap: 0; margin-inline: -6px; } }
 @media (hover: hover) and (pointer: fine) {
   .yb-plate__month:hover { border-color: var(--crest); color: var(--text); }
 }
 
-/* ── The example folio: a page of the almanac in the hero ────────── */
+/* ── The marks a strip, a list and the example share ──────────────────
+   A focus day is a filled disc in the season's hue, a reset day an open ring,
+   a turning point its planet's glyph. ────────────────────────────────── */
+.yb-mark { display: grid; place-items: center; flex: 0 0 auto; box-sizing: border-box; width: 16px; height: 16px; border-radius: 50%; }
+.yb-mark--focus { background: var(--crest); }
+.yb-mark--reset { border: 1.6px solid var(--text-2); }
+.yb-mark--turn { color: var(--turn, var(--text-2)); }
+.yb-strip-key { list-style: none; margin: -8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 22px; font-size: 14px; line-height: 1.4; color: var(--muted); }
+.yb-strip-key li { display: inline-flex; align-items: center; gap: 8px; }
+.yb-strip-key .yb-mark { width: 14px; height: 14px; }
+/* A pace from 0 to 10, with a notch at 5, an ordinary month. */
+.yb-meter { position: relative; display: block; flex: 0 1 132px; min-width: 88px; height: 6px; border-radius: 3px; background: var(--hair-2); }
+.yb-meter i { display: block; height: 100%; border-radius: 3px; background: var(--crest); }
+.yb-meter::after { content: ''; position: absolute; left: 50%; top: -3px; width: 1px; height: 12px; background: var(--ink-2); }
+
+/* ── The example January: one glance at what a reader gets ────────── */
 .yb-folio {
-  position: relative; display: flex; flex-direction: column; gap: 12px; min-width: 0;
-  aspect-ratio: 3 / 4; padding: 22px 22px 18px;
+  display: grid; gap: 22px; min-width: 0; padding: 24px 22px 18px;
+  grid-template-areas: "lead" "days" "read" "foot";
   border: 1px solid var(--hair-2); border-radius: var(--r-lg); background: var(--void-1);
-  box-shadow: inset 0 0 0 5px var(--void-1), inset 0 0 0 6px var(--hair-1);
+  position: relative;
 }
 .yb-folio p { margin: 0; }
-.yb-folio__chip { position: absolute; top: 14px; right: 14px; padding: 2px 10px; border: 1px solid var(--hair-2); border-radius: var(--r-full); font: italic 400 13px/1.5 var(--font-serif); color: var(--text-2); }
-/* The kicker keeps clear of the chip at any width. */
-.yb-folio__kicker { padding-right: 92px; font: italic 400 14px/1.3 var(--font-serif); color: var(--muted); }
-.yb-folio__month { font: 500 30px/1 var(--font-serif); letter-spacing: -0.005em; color: var(--text); }
-.yb-folio__line { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; }
-.yb-folio__character { font: italic 400 16px/1.3 var(--font-serif); color: var(--text-2); }
-.yb-folio__pace { font: 400 12px/1 var(--font-mono); color: var(--text-2); font-variant-numeric: tabular-nums; }
-.yb-folio__take { font-size: 14px; line-height: 1.55; color: var(--text-2); text-wrap: pretty; }
-.yb-folio__turn { display: grid; grid-template-columns: 30px minmax(0, 1fr); gap: 10px; align-items: start; }
-.yb-folio__turn .yb-turn__disc { width: 30px; height: 30px; }
-.yb-folio__turn-title { display: block; font: 400 15px/1.25 var(--font-serif); color: var(--text); }
-.yb-folio__turn-detail { display: block; margin-top: 3px; font: 400 11px/1.45 var(--font-mono); color: var(--muted); }
-.yb-folio__foot { margin-top: auto; display: flex; justify-content: space-between; align-items: center; gap: 10px; padding-top: 10px; border-top: 1px solid var(--hair-1); color: var(--faint); font: 400 11px/1.35 var(--font-mono); }
+.yb-folio__lead { grid-area: lead; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: center; }
+.yb-folio__sign { display: block; width: 52px; height: 52px; }
+.yb-folio__month { font: 400 30px/1.05 var(--font-serif); letter-spacing: -0.01em; color: var(--text); }
+.yb-folio__character { margin-top: 4px !important; font-size: 16px; line-height: 1.3; color: var(--text-2); }
+/* The example says so on its own edge, where nothing has to make room for it. */
+.yb-folio__chip { position: absolute; top: -14px; right: 22px; padding: 4px 14px; border: 1px solid var(--hair-2); border-radius: var(--r-full); background: var(--void-2); font-size: 13px; font-weight: 500; line-height: 1.4; color: var(--text-2); white-space: nowrap; }
+.yb-folio__days { grid-area: days; min-width: 0; display: grid; gap: 18px; }
+.yb-folio__groups { list-style: none; margin: 0; padding: 0; display: grid; gap: 16px; }
+.yb-folio__groups li { display: grid; grid-template-columns: 18px minmax(0, 1fr); gap: 1px 12px; align-items: start; align-content: start; }
+.yb-folio__groups li > p { grid-column: 2; }
+.yb-folio__groups .yb-mark { grid-row: 1; margin-top: 2px; }
+.yb-folio__name { font-size: 14px; line-height: 1.4; color: var(--muted); }
+.yb-folio__dates { font-size: 17px; font-weight: 600; line-height: 1.35; text-wrap: balance; color: var(--text); font-variant-numeric: tabular-nums; }
+.yb-folio__why { font-size: 15px; line-height: 1.45; color: var(--text-2); }
+.yb-folio__read { grid-area: read; display: grid; gap: 14px; align-content: space-between; padding-top: 18px; border-top: 1px solid var(--hair-1); }
+.yb-folio__take { font: 400 19px/1.45 var(--font-serif); color: var(--text); text-wrap: pretty; }
+.yb-folio__pace { display: flex; align-items: center; gap: 14px; font-size: 14px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.yb-folio__foot { grid-area: foot; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px 16px; padding-top: 14px; border-top: 1px solid var(--hair-1); color: var(--muted); font-size: 13px; line-height: 1.4; }
+@media (min-width: 640px) {
+  .yb-folio { padding: 32px 36px 20px; }
+  .yb-folio__groups { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+}
+@media (min-width: 900px) {
+  .yb-folio { grid-template-columns: minmax(0, 320px) minmax(0, 1fr); grid-template-areas: "lead days" "read days" "foot foot"; gap: 20px 48px; padding: 36px 44px 22px; }
+  .yb-folio__lead { align-self: start; }
+  .yb-folio__month { font-size: 36px; }
+  .yb-folio__character { font-size: 17px; }
+  .yb-folio__chip { right: 40px; }
+  .yb-folio__days { align-content: center; gap: 22px; }
+  .yb-folio__read { padding-top: 0; border-top: 0; }
+  .yb-folio__foot { margin-top: 10px; }
+}
 
 /* ── The brand lockup at a folio's or a card's foot (DESIGN.md, "Brand Lockup") ── */
 .yb-lockup { display: inline-flex; align-items: center; gap: 0.75em; flex-shrink: 0; font: 400 10px/1 var(--font-serif); letter-spacing: 0.2em; text-transform: uppercase; color: var(--text); white-space: nowrap; }
@@ -85,19 +128,23 @@
 .yb-lockup__dot { margin: 0 0.2em; color: var(--muted); }
 .yb-lockup__tld { font-weight: 500; color: var(--text-2); }
 
-/* ── A month's crest: a ringed season disc, the name, and a hairline in
-   the season's hue to the season's name. Nothing sits behind the name. ── */
-.yb-crest { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; min-height: 60px; }
-.yb-crest__disc {
-  position: relative; flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: var(--crest);
-  box-shadow: 0 0 0 4px var(--void-0), 0 0 0 5px var(--hair-3);
-}
-.yb-crest__name { position: relative; margin: 0; font: 500 clamp(32px, 5vw, 44px)/1 var(--font-serif); letter-spacing: -0.005em; color: var(--text); }
+/* ── A month's crest: its season's sign, the name, and a hairline in the
+   season's hue to the season's name. Nothing sits behind the name. Paper
+   prints a plain disc in the season's ink for the sign's picture. ─────── */
+.yb-crest { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; min-height: 60px; }
+.yb-crest__disc { display: none; position: relative; flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; background: var(--crest); }
+.yb-crest__sign { display: block; flex: 0 0 auto; width: 56px; height: 56px; }
+.yb-crest__name { position: relative; margin: 0; font: 400 clamp(38px, 7vw, 60px)/1 var(--font-serif); letter-spacing: -0.015em; color: var(--text); }
 .yb-crest__line { flex: 1 1 32px; align-self: center; height: 1px; min-width: 32px; background: var(--crest); opacity: 0.45; transform-origin: 0 50%; }
-.yb-crest__season { position: relative; margin-inline-start: auto; font: 400 11px/1.4 var(--font-mono); color: var(--faint); text-align: right; }
-.yb-crest--compact { min-height: 0; gap: 10px; flex-wrap: nowrap; }
-.yb-crest--compact .yb-crest__disc { width: 14px; height: 14px; box-shadow: none; }
-.yb-crest--compact .yb-crest__name { font-size: 22px; font-weight: 400; }
+.yb-crest__season { position: relative; margin-inline-start: auto; font-size: 14px; line-height: 1.4; color: var(--muted); text-align: right; }
+@media (max-width: 559.98px) { .yb-crest:not(.yb-crest--compact) .yb-crest__line { display: none; } .yb-crest:not(.yb-crest--compact) .yb-crest__season { flex-basis: 100%; margin: -2px 0 0; text-align: start; } }
+.yb-crest--compact { min-height: 0; gap: 14px; flex-wrap: nowrap; }
+.yb-crest--compact .yb-crest__sign { width: 48px; height: 48px; }
+.yb-crest--compact .yb-crest__label { display: grid; gap: 2px; min-width: 0; }
+.yb-crest--compact .yb-crest__name { font-size: 27px; line-height: 1.05; }
+.yb-crest--compact .yb-crest__season { margin: 0; text-align: start; }
+.yb-chapter[data-open] .yb-crest__sign { width: 60px; height: 60px; }
+.yb-chapter[data-open] .yb-crest__name { font-size: clamp(34px, 5vw, 46px); }
 
 /* ── A month's rhythm strip: the axis and its ticks stretch with the
    width; every disc, ring, number and glyph keeps its own size in pixels,
@@ -112,30 +159,30 @@
   .yb-strip [data-lane="1"] { top: calc(var(--axis) + 26px); }
 }
 .yb-strip__axis { position: absolute; left: 0; right: 0; top: calc(var(--axis) - 6px); width: 100%; height: 12px; overflow: visible; }
-.yb-strip__axis line { stroke: var(--hair-2); stroke-width: 1; vector-effect: non-scaling-stroke; }
+.yb-strip__axis line { stroke: var(--hair-3); stroke-width: 1; vector-effect: non-scaling-stroke; }
 .yb-strip__focus, .yb-strip__reset, .yb-strip__day, .yb-strip__glyph { position: absolute; translate: -50% -50%; }
 .yb-strip__focus, .yb-strip__reset {
   top: var(--axis); display: grid; place-items: center; box-sizing: border-box; border-radius: 50%;
   font: 600 11px/1 var(--font-mono); font-variant-numeric: tabular-nums;
 }
 .yb-strip__focus { width: 24px; height: 24px; background: var(--crest); color: var(--void-0); }
-.yb-strip__reset { width: 22px; height: 22px; background: var(--void-1); border: 1.5px solid var(--ink-2); color: var(--ink-1); font-weight: 500; }
-.yb-strip__day { top: calc(var(--axis) + 20px); font: 400 11px/1 var(--font-mono); color: var(--faint); font-variant-numeric: tabular-nums; }
+.yb-strip__reset { width: 22px; height: 22px; background: var(--void-1); border: 1.5px solid var(--text-2); color: var(--text); font-weight: 500; }
+.yb-strip__day { top: calc(var(--axis) + 20px); font: 400 11px/1 var(--font-mono); color: var(--muted); font-variant-numeric: tabular-nums; }
 .yb-strip__glyph { top: 6px; display: block; width: 16px; height: 16px; color: var(--glyph); }
 .yb-strip__glyph svg { display: block; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
 /* ── Turning points, focus days and reset days ────────────────────── */
-.yb-turn__disc { display: grid; place-items: center; width: 40px; height: 40px; border: 1px solid var(--turn, var(--hair-3)); border-radius: 50%; color: var(--turn, var(--text-2)); }
+.yb-turn__disc { display: grid; place-items: center; width: 48px; height: 48px; border: 1px solid var(--turn, var(--hair-3)); border-radius: 50%; color: var(--turn, var(--text-2)); }
 /* A turning point's track: the month as a line between its first and last day's numbers, its window and its peak. */
 .yb-track { display: flex; align-items: center; gap: 8px; width: 100%; max-width: 420px; height: 16px; margin-top: 4px; }
-.yb-track__end { flex: 0 0 auto; min-width: 2ch; font: 400 11px/1 var(--font-mono); color: var(--faint); text-align: center; font-variant-numeric: tabular-nums; }
+.yb-track__end { flex: 0 0 auto; min-width: 2ch; font: 400 12px/1 var(--font-mono); color: var(--muted); text-align: center; font-variant-numeric: tabular-nums; }
 .yb-track__bar { position: relative; flex: 1 1 auto; height: 100%; }
 .yb-track__bar::before { content: ''; position: absolute; left: 0; right: 0; top: 50%; height: 1px; background: var(--hair-2); }
 .yb-track__span { position: absolute; top: calc(50% - 1px); height: 2px; border-radius: 1px; background: var(--turn, var(--ink-1)); transform-origin: 0 50%; }
 .yb-track__peak { position: absolute; top: 50%; width: 7px; height: 7px; border-radius: 50%; background: var(--ink-0); translate: -50% -50%; }
-.yb-day__chip { grid-row: 1 / span 2; width: 14px; height: 14px; margin-top: 4px; border-radius: 50%; }
+.yb-day__chip { grid-row: 1 / span 2; width: 14px; height: 14px; margin-top: 4px; border-radius: 50%; font-size: 0; }
 .yb-day__chip--focus { background: var(--crest); }
-.yb-day__chip--reset { border: 1.5px solid var(--ink-2); }
+.yb-day__chip--reset { border: 1.5px solid var(--text-2); }
 
 /* ── The cover plate ──────────────────────────────────────────────── */
 .yb-cover {
@@ -165,41 +212,36 @@
 
 @media screen {
   .yb-cover {
-    --lit: color-mix(in srgb, var(--cover-hue) 58%, #FFF8EF);
     gap: 0; padding: clamp(36px, 6vw, 60px) clamp(20px, 5vw, 56px) clamp(26px, 4vw, 36px);
     border-color: var(--hair-2);
-    background:
-      radial-gradient(90% 60% at 0% 24%, rgba(87, 68, 118, .34), transparent 100%),
-      radial-gradient(80% 56% at 100% 62%, rgba(62, 106, 147, .24), transparent 100%),
-      linear-gradient(180deg, #090D1B 0%, #0F1831 24%, #1B2C4C 45%, #111A33 66%, #0A0F1E 84%, #080B15 100%);
     box-shadow: none;
   }
   .yb-cover__rule { left: 11.5px; top: 11.5px; width: calc(100% - 23px); height: calc(100% - 23px); }
-  .yb-cover__rule rect { stroke: rgba(217, 227, 244, .20); }
-  .yb-cover__kicker { order: 1; color: #D9E3F4; font-size: 19px; line-height: 1.2; }
-  .yb-cover__title { order: 2; margin-top: 6px; font-size: clamp(54px, 10vw, 84px); font-weight: 400; line-height: 1; letter-spacing: -.02em; color: #FFF8EF; }
-  .yb-cover .yb-cover__signs { order: 3; margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 26px; font: 400 21px/1.1 var(--font-serif); letter-spacing: 0; color: #FFF8EF; text-align: left; }
+  .yb-cover__rule rect { stroke: var(--hair-2); }
+  .yb-cover__kicker { order: 1; color: var(--muted); font-size: 19px; line-height: 1.2; }
+  .yb-cover__title { order: 2; margin-top: 6px; font-size: clamp(54px, 10vw, 84px); line-height: 1; letter-spacing: -.01em; color: var(--ink-0); }
+  .yb-cover .yb-cover__signs { order: 3; margin-top: 20px; display: flex; flex-wrap: wrap; justify-content: center; gap: 12px 26px; font: 400 21px/1.1 var(--font-serif); letter-spacing: 0; color: var(--ink-0); text-align: left; }
   .yb-cover__sign { display: inline-flex; align-items: center; gap: 10px; }
   .yb-cover__sign img { display: block; width: 40px; height: 40px; }
-  .yb-cover__sign small { display: block; margin-bottom: 1px; font: 500 12px/1.2 var(--font-sans); color: #AEBAD2; }
+  .yb-cover__sign small { display: block; margin-bottom: 1px; font: 500 12px/1.2 var(--font-sans); color: var(--muted); }
   .yb-cover .yb-cover__dedication { order: 4; margin-top: 18px; }
-  .yb-cover__emblem { order: 5; width: min(100%, clamp(264px, 44vw, 340px)); height: auto; aspect-ratio: 1; margin: 14px 0 6px; border-radius: 50%;
-    background: radial-gradient(circle closest-side, transparent 69.5%, color-mix(in srgb, var(--cover-hue) 40%, transparent) 70%, color-mix(in srgb, var(--cover-hue) 16%, transparent) 78%, transparent 100%); }
+  .yb-cover__emblem { order: 5; width: min(100%, clamp(264px, 44vw, 340px)); height: auto; aspect-ratio: 1; margin: 14px 0 6px; }
   .yb-cover .yb-cover__score { order: 6; margin-top: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr); align-items: baseline; gap: clamp(6px, 2vw, 14px); width: 100%; }
-  .yb-cover__label { justify-self: end; font: italic 400 20px/1 var(--font-serif); color: #D9E3F4; }
-  .yb-cover__number { font-size: clamp(60px, 10vw, 72px); font-weight: 400; letter-spacing: -.02em; color: #FFF8EF; }
-  .yb-cover__outof { justify-self: start; font: italic 400 20px/1 var(--font-serif); color: #D9E3F4; }
-  .yb-cover .yb-cover__tier { order: 7; margin-top: 8px; font: italic 400 clamp(34px, 6vw, 46px)/1.1 var(--font-serif); letter-spacing: -.01em; color: var(--lit); }
-  .yb-cover .yb-cover__summary { order: 8; margin-top: 18px; max-width: 50ch; line-height: 1.6; text-wrap: balance; color: #D9E3F4; }
-  .yb-cover .yb-cover__basis { order: 9; margin-top: 30px; padding-top: 18px; max-width: 60ch; border-top: 1px solid rgba(217, 227, 244, .16); color: var(--text-2); font-size: 14px; text-wrap: pretty; }
+  .yb-cover__label { justify-self: end; font: italic 400 20px/1 var(--font-serif); color: var(--ink-1); }
+  .yb-cover__number { font-size: clamp(60px, 10vw, 72px); letter-spacing: -.02em; color: var(--ink-0); }
+  .yb-cover__outof { justify-self: start; font: italic 400 20px/1 var(--font-serif); color: var(--ink-1); }
+  .yb-cover .yb-cover__tier { order: 7; margin-top: 8px; font: italic 400 clamp(30px, 5vw, 40px)/1.1 var(--font-serif); letter-spacing: -.01em; color: var(--ink-0); }
+  .yb-cover .yb-cover__summary { order: 8; margin-top: 18px; max-width: 50ch; line-height: 1.6; text-wrap: balance; color: var(--ink-1); }
+  .yb-cover .yb-cover__basis { order: 9; margin-top: 30px; padding-top: 18px; max-width: 60ch; border-top: 1px solid var(--hair-1); color: var(--text-2); font-size: 14px; text-wrap: pretty; }
   .yb-cover__basis small { display: block; margin-top: 6px; color: var(--muted); font-size: 13px; }
-  .yb-cover .yb-cover__notice { order: 10; }
-  :is(.yb-cover, .yb-share) .yb-emblem__ring { fill: rgba(9, 14, 33, .46); stroke: rgba(238, 241, 247, .72); stroke-width: .9; }
-  :is(.yb-cover, .yb-share) .yb-emblem__meridian { stroke: rgba(198, 212, 238, .30); stroke-width: .7; }
-  :is(.yb-cover, .yb-share) .yb-emblem__ecliptic { stroke: #D9E3F4; stroke-width: .8; stroke-dasharray: 1.6 3; opacity: .62; }
-  :is(.yb-cover, .yb-share) .yb-emblem__horizon { stroke: rgba(238, 241, 247, .90); stroke-width: 1.1; }
+  .yb-cover .yb-cover__notice { order: 10; margin-top: 22px; }
+  /* The plate drawn large: on the cover, on January's card and in the share thumbnail. A dark globe, ink lines, the months' hues. */
+  :is(.yb-cover__emblem, .yb-chapter__art, .yb-share__emblem) .yb-emblem__ring { fill: rgba(6, 7, 9, 0.46); stroke: var(--ink-1); stroke-width: .9; }
+  :is(.yb-cover__emblem, .yb-chapter__art, .yb-share__emblem) .yb-emblem__meridian { stroke: var(--hair-3); stroke-width: .7; }
+  :is(.yb-cover__emblem, .yb-chapter__art, .yb-share__emblem) .yb-emblem__ecliptic { stroke: var(--ink-1); stroke-width: .8; stroke-dasharray: 1.6 3; opacity: .62; }
+  :is(.yb-cover__emblem, .yb-chapter__art, .yb-share__emblem) .yb-emblem__horizon { stroke: var(--ink-0); stroke-width: 1.1; }
+  :is(.yb-cover__emblem, .yb-chapter__art, .yb-share__emblem) .yb-emblem__observer { fill: var(--ink-0); }
   :is(.yb-cover, .yb-share) .yb-emblem__loop { stroke-width: 1.6; opacity: 1; }
-  :is(.yb-cover, .yb-share) .yb-emblem__observer { fill: #FFF8EF; }
   /* The original sentence stays in the reading order and on paper. */
   .yb-cover__line { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 }
@@ -210,6 +252,23 @@
 @media screen and (max-width: 360px) {
   .yb-cover__label, .yb-cover__outof { font-size: 16px; }
   .yb-cover__number { font-size: 52px; }
+}
+
+/* A month on screen: one panel that says it at a glance, the reader's own
+   turning points on the raised surface, and days that wear their numbers. */
+@media screen {
+  .yb-month__opening {
+    padding: clamp(26px, 5vw, 44px) clamp(20px, 5vw, 44px) clamp(26px, 5vw, 40px);
+    border: 1px solid var(--hair-2); border-radius: var(--r-lg); background: var(--void-1);
+  }
+  .yb-turn[data-personal] { border-color: var(--hair-2); background: var(--void-2); }
+  .yb-month__days { padding: clamp(22px, 4vw, 30px); border: 1px solid var(--hair-2); border-radius: 18px; background: rgba(198, 204, 218, 0.025); }
+  .yb-month__days .yb-day { grid-template-columns: 40px minmax(0, 1fr); gap: 3px 16px; padding-block: 16px; border-bottom: 0; border-top: 1px solid var(--hair-1); }
+  .yb-month__days .yb-day:last-child { padding-bottom: 0; }
+  .yb-month__days .yb-day__when { font-size: 17px; line-height: 1.35; color: var(--text); }
+  .yb-day__chip { display: grid; place-items: center; box-sizing: border-box; width: 40px; height: 40px; margin-top: 2px; font: 600 15px/1 var(--font-sans); font-variant-numeric: tabular-nums; }
+  .yb-day__chip--focus { color: var(--void-0); }
+  .yb-day__chip--reset { color: var(--text); }
 }
 
 /* The plate's own marks: the horizon leans through its group, the eclipses and loops wear their hues. */
@@ -234,15 +293,15 @@
 .yb-ribbon__readout { display: grid; grid-template-rows: 24px 18px; align-content: center; height: 46px; min-width: 0; padding-inline: 2px; }
 .yb-ribbon__readout-row { display: flex; align-items: baseline; gap: 12px; min-width: 0; white-space: nowrap; overflow: hidden; }
 .yb-ribbon__readout-name { flex: 0 0 auto; font: 500 18px/24px var(--font-serif); color: var(--text); }
-.yb-ribbon__readout-pace { flex: 0 0 auto; font: 400 12px/24px var(--font-mono); color: var(--text-2); font-variant-numeric: tabular-nums; }
-.yb-ribbon__readout-character { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: italic 400 14px/24px var(--font-serif); color: var(--text-2); }
-.yb-ribbon__readout-first { font: 400 11px/18px var(--font-mono); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.yb-ribbon__readout-pace { flex: 0 0 auto; font: 400 13px/24px var(--font-sans); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.yb-ribbon__readout-character { min-width: 0; overflow: hidden; text-overflow: ellipsis; font: 400 13px/24px var(--font-sans); color: var(--muted); }
+.yb-ribbon__readout-first { font: 400 13px/18px var(--font-sans); color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .yb-ribbon__figure { position: relative; display: grid; gap: 4px; }
 /* The story's mark: a 1px line across the middle of the figure (docs/MOTION.md, "Stories"). */
 .yb-ribbon-go { position: absolute; left: 0; right: 0; top: 50%; height: 1px; pointer-events: none; }
 .yb-ribbon__values, .yb-ribbon__names { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); text-align: center; }
 .yb-ribbon__values li { height: 16px; font: 400 clamp(10px, 2.4vw, 13px) / 16px var(--font-mono); color: var(--text-2); font-variant-numeric: tabular-nums; }
-.yb-ribbon__names li { padding-top: 6px; font: 400 clamp(9px, 2.3vw, 11px) / 1 var(--font-mono); color: var(--muted); }
+.yb-ribbon__names li { padding-top: 6px; font: 400 clamp(10px, 2.6vw, 13px) / 1 var(--font-sans); color: var(--muted); }
 .yb-ribbon__names li[data-open] { color: var(--text); }
 .yb-ribbon__plot { position: relative; aspect-ratio: 720 / 200; }
 .yb-ribbon__plot svg { display: block; width: 100%; height: 100%; overflow: visible; }
@@ -268,7 +327,7 @@
 .yb-ribbon__bar--focus { stroke: var(--ink-0); stroke-width: 3; }
 .yb-ribbon__bar--even { stroke: var(--hair-3); stroke-width: 1.2; }
 .yb-ribbon__bar--reset { stroke: var(--ink-2); stroke-width: 2.2; stroke-dasharray: 0.1 4.4; }
-.yb-ribbon__key { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 18px; font: 400 11px/1.4 var(--font-mono); color: var(--muted); }
+.yb-ribbon__key { list-style: none; margin: 8px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px 20px; font-size: 14px; line-height: 1.4; color: var(--muted); }
 .yb-ribbon__key li { display: inline-flex; align-items: center; gap: 6px; }
 .yb-ribbon__key svg { width: 14px; height: 14px; flex-shrink: 0; }
 
@@ -355,6 +414,9 @@
 
 /* ── Print: the finished instruments in ink on white paper ────────── */
 @media print {
+  .yb-meter, .yb-strip-key, .yb-crest__sign { display: none; }
+  .yb-crest__disc { display: block; }
+  .yb-plate__box::before { display: none; }
   .yb-sheen, .yb-plate__canvas, .yb-plate__band, .yb-plate__bezel, .yb-ribbon__readout, .yb-ribbon__hits, .yb-ribbon__wash { display: none !important; }
   .yb-plate__still { opacity: 1 !important; }
   .yb-plate__box { -webkit-mask-image: none; mask-image: none; }
@@ -381,7 +443,17 @@
   .yb-book .yb-track, .yb-book .yb-track__span, .yb-book .yb-track__peak, .yb-book .yb-ribbon__disc, .yb-book .yb-ribbon__bar {
     -webkit-print-color-adjust: exact; print-color-adjust: exact;
   }
-  .yb-book .yb-crest__disc { box-shadow: none; }
+  .yb-book .yb-crest { gap: 6px 14px; }
+  .yb-book .yb-crest__name { font: 500 clamp(32px, 5vw, 44px)/1 var(--font-serif); letter-spacing: -0.005em; }
+  .yb-book .yb-crest__season { font: 400 11px/1.4 var(--font-mono); color: var(--faint); }
+  .yb-book .yb-strip__axis line { stroke: var(--hair-2); }
+  .yb-book .yb-strip__reset { background: #fff; border-color: var(--ink-2); color: var(--ink-1); }
+  .yb-book .yb-strip__day { color: var(--faint); }
+  .yb-book .yb-turn__disc { width: 40px; height: 40px; }
+  .yb-book .yb-track__end { font-size: 11px; color: var(--faint); }
+  .yb-book .yb-day__chip--reset { border-color: var(--ink-2); }
+  .yb-book .yb-ribbon__names li { font: 400 clamp(9px, 2.3vw, 11px) / 1 var(--font-mono); }
+  .yb-book .yb-ribbon__key { gap: 6px 18px; font: 400 11px/1.4 var(--font-mono); }
   .yb-book .yb-ribbon__spline { stroke: #111; }
 
   /* The gift card prints alone, on its own double rule; its lockup stays at the foot. */

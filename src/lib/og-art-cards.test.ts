@@ -1,4 +1,4 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import {
   ART_CARDS,
@@ -978,7 +978,9 @@ describe('the 2027 almanac’s own card (2026-12-07)', () => {
   it('sits in a folder of its own, so the v8 family and its ceiling stay as published', () => {
     const card = OG_EN.yearbook;
     expect(card.path).toBe(ALMANAC_PATH);
-    expect(card.image).toBe('/assets/og/yearbook/v1/2027.jpg');
+    expect(card.image).toBe('/assets/og/yearbook/v2/2027.jpg');
+    // The first card stays published, as it was, for links already shared.
+    expect(existsSync(new URL('../../public/assets/og/yearbook/v1/2027.jpg', import.meta.url))).toBe(true);
     expect(card.image.startsWith(`${ART_CARD_DIR}/`)).toBe(false);
     expect(ART_CARDS).not.toContain(card.image);
     const bytes = readFileSync(new URL(`../../public${card.image}`, import.meta.url));
@@ -996,6 +998,13 @@ describe('the 2027 almanac’s own card (2026-12-07)', () => {
     // The ecliptic at the obliquity the page's mark uses.
     expect(read('src/components/yearbook/AlmanacEmblem.tsx')).toContain('const OBLIQUITY = 23.44;');
     expect(generator).toContain('transform="rotate(-23.44 ${centre} ${centre})"');
+    // The brand's lockup signs the card in the shared frame: no address is drawn on it, since the link carries one.
+    const card = generator.slice(generator.indexOf('function yearbookCard('), generator.indexOf("const LOTS = ['I'"));
+    expect(card).toContain("return shell(body, 'zodiacs.org', { rule: 'rgba(198, 204, 218, 0.14)' });");
+    expect(card).not.toContain('copy.path');
+    // The void and the twelve sign discs, as on Your 2027 sky's card: inks by name, hues from the sign table, no colour of its own.
+    expect(card).toContain('ART.icons[slug]');
+    expect(card).not.toMatch(/#[0-9a-f]{6}\b/iu);
   });
 
   it('is what the almanac page shares', () => {
