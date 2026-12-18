@@ -427,7 +427,8 @@ describe('the time atlas dataset, version 0.1.0', () => {
       ['a data-explanation changed', page.replace(`data-explanation="${first.explanation}"`, 'data-explanation="als-mos-german-rule"'), /^viewer: the difference rows do not name/u, 'viewer'],
       ['the first difference row removed', page.slice(0, firstRow) + page.slice(firstRowEnd), /^viewer: 107 difference rows with an anchor, not 108$/u, 'viewer'],
       ['a tzdb offset changed', page.slice(0, firstRow) + page.slice(firstRow, firstRowEnd).replace('+1:00:00 WEST', '+1:00:01 WEST') + page.slice(firstRowEnd), /^viewer: difference 1 \(fr-paris against Europe\/Paris from 1916-10-01T00:00:00Z\) does not show/u, 'viewer'],
-      ['a finding\'s label removed', page.replace('<strong>Finding about tzdb 2025c, not sent to the tz project:</strong>', ''), /^viewer: fr-summer-time-end-hour lacks the label/u, 'viewer'],
+      ['a finding\'s label removed', page.replace('<strong>Finding about tzdb 2025c, sent to the tz mailing list on 16 December 2026 (<a href="https://lists.iana.org/hyperkitty/list/tz@iana.org/thread/7VPYAZLLTTCIJMJF2ZHJLSVRHADMW4UH/">archive</a>):</strong>', ''), /^viewer: fr-summer-time-end-hour lacks the label/u, 'viewer'],
+      ['a sent finding\'s archive link removed', page.replace('href="https://lists.iana.org/hyperkitty/list/tz@iana.org/thread/7VPYAZLLTTCIJMJF2ZHJLSVRHADMW4UH/"', ''), /^viewer: fr-summer-time-end-hour does not link its public archive report/u, 'viewer'],
       ['an excerpt inserted', page.replace('<li id="cite-fr-jo-1891-03-15-law" data-citation>', `<li id="cite-fr-jo-1891-03-15-law" data-citation><q>${html(excerpt)}</q>`), /^viewer: the excerpt of fr-jo-1891-03-15-law is on the page$/u, 'viewer'],
       ['a GeoNames field altered', page.replace(html(geo.changes), html(geo.changes.replace('copied unchanged', 'copied'))), /^licence: item 3 of the licence and attribution text/u, 'licence'],
       ['the correction form\'s link removed', page.replace(`<a href="${html(FORM_URL)}">Atlas correction issue</a>`, 'Atlas correction issue'), /^corrections: "Atlas correction issue" does not link/u, 'corrections'],
@@ -639,7 +640,12 @@ function syntheticPage(): string {
   out.push('<h2 id="explanations">Explanations</h2>');
   for (const explanation of viewer.explanations) {
     out.push(`<section id="${explanation.id}" data-explanation-section data-count="${explanation.count}"><h3><code>${explanation.id}</code></h3><p><code>${html(explanation.category)}</code>, ${explanation.count} ${explanation.count === 1 ? 'period' : 'periods'}</p><p>${html(explanation.explanation)}</p>`);
-    if (explanation.tzdbReport) out.push(`<p><strong>Finding about tzdb 2025c, not sent to the tz project:</strong> ${html(explanation.tzdbReport)}</p>`);
+    if (explanation.tzdbReport) {
+      const label = explanation.id === 'fr-summer-time-end-hour'
+        ? 'Finding about tzdb 2025c, sent to the tz mailing list on 16 December 2026 (<a href="https://lists.iana.org/hyperkitty/list/tz@iana.org/thread/7VPYAZLLTTCIJMJF2ZHJLSVRHADMW4UH/">archive</a>):'
+        : 'Finding about tzdb 2025c, not sent to the tz project:';
+      out.push(`<p><strong>${label}</strong> ${html(explanation.tzdbReport)}</p>`);
+    }
     out.push(`<p>${explanation.pairs.map((id) => `<a href="#${id}">${id}</a>`).join(', ')}</p><p>${explanation.citations.map((id) => `<a href="#${citationAnchor(id)}"><code>${id}</code></a>`).join(', ')}</p></section>`);
   }
   out.push('<h2 id="sources">Sources</h2><ol>');

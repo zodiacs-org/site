@@ -1,435 +1,350 @@
-/**
- * The 2027 almanac's cover card: a 1080 x 1920 story image of a reader's
- * cover, drawn on their own device when they ask for it (the island loads
- * this module only then), in the Observatory Folio's own geometry
- * (./emblem.ts) on the story cards' void (src/lib/story-card.ts).
- *
- * It shows what the cover card's link carries (./share.ts) and nothing else:
- * the signs as far as the chart settles them, the year score and its tier,
- * the plate with each month's pace the edition holds, the cadence of those
- * months against the dates everyone shares, and under it the reading's basis
- * with its "Reading confidence NN%", apart from the score and the tier. Never
- * a name, the printed cover's line, a birth date, time or place; its file
- * name is the same for everyone. The lockup's ring turns to the Sun sign when
- * the chart settles it (DESIGN.md, "Brand Lockup").
- */
-import { ALMANAC_PATH, MONTH_NAMES, MONTH_SEASON_SIGNS } from './edition';
-import { ALMANAC_WORDS as W } from './copy';
-import { PLATE, horizonLean, plateEclipses, plateLoops, platePaces, plateRays, type PlateEclipse, type PlateLoop, type PlateRay, type PlateSkyMarks } from './emblem';
-import { splinePath } from './sky-marks';
-import { yearbookCoverBasis, yearbookCoverSignsLine, type YearbookCover } from './share';
-import { scoreTier } from '../year-score/tier';
-import { SHARE_SIGNS, type ShareSign } from '../share-results';
+/** The 2027 almanac's story PNG. Loaded only when a reader asks for the card. */
+import { PLATE, type PlateSkyMarks } from './emblem';
+import type { YearbookCover } from './share';
+import {
+  COVER_LINES, COVER_PLATE, COVER_STRIP, IVORY, LOOP_STROKES, MIDNIGHT, QUIET, RAY_STROKES, SOFT, SPARKS,
+  UNSHOWN_RAY_ALPHA, bezelTick, mixInk, stripAt, stripY, yearbookCoverCardModel, type CoverCardModel,
+} from './cover-layout';
+import { decodedSignIcon } from '../sign-icon';
 import { signBySlug } from '../signs';
 import type { PreparedChartCard } from '../share-card-save';
-import {
-  STORY_H,
-  STORY_INK_0,
-  STORY_INK_1,
-  STORY_INK_2,
-  STORY_MONO,
-  STORY_SERIF,
-  STORY_W,
-  drawStoryGround,
-  drawStoryLockup,
-  fitStoryLine,
-  hexAlpha,
-  loadStoryFonts,
-  storyCanvas,
-  storyPng,
-} from '../story-card';
+import { drawShareBrandLockup, shareBrandLockupWidth, withShareBrandIcon } from '../share-card-brand';
+import { STORY_H, STORY_MONO, STORY_SERIF, STORY_W, hexAlpha, loadStoryFonts, storyCanvas, storyPng } from '../story-card';
 
-/** The file a cover card is saved under: the same for everyone, so it names nothing about the reader. */
-export const YEARBOOK_COVER_FILENAME = 'zodiacs-2027-almanac-cover.png';
+export { COVER_LINES, COVER_PLATE, COVER_STRIP, UNSHOWN_RAY_ALPHA, YEARBOOK_COVER_FILENAME, yearbookCoverCardModel } from './cover-layout';
 
-/** Where the plate sits: 440 px square, centred under the kicker. */
-export const COVER_PLATE = Object.freeze({ size: 440, left: (STORY_W - 440) / 2, top: 348 });
+const SANS = '"Instrument Sans", sans-serif';
+const CX = STORY_W / 2;
+const CY = COVER_PLATE.top + COVER_PLATE.size / 2;
+const SCALE = COVER_PLATE.size / PLATE.box;
+const TAU = 2 * Math.PI;
+const hue = (slug: string) => signBySlug(slug).hue;
 
-/** The cadence strip: twelve columns, pace 10 at its top and 0 at its foot, an ordinary month (5) on its middle line. */
-export const COVER_STRIP = Object.freeze({ left: 150, width: 780, top: 1306, bottom: 1426 });
-const COLUMN = COVER_STRIP.width / 12;
-
-/**
- * The baselines of the words, for signs on one line: the month initials sit
- * under the strip, the basis under them, and the address over the lockup
- * (STORY_LOCKUP), with more room above the address than above the basis, so
- * the basis reads with the cadence and stays well clear of the score.
- */
-export const COVER_LINES = Object.freeze({
-  kicker: 306,
-  title: 918,
-  signs: 988,
-  score: 1158,
-  tier: 1233,
-  initials: COVER_STRIP.bottom + 58,
-  basis: COVER_STRIP.bottom + 102,
-  address: 1594,
-});
-
-/**
- * A second signs line takes SIGNS_LEADING. The room is made above it: the
- * title and the signs rise by all of it, the plate by three quarters and the
- * kicker by half, so the gaps around the plate close a little and the kicker
- * stays inside the story's safe area, while the score, the tier, the strip,
- * the basis and the address keep their places.
- */
-const SIGNS_LEADING = 40;
-const SIGNS_LIFT = 40;
-
-/** The plate's own inks (the page's --hair-2, --hair-3, --ink-1 to --ink-3 and --void-0). */
-const HAIR_2 = 'rgba(198, 204, 218, 0.16)';
-const HAIR_3 = 'rgba(198, 204, 218, 0.28)';
-const INK_3 = '#7A8397';
-const VOID = '#060709';
-/** A month the edition does not hold keeps its ray, faint. */
-export const UNSHOWN_RAY_ALPHA = 0.35;
-
-export interface CoverStripMonth {
-  index: number;
-  /** "J" for January. */
-  initial: string;
-  sign: string;
-  x: number;
-  /** The month's pace as the link carries it, or null for a month the edition does not hold. */
-  pace: number | null;
-  y: number | null;
-}
-
-export interface CoverCardModel {
-  kicker: string;
-  title: string;
-  /** The signs line's parts, "Sun in Leo", "Moon in Scorpio", "Libra rising", joined by a middle dot as they fit. */
-  signs: string[];
-  scoreLabel: string;
-  score: string;
-  outOf: string;
-  tier: string;
-  /** "Slow planets across 2027 · Reading confidence 70%", under the cadence and apart from the score and the tier. */
-  basis: string;
-  address: string;
-  filename: string;
-  /** The Sun sign the lockup's ring brings to the front, or null for the brand's own ring. */
-  front: ShareSign | null;
-  /** The ground's star field: the same for the same cover. */
-  seed: number;
-  /** The plate: the horizon's lean in degrees, the twelve rays, the eclipses and Mercury's loops. */
-  lean: number;
-  rays: PlateRay[];
-  eclipses: PlateEclipse[];
-  loops: PlateLoop[];
-  strip: {
-    months: CoverStripMonth[];
-    /** The line through the months the edition holds: a spline for the year, January's own level for the January edition. */
-    path: string | null;
-    eclipses: { x: number; type: 'solar' | 'lunar'; sign: string }[];
-    loops: { x1: number; x2: number }[];
+function randomStream(seed: number) {
+  return () => {
+    seed = (seed + 0x6d2b79f5) >>> 0;
+    let t = Math.imul(seed ^ (seed >>> 15), seed | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
 
-const isSign = (value: unknown): value is ShareSign => typeof value === 'string' && (SHARE_SIGNS as readonly string[]).includes(value);
-const stripY = (pace: number) => COVER_STRIP.bottom - (Math.max(0, Math.min(10, pace)) / 10) * (COVER_STRIP.bottom - COVER_STRIP.top);
-const stripX = (index: number) => COVER_STRIP.left + (index + 0.5) * COLUMN;
-const stripAt = (position: number) => COVER_STRIP.left + Math.min(Math.max(position, 0), 12) * COLUMN;
-
-/**
- * What the card draws, worked out apart from the drawing so a test can read
- * it. It reads the cover's signs, score, paces and reading confidence, and
- * nothing else from it.
- */
-export function yearbookCoverCardModel(cover: YearbookCover, marks: PlateSkyMarks | null): CoverCardModel {
-  const sun = isSign(cover.sun) ? cover.sun : null;
-  const moon = sun && isSign(cover.moon) ? cover.moon : null;
-  const rising = moon && isSign(cover.rising) ? cover.rising : null;
-  const score = Math.max(0, Math.min(10, Number.isFinite(cover.score) ? cover.score : 0));
-  const paces = platePaces(cover.paces.length === 12 ? cover.paces : cover.paces.slice(0, 1));
-  const months: CoverStripMonth[] = MONTH_SEASON_SIGNS.map((sign, index) => {
-    const pace = paces[index];
-    return { index, initial: MONTH_NAMES[index].charAt(0), sign, x: stripX(index), pace, y: pace === null ? null : stripY(pace) };
-  });
-  const held = months.filter((month) => month.pace !== null);
-  const path = held.length === 12
-    ? splinePath(held.map((month) => [month.x, month.y!] as const))
-    : held.length === 1
-      ? `M${stripX(0) - COLUMN / 2 + 8} ${held[0].y}L${stripX(0) + COLUMN / 2 - 8} ${held[0].y}`
-      : null;
-  return {
-    kicker: W.kicker,
-    title: W.coverTitle,
-    signs: yearbookCoverSignsLine({ sun, moon, rising }).split(' · ').filter(Boolean),
-    scoreLabel: W.yearScoreLabel,
-    score: score.toFixed(1),
-    outOf: W.outOfTen,
-    tier: scoreTier(score).label,
-    basis: yearbookCoverBasis(cover.confidence),
-    address: `zodiacs.org${ALMANAC_PATH}`,
-    filename: YEARBOOK_COVER_FILENAME,
-    front: sun,
-    seed: 2027 + (sun ? SHARE_SIGNS.indexOf(sun) + 1 : 0) * 7919 + Math.round(score * 10),
-    lean: horizonLean(score),
-    rays: plateRays(paces),
-    eclipses: plateEclipses(marks),
-    loops: plateLoops(marks),
-    strip: {
-      months,
-      path,
-      eclipses: (marks?.eclipses ?? []).map((eclipse) => ({ x: stripAt(eclipse.position), type: eclipse.type, sign: eclipse.sign })),
-      loops: (marks?.loops ?? []).map((loop) => ({ x1: stripAt(loop.start), x2: stripAt(loop.end) })),
-    },
-  };
-}
-
-const hue = (sign: string) => (isSign(sign) ? signBySlug(sign).hue : STORY_INK_2);
-const radians = (degrees: number) => (degrees * Math.PI) / 180;
-
-/** The folio's second rule, inside the story ground's own hairline frame, a step brighter. */
-function drawInnerRule(ctx: CanvasRenderingContext2D): void {
-  ctx.save();
-  ctx.strokeStyle = HAIR_3;
-  ctx.lineWidth = 1;
+function dot(ctx: CanvasRenderingContext2D, x: number, y: number, radius: number, fill: string | CanvasGradient) {
+  ctx.fillStyle = fill;
   ctx.beginPath();
-  if (typeof ctx.roundRect === 'function') ctx.roundRect(52.5, 52.5, STORY_W - 105, STORY_H - 105, 20);
-  else ctx.rect(52.5, 52.5, STORY_W - 105, STORY_H - 105);
-  ctx.stroke();
-  ctx.restore();
+  ctx.arc(x, y, radius, 0, TAU);
+  ctx.fill();
 }
 
-/** The plate, as the cover draws it, at 440 px, `lift` px above its place. */
-function drawPlate(ctx: CanvasRenderingContext2D, model: CoverCardModel, lift: number): void {
-  const { center, ring, loop } = PLATE;
+function line(ctx: CanvasRenderingContext2D, x1: number, y1: number, x2: number, y2: number) {
+  ctx.beginPath();
+  ctx.moveTo(x1, y1);
+  ctx.lineTo(x2, y2);
+  ctx.stroke();
+}
+
+/** Both textures are optional on devices that cannot allocate another canvas. */
+function texture(width: number, height: number) {
+  const tile = document.createElement('canvas');
+  tile.width = width;
+  tile.height = height;
+  return tile.getContext('2d');
+}
+
+function drawGrain(ctx: CanvasRenderingContext2D, seed: number) {
+  const tile = texture(256, 256);
+  if (!tile) return;
+  const random = randomStream(seed ^ 0xaca7);
+  const image = tile.createImageData(256, 256);
+  for (let i = 0; i < image.data.length; i += 4) {
+    image.data.fill(random() < 0.52 ? 0 : 255, i, i + 3);
+    image.data[i + 3] = random() * 13;
+  }
+  tile.putImageData(image, 0, 0);
+  const pattern = ctx.createPattern(tile.canvas, 'repeat');
+  if (!pattern) return;
+  ctx.fillStyle = pattern;
+  ctx.fillRect(0, 0, STORY_W, STORY_H);
+}
+
+function drawSky(ctx: CanvasRenderingContext2D, seed: number, sun: string) {
+  const sky = ctx.createLinearGradient(0, 0, 0, STORY_H);
+  for (const [stop, color] of MIDNIGHT) sky.addColorStop(stop, color);
+  ctx.fillStyle = sky;
+  ctx.fillRect(0, 0, STORY_W, STORY_H);
+  const glow = (x: number, y: number, r: number, color: string, alpha: number) => {
+    const wash = ctx.createRadialGradient(x, y, 0, x, y, r);
+    wash.addColorStop(0, hexAlpha(color, alpha));
+    wash.addColorStop(0.5, hexAlpha(color, alpha * 0.35));
+    wash.addColorStop(1, hexAlpha(color, 0));
+    ctx.fillStyle = wash;
+    ctx.fillRect(x - r, y - r, r * 2, r * 2);
+  };
+  glow(60, 560, 780, '#574476', 0.46);
+  glow(1060, 1080, 720, '#3E6A93', 0.30);
+  glow(CX, CY, 600, sun, 0.30);
+
+  const random = randomStream(seed);
+  const radius = PLATE.ring * SCALE;
+  for (let i = 0; i < 620; i++) {
+    const x = random() * STORY_W;
+    const y = random() * STORY_H;
+    const r = 0.5 + random() ** 4 * 2.1;
+    const alpha = 0.08 + random() * 0.66;
+    const behindWords = (x > 80 && x < 1000 && ((y > 245 && y < 530) || (y > 1095 && y < 1630)))
+      || (x > 280 && x < 800 && y > 1750 && y < 1845);
+    const nearPlate = Math.hypot(x - CX, y - CY) < radius + 65;
+    dot(ctx, x, y, r, hexAlpha('#FFFAF0', behindWords ? Math.min(alpha, 0.1) : nearPlate ? alpha * 0.45 : alpha));
+  }
+  for (const [x, y, r, alpha] of SPARKS) {
+    ctx.fillStyle = hexAlpha(IVORY, alpha);
+    ctx.beginPath();
+    ctx.moveTo(x, y - r);
+    for (const [dx, dy] of [[0.66, 0], [0, 1], [-0.66, 0], [0, -1]]) {
+      ctx.quadraticCurveTo(x, y, x + dx * r, y + dy * r);
+    }
+    ctx.fill();
+  }
+
+  const body = ctx.createRadialGradient(CX, CY, 0, CX, CY, radius);
+  body.addColorStop(0, 'rgba(10,16,36,.16)');
+  body.addColorStop(0.62, 'rgba(9,14,33,.40)');
+  body.addColorStop(0.93, 'rgba(8,12,28,.62)');
+  body.addColorStop(1, 'rgba(8,12,28,.46)');
+  dot(ctx, CX, CY, radius, body);
+  const x = CX - radius * 0.34;
+  const y = CY - radius * 0.42;
+  const light = ctx.createRadialGradient(x, y, 0, x, y, radius * 1.15);
+  light.addColorStop(0, 'rgba(176,200,238,.17)');
+  light.addColorStop(1, 'rgba(176,200,238,0)');
+  dot(ctx, CX, CY, radius, light);
+  const rim = ctx.createRadialGradient(CX, CY, radius * 0.9, CX, CY, radius);
+  rim.addColorStop(0, 'rgba(190,210,245,0)');
+  rim.addColorStop(1, 'rgba(190,210,245,.20)');
+  dot(ctx, CX, CY, radius, rim);
+  const corona = ctx.createRadialGradient(CX, CY, radius, CX, CY, radius + 120);
+  corona.addColorStop(0, hexAlpha(mixInk(sun, '#FFFFFF', 0.35), 0.34));
+  corona.addColorStop(0.25, hexAlpha(sun, 0.15));
+  corona.addColorStop(1, hexAlpha(sun, 0));
+  ctx.fillStyle = corona;
+  ctx.beginPath();
+  ctx.arc(CX, CY, radius + 120, 0, TAU);
+  ctx.arc(CX, CY, radius, 0, TAU, true);
+  ctx.fill();
+  drawGrain(ctx, seed);
+}
+
+function drawPlate(ctx: CanvasRenderingContext2D, model: CoverCardModel) {
+  const { center, ring } = PLATE;
   ctx.save();
-  ctx.translate(COVER_PLATE.left, COVER_PLATE.top - lift);
-  ctx.scale(COVER_PLATE.size / PLATE.box, COVER_PLATE.size / PLATE.box);
+  ctx.translate(COVER_PLATE.left, COVER_PLATE.top);
+  ctx.scale(SCALE, SCALE);
   const ellipse = (rx: number, ry: number, degrees: number, stroke: string, width: number) => {
     ctx.strokeStyle = stroke;
     ctx.lineWidth = width;
     ctx.beginPath();
-    ctx.ellipse(center, center, rx, ry, radians(degrees), 0, Math.PI * 2);
+    ctx.ellipse(center, center, rx, ry, degrees * Math.PI / 180, 0, TAU);
     ctx.stroke();
   };
-  ellipse(ring, ring, 0, HAIR_3, 1);
-  ellipse(PLATE.meridian, ring, 0, HAIR_2, 1);
-  ctx.save();
-  ctx.globalAlpha = 0.7;
-  ctx.setLineDash([2, 4]);
-  ellipse(ring, PLATE.ecliptic, -PLATE.obliquity, INK_3, 1);
-  ctx.restore();
-  ellipse(ring, PLATE.horizon, model.lean, STORY_INK_2, 1.2);
-
-  ctx.save();
-  ctx.globalAlpha = 0.8;
-  ctx.strokeStyle = hue('gemini');
-  ctx.lineWidth = 1.4;
+  ellipse(ring, ring, 0, 'rgba(238,241,247,.72)', 0.9);
+  ellipse(PLATE.meridian, ring, 0, 'rgba(198,212,238,.30)', 0.6);
+  ctx.setLineDash([1.6, 3]);
+  ellipse(ring, PLATE.ecliptic, -PLATE.obliquity, hexAlpha(SOFT, 0.62), 0.8);
+  ctx.setLineDash([]);
+  ellipse(ring, PLATE.horizon, model.lean, 'rgba(238,241,247,.90)', 1.1);
+  for (let i = 0; i < 144; i++) {
+    const tick = bezelTick(i);
+    ctx.strokeStyle = hexAlpha(SOFT, tick.major ? 0.75 : 0.34);
+    ctx.lineWidth = tick.major ? 0.7 : 0.4;
+    line(ctx, tick.x1, tick.y1, tick.x2, tick.y2);
+  }
+  ctx.lineCap = 'round';
   for (const arc of model.loops) {
     ctx.beginPath();
-    ctx.arc(center, center, loop, arc.from, arc.to, false);
-    ctx.stroke();
-  }
-  ctx.restore();
-
-  for (const eclipse of model.eclipses) {
-    ctx.beginPath();
-    if (eclipse.type === 'solar') {
-      ctx.fillStyle = hue(eclipse.sign);
-      ctx.arc(eclipse.cx, eclipse.cy, PLATE.solar, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.fillStyle = VOID;
-      ctx.arc(eclipse.cx, eclipse.cy, PLATE.core, 0, Math.PI * 2);
-      ctx.fill();
-    } else {
-      ctx.strokeStyle = hue(eclipse.sign);
-      ctx.lineWidth = 1;
-      ctx.arc(eclipse.cx, eclipse.cy, PLATE.lunar, 0, Math.PI * 2);
+    ctx.arc(center, center, PLATE.loop, arc.from, arc.to);
+    for (const [width, alpha] of LOOP_STROKES) {
+      ctx.strokeStyle = hexAlpha(hue('gemini'), alpha);
+      ctx.lineWidth = width;
       ctx.stroke();
     }
   }
-
-  ctx.fillStyle = STORY_INK_1;
-  ctx.beginPath();
-  ctx.arc(center, center, PLATE.observer, 0, Math.PI * 2);
-  ctx.fill();
-
-  ctx.lineCap = 'round';
-  ctx.lineWidth = 3;
   for (const ray of model.rays) {
-    ctx.globalAlpha = ray.shown ? 1 : UNSHOWN_RAY_ALPHA;
-    ctx.strokeStyle = hue(ray.sign);
-    ctx.beginPath();
-    ctx.moveTo(ray.x1, ray.y1);
-    ctx.lineTo(ray.x2, ray.y2);
-    ctx.stroke();
+    for (const [width, alpha] of RAY_STROKES) {
+      ctx.strokeStyle = hexAlpha(hue(ray.sign), alpha * (ray.shown ? 1 : UNSHOWN_RAY_ALPHA));
+      ctx.lineWidth = width;
+      line(ctx, ray.x1, ray.y1, ray.x2, ray.y2);
+    }
   }
+  for (const { type, cx, cy, sign } of model.eclipses) {
+    const backing = '#0B1226';
+    dot(ctx, cx, cy, type === 'solar' ? 4.4 : 3.6, backing);
+    if (type === 'solar') {
+      dot(ctx, cx, cy, PLATE.solar, hue(sign));
+      dot(ctx, cx, cy, PLATE.core, backing);
+    } else {
+      ctx.strokeStyle = hue(sign);
+      ctx.lineWidth = 1.1;
+      ctx.beginPath();
+      ctx.arc(cx, cy, PLATE.lunar, 0, TAU);
+      ctx.stroke();
+    }
+  }
+  const halo = ctx.createRadialGradient(center, center, 0, center, center, 14);
+  halo.addColorStop(0, hexAlpha(IVORY, 0.42));
+  halo.addColorStop(1, hexAlpha(IVORY, 0));
+  dot(ctx, center, center, 14, halo);
+  dot(ctx, center, center, PLATE.observer, IVORY);
   ctx.restore();
 }
 
-/** The signs line's parts on as few centred lines as fit, broken only between parts. Returns the lines. */
-function signLines(ctx: CanvasRenderingContext2D, parts: readonly string[], maxWidth: number): string[] {
-  const lines: string[] = [];
-  for (const part of parts) {
-    const last = lines.at(-1);
-    if (last !== undefined && ctx.measureText(`${last} · ${part}`).width <= maxWidth) lines[lines.length - 1] = `${last} · ${part}`;
-    else lines.push(part);
-  }
-  return lines.slice(0, 3);
+function text(ctx: CanvasRenderingContext2D, value: string, x: number, y: number, font: string, color: string, align: CanvasTextAlign = 'center', tracking = 0) {
+  ctx.font = font;
+  ctx.fillStyle = color;
+  ctx.textAlign = align;
+  ctx.letterSpacing = `${tracking}px`;
+  ctx.fillText(value, x, y);
+  ctx.letterSpacing = '0px';
 }
 
-/** The cadence: the ordinary month's line, the season discs, the held months' line and points, the eclipses above and Mercury's loops below. */
-function drawStrip(ctx: CanvasRenderingContext2D, model: CoverCardModel, shift: number): void {
-  const { strip } = model;
+async function drawHeading(ctx: CanvasRenderingContext2D, model: CoverCardModel) {
+  const offset = model.front ? 0 : 44;
+  text(ctx, model.kicker, CX, COVER_LINES.kicker + offset, `italic 400 42px ${STORY_SERIF}`, SOFT);
+  text(ctx, model.title, CX, COVER_LINES.title + offset, `400 144px ${STORY_SERIF}`, IVORY, 'center', -3);
+  const nameFont = `400 38px ${STORY_SERIF}`;
+  const labelFont = `500 26px ${SANS}`;
+  const cells = await Promise.all(model.signs.map(async ({ label, slug }) => {
+    const name = signBySlug(slug).name;
+    ctx.font = nameFont;
+    const width = ctx.measureText(name).width;
+    ctx.font = labelFont;
+    const measure = Math.max(width, ctx.measureText(label).width);
+    return { name, label, width: 80 + measure, image: await decodedSignIcon(128, slug) };
+  }));
+  const gap = 42;
+  let x = CX - (cells.reduce((sum, cell) => sum + cell.width, 0) + gap * (cells.length - 1)) / 2;
+  for (const cell of cells) {
+    ctx.drawImage(cell.image, x, COVER_LINES.signs - 32, 64, 64);
+    text(ctx, cell.label, x + 80, COVER_LINES.signs - 11, labelFont, QUIET, 'left', 0.3);
+    text(ctx, cell.name, x + 80, COVER_LINES.signs + 24, nameFont, IVORY, 'left');
+    x += cell.width + gap;
+  }
+}
+
+function drawScore(ctx: CanvasRenderingContext2D, model: CoverCardModel, sun: string) {
+  const font = `400 124px ${STORY_SERIF}`;
+  ctx.font = font;
+  ctx.textAlign = 'center';
+  ctx.letterSpacing = '-3px';
+  const { actualBoundingBoxLeft: left, actualBoundingBoxRight: right, width } = ctx.measureText(model.score);
+  // Distances from the centre alignment point to the ink, including tracking.
+  const ink = Number.isFinite(left + right) && left + right > 0;
+  const correction = ink ? (left - right) / 2 : 0;
+  const flank = (ink ? left + right : width) / 2 + 24;
+  const label = `italic 400 40px ${STORY_SERIF}`;
+  text(ctx, model.score, CX + correction, COVER_LINES.score, font, IVORY, 'center', -3);
+  text(ctx, model.scoreLabel, CX - flank, COVER_LINES.score, label, SOFT, 'right');
+  text(ctx, model.outOf, CX + flank, COVER_LINES.score, label, SOFT, 'left');
+  text(ctx, model.tier, CX, COVER_LINES.tier, `italic 400 80px ${STORY_SERIF}`, mixInk(sun, IVORY, 0.42), 'center', -1);
+}
+
+/** Mask only the season wash. Even a level year fades all the way out at pace five. */
+function drawWash(ctx: CanvasRenderingContext2D, strip: CoverCardModel['strip'], path: Path2D) {
+  const { left, width, top, bottom } = COVER_STRIP;
+  const wash = texture(width, bottom - top);
+  if (!wash) return;
+  const first = strip.months[0].x;
+  const last = strip.months[11].x;
+  wash.translate(-left, -top);
+  const colors = wash.createLinearGradient(first, 0, last, 0);
+  strip.months.forEach((month, i) => colors.addColorStop(i / 11, hue(month.sign)));
+  const area = new Path2D(path);
+  area.lineTo(last, stripY(5));
+  area.lineTo(first, stripY(5));
+  area.closePath();
+  wash.fillStyle = colors;
+  wash.fill(area);
+  const mask = wash.createLinearGradient(0, top, 0, bottom);
+  mask.addColorStop(0, hexAlpha(IVORY, 0.28));
+  mask.addColorStop(0.5, hexAlpha(IVORY, 0));
+  mask.addColorStop(1, hexAlpha(IVORY, 0.28));
+  wash.globalCompositeOperation = 'destination-in';
+  wash.fillStyle = mask;
+  wash.fillRect(left, top, width, bottom - top);
+  ctx.drawImage(wash.canvas, left, top);
+}
+
+function drawStrip(ctx: CanvasRenderingContext2D, { strip }: CoverCardModel) {
+  const { left, width } = COVER_STRIP;
   ctx.save();
-  ctx.translate(0, shift);
-  ctx.strokeStyle = HAIR_2;
+  ctx.strokeStyle = hexAlpha(SOFT, 0.26);
   ctx.lineWidth = 1.5;
-  ctx.beginPath();
-  ctx.moveTo(COVER_STRIP.left, stripY(5));
-  ctx.lineTo(COVER_STRIP.left + COVER_STRIP.width, stripY(5));
-  ctx.stroke();
-
-  // A month the edition does not hold: a short stub on the middle line, as the ribbon draws it.
-  ctx.strokeStyle = HAIR_3;
-  ctx.lineWidth = 2;
-  for (const month of strip.months.filter((entry) => entry.pace === null)) {
-    ctx.beginPath();
-    ctx.moveTo(month.x - COLUMN / 2 + 10, stripY(5));
-    ctx.lineTo(month.x + COLUMN / 2 - 10, stripY(5));
-    ctx.stroke();
-  }
-
-  for (const month of strip.months) {
-    ctx.fillStyle = hue(month.sign);
-    ctx.globalAlpha = month.pace === null ? 0.55 : 0.95;
-    ctx.beginPath();
-    ctx.arc(month.x, stripY(5), 6, 0, Math.PI * 2);
-    ctx.fill();
-  }
-  ctx.globalAlpha = 1;
-
+  line(ctx, left, stripY(5), left + width, stripY(5));
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
   if (strip.path && typeof Path2D === 'function') {
-    ctx.strokeStyle = STORY_INK_0;
-    ctx.lineWidth = 3;
-    ctx.lineCap = 'round';
-    ctx.lineJoin = 'round';
-    ctx.stroke(new Path2D(strip.path));
+    const path = new Path2D(strip.path);
+    if (strip.months.every((month) => month.y !== null)) drawWash(ctx, strip, path);
+    ctx.lineWidth = 9;
+    ctx.strokeStyle = hexAlpha(IVORY, 0.1);
+    ctx.stroke(path);
+    ctx.lineWidth = 3.5;
+    ctx.strokeStyle = IVORY;
+    ctx.stroke(path);
   }
+  const backing = '#0B1122';
   for (const month of strip.months) {
-    if (month.y === null) continue;
-    ctx.fillStyle = STORY_INK_0;
-    ctx.beginPath();
-    ctx.arc(month.x, month.y, 7, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = hue(month.sign);
-    ctx.beginPath();
-    ctx.arc(month.x, month.y, 3.5, 0, Math.PI * 2);
-    ctx.fill();
+    if (month.y === null) {
+      dot(ctx, month.x, stripY(5), 7, hexAlpha(hue(month.sign), 0.5));
+    } else {
+      dot(ctx, month.x, month.y, 14, backing);
+      dot(ctx, month.x, month.y, 10, hue(month.sign));
+    }
   }
-
+  const y = COVER_LINES.eclipses;
+  ctx.lineWidth = 2.5;
   for (const eclipse of strip.eclipses) {
-    const y = COVER_STRIP.top - 22;
-    ctx.beginPath();
     if (eclipse.type === 'solar') {
-      ctx.fillStyle = hue(eclipse.sign);
-      ctx.arc(eclipse.x, y, 7.5, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.beginPath();
-      ctx.fillStyle = VOID;
-      ctx.arc(eclipse.x, y, 3.2, 0, Math.PI * 2);
-      ctx.fill();
+      dot(ctx, eclipse.x, y, 10, hue(eclipse.sign));
+      dot(ctx, eclipse.x, y, 4.5, backing);
     } else {
       ctx.strokeStyle = hue(eclipse.sign);
-      ctx.lineWidth = 2;
-      ctx.arc(eclipse.x, y, 6, 0, Math.PI * 2);
-      ctx.stroke();
-    }
-  }
-  ctx.strokeStyle = hexAlpha(hue('gemini'), 0.85);
-  ctx.lineWidth = 2;
-  ctx.lineCap = 'butt';
-  for (const loop of strip.loops) {
-    for (const offset of [16, 23]) {
       ctx.beginPath();
-      ctx.moveTo(loop.x1, COVER_STRIP.bottom + offset);
-      ctx.lineTo(loop.x2, COVER_STRIP.bottom + offset);
+      ctx.arc(eclipse.x, y, 8.5, 0, TAU);
       ctx.stroke();
     }
   }
-
-  ctx.fillStyle = STORY_INK_2;
-  ctx.font = `400 22px ${STORY_MONO}`;
-  ctx.textAlign = 'center';
-  ctx.textBaseline = 'alphabetic';
-  for (const month of strip.months) ctx.fillText(month.initial, month.x, COVER_LINES.initials);
+  ctx.strokeStyle = hue('gemini');
+  for (const loop of strip.loops) {
+    for (const bar of [COVER_LINES.mercury, COVER_LINES.mercury + 8]) line(ctx, loop.x1, bar, loop.x2, bar);
+  }
+  // These gaps belong to the fixed 2027 sky, independent of the reader's paces.
+  if (strip.eclipses.length) text(ctx, 'Eclipses', stripAt(4), y + 9, `italic 400 28px ${STORY_SERIF}`, QUIET);
+  if (strip.loops.length) text(ctx, 'Mercury retrograde', stripAt(7.65), COVER_LINES.mercury + 12, `italic 400 26px ${STORY_SERIF}`, QUIET);
+  for (const month of strip.months) text(ctx, month.initial, month.x, COVER_LINES.initials, `500 28px ${SANS}`, SOFT);
   ctx.restore();
 }
 
-/**
- * Draws the cover card on this device and returns it as a PNG. Nothing is
- * fetched but the site's own fonts, already on the page.
- */
 export async function prepareYearbookCoverCard(cover: YearbookCover, marks: PlateSkyMarks | null): Promise<PreparedChartCard> {
   const model = yearbookCoverCardModel(cover, marks);
-  await loadStoryFonts({ serif: [36, 44, 56, 132, 168], mono: [22, 24, 28] });
+  await Promise.all([
+    loadStoryFonts({ serif: [26, 28, 38, 40, 42, 80, 124, 144], mono: [26] }),
+    document.fonts?.load(`500 28px ${SANS}`).catch(() => undefined),
+  ]);
   const { canvas, ctx } = storyCanvas();
-  drawStoryGround(ctx, model.seed);
-  drawInnerRule(ctx);
-
-  // The signs are measured first, so a second line can make its room above them.
-  const signsFont = `400 28px ${STORY_MONO}`;
-  ctx.font = signsFont;
-  const lines = signLines(ctx, model.signs, 900);
-  const room = Math.max(0, lines.length - 1) * SIGNS_LEADING;
-  const lift = Math.min(room, SIGNS_LIFT);
-  const shift = room - lift;
-
-  ctx.textAlign = 'center';
+  const sun = hue(model.front ?? 'cancer');
+  drawSky(ctx, model.seed, sun);
+  drawPlate(ctx, model);
   ctx.textBaseline = 'alphabetic';
-  ctx.fillStyle = STORY_INK_2;
-  ctx.font = `italic 400 44px ${STORY_SERIF}`;
-  ctx.fillText(model.kicker, STORY_W / 2, COVER_LINES.kicker - lift / 2);
-
-  drawPlate(ctx, model, (lift * 3) / 4);
-
-  ctx.textAlign = 'center';
-  ctx.fillStyle = STORY_INK_0;
-  fitStoryLine(ctx, model.title, 900, 132, 96, (px) => `500 ${px}px ${STORY_SERIF}`);
-  ctx.fillText(model.title, STORY_W / 2, COVER_LINES.title - lift);
-
-  ctx.font = signsFont;
-  ctx.fillStyle = STORY_INK_1;
-  lines.forEach((line, index) => ctx.fillText(line, STORY_W / 2, COVER_LINES.signs - lift + index * SIGNS_LEADING));
-
-  // The year score on one baseline, centred: its label, the number large, then "of 10".
-  const baseline = COVER_LINES.score + shift;
-  const runs = [
-    { text: model.scoreLabel, font: `italic 400 36px ${STORY_SERIF}`, color: STORY_INK_2, gap: 22 },
-    { text: model.score, font: `500 168px ${STORY_SERIF}`, color: STORY_INK_0, gap: 18 },
-    { text: model.outOf, font: `400 44px ${STORY_SERIF}`, color: STORY_INK_2, gap: 0 },
-  ];
-  const widths = runs.map((run) => { ctx.font = run.font; return ctx.measureText(run.text).width; });
-  let x = (STORY_W - widths.reduce((sum, width, index) => sum + width + runs[index].gap, 0)) / 2;
-  ctx.textAlign = 'left';
-  runs.forEach((run, index) => {
-    ctx.font = run.font;
-    ctx.fillStyle = run.color;
-    ctx.fillText(run.text, x, baseline);
-    x += widths[index] + run.gap;
+  await drawHeading(ctx, model);
+  drawScore(ctx, model, sun);
+  drawStrip(ctx, model);
+  text(ctx, model.basis, CX, COVER_LINES.basis, `400 26px ${STORY_MONO}`, QUIET);
+  await withShareBrandIcon((icon) => {
+    const fontSize = 41;
+    drawShareBrandLockup(ctx, icon, {
+      wordmarkX: CX + shareBrandLockupWidth(ctx, fontSize) / 2,
+      centerY: COVER_LINES.lockup, iconSize: 0, fontSize, front: model.front,
+    });
   });
-
-  ctx.textAlign = 'center';
-  ctx.fillStyle = STORY_INK_0;
-  fitStoryLine(ctx, model.tier, 900, 56, 40, (px) => `400 ${px}px ${STORY_SERIF}`);
-  ctx.fillText(model.tier, STORY_W / 2, COVER_LINES.tier + shift);
-
-  drawStrip(ctx, model, shift);
-
-  // The reading's basis and its confidence, under the cadence it reads: never beside the score or the tier.
-  ctx.fillStyle = STORY_INK_2;
-  ctx.font = `400 22px ${STORY_MONO}`;
-  ctx.textAlign = 'center';
-  ctx.fillText(model.basis, STORY_W / 2, COVER_LINES.basis + shift);
-
-  ctx.font = `400 24px ${STORY_MONO}`;
-  ctx.fillText(model.address, STORY_W / 2, COVER_LINES.address);
-
-  await drawStoryLockup(ctx, model.front);
   return { blob: await storyPng(canvas), filename: model.filename };
 }

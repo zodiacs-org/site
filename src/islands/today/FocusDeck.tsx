@@ -3,6 +3,13 @@ import { rankTodayContacts, type TodayNatalPoint, type TodaySkyBody, type TodayC
 import type { PersonalSkyWeather, SkyWeatherDay } from '../../lib/today/sky-weather';
 import { aspects, dailyFocus, timingFor, scenes, sceneUrl, solarTint } from './focus';
 import StoryShare from '../StoryShare';
+import { chartPlacements } from '../../components/PlacementList';
+import type { CardSign } from '../portrait';
+
+export function sharePlacements(chart: Parameters<typeof chartPlacements>[0]): CardSign[] {
+  if (!chart.birth || !chart.summary?.bodies) return [];
+  return chartPlacements(chart).map(({ label, name, slug }) => ({ label, name, slug }));
+}
 
 type SkySample = { date: string; bodies: TodaySkyBody[] };
 
@@ -23,7 +30,7 @@ export function buildOutlook(natal: TodayNatalPoint[], upcoming: SkySample[], pr
 interface Props {
   days: (ReturnType<typeof dailyFocus> & { timing: ReturnType<typeof timingFor> })[];
   chartName?: string;
-  sun?: string;
+  placements: CardSign[];
   notice?: string;
   weather?: PersonalSkyWeather | null;
   saveCalendar?: (day: SkyWeatherDay) => boolean;
@@ -42,11 +49,11 @@ function receipt(c: TodayContact) {
   return `${c.transiting}${motion(c.transitingRetrograde)} ${aspects[c.type][0]} your ${c.natal}${motion(c.natalRetrograde)} · ${orb}° from exact`;
 }
 
-export default function FocusDeck({ days, chartName, sun, notice, weather, saveCalendar }: Props) {
+export default function FocusDeck({ days, chartName, placements, notice, weather, saveCalendar }: Props) {
   const [index, select] = useState(0);
   const [message, announce] = useState('');
   const [instant, setInstant] = useState(false);
-  const { date, contact, contacts, title, line, why, reason, takeaway, aspect, timing } = days[index];
+  const { date, contact, contacts, title, line, why, reason, takeaway, timing } = days[index];
   const subject = contact?.transiting;
   const art = scenes[subject as keyof typeof scenes] ?? scenes.sky;
   const others = contacts.filter(
@@ -189,7 +196,7 @@ export default function FocusDeck({ days, chartName, sun, notice, weather, saveC
               </>
             )}
           </details>
-          <StoryShare key={date} story={{ date, sun, art, aspect, title, line: takeaway, approximate: Boolean(notice) }} />
+          <StoryShare key={date} story={{ date, placements, line: takeaway, approximate: Boolean(notice) }} />
         </div>
       </div>
     </section>

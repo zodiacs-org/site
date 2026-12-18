@@ -6,7 +6,9 @@
  * PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1, the page is the January edition,
  * complete on its own, and names no price or payment; with it on, the other
  * eleven months open with a one-time unlock (docs/YEARBOOK_2027.md). Every
- * word that turns on the switch comes from almanacPage (src/lib/yearbook/page.ts).
+ * sales-dependent page word comes from almanacPage (src/lib/yearbook/page.ts).
+ * PUBLIC_YEARBOOK_CODES_ENABLED only affects the island and verification.
+ * It never changes the page's pricing, FAQ or structured data.
  *
  * The sky everyone shares is rendered here at build time from the committed
  * eclipse, retrograde and ingress tables, exactly as /your-2027-sky/ renders
@@ -88,8 +90,9 @@ const moreLinks = [
   { path: '/transits/', label: 'Transit tracker, day by day' },
 ];
 ---
-<Base privateSurface clientUi path={ALMANAC_PATH} title={`${W.pageTitle} | Zodiacs.org`} description={page.description} image={OG_EN.yearbook.image} imageAlt={OG_EN.yearbook.alt} jsonLd={page.jsonLd}>
-  <section class="section--tight container yb-page">
+<Base privateSurface clientUi stableTypography path={ALMANAC_PATH} title={`${W.pageTitle} | Zodiacs.org`} description={page.description} image={OG_EN.yearbook.image} imageAlt={OG_EN.yearbook.alt} jsonLd={page.jsonLd}>
+  {/* Match return-visits.css before the browser reaches the discovery links at the end of the page. */}
+  <section class="section--tight container yb-page" style="padding-block: 0">
     <header class="yb-hero">
       <div class="yb-hero__text">
         <p class="kicker">{W.kicker}</p>

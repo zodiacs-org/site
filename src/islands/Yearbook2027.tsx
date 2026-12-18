@@ -1,22 +1,12 @@
 /**
  * The 2027 almanac: the year read against one chart as a cover and month
- * spreads, with a calendar file and a print edition. Built with checkout off,
- * as every build is unless PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1, it is the
- * January edition, complete on its own: no offer, price, code box or gift
- * card is rendered, and nothing is framed as locked (docs/positioning/site.md).
- * Built with it on, the other eleven months open with a one-time unlock. A
- * device that holds an unlock keeps it in either build. The checkout's words
- * (src/lib/yearbook/copy-checkout.ts) are fetched only in that build, behind
- * the same switch as its client, so a build with checkout off carries none
- * of them.
+ * spreads, with a calendar file and a print edition. Both switches default
+ * off: January stands alone, and a device already unlocked keeps its year.
+ * Either switch enables code entry, gift links and payment returns. Only
+ * checkout enables purchases, including a gift without opening a chart.
  *
- * The almanac reads before it offers anything: the cover (with every month's
- * pace on its plate, in either edition), the year in brief, pace by month for
- * all twelve months, the open month spreads, then, with checkout on and the
- * year not yet open, the reader's own February and the offer, and only then
- * the calendar and print tools and the cover card to share. Before a chart is
- * open the checkout shows nothing but a quiet "Already have a gift or unlock
- * code?" under the chooser.
+ * The personal offer follows the reader's January. Neither a code on its
+ * way in nor a gift recipient sees a purchase prompt.
  *
  * The almanac is drawn as the "Observatory Folio" (docs/YEARBOOK_2027.md):
  * a cover plate (src/components/yearbook/CoverPlate.tsx) that arrives in one
@@ -35,8 +25,8 @@
  * "Save this chart on this device" in the offer before paying, which saves
  * the chart as any "Save this chart" on the site does
  * (src/lib/yearbook/keep-chart.ts); unticked, as it starts, nothing typed is
- * stored. The checkout (built in only with PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1)
- * sends the kind, the payment session's id or a code, and nothing else. Back
+ * stored. Checkout sends only the kind. In sales and codes-only builds,
+ * verification sends just the payment session's id or a code. Back
  * from Stripe, the session's id stays in the address until the payment is
  * confirmed or refused, so a reload or Try again can ask again
  * (confirmReturnedSession, in the checkout client); once it is confirmed, a
@@ -64,8 +54,8 @@
  * gift's recipient is still never offered the buyer's way to send it on.
  *
  * Layout stability: the chooser keeps one reserved height from the server
- * render through hydration and the profile read; the code line under it keeps
- * one reserved line whether the year is closed or already open here, and a
+ * render through hydration and the profile read; the panel under it reserves
+ * room for code entry and, during sales, the direct gift action. A
  * code typed there opens the year in a short panel about the code form's
  * height. A return from paying, or a code arriving in a link, has no element
  * to scroll to, so the page opens at its top and the panel under the chooser
@@ -106,12 +96,13 @@ import {
   monthKey,
 } from '../lib/yearbook/edition';
 import { ALMANAC_WORDS as W, dayName } from '../lib/yearbook/copy';
+import type { CodeWords } from '../lib/yearbook/copy-codes';
 import type { CheckoutWords } from '../lib/yearbook/copy-checkout';
 import type { ReturnChartWait, TypedReading } from '../lib/yearbook/keep-chart';
 import type { UnlockArrival } from './Yearbook2027Checkout';
 import { eclipseMarks, PLANET_SIGN, retrogradeLoops } from '../lib/yearbook/sky-marks';
 import { almanacMinor } from '../lib/yearbook/guards';
-import { deviceStorage, readUnlock, writeUnlock, type AlmanacUnlock } from '../lib/yearbook/unlock';
+import { deviceStorage, purchasedGiftCodes, readUnlock, unlockForDevice, writeUnlock, type AlmanacUnlock } from '../lib/yearbook/unlock';
 import { yearbookCover, yearbookCoverQuery, yearbookCoverShare, yearbookCoverShareText, yearbookCoverShareUrl } from '../lib/yearbook/share';
 import {
   GIFT_LINE_LIMITS,
@@ -141,42 +132,37 @@ const loadQr = createModuleLoader(() => import('../lib/yearbook/qr'));
 /** The cover card's drawing, loaded only when a reader asks for the card. */
 const loadCoverCard = createModuleLoader(() => import('../lib/yearbook/cover-card'));
 
-/** Built in only when the build sets the switch; otherwise the checkout code is never bundled. */
+/** Redemption can outlive sales. Keep the price and purchase copy out of both non-selling builds. */
 const CHECKOUT_ENABLED = import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1';
-async function checkoutClient() {
-  if (import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED !== '1') return null;
-  return import('../lib/yearbook/checkout-client');
-}
-/** The checkout's words, behind the same switch: with it off they are neither fetched nor bundled. */
-async function importCheckoutWords() {
-  if (import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED !== '1') return null;
-  return import('../lib/yearbook/copy-checkout');
-}
-const loadCheckoutWords = createModuleLoader(importCheckoutWords);
-let arrivedCheckoutWords: CheckoutWords | null = null;
-/** The checkout's views (the code box, the offer, the open year, the gift card), behind the same switch. */
+// Keep the build expressions at the imports so a disabled build omits the chunks entirely.
+const codeModules = import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1' || import.meta.env.PUBLIC_YEARBOOK_CODES_ENABLED === '1'
+  ? {
+    client: () => import('../lib/yearbook/checkout-client'),
+    words: import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1'
+      ? () => import('../lib/yearbook/copy-checkout')
+      : () => import('../lib/yearbook/copy-codes'),
+    views: () => import('./Yearbook2027Checkout'),
+    keeper: () => import('../lib/yearbook/keep-chart'),
+  }
+  : null;
+const CODES_ENABLED = codeModules !== null;
+const checkoutClient = createModuleLoader(async () => codeModules?.client() ?? null);
+const loadCheckoutWords = createModuleLoader(async () => codeModules?.words() ?? null);
+const loadOfferViews = createModuleLoader(async () => codeModules?.views() ?? null);
+const loadKeepChart = createModuleLoader(async () => codeModules?.keeper() ?? null);
+type PanelWords = CodeWords | CheckoutWords;
 type OfferViews = typeof import('./Yearbook2027Checkout');
-async function importOfferViews() {
-  if (import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED !== '1') return null;
-  return import('./Yearbook2027Checkout');
-}
-const loadOfferViews = createModuleLoader(importOfferViews);
+let arrivedCheckoutWords: PanelWords | null = null;
 let arrivedViews: OfferViews | null = null;
-/** Keeping the reader's chart for the way back from paying, behind the same switch. */
-async function importKeepChart() {
-  if (import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED !== '1') return null;
-  return import('../lib/yearbook/keep-chart');
-}
-const loadKeepChart = createModuleLoader(importKeepChart);
 
-/** Fetches the checkout's words, once; null in a build with the switch off. A render after they arrive reads them at once. */
-export async function offerWordsReady(): Promise<CheckoutWords | null> {
+/** Fetches the panel's words once when codes are enabled. A render after they arrive reads them at once. */
+export async function offerWordsReady(): Promise<PanelWords | null> {
   const module = await loadCheckoutWords();
   arrivedCheckoutWords = module?.default ?? null;
   return arrivedCheckoutWords;
 }
 
-/** Fetches the checkout's views, once; null in a build with the switch off. */
+/** Fetches the panel's views once when codes are enabled. */
 export async function offerViewsReady(): Promise<OfferViews | null> {
   arrivedViews = await loadOfferViews();
   return arrivedViews;
@@ -490,7 +476,7 @@ export function AlmanacBook({ edition, sky, dedication, onDedication, status, on
   const paces = editionPaces(edition);
   const shownMonths = edition.months.filter((month) => month.open && month.spread && month.spread.days !== 'pending');
   const pendingMonth = edition.months.find((month) => month.open && month.spread?.days === 'pending') ?? null;
-  return <article class="yb-book" tabIndex={-1} ref={bookRef} aria-labelledby="yb-cover-title" data-yearbook-book data-unlocked={edition.unlocked ? '' : undefined}>
+  return <article class="yb-book" style={{ '--cover-hue': `var(--sign-${edition.signs.sun ?? 'cancer'})` }} tabIndex={-1} ref={bookRef} aria-labelledby="yb-cover-title" data-yearbook-book data-unlocked={edition.unlocked ? '' : undefined}>
     <CoverPlate edition={edition} paces={paces} dedication={dedication} marks={sky} />
     <nav class="yb-jump" aria-label={W.jumpLabel} data-yearbook-jump>
       <ul>
@@ -581,6 +567,8 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   const [saveChoice, setSaveChoice] = useState(false);
   const [dedication, setDedication] = useState('');
   const [giftOpen, setGiftOpen] = useState(false);
+  const [selectedGift, setSelectedGift] = useState<string | null>(null);
+  const [storageFailed, setStorageFailed] = useState(false);
   const [giftTo, setGiftTo] = useState('');
   const [giftFrom, setGiftFrom] = useState('');
   const [giftNote, setGiftNote] = useState('');
@@ -603,8 +591,9 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   const bookRef = useRef<HTMLElement>(null);
   /** The hero's button, wired once: it reads this render's state through here. */
   const start = useRef<() => void>(() => {});
-  /** The checkout's words and views: only ever set in a build with checkout on, once they have arrived. */
-  const [C, setCheckoutWords] = useState<CheckoutWords | null>(() => arrivedCheckoutWords);
+  /** Only builds that accept codes load the panel. */
+  const [C, setCheckoutWords] = useState<PanelWords | null>(() => arrivedCheckoutWords);
+  const sales = CHECKOUT_ENABLED && C && 'offerPrice' in C ? C : null;
   const [V, setViews] = useState<OfferViews | null>(() => arrivedViews);
   // The shared sky's marks on the cover and the ribbon, from the page's own tables.
   const sky = useMemo(() => ({
@@ -615,7 +604,8 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   const chosen = charts.find((chart) => chart.id === selected) ?? explicitSelfChart(charts) ?? charts[0] ?? null;
   const unlocked = unlock !== null;
   // The card carries a real code only for a gift bought here; otherwise it is the sample. A gift opened here with its code is the recipient's, never to send on.
-  const giftCode = unlock?.kind === 'gift' && !unlock.redeemed ? unlock.code : null;
+  const gifts = useMemo(() => purchasedGiftCodes(unlock), [unlock]);
+  const giftCode = selectedGift && gifts.includes(selectedGift) ? selectedGift : gifts[0] ?? null;
   const giftUrl = giftCardUrl(giftCode);
 
   useEffect(() => {
@@ -625,7 +615,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     const redeemAsked = location.hash.toLowerCase() === '#redeem';
     // A code in the address (a scanned card, a sent gift, a reopen link) leaves it at once, whatever the build, with no notice; it opens the year only where codes can be used.
     const scanned = takeGiftHash(location, history);
-    if (!CHECKOUT_ENABLED) return;
+    if (!CODES_ENABLED) return;
     let live = true;
     const sessionId = new URLSearchParams(location.search).get('session_id');
     // From the first render on, an arriving code holds back the offer and its price.
@@ -699,6 +689,16 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     document.documentElement.toggleAttribute('data-yearbook-print', hasBook);
     return () => document.documentElement.removeAttribute('data-yearbook-print');
   }, [hasBook]);
+
+  // A link opened in this same tab may change only the fragment, without remounting the island.
+  useEffect(() => {
+    function onHashChange() {
+      const scanned = takeGiftHash(location, history);
+      if (CODES_ENABLED && scanned && !unlock && !offerBusy && !retrySession) void openArrivingCode(scanned);
+    }
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [unlock, offerBusy, retrySession, edition]);
 
   // Once the year is unlocked, the months after January are worked out one by one and added in order.
   useEffect(() => {
@@ -888,8 +888,10 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
 
   /** Keeps an unlock on this device and says how it came, which decides what the panel under the chooser leads with. */
   function keep(next: AlmanacUnlock, how: Exclude<UnlockArrival, null>) {
-    writeUnlock(deviceStorage(), next);
-    setUnlock(next);
+    const storage = deviceStorage();
+    const local = unlockForDevice(storage, next);
+    setStorageFailed(!writeUnlock(storage, local));
+    setUnlock(local);
     setArrival(how);
     setArriving(null);
     setRetryCode(null);
@@ -979,8 +981,9 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   }
 
   async function buy(kind: 'self' | 'gift') {
-    if (offerBusy || !C) return;
+    if (!sales || offerBusy) return;
     setOfferBusy(kind);
+    setCodeStatus('');
     setOfferStatus('');
     try {
       if (kind === 'self') await keepForReturn();
@@ -988,7 +991,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
       if (!client) { setOfferBusy(null); return; }
       await client.startPayment(kind);
     } catch {
-      setOfferStatus(C.buyError);
+      setOfferStatus(sales.buyError);
       setOfferBusy(null);
     }
   }
@@ -1031,10 +1034,10 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     }
   }
 
-  async function copyCode() {
+  async function copyCode(value: string) {
     if (!unlock || !C) return;
     try {
-      await navigator.clipboard.writeText(unlock.code);
+      await navigator.clipboard.writeText(value);
       setCodeStatus(C.copied);
     } catch {
       setCodeStatus(C.copyFailed);
@@ -1042,9 +1045,9 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   }
 
   /** Sends a bought gift: the phone's share sheet where there is one, else the link copied, with words that name no one and no price. */
-  async function sendGift() {
-    if (!giftCode || !C) return;
-    const url = giftCardUrl(giftCode);
+  async function sendGift(value: string) {
+    if (!gifts.includes(value) || !C) return;
+    const url = giftCardUrl(value);
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({ title: C.giftSendTitle, text: C.giftSendText, url });
@@ -1061,8 +1064,17 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     }
   }
 
-  function toggleGift() {
-    const next = !giftOpen;
+  function toggleGift(value: string | null) {
+    const changed = value !== selectedGift;
+    if (changed) {
+      // Never put the previous recipient's message on a different card.
+      setGiftTo('');
+      setGiftFrom('');
+      setGiftNote('');
+      setGiftQr(null);
+      setSelectedGift(value);
+    }
+    const next = changed || !giftOpen;
     setGiftOpen(next);
     if (!next) return;
     requestAnimationFrame(() => {
@@ -1072,9 +1084,9 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   }
 
   function closeGift() {
+    const opener = document.querySelector<HTMLButtonElement>('[data-yearbook-gift-toggle][aria-expanded="true"]');
     setGiftOpen(false);
-    // Focus goes back to the button that opened the card, in whichever panel is showing.
-    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[data-yearbook-gift-toggle]')?.focus());
+    requestAnimationFrame(() => opener?.focus());
   }
 
   function printCard() {
@@ -1090,7 +1102,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   };
 
   // The gift card: the sample from the offer, or the real one once a gift is open here; drawn in one place at a time.
-  const giftSection = CHECKOUT_ENABLED && C && V ? <V.GiftCard
+  const giftSection = CODES_ENABLED && C && V ? <V.GiftCard
     C={C}
     open={giftOpen}
     code={giftCode}
@@ -1110,9 +1122,10 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   /> : null;
 
   // The offer follows January only while the year is closed and no arriving code is being opened.
-  const offer = CHECKOUT_ENABLED && C && V && edition && !edition.unlocked && arriving === null
+  const canOffer = sales && arriving === null && !retrySession && offerBusy !== 'verify';
+  const offer = canOffer && V && edition && !edition.unlocked
     ? <V.AlmanacOffer
-      C={C}
+      C={sales}
       edition={edition}
       typed={opened.current !== null && 'typed' in opened.current}
       save={saveChoice}
@@ -1121,11 +1134,15 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
       status={offerStatus}
       giftOpen={giftOpen}
       onBuy={(kind) => { void buy(kind); }}
-      onGiftToggle={toggleGift}
+      onGiftToggle={() => toggleGift(null)}
     >{giftSection}</V.AlmanacOffer>
     : null;
+  const recipient = unlock?.kind === 'gift' && unlock.redeemed;
+  const directGift = canOffer && !recipient && V && (unlocked || (!edition && !codeOpen))
+    ? <V.DirectGift C={sales} unlocked={unlocked} busy={offerBusy !== null} onBuy={buy} />
+    : null;
   // A code arriving in a link greets the reader in the chooser, by its kind, until a chart is open.
-  const welcome = CHECKOUT_ENABLED && C && V && arrival === 'code' && unlock && !edition ? (unlock.kind === 'gift' ? C.giftOpenTitle : C.codeOpenTitle) : null;
+  const welcome = CODES_ENABLED && C && V && arrival === 'code' && unlock && !edition ? (unlock.kind === 'gift' ? C.giftOpenTitle : C.codeOpenTitle) : null;
 
   return <div class="yb">
     <form class="yb-chooser" onSubmit={submit} aria-busy={busy} data-yearbook-chooser>
@@ -1159,7 +1176,10 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
       <CalculationReload error={error} locale="en" />
     </form>
 
-    {CHECKOUT_ENABLED && <section class="yb-unlock" ref={stripRef} aria-label={C ? (unlocked ? C.unlockedTitle : C.codeLabel) : undefined} data-yearbook-unlock data-ready={C ? '' : undefined}>
+    {CODES_ENABLED && <section class="yb-unlock" ref={stripRef}
+      data-giving={CHECKOUT_ENABLED && !recipient && !edition && !codeOpen && arrival === null ? '' : undefined}
+      aria-label={C ? (unlocked ? C.unlockedTitle : C.codeLabel) : undefined}
+      data-yearbook-unlock data-ready={C ? '' : undefined}>
       {C && V && <div class="yb-unlock__cell">
         {unlock
           ? <V.UnlockPanel
@@ -1169,14 +1189,17 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
             greeted={welcome !== null}
             expanded={keptOpen}
             onExpand={() => setKeptOpen(true)}
-            onCopy={() => { void copyCode(); }}
-            onSend={() => { void sendGift(); }}
+            onCopy={copyCode}
+            onSend={sendGift}
             onCard={toggleGift}
-            cardOpen={giftOpen}
+            openCard={giftOpen ? giftCode : null}
+            giftOffer={directGift}
           />
           : <V.CodeBox C={C} open={codeOpen} code={code} busy={offerBusy !== null} onOpen={() => setCodeOpen(true)} onCode={setCode} onSubmit={redeem} />}
       </div>}
-      <p class="yb-unlock__status" role="status">{codeStatus}</p>
+      {!unlock && directGift}
+      {C && storageFailed && <p class="yb-unlock__status" role="alert">{C.storageFailed}</p>}
+      <p class="yb-unlock__status" role="status">{codeStatus || (!offer && offerStatus)}</p>
       {C && retrySession && <button type="button" class="btn btn--ghost yb-unlock__retry" disabled={offerBusy !== null} onClick={() => { void confirmSession(retrySession); }} data-yearbook-verify-retry><span>{C.verifyRetry}</span></button>}
       {C && retryCode && <button type="button" class="btn btn--ghost yb-unlock__retry" disabled={offerBusy !== null} onClick={() => { void openArrivingCode(retryCode); }} data-yearbook-code-retry><span>{C.verifyRetry}</span></button>}
       {unlocked && giftCode && giftSection}
@@ -1193,7 +1216,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
       onPrint={() => { printAlmanac(edition, window); }}
       origin={location.origin}
       offer={offer}
-      offerWords={C}
+      offerWords={sales}
       bookRef={bookRef}
     />}
   </div>;

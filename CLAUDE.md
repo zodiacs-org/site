@@ -834,6 +834,10 @@ anywhere (Warm Gilt is retired sitewide). Reserve `.shell`/`.core` bezels
 for elevated moments; grids of equal items use the light `.tile`. Kickers are
 sentence-case serif-italic (`.kicker`), not mono-caps eyebrows.
 
+On 17 December 2026 Dias approved one exception to the background rule.
+The 2027 Almanac cover folio on screen, its share card and its previews
+use a midnight sky gradient. The printed folio keeps dark ink on white.
+
 The brand signs with one lockup sitewide, the wing included (owner-chosen
 2026-10-19): the tilted twelve-dot ring and ZODIACS · ORG, drawn from
 `src/lib/brand-lockup.mjs` (DESIGN.md, "Brand Lockup"). Phones keep

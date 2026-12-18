@@ -303,7 +303,9 @@ node atlas/tools/compare-tzdb.mjs --check`}</code></pre>
       </p>
       <p>
         Two explanations end with a finding about tzdb 2025c, quoted as the atlas states it. At
-        version 0.1.0 neither had been sent to the tz project.
+        version 0.1.0 neither had been sent to the tz project; the France 1916 to 1919 summer-time
+        finding went to the tz mailing list on 16 December 2026 and is in the{' '}
+        <a href="https://lists.iana.org/hyperkitty/list/tz@iana.org/thread/7VPYAZLLTTCIJMJF2ZHJLSVRHADMW4UH/">public archive</a>.
       </p>
       <ul>
         {findings.map((explanation) => (
@@ -319,7 +321,14 @@ node atlas/tools/compare-tzdb.mjs --check`}</code></pre>
         <p class="atlas-meta"><code>{explanation.category}</code>, {explanation.count} {explanation.count === 1 ? 'period' : 'periods'}</p>
         <p>{explanation.explanation}</p>
         {explanation.tzdbReport && (
-          <p><strong>Finding about tzdb 2025c, not sent to the tz project:</strong>{' '}{explanation.tzdbReport}</p>
+          <p>
+            <strong>
+              {explanation.id === 'fr-summer-time-end-hour'
+                ? <>Finding about tzdb 2025c, sent to the tz mailing list on 16 December 2026 (<a href="https://lists.iana.org/hyperkitty/list/tz@iana.org/thread/7VPYAZLLTTCIJMJF2ZHJLSVRHADMW4UH/">archive</a>):</>
+                : 'Finding about tzdb 2025c, not sent to the tz project:'}
+            </strong>{' '}
+            {explanation.tzdbReport}
+          </p>
         )}
         <p class="atlas-meta">
           Explains periods of{' '}
