@@ -133,18 +133,18 @@ export const ALMANAC_WORDS = {
   pageDescription: 'Your 2027 almanac, from your birth chart: January’s focus days, turning points and reset days, with a calendar file and a print edition, calculated in your browser.',
   kicker: 'The 2027 almanac',
   heroTitle: 'Your 2027 almanac',
-  heroLede: 'A personal timing calendar for January 2027: the days to start things, the turning points that land on your chart and the days to slow down and reset. Read from your own birth chart and calculated in your browser, for your calendar app or for paper.',
+  heroLede: 'A personal timing calendar for January 2027: your days to start things, your days to rest and the turning points in between. Read from your birth chart and calculated in your browser.',
   /** The hero's one button: down to the chart chooser, which it opens. */
-  heroCta: 'Your January 2027, free and calculated in your browser',
+  heroCta: 'Open your free January 2027',
   noscript: 'The almanac is worked out in the page and needs JavaScript. The twelve chapters below work without it.',
 
   // ── Whose year ───────────────────────────────────────────────────────
-  chooserTitle: 'Whose year?',
+  chooserTitle: 'Whose year shall we open?',
   chooserSaved: 'Saved chart',
   savedLede: (name: string | null) => (name ? `From your saved chart, ${name}.` : 'Pick one of your saved charts.'),
   enterOther: 'Enter other birth details',
   useSaved: 'Use a saved chart',
-  enterLede: 'Enter a birth date, and the time and place if you know them, to open the year for that chart.',
+  enterLede: 'You need a birth date and a birthplace. Add the birth time too if you know it.',
   enterButton: 'Enter birth details',
   open: 'Open January',
   openFull: 'Open my 2027',
@@ -247,6 +247,8 @@ export const ALMANAC_WORDS = {
   character: { focus: 'A focus month', balanced: 'An even month', reset: 'A reset month' } as Record<MonthCharacter, string>,
   pace: (score: string) => `Pace ${score} of 10`,
   turnsTitle: 'Turning points',
+  /** The key under a month's rhythm strip: the strip's own marks, named. */
+  stripKey: { focus: 'Focus day', reset: 'Reset day', turn: 'Turning point' },
   turnsEmpty: 'Nothing large lands on your chart this month. The shared sky still applies.',
   sharedTag: 'Shared sky',
   focusTitle: 'Focus days',
@@ -266,20 +268,25 @@ export const ALMANAC_WORDS = {
 
   // ── The Meridian Plate (the hero's instrument) ───────────────────────
   plateMonths: 'The twelve months of 2027',
-  plateRest: (eclipses: number, loops: number) => `2027 on one plate: the twelve seasons, the ${numberWord(eclipses)} eclipses, Mercury’s ${numberWord(loops)} retrogrades and the slow planets. Choose a month.`,
+  plateRest: (eclipses: number, loops: number) => `The sky of 2027: ${numberWord(eclipses)} eclipses and ${numberWord(loops)} Mercury retrogrades. Choose a month to see its dates.`,
 
   // ── The example January in the hero ──────────────────────────────────
   specimenChip: 'An example',
-  specimenKicker: 'From the almanac',
   specimenLabel: 'An example January 2027 from the almanac',
+  /** The example's three groups, one plain line each: what the days are for. */
+  specimenFocus: 'Good for new starts.',
+  specimenReset: 'Good for rest and review.',
+  specimenTurn: 'Turning point',
   /** The example's basis: its chart, then how much birth detail its reading used. */
   specimenBasis: (signs: string, confidence: number) => `${signs}. Reading confidence ${confidence}%.`,
 
   // ── The rest of the year ─────────────────────────────────────────────
   appendixTitle: 'The rest of 2027',
   appendixLede: 'The dates everyone shares from February to December, on your own clock.',
-  chaptersLede: 'Your January holds your pace, the turning points that land on your chart, your focus and reset days and a question for the month. Under each month are the dates everyone shares, by UTC day; inside your almanac they move to your own clock.',
-  chapterOpen: 'Yours: open it above',
+  chaptersLede: 'The dates everyone shares in 2027, month by month and by UTC day. Inside your almanac they move to your own clock.',
+  /** What the reader's own January adds to the dates everyone shares, on January's card. */
+  chapterJanuary: 'In your almanac, January also holds your pace, your focus and reset days, the turning points that land on your chart and a question for the month.',
+  chapterOpen: 'Open your January',
   chapterQuiet: 'A quiet month in the shared sky.',
 
   // ── The page's questions, and the Year Ahead Score page's link ───────
@@ -292,7 +299,7 @@ export const ALMANAC_WORDS = {
       q: 'Do my birth details leave this device?',
       a: 'No. Your almanac is worked out on this device, from a chart saved in this browser or the details you type. Your birth details are not sent, stored or put in any link.',
     },
-    { q: 'What if I do not know my birth time?', a: `Open it with the birth date alone. ${UNKNOWN_TIME}` },
+    { q: 'What if I do not know my birth time?', a: `Leave the time out: a birth date and a birthplace are enough. ${UNKNOWN_TIME}` },
     {
       q: 'Can I print it or add it to my calendar?',
       a: 'Yes. Print it or save it as a PDF from your browser, set for white paper: the cover, then January on a page of its own, then the dates the rest of the year shares. The calendar file puts January’s pace, focus days, reset days and turning points in your calendar app. Neither carries a birth date, time or place.',

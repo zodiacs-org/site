@@ -44,7 +44,7 @@
  *   npm run data:og -- --only-localized-home-art-cards # the es, fr, it and pt homepage art cards alone, on the v6 hero poster (v8, JPEG)
  *   npm run data:og -- --only-year-sky-card # Your 2027 sky's card (year-sky/v1, JPEG)
  *   npm run data:og -- --only-good-days-card # the good day finder's card (good-days/v1, JPEG)
- *   npm run data:og -- --only-yearbook-card # the 2027 almanac's card (yearbook/v1, JPEG)
+ *   npm run data:og -- --only-yearbook-card # the 2027 almanac's card (yearbook/v2, JPEG)
  *   npm run data:og -- --only-events      # the events hub card, and a card for each published event page that has none
  *   npm run data:og -- --review-people-identities # reviewed identity cards, artifacts only
  *
@@ -58,6 +58,7 @@ import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { createRequire } from 'node:module';
+import { Body, Ecliptic, GeoVector, MakeTime } from 'astronomy-engine';
 import sharp from 'sharp';
 import { tiltedRingSvg } from '../src/lib/brand-lockup.mjs';
 import {
@@ -279,6 +280,7 @@ const INK = '#EEF1F7';
 const INK2 = '#C6CCDA';
 const MUTED = '#8E96AB';
 const VOID = '#060709';
+const VOID_1 = '#0A0C11';
 const HAIR = 'rgba(198, 204, 218, 0.10)';
 
 // ── The brand lockup (DESIGN.md, "Brand Lockup") ───────────────────────
@@ -313,7 +315,7 @@ function lockupFooter(footer, className = 'footer') {
  * the Registry cards whose bytes are pinned: the legacy registry.png and the
  * twelve lot plates the immutable Registry v3 family is built from.
  */
-function shell(body, footer, { centered = false, legacyFooter = false } = {}) {
+function shell(body, footer, { centered = false, legacyFooter = false, rule = HAIR } = {}) {
   return `<!doctype html>
 <html><head><meta charset="utf-8"><style>${legacyFooter ? '' : LOCKUP_FACES}
   @font-face { font-family: 'EB Garamond'; font-weight: 500; src: url(${FONTS.serif500}) format('woff2'); }
@@ -337,7 +339,7 @@ function shell(body, footer, { centered = false, legacyFooter = false } = {}) {
     ${centered ? 'justify-content: center; text-align: center;' : 'justify-content: space-between;'}
     gap: 48px;
   }
-  .rule { position: absolute; left: 88px; right: 88px; bottom: 84px; height: 1px; background: ${HAIR}; }
+  .rule { position: absolute; left: 88px; right: 88px; bottom: 84px; height: 1px; background: ${rule}; }
   .footer {
     position: absolute;
     left: 88px;
@@ -1136,48 +1138,103 @@ function goodDaysCard(copy = OG_EN.goodDays) {
 }
 
 /**
- * The 2027 almanac's card (OG_EN.yearbook): its headline and a line on the
- * left, and on the right the almanac's mark as the page draws it
- * (src/components/yearbook/AlmanacEmblem.tsx): a ring, the meridian, the
- * ecliptic tilted at the obliquity and a level horizon around the observer,
- * with the twelve month marks in the hue of the sign the Sun holds for most
- * of each month (MONTH_SEASON_SIGNS in src/lib/yearbook/edition.ts), all at
- * one length, since the card reads no chart, and each month's initial
- * outside its mark. The footer carries the brand's own lockup.
+ * The 2027 almanac's card (OG_EN.yearbook, v2, 2026-12-18), in the same frame
+ * as Your 2027 sky's and the good day finder's: its headline and a line on
+ * the left, and on the right the almanac's plate drawn large, ringed by the
+ * twelve sign discs (the 400px tier).
+ *
+ * The plate is the page's (src/components/yearbook/scenes/meridian-plate.ts):
+ * a dark globe with a bezel of 144 ticks, the meridian, the ecliptic tilted
+ * at the obliquity, a level horizon around the observer, and the orbits of
+ * Jupiter, Saturn and Uranus, each bead where the planet stands at the middle
+ * of 2027. The eclipses and Mercury's retrogrades of 2027 sit at their own
+ * dates (src/data/eclipses.json, src/data/sky.json). Each month's arc wears
+ * the hue of the sign the Sun holds for most of it (MONTH_SEASON_SIGNS in
+ * src/lib/yearbook/edition.ts), January opening at twelve o'clock, and that
+ * sign's disc stands over it. The v1 card stays published for links already
+ * shared.
  */
-const YEARBOOK_EMBLEM = 440;
+const YEARBOOK_YEAR = 2027;
+const YEARBOOK_STAGE = 500;
+const YEARBOOK_DISC = 68;
 const YEARBOOK_SEASON_SIGNS = ['capricorn', 'aquarius', 'pisces', 'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius'];
-const YEARBOOK_MONTH_INITIALS = ['J', 'F', 'M', 'A', 'M', 'J', 'J', 'A', 'S', 'O', 'N', 'D'];
+/** Each slow planet's orbit on the globe, and the sign whose hue its bead wears (PLANET_SIGN in src/lib/yearbook/sky-marks.ts). */
+const YEARBOOK_ORBITS = [[Body.Jupiter, 116, 'sagittarius'], [Body.Saturn, 90, 'capricorn'], [Body.Uranus, 64, 'aquarius']];
+const YEARBOOK_ECLIPSES = JSON.parse(await readFile(resolve(root, 'src/data/eclipses.json'), 'utf8')).eclipses
+  .filter((eclipse) => eclipse.peak.startsWith(`${YEARBOOK_YEAR}-`));
+const YEARBOOK_LOOPS = JSON.parse(await readFile(resolve(root, 'src/data/sky.json'), 'utf8')).retrogrades
+  .filter((loop) => loop.planet === 'Mercury' && loop.from.startsWith(`${YEARBOOK_YEAR}-`));
+/** A month's place on the plate in radians, January opening at twelve o'clock (plateAngle in sky-marks.ts). */
+const yearbookMonthAngle = (position) => (position / 12) * Math.PI * 2 - Math.PI / 2;
+/** An instant's place on the plate: its month, and how far through the month it falls. */
+function yearbookAngle(iso) {
+  const at = new Date(iso);
+  const month = at.getUTCMonth();
+  const start = Date.UTC(YEARBOOK_YEAR, month, 1);
+  return yearbookMonthAngle(month + (at.getTime() - start) / (Date.UTC(YEARBOOK_YEAR, month + 1, 1) - start));
+}
 function yearbookCard(copy = OG_EN.yearbook) {
-  const centre = 120;
-  const ring = 84;
-  const from = 92;
-  const length = 13;
+  const centre = YEARBOOK_STAGE / 2;
+  const ring = 150;
+  const seasonRing = 168;
+  const discRing = centre - YEARBOOK_DISC / 2;
   const hue = (slug) => SIGNS.find((s) => s.slug === slug).hue;
-  const marks = YEARBOOK_SEASON_SIGNS.map((slug, index) => {
-    const angle = ((index * 30 - 90) * Math.PI) / 180;
-    const at = (radius) => [centre + radius * Math.cos(angle), centre + radius * Math.sin(angle)].map((value) => value.toFixed(2));
-    const [x1, y1] = at(from);
-    const [x2, y2] = at(from + length);
-    const [tx, ty] = at(from + length + 11);
-    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${hue(slug)}" stroke-width="3.6" stroke-linecap="round" />`
-      + `<text x="${tx}" y="${ty}" text-anchor="middle" dominant-baseline="central" font-family="JetBrains Mono" font-size="7.4" letter-spacing="0.04em" fill="${MUTED}">${YEARBOOK_MONTH_INITIALS[index]}</text>`;
+  const line = (alpha) => `rgba(198, 204, 218, ${alpha})`;
+  const point = (radius, angle) => [centre + radius * Math.cos(angle), centre + radius * Math.sin(angle)];
+  const at = (radius, angle) => point(radius, angle).map((value) => value.toFixed(2));
+  const arc = (radius, from, to) => {
+    const [x1, y1] = at(radius, from);
+    const [x2, y2] = at(radius, to);
+    return `M${x1} ${y1}A${radius} ${radius} 0 0 1 ${x2} ${y2}`;
+  };
+  const ticks = Array.from({ length: 144 }, (_, step) => {
+    const weight = step % 12 === 0 ? 2 : step % 4 === 0 ? 1 : 0;
+    const [x1, y1] = at(ring, yearbookMonthAngle(step / 12));
+    const [x2, y2] = at(ring + [5, 7, 10][weight], yearbookMonthAngle(step / 12));
+    return `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${line([0.28, 0.42, 0.7][weight])}" stroke-width="1" />`;
   }).join('');
-  const emblem = `<svg viewBox="-24 -24 288 288" width="${YEARBOOK_EMBLEM}" height="${YEARBOOK_EMBLEM}" style="display: block; overflow: visible;">
-    <circle cx="${centre}" cy="${centre}" r="${ring}" fill="none" stroke="rgba(198, 204, 218, 0.34)" stroke-width="1" />
-    <ellipse cx="${centre}" cy="${centre}" rx="24" ry="${ring}" fill="none" stroke="rgba(198, 204, 218, 0.22)" stroke-width="1" />
-    <ellipse cx="${centre}" cy="${centre}" rx="${ring}" ry="34" transform="rotate(-23.44 ${centre} ${centre})" fill="none" stroke="#7A8397" stroke-width="1" stroke-dasharray="2 4" opacity="0.9" />
-    <ellipse cx="${centre}" cy="${centre}" rx="${ring}" ry="19" fill="none" stroke="#8E96AB" stroke-width="1.2" />
-    <circle cx="${centre}" cy="${centre}" r="2.6" fill="${INK2}" />
-    ${marks}
+  const seasons = YEARBOOK_SEASON_SIGNS.map((slug, index) => `<path d="${arc(seasonRing, yearbookMonthAngle(index + 0.09), yearbookMonthAngle(index + 0.91))}" fill="none" stroke="${hue(slug)}" stroke-width="3.4" stroke-linecap="round" />`).join('');
+  // A point on an orbit seen at the page plate's own tilt: flattened, turned by the obliquity.
+  const tilt = (-23.44 * Math.PI) / 180;
+  const midYear = MakeTime(new Date(Date.UTC(YEARBOOK_YEAR, 6, 2, 12)));
+  const orbits = YEARBOOK_ORBITS.map(([body, radius, slug]) => {
+    const lon = ((Ecliptic(GeoVector(body, midYear, true)).elon - 90) * Math.PI) / 180;
+    const [x, y] = [radius * Math.cos(lon), radius * 0.44 * Math.sin(lon)];
+    const cx = (centre + x * Math.cos(tilt) - y * Math.sin(tilt)).toFixed(2);
+    const cy = (centre + x * Math.sin(tilt) + y * Math.cos(tilt)).toFixed(2);
+    return `<ellipse cx="${centre}" cy="${centre}" rx="${radius}" ry="${radius * 0.44}" transform="rotate(-23.44 ${centre} ${centre})" fill="none" stroke="${line(0.22)}" stroke-width="1" />
+    <circle cx="${cx}" cy="${cy}" r="5.4" fill="${hue(slug)}" />`;
+  }).join('');
+  const loops = YEARBOOK_LOOPS.map((loop) => `<path d="${arc(ring - 11, yearbookAngle(loop.from), yearbookAngle(loop.to))}" fill="none" stroke="${hue('gemini')}" stroke-width="2.6" stroke-linecap="round" />`).join('');
+  const eclipses = YEARBOOK_ECLIPSES.map((eclipse) => {
+    const [x, y] = at(ring, yearbookAngle(eclipse.peak));
+    const body = `<circle cx="${x}" cy="${y}" r="9.5" fill="${VOID}" />`;
+    return eclipse.type === 'solar'
+      ? `${body}<circle cx="${x}" cy="${y}" r="7" fill="${hue(eclipse.sign)}" /><circle cx="${x}" cy="${y}" r="3.2" fill="${VOID}" />`
+      : `${body}<circle cx="${x}" cy="${y}" r="5.8" fill="none" stroke="${hue(eclipse.sign)}" stroke-width="2.4" />`;
+  }).join('');
+  const discs = YEARBOOK_SEASON_SIGNS.map((slug, index) => {
+    const [x, y] = point(discRing, yearbookMonthAngle(index + 0.5)).map((value) => (value - YEARBOOK_DISC / 2).toFixed(1));
+    return `<img src="${ART.icons[slug]}" width="${YEARBOOK_DISC}" height="${YEARBOOK_DISC}" alt=""
+      style="position: absolute; left: ${x}px; top: ${y}px; width: ${YEARBOOK_DISC}px; height: ${YEARBOOK_DISC}px; display: block;" />`;
+  }).join('');
+  const plate = `<svg viewBox="0 0 ${YEARBOOK_STAGE} ${YEARBOOK_STAGE}" width="${YEARBOOK_STAGE}" height="${YEARBOOK_STAGE}" style="position: absolute; inset: 0; display: block;">
+    <circle cx="${centre}" cy="${centre}" r="${ring}" fill="${VOID_1}" />
+    <ellipse cx="${centre}" cy="${centre}" rx="43" ry="${ring}" fill="none" stroke="${line(0.22)}" stroke-width="1" />
+    <ellipse cx="${centre}" cy="${centre}" rx="${ring}" ry="61" transform="rotate(-23.44 ${centre} ${centre})" fill="none" stroke="${MUTED}" stroke-width="1.4" stroke-dasharray="3 5" />
+    ${orbits}
+    <ellipse cx="${centre}" cy="${centre}" rx="${ring}" ry="34" fill="none" stroke="${INK2}" stroke-width="1.8" />
+    <circle cx="${centre}" cy="${centre}" r="${ring}" fill="none" stroke="${INK2}" stroke-width="1.8" />
+    ${ticks}${seasons}${loops}${eclipses}
+    <circle cx="${centre}" cy="${centre}" r="4.6" fill="${INK}" />
   </svg>`;
   const body = `
-  <div style="position: absolute; left: 88px; top: 0; bottom: 96px; width: 600px; display: flex; flex-direction: column; justify-content: center; z-index: 2;">
-    <div class="display" style="font-size: 108px; line-height: 0.98; letter-spacing: -0.01em; max-width: 560px;">${escapeHtml(copy.title)}</div>
-    <div style="margin-top: 28px; font-size: 29px; line-height: 1.38; letter-spacing: -0.01em; color: ${INK2}; max-width: 22ch; text-wrap: balance;">${escapeHtml(copy.line)}</div>
+  <div style="position: absolute; left: 88px; top: 0; bottom: 96px; width: 540px; display: flex; flex-direction: column; justify-content: center; z-index: 2;">
+    <div class="display" style="font-size: 116px; line-height: 0.96; letter-spacing: -0.01em;">${escapeHtml(copy.title)}</div>
+    <div style="margin-top: 30px; font-size: 28px; line-height: 1.4; letter-spacing: -0.01em; color: ${INK2}; max-width: 500px; text-wrap: balance;">${escapeHtml(copy.line)}</div>
   </div>
-  <div style="position: absolute; right: 72px; top: ${Math.round((534 - YEARBOOK_EMBLEM) / 2) + 4}px; width: ${YEARBOOK_EMBLEM}px; height: ${YEARBOOK_EMBLEM}px;">${emblem}</div>`;
-  return shell(body, `zodiacs.org${copy.path}`);
+  <div style="position: absolute; right: 78px; top: ${Math.round((546 - YEARBOOK_STAGE) / 2)}px; width: ${YEARBOOK_STAGE}px; height: ${YEARBOOK_STAGE}px;">${plate}${discs}</div>`;
+  return shell(body, 'zodiacs.org', { rule: 'rgba(198, 204, 218, 0.14)' });
 }
 
 const LOTS = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
@@ -1899,6 +1956,7 @@ if (process.argv.includes('--only-good-days-card')) {
 // exactly as published.
 if (process.argv.includes('--only-yearbook-card')) {
   console.log('Rendering the 2027 almanac card…');
+  for (const s of SIGNS) ART.icons[s.slug] = await b64(`public/assets/zodiac-icons/400/${s.slug}.webp`, 'image/webp');
   const raw = await capture(yearbookCard());
   await browser.close();
   const bytes = await sharp(raw).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
