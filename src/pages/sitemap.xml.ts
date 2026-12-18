@@ -1015,6 +1015,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
     .map((loc) => [loc, '2026-12-16'] as const),
   // Homepage cards for the 2027 Almanac and sharing tools.
   ['/', '2026-12-17'] as const,
+  // Swift quickstart and the server card exception to the hosted server's Origin rule.
+  ...['/developers/ai/', '/developers/mcp/'].map((loc) => [loc, '2026-12-18'] as const),
   // The first technical essay, on where tzdb 2025c and the time atlas's clocks disagree, plus the Time Atlas link
   // to the public tz@iana.org archive thread, on the day of the daily edition it was built with, last so it wins.
   ...['/developers/docs/', '/developers/docs/historical-time-zones-france-us-1870-1919/', '/developers/time-atlas/']
