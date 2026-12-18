@@ -16,7 +16,7 @@ const root = process.cwd();
 const guides = JSON.parse(await readFile(resolve(root, 'src/data/developer-guides.json'), 'utf8'));
 const candidate = JSON.parse(await readFile(resolve(root, 'src/data/platform-engine-candidate.json'), 'utf8'));
 const code = (slug) => guides.find((guide) => guide.slug === slug).sections.find((section) => section.code).code.source;
-assert.equal(guides.length, 25);
+assert.equal(guides.length, 26);
 assert.equal(new Set(guides.map((guide) => guide.slug)).size, guides.length);
 const scratch = await mkdtemp(join(tmpdir(), 'zodiacs-developer-guides-'));
 const outcomes = [];

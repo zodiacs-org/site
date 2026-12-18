@@ -1585,8 +1585,8 @@ describe('the 2027 almanac’s cover card', () => {
     });
 
     it('shares the device layout, including real sign discs, safe baselines, marks and the final tilted ring', async () => {
-      expect(COVER_PLATE).toEqual({ left: 240, top: 490, size: 600 });
-      expect(COVER_STRIP).toEqual({ left: 90, top: 1366, bottom: 1478, width: 900 });
+      expect(COVER_PLATE).toEqual({ left: 268, top: 584, size: 544 });
+      expect(COVER_STRIP).toEqual({ left: 90, top: 1408, bottom: 1520, width: 900 });
       const queries = [YEAR, JANUARY, JANUARY_STORY, LONG, 's=aries&m=cancer&v=0.0&p=0&c=55', 's=pisces&m=virgo&r=gemini&v=3.1&p=0,10,5,5,5,5,5,5,5,5,5,10&c=70'];
       for (const query of queries) {
         const share = cover(query);
@@ -1626,7 +1626,7 @@ describe('the 2027 almanac’s cover card', () => {
         const ring = [...markup.matchAll(/<circle [^>]*fill="(#[0-9A-Fa-f]{6})" opacity="[\d.]+"/gu)].slice(-12);
         expect(ring.map((match) => match[1])).toEqual(tiltedRingDots(share.sun).map((dot) => dot.fill));
         if (query === LONG) expect(markup.match(/>Sagittarius</gu)).toHaveLength(3);
-        for (const [baseline, size, foot] of [[COVER_LINES.kicker, 42, 0.1455], [COVER_LINES.title, 144, 0.1455],
+        for (const [baseline, size, foot] of [[COVER_LINES.kicker, 38, 0.1455], [COVER_LINES.title, 134, 0.1455],
           [COVER_LINES.score, 124, 0.1455], [COVER_LINES.tier, 80, 0.1455], [COVER_LINES.basis, 26, 0.112]]) {
           expect(markup).toContain(`top:${Math.round((baseline - size * (1 - foot)) * 100) / 100}px`);
         }
