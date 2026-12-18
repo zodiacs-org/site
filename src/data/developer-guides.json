@@ -968,5 +968,85 @@
         "url": "https://github.com/zodiacs-org/site/blob/main/docs/platform/programme/LEDGER.md"
       }
     ]
+  },
+  {
+    "slug": "historical-time-zones-france-us-1870-1919",
+    "title": "Where tzdb 2025c and the clocks of France and the US disagree, 1870 to 1919",
+    "description": "The time atlas records the civil clocks of 21 places in France and the United States from 1870 to 1919; this guide goes through where it differs from tzdb 2025c, the one difference it finds to be an apparent error in tzdb, and how to check each from its sources.",
+    "installation": false,
+    "sections": [
+      {
+        "heading": "Why 1870 to 1919 is hard to look up",
+        "paragraphs": [
+          "Between 1870 and 1919 the time on a clock depended on whose clock it was. Before a country fixed a legal time, each town kept its own time, usually the mean time of its longitude. Railways kept theirs: in France they ran on Paris time, and a Senate debate of 1891 puts the time of Brest 27 minutes behind it. Standard time then came in steps, and not on one day for everyone: the American railroads changed at noon on 18 November 1883, and some cities followed days or months later.",
+          "tzdb, the IANA time zone database, divides the world into zones whose clocks have all agreed since 1970. Its own notes on its scope say that before 1970 a zone's entries often hold for only a small part of the region it stands for, that railway time was kept by the railway companies and church-clock time used for birth certificates, and that it is not designed for every past time everywhere.",
+          "So Europe/Paris gives every French town the mean time of Paris, 9 minutes 21 seconds ahead of Greenwich, until 1911, and America/New_York and America/Chicago give every place in them the mean time of New York or of Chicago until noon on 18 November 1883. Between 1870 and 1919, a birth time read off a town's clock can differ from the zone's reading by minutes, and at times by an hour or two.",
+          "The Zodiacs time atlas records what the civil clocks of 21 places read from 1 January 1870 to the end of 1919: 12 in France, Strasbourg and Metz included, and 9 in the United States. A city of the United States is in it only where a primary source for its own change was found and read on a page image. Each of its 59 rules cites a primary source and carries a flag: 27 are documented, 26 inferred and 6 uncertain. Its 66 citations are laws, decrees, parliamentary debates, a ministerial decision, railway and municipal notices and, for the most part, newspaper reports, and each excerpt was transcribed from the page image.",
+          "The atlas compares each place with tzdb 2025c, backzone included, over the same years, and tzdb is the base of that comparison, not a source. Of 287 periods, 178 agree, one differs by less than a second and 108 differ by a second or more, each matched by exactly one of 11 explanations. Nine of the explanations make no finding about tzdb: their differences come from one zone standing for a whole region, from towns that changed their clocks on other days than the law or the railways, and from city times that the reports of the day measure in whole minutes. One finds a difference between a law's instant and tzdb's entry for Berlin in 1893, which it does not show to be an error. One finds an apparent error in tzdb."
+        ]
+      },
+      {
+        "heading": "The apparent error: when French summer time ended, 1916 to 1919",
+        "paragraphs": [
+          "tzdb's Rule France ends summer time in 1916, 1917, 1918 and 1919 at Oct Sun>=1 23:00s, which is 23:00 UTC on 1 October 1916, 7 October 1917, 6 October 1918 and 5 October 1919: the end of the Sunday on which each decree restores normal time. The decrees, in the Journal officiel of 11 June 1916, 21 March 1917, 1 March 1918 and 11 February 1919, name only that date.",
+          "The papers of the time put the change at the start of that Sunday. On 30 September 1916 Le Petit Parisien told its readers that all public clocks, the railways', the post offices' and the communes' among them, would be set back an hour at one in the morning, and that one o'clock had been chosen rather than 23:59 so as not to cause confusion. In 1917 Le Petit Journal and Le Petit Parisien had the clocks set back within the hour after midnight on 7 October.",
+          "For 1918 the source is the instructions to the railway networks, printed in Le Petit Parisien on 4 October, which set all clocks back an hour at one in the morning on 6 October; that the other clocks changed at that hour is the atlas's inference, and it flags the 1918 rules inferred. In 1919 Le Petit Journal of 5 October printed a note from the under-secretariat of state for transport: at one o'clock, legal time would be set back sixty minutes, to 0:00.",
+          "Read that way, the rule would be Oct Sun>=1 0:00s, 23 hours earlier. The atlas ends summer time 23 hours before tzdb does in each of the four years, at the ten places that were French throughout and in 1919 at Strasbourg and Metz too: 42 periods of 23 hours in which tzdb's offset is an hour ahead of the atlas's. The starts agree. At 10:00 by the clocks of Paris on 1 October 1916, tzdb reads 09:00 UTC and the atlas 10:00 UTC.",
+          "@zodiacs/engine ships the zone histories of tzdb 2026f for dates before 1970. That release still has the same rule in its europe file: Rule France 1916 1919 - Oct Sun>=1 23:00s 0 -. Version 0.1.0 of the atlas, released on 28 September 2026, records the finding as not yet sent to the tz project. A report of it went to the tz mailing list, tz@iana.org, on 16 December 2026, and the list's public archive holds it."
+        ]
+      },
+      {
+        "heading": "Four cases of scope, not error",
+        "paragraphs": [
+          "No other explanation finds an error in tzdb. Most come from its scope, one history for each zone, or from the gap between a town's civil clocks and its railway's. The others come from city times that reports give in whole minutes and, for Berlin in 1893, from the instant a law names. Four cases show the first two kinds.",
+          "Strasbourg, 1870 to 1919. The city was French until 1871, German until November 1918 and French again after. tzdb has no zone for Alsace-Lorraine, so Europe/Paris gives Strasbourg the time of Paris throughout. The atlas follows the city's own clocks: its mean time, about 31 minutes ahead of Greenwich, until Mid-European time became local time on 1 April 1892, when the cathedral clock struck midnight and, barely a minute later, half past twelve; legal time under the Reich law of 12 March 1893 from 1 April that year; and German summer time in 1916, 1917 and 1918. From 30 April to 14 June 1916, for one, Strasbourg's clocks were two hours ahead of Greenwich while Europe/Paris gives it Greenwich time. Of the 18,261 days from 1870 to the end of 1919, the two differ for about 17,856, in 15 periods.",
+          "The return to France left five minutes more. At noon on 21 November 1918 the city's public clocks were set back to 11:05, five minutes ahead of Greenwich, by a municipal notice, and on 16 December a reader's letter in Der Elsässer still found the station clock five minutes behind them. tzdb has French legal time there, which was Greenwich time. When the five minutes ended is not known: the atlas keeps them until summer time began on the night of 1 March 1919 and flags both rules uncertain.",
+          "Paris, street clocks and station clocks, 1891 to 1911. For Paris itself the atlas and Europe/Paris agree from 1870 until summer time ended in 1916. Its stations kept another time. The law of 14 March 1891 made Paris mean time, 9 minutes 21 seconds ahead of Greenwich, the legal time of all France, and in Paris the clocks did not change; but under the Orléans company's instruction of 1875 the dials inside its stations ran a constant five minutes slow, while the clocks outside showed Paris mean time. The atlas has this stated for the Orléans company in 1875 and for the railways generally up to 10 March 1911, assumes it for the other companies and the years between, and flags the rule inferred.",
+          "The law of 9 March 1911 set legal time back 9 minutes 21 seconds, to Greenwich time, and the État railways' notice of the next day removed the five minutes at the same midnight: Le Petit Journal reported that the station dials, five minutes slow already, had only 4 minutes 21 seconds to lose. The comparison reads civil clocks only, so the station clocks make no difference in it, but by the atlas's rule a time read off one before 11 March 1911 was five minutes behind the street's.",
+          "Washington, 1883 to 1884. tzdb puts Washington on Eastern time from noon on 18 November 1883, when the railroads changed, but the city's own clocks did not all follow. The next day the Evening Star reported that the clocks in the up-town departments had not been changed, that businesses with no connection to the railroads would keep the old time, and that the fire-alarm bells were to strike one at Eastern noon and, 8 minutes 12 seconds later, the usual twelve. The District's legal time became the mean time of the 75th meridian only with the act of 13 March 1884. The atlas keeps Washington time, 8 minutes 12 seconds behind Eastern, until then, and flags the period uncertain, because the railroads and the businesses that dealt with them used Eastern time from November.",
+          "Providence, Saint Paul and Minneapolis, November 1883. Other cities took standard time on days of their own, after the railroads. Providence adopted it on Tuesday 20 November; the Pawtucket Gazette and Chronicle wrote that the Providence authorities, as in other important matters, procrastinated. Saint Paul and Minneapolis adopted it on Sunday 25 November. tzdb changes all three on 18 November, so for those days the atlas keeps each city's own time: Providence's, 14 minutes 40 seconds ahead of Eastern time, and Saint Paul's, 12 minutes 8 seconds behind Central, figures taken from the reports of the change and flagged inferred, and Minneapolis's, 13 minutes 3 seconds behind Central from its longitude, also flagged inferred.",
+          "Some well-known cases are outside the atlas. Detroit, which tzdb keeps on local time until 1905, is not covered because no primary source was found for it, and the atlas has no place in Arizona."
+        ]
+      },
+      {
+        "heading": "Check the data, or read a birth time with it",
+        "paragraphs": [
+          "The atlas is published under CC BY 4.0 at /developers/time-atlas/0.1.0/, each file copied byte for byte from the engine repository's atlas at commit 7307665 and listed in files.json with its size and SHA-256. The time atlas page shows every period with its rule, flag and both offsets, each difference with its explanation and every rule with its reasons, and tzdb/differences.json and TZDB-DIFFERENCES.md hold the comparison.",
+          "To check a rule, follow its citations. Each gives its source's title, date and page or column and links to it on Gallica, the Library of Congress or the Internet Archive, and the data files keep the excerpts. In the engine repository at that commit, check.mjs rebuilds the comparison and fails if either published comparison file differs. A correction is proposed in zodiacs-org/engine; an accepted one makes a new rule version and a new atlas version at its own path, and the files of 0.1.0 do not change.",
+          "To read a birth time with the atlas, send the local date, time and zone to the compute API's time endpoint, POST https://zodiacs.org/api/v1/time, with atlasPlace naming one of the 21 places, which must lie in that zone. The answer gives tzdb's instant and, beside it, the atlas's reading: each instant with the rule applied, its flag and reasons and its citations, and how many seconds the atlas's first instant is from tzdb's. For 12:00 on 1 June 1916 in Europe/Paris with atlasPlace fr-strasbourg, tzdb's instant is 12:00 UTC and the atlas's 10:00 UTC, by the documented rule de-summer-1916, so the answer gives -7200 seconds.",
+          "The compute API is a hosted service, so the request leaves your machine. The local MCP adapter's resolve_birth_time reads the same atlas in the same way on the machine it runs on, and makes no request."
+        ]
+      }
+    ],
+    "links": [
+      {
+        "label": "Historical time atlas",
+        "url": "/developers/time-atlas/"
+      },
+      {
+        "label": "Compute API",
+        "url": "/developers/compute/"
+      },
+      {
+        "label": "Local MCP server",
+        "url": "/developers/mcp/"
+      },
+      {
+        "label": "The atlas in the engine repository",
+        "url": "https://github.com/zodiacs-org/engine/tree/7307665bdbc432269fdac006104f661be16000bc/atlas"
+      },
+      {
+        "label": "tzdb 2026f europe file",
+        "url": "https://data.iana.org/time-zones/tzdb-2026f/europe"
+      },
+      {
+        "label": "tzdb 2026f theory and scope",
+        "url": "https://data.iana.org/time-zones/tzdb-2026f/theory.html"
+      },
+      {
+        "label": "Report to the tz mailing list (16 December 2026)",
+        "url": "https://lists.iana.org/hyperkitty/list/tz@iana.org/thread/7VPYAZLLTTCIJMJF2ZHJLSVRHADMW4UH/"
+      }
+    ]
   }
 ]
