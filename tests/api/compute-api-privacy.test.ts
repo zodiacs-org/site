@@ -542,6 +542,8 @@ describe('the site and the compute API', () => {
       // check_sky_fact's next turn (0.7.3) finds a planet's next station with the same station search, server-side;
       // the card's module (sky-fact.ts) never imports it.
       'src/ai-tools/features/sky-fact-station.ts',
+      // The hosted MCP server cards share only the per-address rate-limit constant, server-side; they calculate nothing.
+      'src/ai-tools/server-card.ts', 'src/ai-tools/server-card.test.ts',
     ]);
     // The local MCP adapter bundles the compute API's own parsers and
     // calculations into examples/mcp-server/server.mjs and runs them on the
