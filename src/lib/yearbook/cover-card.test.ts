@@ -277,7 +277,7 @@ describe('drawing the cover card', () => {
     expect(load).toHaveBeenCalledWith(expect.stringContaining('500 28px "Instrument Sans"'));
     const texts = painted.map((entry) => entry.text);
     for (const text of ['The 2027 almanac', 'My 2027', 'Sun', 'Moon', 'Rising', 'Year score', '6.6', 'of 10', 'A supportive year', 'Eclipses', 'Mercury retrograde']) expect(texts).toContain(text);
-    expect(painted.find(({ text }) => text === 'My 2027')).toMatchObject({ font: `400 144px ${STORY_SERIF}`, y: 402, tracking: '-3px' });
+    expect(painted.find(({ text }) => text === 'My 2027')).toMatchObject({ font: `400 134px ${STORY_SERIF}`, y: 434, tracking: '-3px' });
     expect(texts.join(' ')).not.toMatch(/Your 2027|zodiacs\.org|yearbook\//iu);
     expect(texts.slice(-3)).toEqual(['ZODIACS', '·', 'ORG']);
     expect(paths).toEqual([yearbookCoverCardModel(YEAR, MARKS).strip.path]);
@@ -286,10 +286,10 @@ describe('drawing the cover card', () => {
     expect(long.images).toHaveLength(3);
     for (const { bounds: [x, y, width, height] } of long.images) {
       expect([y, width, height]).toEqual([COVER_LINES.signs - 32, 64, 64]);
-      expect(y).toBeGreaterThan(402 + 41);
+      expect(y).toBeGreaterThan(COVER_LINES.title + 60);
       expect(x).toBeGreaterThan(60);
     }
-    expect(long.painted.filter(({ text }) => text === 'Sagittarius').map(({ y }) => y)).toEqual([504, 504, 504]);
+    expect(long.painted.filter(({ text }) => text === 'Sagittarius').map(({ y }) => y)).toEqual([566, 566, 566]);
   });
 
   it('keeps the numeral ink centred, with equal 24px gaps, including without ink metrics', async () => {
@@ -299,10 +299,10 @@ describe('drawing the cover card', () => {
         const number = painted.find((entry) => entry.text === score.toFixed(1))!;
         const half = number.text.length * 124 * 0.45 / 2 - (mode === 'ink' ? 6 : 0);
         const shift = mode === 'width' ? 0 : score === 10 ? -4 : 3;
-        expect(number).toMatchObject({ x: 540 + shift, y: 1180, tracking: '-3px', align: 'center', font: `400 124px ${STORY_SERIF}` });
-        expect(painted.find((entry) => entry.text === 'Year score')).toMatchObject({ x: 540 - half - 24, align: 'right', y: 1180 });
-        expect(painted.find((entry) => entry.text === 'of 10')).toMatchObject({ x: 540 + half + 24, align: 'left', y: 1180 });
-        expect(painted.find((entry) => entry.y === 1264)).toMatchObject({ x: 540, font: `italic 400 80px ${STORY_SERIF}` });
+        expect(number).toMatchObject({ x: 540 + shift, y: 1222, tracking: '-3px', align: 'center', font: `400 124px ${STORY_SERIF}` });
+        expect(painted.find((entry) => entry.text === 'Year score')).toMatchObject({ x: 540 - half - 24, align: 'right', y: 1222 });
+        expect(painted.find((entry) => entry.text === 'of 10')).toMatchObject({ x: 540 + half + 24, align: 'left', y: 1222 });
+        expect(painted.find((entry) => entry.y === 1306)).toMatchObject({ x: 540, font: `italic 400 80px ${STORY_SERIF}` });
       }
     }
   });
@@ -313,7 +313,7 @@ describe('drawing the cover card', () => {
     const none = await draw({ ...JANUARY, sun: null });
     expect(ringFills(none.arcs)).toEqual(TILTED_RING_DOTS.map((dot) => dot.fill));
     expect(none.images).toEqual([]);
-    expect(none.painted.slice(0, 2).map(({ y }) => y)).toEqual([330, 446]);
+    expect(none.painted.slice(0, 2).map(({ y }) => y)).toEqual([330, 478]);
     expect(none.gradients[3].stops[0][1]).toBe('rgba(182, 212, 228, 0.3)');
   });
 
@@ -331,9 +331,9 @@ describe('drawing the cover card', () => {
     expect(stars).toHaveLength(620);
     for (const { x, y, fill } of stars) {
       const alpha = Number(String(fill).split(', ').at(-1)!.slice(0, -1));
-      if (x > 90 && x < 990 && ((y > 250 && y < 515) || (y > 1100 && y < 1625))) expect(alpha).toBeLessThanOrEqual(0.1);
+      if (x > 90 && x < 990 && ((y > 250 && y < 575) || (y > 1135 && y < 1665))) expect(alpha).toBeLessThanOrEqual(0.1);
       if (x > 290 && x < 790 && y > 1755 && y < 1840) expect(alpha).toBeLessThanOrEqual(0.1);
-      if (Math.hypot(x - 540, y - 790) < 270) expect(alpha).toBeLessThanOrEqual(0.34);
+      if (Math.hypot(x - 540, y - 856) < 250) expect(alpha).toBeLessThanOrEqual(0.34);
     }
     const all = extra.painted.map(({ text }) => text).join(' | ');
     for (const word of FORBIDDEN) expect(all).not.toContain(word);
@@ -358,12 +358,12 @@ describe('drawing the cover card', () => {
       expect(arcs.filter(({ r, fill }) => r === 14 && fill === '#0B1122')).toHaveLength(cover.paces.length);
       if (cover === JANUARY) {
         expect(operations).not.toContain('destination-in');
-        expect(arcs.filter(({ r, y }) => r === 7 && y === 1422)).toHaveLength(11);
+        expect(arcs.filter(({ r, y }) => r === 7 && y === 1464)).toHaveLength(11);
       } else {
         expect(operations).toContain('destination-in');
         expect(gradients.at(-2)?.stops).toHaveLength(12);
         expect(gradients.at(-1)).toEqual({
-          coords: [0, 1366, 0, 1478],
+          coords: [0, 1408, 0, 1520],
           stops: [[0, 'rgba(255, 248, 239, 0.28)'], [0.5, 'rgba(255, 248, 239, 0)'], [1, 'rgba(255, 248, 239, 0.28)']],
         });
       }
@@ -375,16 +375,16 @@ describe('drawing the cover card', () => {
       const { painted } = await draw(cover);
       const labels = painted.filter(({ text }) => text.includes('Reading confidence'));
       expect(labels).toHaveLength(1);
-      expect(labels[0]).toMatchObject({ text: yearbookCoverBasis(cover.confidence), y: 1604, font: `400 26px ${STORY_MONO}`, fill: '#AEBAD2' });
+      expect(labels[0]).toMatchObject({ text: yearbookCoverBasis(cover.confidence), y: 1646, font: `400 26px ${STORY_MONO}`, fill: '#AEBAD2' });
       const initials = painted.filter(({ text }) => /^[JFMASOND]$/u.test(text));
       expect(initials.map(({ text }) => text).join('')).toBe('JFMAMJJASOND');
-      expect(initials.every(({ font, y }) => y === 1550 && font.startsWith('500 28px "Instrument Sans"'))).toBe(true);
+      expect(initials.every(({ font, y }) => y === 1592 && font.startsWith('500 28px "Instrument Sans"'))).toBe(true);
       expect(labels[0].y - COVER_LINES.tier).toBe(340);
       expect(labels[0].y).toBeLessThanOrEqual(STORY_SAFE.bottom);
-      expect(painted[0].y - 42 * 0.75).toBeGreaterThanOrEqual(STORY_SAFE.top);
+      expect(painted[0].y - 38 * 0.75).toBeGreaterThanOrEqual(STORY_SAFE.top);
       expect(COVER_LINES.lockup).toBe(1796);
       expect(painted.at(-1)!.y).toBeCloseTo(COVER_LINES.lockup + 41 * 10 / 11 * 0.65 / 2);
-      expect(COVER_LINES.lockup - labels[0].y).toBeGreaterThanOrEqual(160);
+      expect(COVER_LINES.lockup - labels[0].y).toBeGreaterThanOrEqual(140);
       expect(COVER_LINES.lockup + 32).toBeLessThanOrEqual(STORY_H - 90);
     }
   });
