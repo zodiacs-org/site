@@ -1512,7 +1512,7 @@ const sitemapPolicy = {
   // +16 for the four sky-calendar hubs translated into es, pt, fr and it.
   // +312 translated compatibility pairs and +1 AI integration candidates page.
   // + one version-bound developer guide page per entry of the shared catalogue, and its index
-  //   (developerGuidePaths, below; 26 with the seven S4 query pages).
+  //   (developerGuidePaths, below; 27 with the seven S4 query pages and the first technical essay).
   // +3 for the English-only occasion cards (/occasions/, milestones, baby shower).
   // +1 for /developers/playground/, the compute API playground.
   // +1 for /developers/conventions/, the conventions registry.

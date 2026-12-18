@@ -1017,6 +1017,10 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/', '2026-12-17'] as const,
   // Swift quickstart and the server card exception to the hosted server's Origin rule.
   ...['/developers/ai/', '/developers/mcp/'].map((loc) => [loc, '2026-12-18'] as const),
+  // The first technical essay, on where tzdb 2025c and the time atlas's clocks disagree, plus the Time Atlas link
+  // to the public tz@iana.org archive thread, on the day of the daily edition it was built with, last so it wins.
+  ...['/developers/docs/', '/developers/docs/historical-time-zones-france-us-1870-1919/', '/developers/time-atlas/']
+    .map((loc) => [loc, '2026-12-18'] as const),
   // One quiet link below the page's own answer to the Zodiacs app in ChatGPT (src/components/ChatGptLink.astro), on
   // the birth chart, compatibility and full moon pages here, with the Spanish and Portuguese birth chart and
   // compatibility pages, on the English and translated Mercury retrograde hubs above, and on the English, Spanish and
