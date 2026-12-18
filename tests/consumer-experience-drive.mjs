@@ -159,7 +159,8 @@ async function readInPlainWords(page, engine, { cards, unknown = false }) {
   // The last thing a finger touches after a reading. The page behind has to be where it was.
   const behind = await page.evaluate(() => scrollY);
   await page.mouse.move(page.viewportSize().width / 2, 500);
-  await page.mouse.wheel(0, 400);
+  // WebKit in phone mode has no wheel.
+  if (page.context().browser().browserType().name() !== 'webkit') await page.mouse.wheel(0, 400);
   // Without a birth time the white button is the test, and the way out is at the top.
   const leave = page.locator('[data-chart-words]').getByRole('button', { name: unknown ? 'Close' : 'Done', exact: true });
   await leave.tap();
