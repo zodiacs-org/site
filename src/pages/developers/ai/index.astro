@@ -1,6 +1,7 @@
 ---
 import Base from '../../../layouts/Base.astro';
 import { AI_ENGINE_QUICKSTART_SOURCE } from '../../../data/ai-engine-quickstart';
+import { AI_SWIFT_PACKAGE_SOURCE, AI_SWIFT_QUICKSTART_SOURCE } from '../../../data/ai-swift-quickstart';
 const title = 'Zodiacs AI Integrations | Zodiacs.org';
 const description = 'Connect an AI assistant to the hosted Zodiacs MCP server, with no account, sign-in or API key, or run the local developer plugin: tools, privacy and installation.';
 // The hosted server's tools, in the order it lists them: one plain line each.
@@ -37,6 +38,7 @@ const initializeCheck = `curl -isS https://zodiacs.org/mcp -H 'Content-Type: app
   -H 'Accept: application/json, text/event-stream' \\
   -d '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"curl","version":"1.0"}}}'`;
 // The engine quickstart lives in src/data/ai-engine-quickstart.ts, where scripts/engine-demo.test.mjs runs it.
+// src/ai-tools/swift-quickstart.test.ts checks both Swift files and can run them on macOS.
 ---
 <Base title={title} description={description} path="/developers/ai/">
   <section class="section container container--narrow ai-page">
@@ -67,8 +69,19 @@ const initializeCheck = `curl -isS https://zodiacs.org/mcp -H 'Content-Type: app
       <pre tabindex="0" role="region" aria-labelledby="connect-http connect-check"><code id="initialize-check">{initializeCheck}</code></pre>
       <button type="button" data-copy="initialize-check" aria-label="Copy the initialize request">Copy</button>
       <p>To calculate on your own machine instead, over stdio and with no network, use the <a href="/developers/mcp/">local MCP adapter</a>.</p>
+      <h3 id="connect-swift">Swift and Apple Intelligence</h3>
+      <p>The <a href="https://github.com/modelcontextprotocol/swift-sdk">MCP Swift SDK</a> connects to the same server. Its bridge to Apple’s Foundation Models framework lets apps use Zodiacs tools on macOS 26 and iOS 26 with Apple Intelligence turned on.</p>
+      <p>To try it from a Mac, use Swift 6.2.3 or later and version 1.0.0 or later of the SDK. In an empty folder, save <span id="connect-swift-package">the package manifest</span> as <code>Package.swift</code>.</p>
+      <pre tabindex="0" role="region" aria-labelledby="connect-swift connect-swift-package"><code id="swift-package">{AI_SWIFT_PACKAGE_SOURCE}</code></pre>
+      <button type="button" data-copy="swift-package" aria-label="Copy the Package.swift file">Copy</button>
+      <p>Save <span id="connect-swift-example">the command-line program</span> as <code>Sources/SkyQuestion/main.swift</code>. Run <code>swift run</code> from the folder containing <code>Package.swift</code> to ask whether Mercury is retrograde today.</p>
+      <pre tabindex="0" role="region" aria-labelledby="connect-swift connect-swift-example"><code id="swift-quickstart">{AI_SWIFT_QUICKSTART_SOURCE}</code></pre>
+      <button type="button" data-copy="swift-quickstart" aria-label="Copy the Swift program">Copy</button>
+      <p>Give the session only the tools your app needs. Each definition takes up space in the session, and the full list can make the request too long. This example selects three tools.</p>
+      <p>Before connecting, the program tries to read the server’s name, version and supported protocol versions from its server card. For <code>https://zodiacs.org/mcp</code>, <code>ServerCard.url(forEndpoint:)</code> returns <code>https://zodiacs.org/mcp/server-card</code>. The card uses the MCP Registry name <code>org.zodiacs/astrology</code>, while <code>initialize</code> returns <code>zodiacs</code>. That’s why <code>mismatches(with:)</code> reports only the name.</p>
       <h3 id="origin">Which browsers and hosts it answers</h3>
       <p>The hosted server checks two request headers. The <code>Origin</code> header names the website a browser request comes from. When a request carries one, the server answers only these five: <code>https://chatgpt.com</code>, <code>https://chat.openai.com</code>, <code>https://claude.ai</code>, <code>https://claude.com</code> and <code>https://zodiacs.org</code>. A browser on any other website gets a 403 with <code>origin-not-allowed</code>, and so does its CORS preflight, so a web page elsewhere cannot call the server from a visitor's browser. That is by design. Server-side programs and MCP clients that send no <code>Origin</code> header skip this check, so a desktop assistant, a command-line client or your own backend connects as usual.</p>
+      <p>The server cards at <code>/mcp/server-card</code> and <code>/mcp/de440/server-card</code> are the only exception to the Origin rule. Any website can read these descriptions of the two endpoints.</p>
       <p>The <code>Host</code> header is a separate check. It names the address a request was sent to, and the server answers only <code>zodiacs.org</code> and <code>www.zodiacs.org</code>, plus one exact preview hostname when an operator sets it. Any other address gets a 403 with <code>host-not-allowed</code>, with or without an <code>Origin</code> header.</p>
       <h2 id="engine">Use the engine in code</h2>
       <p>The hosted server calculates with the Zodiacs engine, published on npm as <code>@zodiacs/engine</code>. In your own code it runs on your machine, with no API key and no network call. <span id="engine-install">Install version 3.0.0</span>:</p>
