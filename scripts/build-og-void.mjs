@@ -58,7 +58,6 @@ import { mkdir, readFile, readdir, rm, writeFile } from 'node:fs/promises';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import { createRequire } from 'node:module';
-import { Body, Ecliptic, GeoVector, MakeTime } from 'astronomy-engine';
 import sharp from 'sharp';
 import { tiltedRingSvg } from '../src/lib/brand-lockup.mjs';
 import {
@@ -1158,8 +1157,8 @@ const YEARBOOK_YEAR = 2027;
 const YEARBOOK_STAGE = 500;
 const YEARBOOK_DISC = 68;
 const YEARBOOK_SEASON_SIGNS = ['capricorn', 'aquarius', 'pisces', 'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius'];
-/** Each slow planet's orbit on the globe, and the sign whose hue its bead wears (PLANET_SIGN in src/lib/yearbook/sky-marks.ts). */
-const YEARBOOK_ORBITS = [[Body.Jupiter, 116, 'sagittarius'], [Body.Saturn, 90, 'capricorn'], [Body.Uranus, 64, 'aquarius']];
+/** Each slow planet's orbit on the globe, its geocentric ecliptic longitude at 2027-07-02T12:00Z (from astronomy-engine with the calibrated Delta-T clock), and the sign whose hue its bead wears (PLANET_SIGN in src/lib/yearbook/sky-marks.ts). */
+const YEARBOOK_ORBITS = [[145.3999, 116, 'sagittarius'], [26.6445, 90, 'capricorn'], [67.7991, 64, 'aquarius']];
 const YEARBOOK_ECLIPSES = JSON.parse(await readFile(resolve(root, 'src/data/eclipses.json'), 'utf8')).eclipses
   .filter((eclipse) => eclipse.peak.startsWith(`${YEARBOOK_YEAR}-`));
 const YEARBOOK_LOOPS = JSON.parse(await readFile(resolve(root, 'src/data/sky.json'), 'utf8')).retrogrades
@@ -1196,9 +1195,8 @@ function yearbookCard(copy = OG_EN.yearbook) {
   const seasons = YEARBOOK_SEASON_SIGNS.map((slug, index) => `<path d="${arc(seasonRing, yearbookMonthAngle(index + 0.09), yearbookMonthAngle(index + 0.91))}" fill="none" stroke="${hue(slug)}" stroke-width="3.4" stroke-linecap="round" />`).join('');
   // A point on an orbit seen at the page plate's own tilt: flattened, turned by the obliquity.
   const tilt = (-23.44 * Math.PI) / 180;
-  const midYear = MakeTime(new Date(Date.UTC(YEARBOOK_YEAR, 6, 2, 12)));
-  const orbits = YEARBOOK_ORBITS.map(([body, radius, slug]) => {
-    const lon = ((Ecliptic(GeoVector(body, midYear, true)).elon - 90) * Math.PI) / 180;
+  const orbits = YEARBOOK_ORBITS.map(([elon, radius, slug]) => {
+    const lon = ((elon - 90) * Math.PI) / 180;
     const [x, y] = [radius * Math.cos(lon), radius * 0.44 * Math.sin(lon)];
     const cx = (centre + x * Math.cos(tilt) - y * Math.sin(tilt)).toFixed(2);
     const cy = (centre + x * Math.sin(tilt) + y * Math.cos(tilt)).toFixed(2);

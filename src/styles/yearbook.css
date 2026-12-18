@@ -37,7 +37,9 @@ main > section.yb-page.section--tight.container { width: min(100% - 40px, 1120px
 .yb-hero__cta .btn { touch-action: manipulation; }
 @media (max-width: 559.98px) { .yb-hero__cta .btn { width: 100%; justify-content: space-between; text-align: left; } }
 @media (min-width: 900px) {
-  .yb-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 432px); grid-template-areas: "text plate" "folio folio"; gap: 34px 64px; padding-block: 0 72px; }
+  /* Reserve the first row's exact Meridian Plate height (432 + 10 + 58 + 10 + 48 = 558px)
+     so SpecimenFolio in row 2 never shifts if the browser paints before the plate streams in. */
+  .yb-hero { grid-template-columns: minmax(0, 1fr) minmax(0, 432px); grid-template-rows: minmax(560px, auto) auto; grid-template-areas: "text plate" "folio folio"; gap: 34px 64px; padding-block: 0 72px; }
   .yb-hero__text { gap: 24px; }
   .yb-hero__title { font-size: clamp(72px, 7.6vw, 92px); }
 }
