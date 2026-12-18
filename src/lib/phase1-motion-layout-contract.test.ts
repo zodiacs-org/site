@@ -269,7 +269,8 @@ describe('Phase 1 layout and motion contract', () => {
     expect(today).toMatch(/<Base\s+[\s\S]*?localTypography/u);
     expect(today).toMatch(/<Base\s+[\s\S]*?stableChromeTypography/u);
     expect(today).toMatch(/<Base\s+[\s\S]*?minimalNavFontPreloads/u);
-    expect(today).toMatch(/<TodayBrief\s+[\s\S]*?client:idle/u);
+    // After the first contentful paint (src/client-directives/painted.ts), so it cannot hold that up either.
+    expect(today).toMatch(/<TodayBrief\s+[\s\S]*?client:painted/u);
     const todayPageRule = today.match(/\.today-page\s*\{([^}]*)\}/u)?.[1] ?? '';
     expect(todayPageRule).toContain(
       "font-family: Arial, 'Liberation Sans', system-ui, -apple-system, sans-serif;",
