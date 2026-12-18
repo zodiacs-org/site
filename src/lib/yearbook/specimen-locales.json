@@ -1,0 +1,290 @@
+{
+  "es": {
+    "schema": "zodiacs.yearbook-specimen.v1",
+    "ephemeris": "astronomy-engine",
+    "zone": "UTC",
+    "month": 0,
+    "signs": "Sol en Leo",
+    "confidence": 55,
+    "timeKnown": false,
+    "score": 7.9,
+    "character": "focus",
+    "takeaway": "Enero se inclina a tu favor: el clima de los planetas lentos ayuda más de lo que presiona. Urano apoya tu sentido del rumbo: puertas abiertas a los cambios que tú elijas. Tus días más claros para empezar cosas son el 9, el 15 y el 20 de enero; guarda el 8, el 29 y el 30 de enero para revisar y descansar.",
+    "focus": [
+      {
+        "date": "2027-01-09",
+        "verdict": null
+      },
+      {
+        "date": "2027-01-15",
+        "verdict": null
+      },
+      {
+        "date": "2027-01-20",
+        "verdict": null
+      }
+    ],
+    "reset": [
+      {
+        "date": "2027-01-08"
+      },
+      {
+        "date": "2027-01-29"
+      },
+      {
+        "date": "2027-01-30"
+      }
+    ],
+    "turns": [
+      {
+        "date": null,
+        "when": "En marcha al empezar el año",
+        "body": "Jupiter",
+        "title": "Júpiter retrógrado",
+        "detail": "Del 13 de diciembre de 2026 al 13 de abril, en Leo. La sombra va del 17 de septiembre de 2026 al 11 de julio.",
+        "personal": false
+      },
+      {
+        "date": null,
+        "when": "En marcha al empezar el año",
+        "body": "Uranus",
+        "title": "Urano retrógrado",
+        "detail": "Del 10 de septiembre de 2026 al 8 de febrero, en Géminis. La sombra va del 25 de mayo de 2026 al 26 de mayo.",
+        "personal": false
+      },
+      {
+        "date": "2027-01-10",
+        "when": "10 de enero, empieza la retrogradación",
+        "body": "Mars",
+        "title": "Marte retrógrado vuelve sobre tu Marte",
+        "detail": "Del 10 de enero al 1 de abril, en Virgo. La sombra va del 5 de noviembre de 2026 al 8 de junio.",
+        "personal": true
+      },
+      {
+        "date": "2027-01-19",
+        "when": "19 de enero, paso 3 de 3",
+        "body": "Neptune",
+        "title": "Neptuno en trígono con tu Sol",
+        "detail": "Exacto: 19 de enero. El ciclo empezó en 2026. Un planeta lento se queda cerca de este punto varias semanas antes y después de la fecha exacta.",
+        "personal": true
+      }
+    ],
+    "lead": 3
+  },
+  "pt": {
+    "schema": "zodiacs.yearbook-specimen.v1",
+    "ephemeris": "astronomy-engine",
+    "zone": "UTC",
+    "month": 0,
+    "signs": "Sol em Leão",
+    "confidence": 55,
+    "timeKnown": false,
+    "score": 7.9,
+    "character": "focus",
+    "takeaway": "Janeiro pende a seu favor: o clima dos planetas lentos ajuda mais do que pressiona. Urano apoia seu senso de direção: portas abertas para as mudanças que você escolher. Seus dias mais claros para começar coisas são 9, 15 e 20 de janeiro; reserve os dias 8, 29 e 30 de janeiro para revisar e descansar.",
+    "focus": [
+      {
+        "date": "2027-01-09",
+        "verdict": null
+      },
+      {
+        "date": "2027-01-15",
+        "verdict": null
+      },
+      {
+        "date": "2027-01-20",
+        "verdict": null
+      }
+    ],
+    "reset": [
+      {
+        "date": "2027-01-08"
+      },
+      {
+        "date": "2027-01-29"
+      },
+      {
+        "date": "2027-01-30"
+      }
+    ],
+    "turns": [
+      {
+        "date": null,
+        "when": "Já em curso quando o ano começa",
+        "body": "Jupiter",
+        "title": "Júpiter retrógrado",
+        "detail": "De 13 de dezembro de 2026 a 13 de abril, em Leão. A sombra vai de 17 de setembro de 2026 a 11 de julho.",
+        "personal": false
+      },
+      {
+        "date": null,
+        "when": "Já em curso quando o ano começa",
+        "body": "Uranus",
+        "title": "Urano retrógrado",
+        "detail": "De 10 de setembro de 2026 a 8 de fevereiro, em Gêmeos. A sombra vai de 25 de maio de 2026 a 26 de maio.",
+        "personal": false
+      },
+      {
+        "date": "2027-01-10",
+        "when": "10 de janeiro, começa a retrogradação",
+        "body": "Mars",
+        "title": "Marte retrógrado volta sobre seu Marte",
+        "detail": "De 10 de janeiro a 1º de abril, em Virgem. A sombra vai de 5 de novembro de 2026 a 8 de junho.",
+        "personal": true
+      },
+      {
+        "date": "2027-01-19",
+        "when": "19 de janeiro, passagem 3 de 3",
+        "body": "Neptune",
+        "title": "Netuno em trígono com seu Sol",
+        "detail": "Exato: 19 de janeiro. O ciclo começou em 2026. Um planeta lento fica perto deste ponto por semanas antes e depois da data exata.",
+        "personal": true
+      }
+    ],
+    "lead": 3
+  },
+  "fr": {
+    "schema": "zodiacs.yearbook-specimen.v1",
+    "ephemeris": "astronomy-engine",
+    "zone": "UTC",
+    "month": 0,
+    "signs": "Soleil en Lion",
+    "confidence": 55,
+    "timeKnown": false,
+    "score": 7.9,
+    "character": "focus",
+    "takeaway": "Janvier penche en ta faveur : le climat des planètes lentes aide plus qu’il ne pèse. Uranus soutient ton cap : des ouvertures pour les changements que tu choisis. Tes jours les plus clairs pour commencer quelque chose sont les 9, 15 et 20 janvier ; garde les 8, 29 et 30 janvier pour relire et te reposer.",
+    "focus": [
+      {
+        "date": "2027-01-09",
+        "verdict": null
+      },
+      {
+        "date": "2027-01-15",
+        "verdict": null
+      },
+      {
+        "date": "2027-01-20",
+        "verdict": null
+      }
+    ],
+    "reset": [
+      {
+        "date": "2027-01-08"
+      },
+      {
+        "date": "2027-01-29"
+      },
+      {
+        "date": "2027-01-30"
+      }
+    ],
+    "turns": [
+      {
+        "date": null,
+        "when": "Déjà en cours au début de l’année",
+        "body": "Jupiter",
+        "title": "Jupiter rétrograde",
+        "detail": "Du 13 décembre 2026 au 13 avril, en Lion. L’ombre va du 17 septembre 2026 au 11 juillet.",
+        "personal": false
+      },
+      {
+        "date": null,
+        "when": "Déjà en cours au début de l’année",
+        "body": "Uranus",
+        "title": "Uranus rétrograde",
+        "detail": "Du 10 septembre 2026 au 8 février, en Gémeaux. L’ombre va du 25 mai 2026 au 26 mai.",
+        "personal": false
+      },
+      {
+        "date": "2027-01-10",
+        "when": "10 janvier, début de la rétrogradation",
+        "body": "Mars",
+        "title": "Mars rétrograde repasse sur ton Mars",
+        "detail": "Du 10 janvier au 1er avril, en Vierge. L’ombre va du 5 novembre 2026 au 8 juin.",
+        "personal": true
+      },
+      {
+        "date": "2027-01-19",
+        "when": "19 janvier, passage 3 sur 3",
+        "body": "Neptune",
+        "title": "Neptune en trigone à ton Soleil",
+        "detail": "Exact : 19 janvier. La boucle a commencé en 2026. Une planète lente reste près de ce point des semaines avant et après la date exacte.",
+        "personal": true
+      }
+    ],
+    "lead": 3
+  },
+  "it": {
+    "schema": "zodiacs.yearbook-specimen.v1",
+    "ephemeris": "astronomy-engine",
+    "zone": "UTC",
+    "month": 0,
+    "signs": "Sole in Leone",
+    "confidence": 55,
+    "timeKnown": false,
+    "score": 7.9,
+    "character": "focus",
+    "takeaway": "Gennaio gioca a tuo favore: il clima dei pianeti lenti aiuta più di quanto prema. Urano sostiene il tuo senso della direzione: porte aperte ai cambiamenti che scegli tu. I tuoi giorni più chiari per cominciare qualcosa sono il 9, il 15 e il 20 gennaio; tieni l’8, il 29 e il 30 gennaio per fare il punto e riposare.",
+    "focus": [
+      {
+        "date": "2027-01-09",
+        "verdict": null
+      },
+      {
+        "date": "2027-01-15",
+        "verdict": null
+      },
+      {
+        "date": "2027-01-20",
+        "verdict": null
+      }
+    ],
+    "reset": [
+      {
+        "date": "2027-01-08"
+      },
+      {
+        "date": "2027-01-29"
+      },
+      {
+        "date": "2027-01-30"
+      }
+    ],
+    "turns": [
+      {
+        "date": null,
+        "when": "Già in corso all’inizio dell’anno",
+        "body": "Jupiter",
+        "title": "Giove retrogrado",
+        "detail": "Dal 13 dicembre 2026 al 13 aprile, in Leone. L’ombra va dal 17 settembre 2026 all’11 luglio.",
+        "personal": false
+      },
+      {
+        "date": null,
+        "when": "Già in corso all’inizio dell’anno",
+        "body": "Uranus",
+        "title": "Urano retrogrado",
+        "detail": "Dal 10 settembre 2026 all’8 febbraio, in Gemelli. L’ombra va dal 25 maggio 2026 al 26 maggio.",
+        "personal": false
+      },
+      {
+        "date": "2027-01-10",
+        "when": "10 gennaio, inizio del moto retrogrado",
+        "body": "Mars",
+        "title": "Marte retrogrado ripassa sul tuo Marte",
+        "detail": "Dal 10 gennaio al 1º aprile, in Vergine. L’ombra va dal 5 novembre 2026 all’8 giugno.",
+        "personal": true
+      },
+      {
+        "date": "2027-01-19",
+        "when": "19 gennaio, passaggio 3 di 3",
+        "body": "Neptune",
+        "title": "Nettuno in trigono al tuo Sole",
+        "detail": "Esatto: 19 gennaio. Il ciclo è cominciato nel 2026. Un pianeta lento resta vicino a questo punto per settimane prima e dopo la data esatta.",
+        "personal": true
+      }
+    ],
+    "lead": 3
+  }
+}

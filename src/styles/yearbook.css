@@ -275,8 +275,9 @@ main > section.yb-page.section--tight.container { width: min(100% - 40px, 1120px
 .yb-filling { margin: 0; min-height: 1.6em; color: var(--muted); font-size: var(--text-sm); }
 
 /* The rest of the year: printed with the January edition, never shown on
-   screen (the page's chapters show the same dates). */
-.yb-appendix { display: none; }
+   screen (the page's chapters show the same dates). The colophon closes the
+   print edition and is never shown on screen either. */
+.yb-appendix, .yb-colophon { display: none; }
 .yb-appendix__month ul { margin: 0 0 14px; padding-left: 18px; }
 .yb-appendix__when { font-family: var(--font-mono); font-size: var(--text-xs); }
 
@@ -517,4 +518,84 @@ main > section.yb-page.section--tight.container { width: min(100% - 40px, 1120px
   .yb-emblem__month { animation: none !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
   .yb-book .notice { background: none; border-color: #ccc; }
   .yb-book a { color: inherit; text-decoration: none; }
+
+  /* The dossier: the almanac set as a bound folio. Type in points, lines the
+     width of the sheet, figures that line up, words that break by the page's
+     own language (each edition declares its lang), and a page number at the
+     foot of every page but the cover. A browser without page margin boxes
+     prints the same pages unnumbered. */
+  .yb-book {
+    page: yb-folio;
+    font-size: 10.5pt; line-height: 1.5;
+    -webkit-hyphens: auto; hyphens: auto; hyphenate-limit-chars: 7 3 3;
+    orphans: 3; widows: 3;
+    font-variant-numeric: lining-nums;
+  }
+  @page yb-folio { @bottom-center { content: counter(page); font: 400 8pt ui-monospace, monospace; color: #777; } }
+  @page yb-folio:first { @bottom-center { content: none; } }
+  .yb-book h2, .yb-book h3, .yb-book h4, .yb-book .yb-cover p { -webkit-hyphens: manual; hyphens: manual; text-wrap: balance; }
+
+  /* The cover: a title page. */
+  .yb-book .yb-cover__kicker { font-size: 12pt; }
+  .yb-book .yb-cover__title { font-size: 36pt; line-height: 1.05; }
+  .yb-book .yb-cover__signs { font-size: 9pt; }
+  .yb-book .yb-cover__dedication { margin-top: 3mm; font-size: 15pt; }
+  .yb-book .yb-cover__score { margin-top: 7mm; gap: 3mm; }
+  .yb-book .yb-cover__label { font-size: 10pt; }
+  .yb-book .yb-cover__number { font-size: 54pt; }
+  .yb-book .yb-cover__outof { font-size: 13pt; }
+  .yb-book .yb-cover__tier { font-size: 17pt; }
+  .yb-book .yb-cover__summary { max-width: 124mm; font-size: 11pt; line-height: 1.5; }
+  .yb-book .yb-cover__basis { max-width: 124mm; margin-top: 5mm; padding-top: 4mm; border-top: 0.2mm solid #bbb; font-size: 8.5pt; line-height: 1.5; }
+
+  /* The year in brief: a contents page, each line ruled to its date. */
+  .yb-book .yb-overview { gap: 8mm; }
+  .yb-book .yb-overview__block h3, .yb-book .yb-month__block h3, .yb-book .yb-appendix__month h3 { margin-bottom: 2mm; font-size: 14pt; line-height: 1.2; }
+  .yb-book .yb-brief { gap: 0; }
+  .yb-book .yb-brief li { padding: 1.8mm 0; border-bottom: 0.2mm dotted #999; font-size: 10.5pt; break-inside: avoid; }
+  .yb-book .yb-brief__when { font-size: 8pt; font-variant-numeric: lining-nums tabular-nums; }
+  .yb-book .yb-allyear { gap: 1.8mm; }
+  .yb-book .yb-allyear li { font-size: 10.5pt; line-height: 1.5; break-inside: avoid; }
+
+  /* A month: one sheet, read top to bottom, its two day lists side by side. */
+  .yb-book .yb-month { gap: 5.5mm; }
+  .yb-book .yb-month__character { font-size: 13pt; }
+  .yb-book .yb-month__pace { font-size: 9pt; }
+  .yb-book .yb-month__takeaway { max-width: none; font: 400 12.5pt / 1.5 var(--font-serif); }
+  .yb-book .yb-month__lede { max-width: none; margin-bottom: 2mm; font-size: 8.5pt; line-height: 1.45; color: #555; }
+  .yb-book .yb-month__pair { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9mm; }
+  .yb-book .yb-turns { gap: 0; border-bottom: 0.2mm solid #ccc; }
+  .yb-book .yb-turn { grid-template-columns: 9mm minmax(0, 1fr); gap: 4mm; padding: 3.2mm 0; border: 0; border-top: 0.2mm solid #ccc; border-radius: 0; }
+  .yb-book .yb-turn p { max-width: none; }
+  .yb-book .yb-turn__when { font-size: 8pt; }
+  .yb-book .yb-turn__tag { font-size: 7.5pt; border-color: #999; }
+  .yb-book .yb-turn__title { font-size: 12.5pt; line-height: 1.25; }
+  .yb-book .yb-turn__line { font-size: 10.5pt; }
+  .yb-book .yb-turn__detail, .yb-book .yb-day__reason { font-size: 9pt; line-height: 1.45; }
+  .yb-book .yb-day { padding-block: 2.4mm; border-bottom: 0.2mm solid #ddd; }
+  .yb-book .yb-day__when { font-size: 10pt; }
+  .yb-book .yb-day__verdict, .yb-book .yb-confidence { font-size: 8pt; }
+  .yb-book .yb-days__empty { font-size: 9pt; }
+  .yb-book .yb-month__reflection { padding-top: 4mm; border-top: 0.2mm solid #ccc; }
+  .yb-book .yb-month__reflection p { max-width: none; font-size: 13.5pt; line-height: 1.35; }
+  /* The sky behind the month reads as the page's footnote. */
+  .yb-book .yb-mechanics { padding-top: 3mm; border-top: 0.2mm solid #ccc; border-radius: 0; }
+  .yb-book .yb-mechanics summary { padding-bottom: 1.5mm; font-size: 9pt; }
+  .yb-book .yb-mechanics ul { margin: 0; padding-left: 4mm; gap: 1.2mm; font-size: 8.5pt; line-height: 1.45; color: #555; }
+
+  /* The rest of the year: two columns of dates, a month never split. */
+  .yb-book .yb-appendix { columns: 2; column-gap: 9mm; column-rule: 0.2mm solid #ddd; }
+  .yb-book .yb-appendix__title { column-span: all; margin: 0 0 2mm; font-size: 24pt; line-height: 1.1; }
+  .yb-book .yb-appendix > .yb-month__lede { column-span: all; margin-bottom: 5mm; }
+  .yb-book .yb-appendix__month ul { margin: 0 0 4mm; padding-left: 4mm; font-size: 9.5pt; line-height: 1.45; }
+  .yb-book .yb-appendix__month .yb-days__empty { margin: 0 0 4mm; }
+  .yb-book .yb-appendix__when { font-size: 8pt; font-variant-numeric: lining-nums tabular-nums; }
+
+  /* The colophon: which edition this is and where it was made, under the last rule. */
+  .yb-book .yb-colophon {
+    display: flex; flex-wrap: wrap; justify-content: center; gap: 0 5mm;
+    margin: 9mm 0 0; padding-top: 3mm; border-top: 0.2mm solid #999;
+    font: 400 8pt / 1.5 var(--font-mono); color: #777; letter-spacing: 0.02em;
+    break-inside: avoid; break-before: avoid;
+  }
 }

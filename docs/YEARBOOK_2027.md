@@ -61,10 +61,12 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
 
 ### Files
 
-- `src/pages/2027-yearbook/index.astro`: the page (English only,
-  `privateSurface`, `clientUi`), the static "twelve chapters" of the shared sky,
+- `src/components/yearbook/AlmanacPage.astro`: the page in every language
+  (`privateSurface`, `clientUi`), the static "twelve chapters" of the shared sky,
   the method note and the questions, with its switched words from
-  `src/lib/yearbook/page.ts`.
+  `src/lib/yearbook/page.ts`. `src/pages/2027-yearbook/index.astro` and
+  `src/pages/{es,pt,fr,it}/2027-yearbook/index.astro` each only name their
+  language, and the English one its share card (see "Languages" below).
 - `src/islands/Yearbook2027.tsx`: chooser, almanac (`AlmanacBook`) and tools
   in every build. Print and the calendar file wait, disabled and saying why,
   until every open month has its days (`AlmanacExports`, `printAlmanac`), so
@@ -87,9 +89,11 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
   `guards.ts`, `compose.ts`, `compute.ts`, `calendar.ts`, `unlock.ts`,
   `checkout-client.ts`, `checkout-api.ts`, `keep-chart.ts`, `gift-card.ts`, `qr.ts`,
   `sky-marks.ts`, `specimen.ts`, `share.ts`, `emblem.ts`, `cover-card.ts`,
+  the languages (`copy-es.ts`, `copy-pt.ts`, `copy-fr.ts`, `copy-it.ts`,
+  `copy-de.ts`, `day-words.ts`, `plate-words.ts`, `specimen-locales.json`)
   and their tests (`yearbook.test.ts`, `checkout-api.test.ts`, `qr.test.ts`,
   `sky-marks.test.ts`, `specimen.test.ts`, `share.test.ts`,
-  `cover-card.test.ts`). `yearbook.test.ts` renders the island built both ways
+  `cover-card.test.ts`, `day-words.test.ts`, `locales.test.ts`). `yearbook.test.ts` renders the island built both ways
   (`vi.stubEnv`) and holds each build's page words, questions and structured
   data; it also bundles the island with esbuild, the switch off, and fails on
   any `$12`, "checkout", "stripe" or "In the full almanac" in it.
@@ -118,6 +122,151 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
   `api/_assistant/context.ts` (regenerated from the checkout-off description),
   `docs/claims/ledger.json` (claims `priv.yearbook-2027` and
   `priv.yearbook-2027-payment`, and their sentences).
+
+## Languages (ZOD-537)
+
+The almanac speaks six languages. English is the page everyone has had; four
+are translated pages; German is staged.
+
+| Language | Words | Page | State |
+| --- | --- | --- | --- |
+| English | `copy.ts` (`ALMANAC_WORDS`) | `/2027-yearbook/` | live, unchanged |
+| Spanish | `copy-es.ts` | `/es/2027-yearbook/` | built, held back from search |
+| Portuguese (Brazil) | `copy-pt.ts` | `/pt/2027-yearbook/` | built, held back from search |
+| French | `copy-fr.ts` | `/fr/2027-yearbook/` | built, held back from search |
+| Italian | `copy-it.ts` | `/it/2027-yearbook/` | built, held back from search |
+| German | `copy-de.ts` | none | staged: words and tests only |
+
+**How a language is added.** `ALMANAC_WORDS` in `copy.ts` is the shape
+(`AlmanacWords`): every sentence, list, date format and sentence builder the
+almanac uses. A language is one module that fills that shape and registers
+itself (`defineAlmanacWords`); `almanacWords(locale)` hands it out and throws
+for a language whose module was never loaded. `copy.ts` imports nothing at run
+time, so the server's share function still loads it as it is. Language is a
+parameter of everything that writes words: `composeAlmanac({ locale })`,
+`almanacPage(switchOn, locale)`, `almanacCalendar` (from `edition.locale`),
+`prepareYearbookCoverCard(cover, marks, locale)`, `composeSpecimen(clock,
+slug, locale)` and `minorGuard(text, locale)`. Each defaults to English, and
+English's results are the ones it gave before.
+
+**Where the words come from.** Sign and planet names, the reading confidence
+label and its note, the missing birth time line and the forecast line are
+Your 2027 sky's own in each language (`src/lib/year-sky/copy-{es,pt,fr,it}.ts`),
+so the two pages and their calendar files agree. The good day finder writes
+English only, so `day-words.ts` reads each of its sentences into parts (the
+Moon's sign and hours, an aspect, an eclipse, a retrograde) and each language
+says the parts again from its own templates (`days` in its words). A sentence
+the phrasebook cannot read becomes one plain line in that language, never the
+finder's English; `day-words.test.ts` runs every day of 2027 through it for
+two charts and fails on any sentence left unread. A reader under 18 gets each
+language's own softened wording (`minorRules`).
+
+**French punctuation.** The French words follow the site's rule for French
+(`scripts/lib/french-typography.mjs`): a narrow no-break space, written
+`\u202F` in `copy-fr.ts`, before `:` `;` `?` `!` and inside `« »`, so a mark
+never starts a line of its own on a phone or in the print edition's columns.
+`locales.test.ts` runs the site's own checker over them. The sentences the
+almanac repeats from Your 2027 sky keep that page's spacing, which is a plain
+space today; changing it there is a change to that page.
+
+**What stays on the English page.** The three lines under "Where the dates
+come from" are written in `src/pages/2027-yearbook/index.astro` itself (the
+template's `method-more` slot), because the claims ledger
+(`docs/claims/ledger.json`) lists two of them in that file; English's
+`methodMore` is empty. A translated page's three lines come from its words,
+and they say the shared sky's times are the ones the site's event pages
+print without naming NASA JPL Horizons: that sentence is claim wording,
+listed in the ledger for the English page only. Naming the source in a
+translation means adding its sentence to the ledger under
+`acc.event-times-nasa`, which needs Dias's yes. English also keeps no copy of
+the share panel's words (`shareCard` is `null`): its page draws the site's
+own panel, which says them itself.
+
+**In the browser.** The island is one component. `Yearbook2027{Es,Pt,Fr,It}.tsx`
+each import their language's words and re-export it, so a page ships only its
+own language. Each view is handed its words as a prop (`words`), or reads them
+from its edition's language (`almanacWords(edition.locale)`). None uses a
+Preact context: a context would add Preact's context code to the two script
+files every page of the site shares, and the almanac changes no page but its
+own (`locales.test.ts` holds this). The English page keeps
+the site's share panel (`StoryCardShare`); a translated page draws the same
+panel from its own words (`CoverShare.tsx`) and links to its own address, with
+no result link, because the share function's pages are English. The cover's sign
+discs (17 December) take their labels and sign names from the same words
+(`coverPlacements`, `signName`), and the story card drawn on the device takes
+its two captions from them (`coverEclipses`, `ribbonKey.mercury`). The
+server's preview pictures stay English.
+
+**The checkout and the code panel are English only.** `ALMANAC_OFFER_LOCALES`
+is `['en']` (`edition.ts`). `almanacPage` ignores the checkout switch for
+every other language and the island reads both switches
+(`PUBLIC_YEARBOOK_CHECKOUT_ENABLED` and `PUBLIC_YEARBOOK_CODES_ENABLED`) only
+for English, so a translated page is the January edition in all three modes:
+no price, offer, gift action, code box, gift card or locked month in its page,
+questions, structured data or calendar file. A gift or reopen link is the
+English page's address, so codes are entered there; a device that already
+holds an unlock reads all twelve months on a translated page too. Translating
+the checkout or the code panel means new price and payment wording, which
+needs Dias's yes.
+`locales.test.ts` holds each language to this, in its own words for price,
+payment, purchase and unlock. `scripts/check-dist.mjs` reads the English page
+only, so the same file reads the four built pages when a build is there (CI
+builds before it runs the tests) and holds them to that script's rule: no
+`$12` and no "checkout" in the page or its structured data, no price but the
+zero one `SEO.astro` gives every free application, nothing of the offer drawn,
+and the page still `noindex`. To run it by hand:
+
+```bash
+npm run build && npx vitest run src/lib/yearbook/locales.test.ts -t "built translated pages"
+```
+
+**Held back from search (release step, needs Dias's yes).** The four pages
+are built and reachable by their address, but each is `noindex`, canonical to
+itself, absent from the sitemap, and not offered by the language switch or as
+an alternate of the English page. Releasing them means, in one change:
+
+1. Add `/2027-yearbook/` to the routes each language has
+   (`availableLocalesForPath`, `src/lib/i18n/index.ts`), which gives the
+   language switch and the `hreflang` alternates.
+2. Remove `noindex={!english}` from `AlmanacPage.astro`.
+3. Add the four addresses to `src/pages/sitemap.xml.ts` and raise the totals
+   in `scripts/check-dist.mjs`; extend its checkout-off guard to the four pages,
+   and change the `noindex` line of the built-pages test in `locales.test.ts`.
+4. Rerun `npx vite-node --script scripts/build-ai-local-pages.ts`, so the
+   assistant's cards may link to them.
+5. Give each page a share card in its language (the English card is used
+   until then, and only the English page names one).
+
+Links from a translated page to a tool that is English only (the Year Ahead
+Score, the good day finder) carry `hreflang="en"` and the site's own cue,
+"(for now in English)" in that language, as
+`scripts/check-i18n-english-links.mjs` requires.
+
+**German is staged.** `copy-de.ts` follows the German deck (`docs/i18n/staging/de/`,
+which arrives with the German foundation and is not on `main` yet): `du`, weak nouns
+in the sign phrases ("im Löwen", "im Schützen"), "Sternzeichen Krebs /
+Jungfrau / Waage" where the bare name would read as the animal, the virgin or
+the scales, no dashes, and none of the banned word families, denials
+included. It has no page, no island and no route, and `core.ts` is untouched.
+Before it gets one: Your 2027 sky needs German words (until then the staged
+edition's shared sky and transit titles arrive in English, which is why
+`minorRulesAlsoEnglish` is on for German), the site needs its German locale,
+and the label "Deutungssicherheit NN %" is a proposal that needs Dias's yes,
+as any wording of reading confidence does.
+
+**The example January.** A translated page's first screen shows the same
+example chart's January in its own language, from
+`src/lib/yearbook/specimen-locales.json`. It is the composer's output, held
+byte for byte by `locales.test.ts`; after a change to a language's words or
+to the finder, rewrite it with:
+
+```bash
+UPDATE_YEARBOOK_SPECIMENS=1 npx vitest run src/lib/yearbook/locales.test.ts
+```
+
+**Scope allowance.** The four new pages sit in the frozen locale trees, so
+this change carries `.github/phase1-scope-allowance.json`, naming exactly
+those four files against the commit it was branched from.
 
 ## What it looks like
 
@@ -193,6 +342,19 @@ Print: the cover centred in a double rule with its plate in one ink at 60 mm;
 each month on its own page with a running head, its crest and its strip in
 the season's deeper ink; the ribbon's line in ink without its wash; and the
 gift card alone in its double rule with the brand lockup at its foot.
+
+The print edition is set as a dossier (ZOD-537, the last part of the print
+block in `src/styles/yearbook.css`): type in points, not screen pixels (the
+cover as a title page, a month's takeaway at 12.5 pt, its notes at 9 pt);
+lines the width of the sheet; the focus and reset days side by side; turning
+points as ruled entries instead of cards; "The sky behind the month" as the
+page's footnote; the year in brief as a contents page, each line ruled to its
+date; the rest of the year in two columns with no month split; a page number
+at the foot of every page but the cover (page margin boxes; a browser without
+them prints the same pages unnumbered); and a colophon under the last rule
+naming the edition and the page's address in its language. Words break by the
+page's own language (`hyphens: auto` with each page's `lang`), never inside a
+heading.
 
 ## The shareable cover card
 
@@ -506,4 +668,6 @@ npm run data:og:verify
 
 After a build: `node scripts/report-bundles.mjs` (the page has no budget row
 yet; its island loads the engine, the composer and the checkout client only
-on demand) and `node scripts/check-dist.mjs`.
+on demand) and `node scripts/check-dist.mjs`, then `locales.test.ts` again,
+which reads the four built translated pages once a build is there (see
+"Languages").

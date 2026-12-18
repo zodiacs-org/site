@@ -1,4 +1,10 @@
-/** The 2027 almanac's story PNG. Loaded only when a reader asks for the card. */
+/**
+ * The 2027 almanac's story PNG. Loaded only when a reader asks for the card.
+ * Its words are the page's language (almanacWords); the pictures it is shared
+ * with on the server (src/server/result-preview.ts) are English.
+ */
+import { almanacWords, type AlmanacWords } from './copy';
+import type { AlmanacLocale } from './edition';
 import { PLATE, type PlateSkyMarks } from './emblem';
 import type { YearbookCover } from './share';
 import {
@@ -206,14 +212,14 @@ function text(ctx: CanvasRenderingContext2D, value: string, x: number, y: number
   ctx.letterSpacing = '0px';
 }
 
-async function drawHeading(ctx: CanvasRenderingContext2D, model: CoverCardModel) {
+async function drawHeading(ctx: CanvasRenderingContext2D, model: CoverCardModel, W: AlmanacWords) {
   const offset = model.front ? 0 : 44;
   text(ctx, model.kicker, CX, COVER_LINES.kicker + offset, `italic 400 42px ${STORY_SERIF}`, SOFT);
   text(ctx, model.title, CX, COVER_LINES.title + offset, `400 144px ${STORY_SERIF}`, IVORY, 'center', -3);
   const nameFont = `400 38px ${STORY_SERIF}`;
   const labelFont = `500 26px ${SANS}`;
   const cells = await Promise.all(model.signs.map(async ({ label, slug }) => {
-    const name = signBySlug(slug).name;
+    const name = W.signName(slug);
     ctx.font = nameFont;
     const width = ctx.measureText(name).width;
     ctx.font = labelFont;
@@ -273,7 +279,7 @@ function drawWash(ctx: CanvasRenderingContext2D, strip: CoverCardModel['strip'],
   ctx.drawImage(wash.canvas, left, top);
 }
 
-function drawStrip(ctx: CanvasRenderingContext2D, { strip }: CoverCardModel) {
+function drawStrip(ctx: CanvasRenderingContext2D, { strip }: CoverCardModel, W: AlmanacWords) {
   const { left, width } = COVER_STRIP;
   ctx.save();
   ctx.strokeStyle = hexAlpha(SOFT, 0.26);
@@ -318,14 +324,15 @@ function drawStrip(ctx: CanvasRenderingContext2D, { strip }: CoverCardModel) {
     for (const bar of [COVER_LINES.mercury, COVER_LINES.mercury + 8]) line(ctx, loop.x1, bar, loop.x2, bar);
   }
   // These gaps belong to the fixed 2027 sky, independent of the reader's paces.
-  if (strip.eclipses.length) text(ctx, 'Eclipses', stripAt(4), y + 9, `italic 400 28px ${STORY_SERIF}`, QUIET);
-  if (strip.loops.length) text(ctx, 'Mercury retrograde', stripAt(7.65), COVER_LINES.mercury + 12, `italic 400 26px ${STORY_SERIF}`, QUIET);
+  if (strip.eclipses.length) text(ctx, W.coverEclipses, stripAt(4), y + 9, `italic 400 28px ${STORY_SERIF}`, QUIET);
+  if (strip.loops.length) text(ctx, W.ribbonKey.mercury, stripAt(7.65), COVER_LINES.mercury + 12, `italic 400 26px ${STORY_SERIF}`, QUIET);
   for (const month of strip.months) text(ctx, month.initial, month.x, COVER_LINES.initials, `500 28px ${SANS}`, SOFT);
   ctx.restore();
 }
 
-export async function prepareYearbookCoverCard(cover: YearbookCover, marks: PlateSkyMarks | null): Promise<PreparedChartCard> {
-  const model = yearbookCoverCardModel(cover, marks);
+export async function prepareYearbookCoverCard(cover: YearbookCover, marks: PlateSkyMarks | null, locale: AlmanacLocale = 'en'): Promise<PreparedChartCard> {
+  const W = almanacWords(locale);
+  const model = yearbookCoverCardModel(cover, marks, locale);
   await Promise.all([
     loadStoryFonts({ serif: [26, 28, 38, 40, 42, 80, 124, 144], mono: [26] }),
     document.fonts?.load(`500 28px ${SANS}`).catch(() => undefined),
@@ -335,9 +342,9 @@ export async function prepareYearbookCoverCard(cover: YearbookCover, marks: Plat
   drawSky(ctx, model.seed, sun);
   drawPlate(ctx, model);
   ctx.textBaseline = 'alphabetic';
-  await drawHeading(ctx, model);
+  await drawHeading(ctx, model, W);
   drawScore(ctx, model, sun);
-  drawStrip(ctx, model);
+  drawStrip(ctx, model, W);
   text(ctx, model.basis, CX, COVER_LINES.basis, `400 26px ${STORY_MONO}`, QUIET);
   await withShareBrandIcon((icon) => {
     const fontSize = 41;

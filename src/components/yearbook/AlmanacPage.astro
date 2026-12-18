@@ -1,0 +1,223 @@
+---
+/**
+ * Your 2027 almanac, in every language it is published in: the English page
+ * (src/pages/2027-yearbook/) and the Spanish, Brazilian Portuguese, French
+ * and Italian pages (src/pages/{es,pt,fr,it}/2027-yearbook/) are this one
+ * template with a `locale`. Every word comes from that language's almanac
+ * words (src/lib/yearbook/copy.ts and ./copy-{es,pt,fr,it}.ts) and from
+ * almanacPage (src/lib/yearbook/page.ts), so the pages cannot drift apart.
+ * German is written and tested (./copy-de.ts) and has no page yet.
+ *
+ * With checkout off, as every build is unless
+ * PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1, the page is the January edition,
+ * complete on its own, and names no price or payment; with it on, the
+ * English page alone offers the other eleven months (docs/YEARBOOK_2027.md).
+ * A translated page is the January edition in either build. Every
+ * sales-dependent page word comes from almanacPage.
+ * PUBLIC_YEARBOOK_CODES_ENABLED only affects the English island and
+ * verification. It never changes a page's pricing, FAQ or structured data.
+ *
+ * The sky everyone shares is rendered here at build time from the committed
+ * eclipse, retrograde and ingress tables, exactly as /your-2027-sky/ renders
+ * it in the same language, and handed to the island, which carries nothing
+ * else from the server.
+ *
+ * The hero shows a result before anyone types a birth date: an example
+ * January from the almanac (SpecimenFolio) and the Meridian Plate, the
+ * year's sky on one turning plate (MeridianPlate), whose slow planets' paths
+ * are read from the engine here, at build time (src/lib/yearbook/sky-marks.ts).
+ * On a phone the example January comes right after the words, before the
+ * plate. The hero's one button jumps to the chart chooser without a script;
+ * once the island runs, the same click opens the birth details
+ * (data-yearbook-start). Each of the twelve chapters wears its season's
+ * crest and the shared sky's marks, which a short key names.
+ *
+ * A translated page is held out of search until its language is released
+ * for this route (noindex, its own canonical, no alternates): the route
+ * registry, the sitemap and the navigation's language switch are the site's
+ * own files, changed in that release (docs/YEARBOOK_2027.md, "Languages").
+ * A link from it to a page that exists only in English says so and carries
+ * hreflang="en", as every translated page does (src/lib/i18n/english-only.ts).
+ */
+import Base from '../../layouts/Base.astro';
+import Yearbook2027 from '../../islands/Yearbook2027';
+import Yearbook2027Es from '../../islands/Yearbook2027Es';
+import Yearbook2027Pt from '../../islands/Yearbook2027Pt';
+import Yearbook2027Fr from '../../islands/Yearbook2027Fr';
+import Yearbook2027It from '../../islands/Yearbook2027It';
+import MeridianPlate from './MeridianPlate';
+import SpecimenFolio from './SpecimenFolio.astro';
+import ChapterCrest from './ChapterCrest';
+import PlanetGlyph from '../PlanetGlyph';
+import Faq from '../Faq.astro';
+import { localizePath } from '../../lib/i18n';
+import { englishOnlyCue } from '../../lib/i18n/english-only';
+import { generalSky, SLOW_PLANETS, type IngressWindowRecord } from '../../lib/year-sky/general';
+import { yearWindow } from '../../lib/year-sky/edition';
+import '../../lib/year-sky/copy-es';
+import '../../lib/year-sky/copy-pt';
+import '../../lib/year-sky/copy-fr';
+import '../../lib/year-sky/copy-it';
+import type { EclipseRecord } from '../../lib/upcoming';
+import eclipsesData from '../../data/eclipses.json';
+import skyData from '../../data/sky.json';
+import ingressesData from '../../data/ingresses.json';
+import { refineIngressWindows, refineRetrogradeWindows } from '../../lib/nasa-instants';
+import { bodyLongitude } from '../../lib/engine/full';
+import type { BodyName } from '../../lib/engine/types';
+import { launchFlagOn } from '../../lib/launch-flags';
+import { sharedByMonth } from '../../lib/yearbook/compose';
+import { ALMANAC_YEAR, almanacPath, FREE_MONTH, monthKey, type AlmanacPageLocale } from '../../lib/yearbook/edition';
+import { eclipseMarks, orbitPaths, plateMarks, retrogradeLoops, stillMarks } from '../../lib/yearbook/sky-marks';
+import { almanacWords } from '../../lib/yearbook/copy';
+import '../../lib/yearbook/copy-es';
+import '../../lib/yearbook/copy-pt';
+import '../../lib/yearbook/copy-fr';
+import '../../lib/yearbook/copy-it';
+import { almanacPage } from '../../lib/yearbook/page';
+import { plateWords } from '../../lib/yearbook/plate-words';
+import '../../styles/calculator.css';
+import '../../styles/sharing-tools.css';
+import '../../styles/return-visits.css';
+import '../../styles/yearbook.css';
+import '../../styles/yearbook-plate.css';
+
+/** `image` and `imageAlt`: the page's share card. Only the English page names one (its own); a translated page has none of its own yet and takes the site's. */
+interface Props { locale?: AlmanacPageLocale; image?: string; imageAlt?: string }
+const { locale = 'en', image, imageAlt } = Astro.props;
+const english = locale === 'en';
+const W = almanacWords(locale);
+const path = almanacPath(locale);
+const page = almanacPage(import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1', locale);
+const year = ALMANAC_YEAR;
+const { from, to } = yearWindow(year);
+const eclipses = (eclipsesData as { eclipses: EclipseRecord[] }).eclipses;
+// Planet ingress and station times from NASA (src/lib/nasa-instants.ts), as on /your-2027-sky/.
+const ingresses = refineIngressWindows((ingressesData as { windows: IngressWindowRecord[] }).windows);
+const sky = generalSky({ eclipses, retrogrades: refineRetrogradeWindows(skyData.retrogrades), ingresses }, locale, year);
+const yearEclipses = eclipses.filter((e) => Date.parse(e.peak) >= from.getTime() && Date.parse(e.peak) < to.getTime());
+const slowWindows = ingresses.filter((window) => (SLOW_PLANETS as readonly string[]).includes(window.planet)
+  && Date.parse(window.to) >= from.getTime() && Date.parse(window.from) < to.getTime());
+const chapters = sharedByMonth(sky.moments, 'UTC', locale);
+const island = { eclipses: yearEclipses, ingresses: slowWindows, retrogrades: sky.retrogrades, general: sky.moments };
+// The shared sky on the instruments: eclipses and Mercury's loops by month, the slow planets' 2027 paths from the engine.
+const eclipseTicks = eclipseMarks(yearEclipses, year);
+const mercuryLoops = retrogradeLoops(sky.retrogrades, 'Mercury', year);
+const longitudeAt = (planet: string, at: Date) => bodyLongitude(planet as BodyName, at);
+const plate = plateMarks(eclipseTicks, mercuryLoops, orbitPaths(longitudeAt, year), stillMarks(longitudeAt, year));
+const plateMonths = chapters.map((lines, index) => ({
+  key: monthKey(index),
+  name: W.monthNames[index],
+  events: lines.filter((line) => line.date !== null).map((line) => `${W.shortDay(line.date!)} ${line.title}`),
+}));
+const chapterMarks = W.monthNames.map((_, index) => ({
+  eclipses: eclipseTicks.filter((eclipse) => eclipse.month === index),
+  mercury: mercuryLoops.some((loop) => loop.months.includes(index)),
+}));
+const yearScoreLive = launchFlagOn('PUBLIC_YEAR_SCORE_ENABLED');
+const goodDaysLive = launchFlagOn('PUBLIC_GOOD_DAYS_ENABLED');
+// A link to a page this language does not have yet goes to the English one, and says so.
+const cue = englishOnlyCue(locale)?.suffix ?? '';
+const linkTo = (target: string) => {
+  const href = localizePath(locale, target);
+  const englishOnly = !english && href === target;
+  return { href, hreflang: englishOnly ? 'en' : undefined, cue: englishOnly ? cue : '' };
+};
+const methodTargets = {
+  'year-score': yearScoreLive ? '/year-score/' : null,
+  'year-sky': '/your-2027-sky/',
+  'good-days': goodDaysLive ? '/good-days/' : null,
+} as const;
+const methodIntro = W.methodIntro.map((part) => {
+  if (typeof part === 'string') return { text: part, link: null };
+  const target = methodTargets[part.to];
+  return { text: part.text, link: target ? linkTo(target) : null };
+});
+const moreLinks = [
+  { path: '/your-2027-sky/', label: W.moreLinks.yearSky },
+  ...(yearScoreLive ? [{ path: '/year-score/', label: W.moreLinks.yearScore }] : []),
+  ...(goodDaysLive ? [{ path: '/good-days/', label: W.moreLinks.goodDays }] : []),
+  { path: '/eclipses/2027/', label: W.moreLinks.eclipses },
+  { path: '/mercury-retrograde/2027/', label: W.moreLinks.mercury },
+  { path: '/transits/', label: W.moreLinks.transits },
+].map((link) => ({ label: link.label, ...linkTo(link.path) }));
+---
+<Base privateSurface clientUi stableTypography locale={locale} path={path} noindex={!english} title={`${W.pageTitle} | Zodiacs.org`} description={page.description} image={image} imageAlt={imageAlt} jsonLd={page.jsonLd}>
+  {/* Match return-visits.css before the browser reaches the discovery links at the end of the page. */}
+  <section class="section--tight container yb-page" style="padding-block: 0">
+    <header class="yb-hero">
+      <div class="yb-hero__text">
+        <p class="kicker">{W.kicker}</p>
+        <h1 class="display yb-hero__title">{W.heroTitle}</h1>
+        <p class="yb-hero__lede">{page.heroLede}</p>
+        <p class="yb-hero__cta"><a class="btn btn--primary" href={page.cta.href} data-yearbook-start><span>{page.cta.label}</span><span class="orb" aria-hidden="true">↓</span></a></p>
+      </div>
+      <SpecimenFolio locale={locale} />
+      <div class="yb-hero__stage">
+        {english
+          ? <MeridianPlate client:visible marks={plate} months={plateMonths} />
+          : <MeridianPlate client:visible marks={plate} months={plateMonths} words={plateWords(W, plate.eclipses.length, plate.loops.length)} />}
+      </div>
+    </header>
+
+    <div id="almanac" class="yb-anchor">
+      {locale === 'en' && <Yearbook2027 client:load {...island} />}
+      {locale === 'es' && <Yearbook2027Es client:load locale="es" {...island} />}
+      {locale === 'pt' && <Yearbook2027Pt client:load locale="pt" {...island} />}
+      {locale === 'fr' && <Yearbook2027Fr client:load locale="fr" {...island} />}
+      {locale === 'it' && <Yearbook2027It client:load locale="it" {...island} />}
+      <noscript><p class="notice">{W.noscript}</p></noscript>
+    </div>
+
+    <section id="chapters" class="yb-chapters" aria-labelledby="yb-chapters-title">
+      <h2 id="yb-chapters-title" class="display">{W.chaptersTitle}</h2>
+      <p class="yb-chapters__lede">{page.chaptersLede}</p>
+      <ul class="yb-chapters__key" aria-hidden="true">
+        <li><svg viewBox="0 0 12 12"><circle class="yb-chapter__solar" cx="6" cy="6" r="4" /><circle class="yb-chapter__core" cx="6" cy="6" r="1.8" /></svg>{W.ribbonKey.solar}</li>
+        <li><svg viewBox="0 0 12 12"><circle class="yb-chapter__lunar" cx="6" cy="6" r="3.4" /></svg>{W.ribbonKey.lunar}</li>
+        <li><svg viewBox="0 0 12 12"><line class="yb-chapter__retro" x1="1" y1="4.5" x2="11" y2="4.5" /><line class="yb-chapter__retro" x1="1" y1="7.5" x2="11" y2="7.5" /></svg>{W.ribbonKey.mercury}</li>
+      </ul>
+      <ol class="yb-chapters__grid">
+        {chapters.map((lines, index) => (
+          <li id={`yb-chapter-${monthKey(index)}`} class="yb-chapter" data-open={index === FREE_MONTH ? '' : undefined}>
+            <div class="yb-chapter__head"><ChapterCrest index={index} title={W.monthNames[index]} compact />{page.chapterTags[index] && <span class="yb-chapter__tag">{page.chapterTags[index]}</span>}</div>
+            {(chapterMarks[index].eclipses.length > 0 || chapterMarks[index].mercury) && <p class="yb-chapter__marks" aria-hidden="true">
+              {chapterMarks[index].eclipses.map((eclipse) => eclipse.type === 'solar'
+                ? <svg viewBox="0 0 12 12"><circle class="yb-chapter__solar" cx="6" cy="6" r="4" /><circle class="yb-chapter__core" cx="6" cy="6" r="1.8" /></svg>
+                : <svg viewBox="0 0 12 12"><circle class="yb-chapter__lunar" cx="6" cy="6" r="3.4" /></svg>)}
+              {chapterMarks[index].mercury && <svg viewBox="0 0 12 12"><line class="yb-chapter__retro" x1="1" y1="4.5" x2="11" y2="4.5" /><line class="yb-chapter__retro" x1="1" y1="7.5" x2="11" y2="7.5" /></svg>}
+            </p>}
+            {lines.length === 0
+              ? <p class="yb-chapter__quiet">{W.chapterQuiet}</p>
+              : <ul class="yb-chapter__lines">
+                {lines.map((line) => (
+                  <li><PlanetGlyph body={line.body} size={14} class="yb-glyph" /> <span class="yb-chapter__when">{line.date ? <time datetime={line.date}>{line.when}</time> : line.when}</span> {line.title}</li>
+                ))}
+              </ul>}
+          </li>
+        ))}
+      </ol>
+    </section>
+
+    <section class="yb-method" aria-labelledby="yb-method-title">
+      <h2 id="yb-method-title" class="display">{W.methodTitle}</h2>
+      <p>{methodIntro.map((part) => (part.link ? <a href={part.link.href} hreflang={part.link.hreflang}>{part.text}{part.link.cue}</a> : part.text))}</p>
+      <p>{W.methodTakeaway}</p>
+      <details class="yb-method__more">
+        <summary>{W.methodMoreTitle}</summary>
+        <slot name="method-more">{W.methodMore.map((line) => <p>{line}</p>)}</slot>
+      </details>
+    </section>
+
+    <section class="yb-faq">
+      <Faq items={page.faq} />
+    </section>
+
+    <nav class="return-discovery" aria-label={W.moreTitle}>
+      <h2>{W.moreTitle}</h2>
+      <ul>{moreLinks.map((link) => (
+        <li><a href={link.href} hreflang={link.hreflang}><span class="return-discovery__name"><span>{link.label}{link.cue}</span></span><span class="return-discovery__arrow" aria-hidden="true">→</span></a></li>
+      ))}</ul>
+    </nav>
+  </section>
+</Base>
