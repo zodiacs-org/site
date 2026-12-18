@@ -1,0 +1,29 @@
+---
+/**
+ * One small Moon of Today's month: its phase by day, grey until the reader
+ * has lit it (`data-read` on it or on the day it stands in).
+ */
+interface Props {
+  /** How far the Moon is ahead of the Sun: 0 at new Moon, 180 at full. */
+  angle: number;
+  size?: number;
+}
+
+const { angle, size = 20 } = Astro.props;
+const R = 10;
+const turn = Math.cos(angle * Math.PI / 180);
+const width = (Math.abs(turn) * R).toFixed(1);
+const growing = angle <= 180;
+// The lit part, growing from the right and fading to the left.
+const lit = `M0-${R}A${R} ${R} 0 0 ${growing ? 1 : 0} 0 ${R}A${width} ${R} 0 0 ${growing === turn > 0 ? 0 : 1} 0-${R}`;
+---
+<svg class="small-moon" viewBox="-12 -12 24 24" width={size} height={size} aria-hidden="true"><circle r={R} /><path d={lit} /></svg>
+
+<style>
+  .small-moon { display: block; }
+  .small-moon circle { fill: rgb(198 204 218 / 0.1); stroke: rgb(198 204 218 / 0.28); stroke-width: 0.8; }
+  .small-moon path { fill: rgb(198 204 218 / 0.46); }
+  .small-moon[data-read] path,
+  :global([data-read]) > .small-moon path { fill: #F4EBD3; }
+  .small-moon[data-now] circle { stroke: var(--ink-0); stroke-width: 1.2; }
+</style>
