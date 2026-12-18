@@ -1189,8 +1189,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     setFirstReadingLoaded(true);
   }, []);
 
+  // On phones the result opens with the chart reader (ChartReveal), so the
+  // short guide to the wheel is neither offered beside it nor counted as seen.
+  const readerOffered = Boolean(phoneWidth && reveal && readBigThree);
   useEffect(() => {
-    if (!chart || mode !== 'full' || !firstReadingLoaded || tourOpen) return;
+    if (!chart || mode !== 'full' || !firstReadingLoaded || tourOpen || readerOffered) return;
     if (firstReading.status !== 'not_started' && firstReading.status !== 'in_progress') return;
     const key = `${chart.input.utc.toISOString()}:${firstReading.status}`;
     if (firstReadingImpressionRef.current === key) return;
@@ -1198,7 +1201,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     track('first_reading_prompt', {
       action: firstReading.status === 'in_progress' ? 'resume_view' : 'view',
     });
-  }, [chart, mode, firstReadingLoaded, firstReading.status, tourOpen]);
+  }, [chart, mode, firstReadingLoaded, firstReading.status, tourOpen, readerOffered]);
 
   function onDetailToggle(e: Event) {
     const open = (e.currentTarget as HTMLDetailsElement).open;
@@ -2594,11 +2597,9 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       )}
     </>
   );
-  // On phones the result opens with the chart reader (ChartReveal), so the
-  // short guide to the wheel is not offered beside it.
   const firstReadingPromptVisible = mode === 'full'
     && firstReadingLoaded
-    && !(phoneWidth && reveal && readBigThree)
+    && !readerOffered
     && !tourOpen
     && (firstReading.status === 'not_started' || firstReading.status === 'in_progress');
   // The share options work while the first full-size image is being prepared.

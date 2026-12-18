@@ -45,6 +45,8 @@ export const CHART_REVEAL_CSS = `
 .chart-glance__acts > [role=alert] { flex-basis:100%; margin:0; font-size:.94rem; line-height:1.35; }
 .chart-glance .chart-glance__acts :is(button,a) { min-height:44px; display:inline-flex; justify-content:center; align-items:center; gap:6px; border:1px solid var(--hair-3); border-radius:24px; padding:8px 15px; color:var(--ink-0); background:none; font-size:.9rem; font-weight:600; line-height:1.2; white-space:nowrap; text-decoration:none; }
 .chart-glance .chart-glance__acts .chart-glance__read { border-color:transparent; color:var(--void-0); background:var(--ink-0); }
+/* Longer than the button it takes the place of, on the same line of a 390px phone. */
+.chart-glance .chart-glance__acts a { padding-inline:11px; }
 .chart-glance .chart-glance__head button { min-width:44px; display:grid; place-items:center; border:1px solid var(--hair-2); border-radius:50%; }
 @media (max-width:389px) {
   .chart-glance__acts { gap:6px; }
@@ -53,7 +55,7 @@ export const CHART_REVEAL_CSS = `
 .chart-glance button { color: var(--ink-1); font: inherit; font-size: .875rem; min-height: 44px; cursor: pointer; }
 .chart-glance button { background: none; border: 0; padding: 0; }
 .chart-glance .chart-glance__head button { padding-inline: 8px; background: transparent; color: var(--ink-1); font-weight: 500; }
-.chart-glance button:active { opacity: .65; }
+.chart-glance button:is(:active,[aria-busy=true]) { opacity: .65; }
 .chart-glance__head, .chart-glance__tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .chart-glance__head h3 { font: 500 clamp(1.5rem, 7vw, 2rem)/1.1 var(--font-serif); margin: 0; }
 .chart-glance__choices { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }

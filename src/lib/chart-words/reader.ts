@@ -224,8 +224,8 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
    * iOS drops the click of a tap made while something still glides, so for
    * touch these act when the finger lifts. By the time that tap's own click
    * arrives something else can be under the finger, so it is not let through.
-   * Buttons that leave the reader use a plain click, so that no late click
-   * can land on the page behind it.
+   * A button that leaves the reader waits for the click itself (`leaves`), so
+   * that no late click can land on the page behind it.
    */
   let spent = false;
   let lifted = 0;
@@ -237,7 +237,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     event.stopPropagation();
     event.preventDefault();
   }, true);
-  function press(target: HTMLElement, run: () => void) {
+  function press(target: HTMLElement, run: () => void, leaves: () => boolean = () => false) {
     let down: { id: number; x: number; y: number } | null = null;
     target.addEventListener('pointerdown', (event) => {
       down = event.pointerType === 'touch' ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
@@ -247,7 +247,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       if (!down || event.pointerId !== down.id) return;
       const close = Math.hypot(event.clientX - down.x, event.clientY - down.y) < 12;
       down = null;
-      if (close) { spent = true; run(); }
+      if (close && !leaves()) { spent = true; run(); }
     });
     target.addEventListener('click', run);
   }
@@ -540,10 +540,18 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     if (soft && !still()) what.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
   }
   const bead = () => { for (const card of cards) card.bead.classList.toggle('is-here', card.n === index); };
-  /** Paintings wait until a card is near, then come from the set already held. */
+  /**
+   * Paintings wait until a card is near, then come from the set already held,
+   * by the address each one really has. A card never asks for a picture of its
+   * own: that would give away the chart's signs, and a second <picture> does
+   * ask in Safari, for the other format. One that never came leaves its card dark.
+   */
   function frame(i: number) {
     const card = cards[i];
-    if (card && !card.picture.firstChild) card.picture.append(gallery.children[card.symbol.sign].cloneNode(true));
+    const held = card && !card.picture.firstChild && gallery.children[card.symbol.sign]?.querySelector('img');
+    if (!held) return;
+    if (!held.complete) held.addEventListener('load', () => frame(i), { once: true });
+    else if (held.naturalWidth) card.picture.innerHTML = `<img src="${held.currentSrc}" alt="" width="720" height="480" draggable="false" decoding="async">`;
   }
   const frameAround = (i: number) => { for (let k = -1; k <= 2; k += 1) frame(i + k); };
   function pick(i: number) {
@@ -709,11 +717,13 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   }
 
   /* ---------- moving about ---------- */
+  /** Turning the phone scrolls the row before its new width has been measured; that says nothing about the card. */
+  const turning = () => rounds.clientWidth !== width;
   rounds.addEventListener('scroll', () => {
-    if (offScreen() || view !== 'close') return;
+    if (offScreen() || view !== 'close' || turning()) return;
     frameRequest ||= requestAnimationFrame(() => {
       frameRequest = 0;
-      if (offScreen() || view !== 'close' || !width) return;
+      if (offScreen() || view !== 'close' || !width || turning()) return;
       along = clamp(rounds.scrollLeft / width, 0, last);
       const i = Math.round(along);
       if (i !== index) pick(i); else pose();
@@ -890,8 +900,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       setMode(button.dataset.to as Mode);
     });
   }
-  press(go1, () => { if (primary[1] !== host.onClose) primary[1](); });
-  go1.addEventListener('click', () => { if (primary[1] === host.onClose) host.onClose(); });
+  press(go1, () => primary[1](), () => primary[1] === host.onClose);
   go2.addEventListener('click', () => secondary?.[1]());
   press(whole, back);
   $('[data-chart-words-close]').addEventListener('click', () => host.onClose());

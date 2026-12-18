@@ -13,7 +13,7 @@ export const CHART_WORDS_CSS = `
 .chart-words { position:fixed; inset:0; width:100%; height:100vh; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; color:var(--ink-1); background:var(--void-0); overflow:hidden auto; overscroll-behavior:contain; scrollbar-width:none; }
 .chart-words::-webkit-scrollbar { display:none; }
 .chart-words::backdrop { background:var(--void-0); }
-body:has(.chart-words[open]) { overflow:hidden; }
+:is(html,body):has(.chart-words[open]) { overflow:hidden; }
 .cw { --cw-ease:cubic-bezier(.23,1,.32,1); --cw-card:#0B0E15; position:relative; container-type:inline-size; width:100%; max-width:560px; height:100%; min-height:486px; margin:0 auto; overflow:hidden; font:400 16px/1.45 var(--font-sans); }
 .cw :is(p,h2) { margin:0; }
 .cw button { touch-action:manipulation; user-select:none; -webkit-user-select:none; -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent; }
@@ -172,6 +172,9 @@ body:has(.chart-words[open]) { overflow:hidden; }
 @media (max-height:620px) {
   .cw .cw-say { font-size:min(20px,5.4cqw); }
   .cw .cw-say.is-long { font-size:min(18px,4.9cqw); }
+}
+@media (max-height:500px) {
+  .cw .cw-tile:not(.cw-solo) { padding:11px 12px; font-size:min(16px,4.5cqw); line-height:1.15; }
 }
 @media (hover:hover) and (pointer:fine) {
   .cw-tile:hover::after { border-color:var(--ink-1); }

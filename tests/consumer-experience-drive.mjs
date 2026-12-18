@@ -130,6 +130,24 @@ async function readInPlainWords(page, engine, { cards, unknown = false }) {
       await card.locator('[data-chart-words-turn]').tap();
       await shot(page, `${engine}-reader${unknown ? '-unknown-time' : ''}-card`);
     }
+    if (index === 2) {
+      const upright = page.viewportSize();
+      const turned = [];
+      for (const size of [{ width: upright.height, height: upright.width }, upright]) {
+        await page.setViewportSize(size);
+        turned.push(await page.evaluate(() => new Promise(resolve => {
+          const row = document.querySelector('[data-chart-words] .cw-rounds');
+          let frames = 0;
+          // Half a second after the row has its new width, a wrong card would have settled.
+          const wait = () => {
+            if (row.clientWidth === Math.min(560, innerWidth)) frames += 1;
+            if (frames > 30) resolve([...row.children].findIndex(node => !node.inert)); else requestAnimationFrame(wait);
+          };
+          requestAnimationFrame(wait);
+        })));
+      }
+      check(`${name} keeps its card when the phone is turned`, turned.every(shown => shown === index), turned.join());
+    }
     await card.locator('.cw-fit button').nth(index === 1 ? 1 : 0).tap();
   }
   const title = page.locator('#chart-words-title');
@@ -138,13 +156,27 @@ async function readInPlainWords(page, engine, { cards, unknown = false }) {
   check(`${name} keeps what fitted lit on the chart`, await lit() === cards - 1, String(await lit()));
   check(`${name} offers a birth time only to a chart without one`,
     await page.locator('[data-chart-words]').getByRole('button', { name: 'Add a birth time', exact: true }).isVisible() === unknown);
+  // The last thing a finger touches after a reading. The page behind has to be where it was.
+  const behind = await page.evaluate(() => scrollY);
+  await page.mouse.move(page.viewportSize().width / 2, 500);
+  await page.mouse.wheel(0, 400);
+  // Without a birth time the white button is the test, and the way out is at the top.
+  const leave = page.locator('[data-chart-words]').getByRole('button', { name: unknown ? 'Close' : 'Done', exact: true });
+  await leave.tap();
+  await page.locator('dialog[data-chart-words]').waitFor({ state: 'hidden' });
+  check(`${name} closes by touch, with the page where it was`, await page.evaluate(y => Math.abs(scrollY - y) < 2, behind));
+  check(`${name} gives the focus back as it closes`, await open.evaluate(node => document.activeElement === node));
+  await open.tap();
+  await reader.waitFor();
+  await page.waitForFunction(() => document.querySelector('[data-chart-words] .cw')?.dataset.view === 'whole');
+  check(`${name} opens again on what fitted`, await title.textContent() === `${cards - 1} of ${cards} sound like you`, await title.textContent());
   await page.locator('[data-chart-words] [data-to=advanced]').tap();
   check(`${name} shows the same chart the way astrologers write it`, await page.evaluate(() => {
     const root = document.querySelector('[data-chart-words] .cw');
     return root.dataset.mode === 'advanced' && root.querySelector('[data-to=advanced]').getAttribute('aria-pressed') === 'true';
   }));
   await shot(page, `${engine}-reader${unknown ? '-unknown-time' : ''}-whole-chart`);
-  // Escape, like the phone's back gesture, steps out of a card first and then out of the reader.
+  // Escape steps out of a card first and then out of the reader.
   await page.locator('[data-chart-words] .cw-symbol').first().focus();
   await page.keyboard.press('Enter');
   await ready(0);

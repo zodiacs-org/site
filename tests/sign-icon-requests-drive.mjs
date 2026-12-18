@@ -13,10 +13,14 @@
  * 1987-03-14 06:42 is Pisces, Virgo, Pisces rising; 1994-08-02 19:10 is Leo,
  * Gemini, Capricorn rising.
  *
+ * Safari's engine asks again for a <picture> that is put on the page a second
+ * time, in the other format, so the reader is checked there too:
+ *
  *   npm run build && node tests/sign-icon-requests-drive.mjs
+ *   SIGN_ICON_ENGINE=webkit node tests/sign-icon-requests-drive.mjs
  */
 import assert from 'node:assert/strict';
-import { chromium } from 'playwright-core';
+import { chromium, webkit } from 'playwright-core';
 import { findChromium, STABLE_CHROMIUM_ARGS } from './visual/browser.mjs';
 import { withPreview } from './visual/preview-server.mjs';
 import { withFullLevel } from './level-fixture.mjs';
@@ -164,19 +168,21 @@ function firstRequestOrder(pictures, address = ICON) {
   return orders;
 }
 
-const browser = withFullLevel(await chromium.launch({
+const ENGINE = process.env.SIGN_ICON_ENGINE ?? 'chromium';
+assert.ok(['chromium', 'webkit'].includes(ENGINE), `unknown engine ${ENGINE}`);
+const browser = withFullLevel(await (ENGINE === 'webkit' ? webkit.launch({ headless: true }) : chromium.launch({
   executablePath: await findChromium(),
   headless: true,
   args: STABLE_CHROMIUM_ARGS,
-}));
+})));
 
 try {
   await withPreview({ port: Number(process.env.SIGN_ICON_PORT ?? 4336) }, async (baseURL) => {
     const icons = (requests) => requests.filter((path) => path.startsWith('/assets/zodiac-icons/'));
     const paintings = (requests) => requests.filter((path) => PAINTING.test(path));
     const addresses = (requests) => [...new Set(requests)].sort();
-    for (const pageSpec of PAGES) {
-      const name = pageSpec.name ?? pageSpec.route;
+    for (const pageSpec of ENGINE === 'webkit' ? PAGES.filter((page) => page.reader) : PAGES) {
+      const name = `${pageSpec.name ?? pageSpec.route}${ENGINE === 'webkit' ? ' in WebKit' : ''}`;
       const runs = [];
       for (const birth of BIRTHS) {
         const run = await computeAndRecord(browser, baseURL, pageSpec, birth);
