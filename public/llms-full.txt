@@ -353,3 +353,4 @@ The guide headers carry the version named on the engine page, `@zodiacs/engine` 
 - Deprecation policy: https://zodiacs.org/developers/docs/deprecation/ | Markdown: https://zodiacs.org/developers/docs/deprecation.md
 - Release changelog: https://zodiacs.org/developers/docs/changelog/ | Markdown: https://zodiacs.org/developers/docs/changelog.md
 - Developer status: https://zodiacs.org/developers/docs/status/ | Markdown: https://zodiacs.org/developers/docs/status.md
+- Where tzdb 2025c and the clocks of France and the US disagree, 1870 to 1919: https://zodiacs.org/developers/docs/historical-time-zones-france-us-1870-1919/ | Markdown: https://zodiacs.org/developers/docs/historical-time-zones-france-us-1870-1919.md
