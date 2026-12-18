@@ -5,7 +5,8 @@
  * the same birthplace, must make the same requests: the same addresses, and
  * the same sign pictures in the same order, which is all twelve of a size in
  * zodiac order. Checked on the birth chart (with its share options, which
- * draw the discs into cards) and on the Big Three tool.
+ * draw the discs into cards), on a phone's chart reader, whose cards each
+ * show the painting of one sign, and on the Big Three tool.
  *
  * Synthetic births, both in Lyon after 1970 (so neither loads a file of
  * historical clock changes), with no sign in common in their Big Three:
@@ -29,11 +30,17 @@ const BIRTHS = [
   { date: '1987-03-14', time: '06:42', city: 'Lyon', bigThree: ['Pisces', 'Virgo', 'Pisces'] },
   { date: '1994-08-02', time: '19:10', city: 'Lyon', bigThree: ['Leo', 'Gemini', 'Capricorn'] },
 ];
-const ICON = /^\/assets\/zodiac-icons\/(\d+)\/([a-z]+)\.(webp|avif)(\?[^#]*)?$/u;
+const ICON = /^\/assets\/zodiac-icons\/(?<size>\d+)\/(?<slug>[a-z]+)\.(?<format>webp|avif)(?<query>\?[^#]*)?$/u;
+const PAINTING = /^\/assets\/sign-art\/(?<slug>[a-z]+)-(?<size>\d+)\.(?<format>webp|avif)(?<query>\?[^#]*)?$/u;
 const PAGES = [
   {
     route: '/birth-chart/', date: '#birth-date', time: '#birth-time', place: '#place',
     submit: '.calc__form button[type="submit"]', result: '.calc__result', shareOptions: true,
+  },
+  {
+    route: '/birth-chart/', date: '#birth-date', time: '#birth-time', place: '#place',
+    submit: '.calc__form button[type="submit"]', result: '.calc__result', shareOptions: false,
+    name: 'the chart reader on /birth-chart/', viewport: { width: 390, height: 844 }, reader: true,
   },
   {
     route: '/big-three/', date: '#bt-date', time: '#bt-time', place: '#bt-place',
@@ -56,7 +63,7 @@ async function quiet(requests, settle = 2_000, limit = 30_000) {
 async function computeAndRecord(browser, baseURL, pageSpec, birth) {
   const origin = new URL(baseURL).origin;
   const context = await browser.newContext({
-    viewport: { width: 1280, height: 900 },
+    viewport: pageSpec.viewport ?? { width: 1280, height: 900 },
     colorScheme: 'dark',
     locale: 'en-US',
     timezoneId: 'UTC',
@@ -116,6 +123,27 @@ async function computeAndRecord(browser, baseURL, pageSpec, birth) {
       await quiet(requests);
     }
 
+    if (pageSpec.reader) {
+      // Both sides of every card, as a person goes through them, then the whole chart both ways.
+      await page.locator('[data-chart-words-open]').click();
+      const reader = page.locator('dialog[data-chart-words][open]');
+      await reader.waitFor({ state: 'visible', timeout: TIMEOUT });
+      await quiet(requests);
+      const cards = await reader.locator('.cw-round').count();
+      assert.equal(cards, 11, 'a chart with a birth time has eleven cards');
+      for (let index = 0; index < cards; index += 1) {
+        await page.waitForFunction((i) => {
+          const row = document.querySelector('[data-chart-words] .cw-rounds');
+          return !row.inert && !row.children[i].inert && [...row.children].filter((node) => !node.inert).length === 1;
+        }, index, { timeout: TIMEOUT });
+        const card = reader.locator('.cw-round').nth(index);
+        await card.locator('[data-chart-words-turn]').click();
+        await card.locator('.cw-fit button').first().click();
+      }
+      await reader.locator('[data-to=advanced]').click();
+      await quiet(requests);
+    }
+
     const bigThree = (await page.locator('.three-card__sign').allInnerTexts()).map((text) => text.trim());
     return { requests, bigThree };
   } finally {
@@ -124,10 +152,10 @@ async function computeAndRecord(browser, baseURL, pageSpec, birth) {
 }
 
 /** For each size, format (and query), the order in which its pictures were first asked for. */
-function firstRequestOrder(icons) {
+function firstRequestOrder(pictures, address = ICON) {
   const orders = new Map();
-  for (const path of icons) {
-    const [, size, slug, format, query = ''] = ICON.exec(path);
+  for (const path of pictures) {
+    const { size, slug, format, query = '' } = address.exec(path).groups;
     const key = `${size}/*.${format}${query}`;
     const order = orders.get(key) ?? [];
     if (!order.includes(slug)) order.push(slug);
@@ -145,37 +173,48 @@ const browser = withFullLevel(await chromium.launch({
 try {
   await withPreview({ port: Number(process.env.SIGN_ICON_PORT ?? 4336) }, async (baseURL) => {
     const icons = (requests) => requests.filter((path) => path.startsWith('/assets/zodiac-icons/'));
+    const paintings = (requests) => requests.filter((path) => PAINTING.test(path));
     const addresses = (requests) => [...new Set(requests)].sort();
     for (const pageSpec of PAGES) {
+      const name = pageSpec.name ?? pageSpec.route;
       const runs = [];
       for (const birth of BIRTHS) {
         const run = await computeAndRecord(browser, baseURL, pageSpec, birth);
-        assert.deepEqual(run.bigThree, birth.bigThree, `${pageSpec.route} ${birth.date} must show its own Big Three`);
+        assert.deepEqual(run.bigThree, birth.bigThree, `${name} ${birth.date} must show its own Big Three`);
         runs.push(run);
       }
       const [first, second] = runs;
 
       const firstIcons = icons(first.requests);
-      assert.ok(firstIcons.length >= 12, `${pageSpec.route}: the chart must show sign pictures`);
+      assert.ok(firstIcons.length >= 12, `${name}: the chart must show sign pictures`);
       for (const path of firstIcons) {
-        assert.match(path, ICON, `${pageSpec.route}: unexpected sign picture address ${path}`);
+        assert.match(path, ICON, `${name}: unexpected sign picture address ${path}`);
       }
       // Pictures a page shows for every visitor (its sign grid, the footer)
       // are all twelve too; each set, whatever shows it, is asked for whole.
       for (const [key, order] of firstRequestOrder(firstIcons)) {
         assert.deepEqual(order, SIGN_ORDER,
-          `${pageSpec.route}: sign pictures ${key} must be asked for as all twelve, in zodiac order`);
+          `${name}: sign pictures ${key} must be asked for as all twelve, in zodiac order`);
       }
 
       assert.deepEqual(icons(second.requests), firstIcons,
-        `${pageSpec.route}: two different charts must ask for the same sign pictures in the same order`);
+        `${name}: two different charts must ask for the same sign pictures in the same order`);
+
+      if (pageSpec.reader) {
+        const firstPaintings = paintings(first.requests);
+        const orders = [...firstRequestOrder(firstPaintings, PAINTING).values()];
+        assert.deepEqual(orders, [SIGN_ORDER],
+          `${name}: the paintings must be asked for once, as all twelve in zodiac order, in one size`);
+        assert.deepEqual(paintings(second.requests), firstPaintings,
+          `${name}: two different charts must ask for the same paintings in the same order`);
+      }
 
       const onlyFirst = addresses(first.requests).filter((path) => !second.requests.includes(path));
       const onlySecond = addresses(second.requests).filter((path) => !first.requests.includes(path));
       assert.deepEqual({ onlyFirst, onlySecond }, { onlyFirst: [], onlySecond: [] },
-        `${pageSpec.route}: two different charts must make requests to the same set of addresses`);
+        `${name}: two different charts must make requests to the same set of addresses`);
 
-      console.log(`sign-icon-requests: ${pageSpec.route} PASS — ${BIRTHS.length} charts, `
+      console.log(`sign-icon-requests: ${name} PASS — ${BIRTHS.length} charts, `
         + `${addresses(first.requests).length} addresses each, ${firstIcons.length} sign-picture requests `
         + `in the same order (${[...firstRequestOrder(firstIcons).keys()].join(', ')})`);
     }

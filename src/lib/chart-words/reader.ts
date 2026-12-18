@@ -1,0 +1,959 @@
+/**
+ * The phone's chart reader: the birth chart and its cards as one thing, by
+ * the site owner's request (18 December 2026). ChartReveal.tsx offers it with
+ * "Read it in plain words"; sheet.ts holds it in a full-screen dialog.
+ *
+ * Simple shows the chart in plain words; Advanced shows, in the same places,
+ * what an astrologer writes there. Up close the wheel hangs its current slice
+ * over the cards, so one line runs from the symbol through its place and sign
+ * into the card that reads them together. Each symbol has one card with two
+ * sides. "That's me" lights the symbol and "Not really" leaves it dark, so a
+ * chart that has been read shows which parts the reader recognized. Whoever
+ * wants to can then take a short test.
+ *
+ * Privacy: the answers live in this object and nowhere else. The sign discs
+ * and paintings are asked for as all twelve, in zodiac order, whichever chart
+ * is shown (sign-icon.ts says why), and the cards reuse those.
+ *
+ * Motion (docs/MOTION.md, "The chart reader"): the wheel, the cards and the
+ * words that change between Simple and Advanced move because the reader moved
+ * them. With reduced motion everything changes in place.
+ */
+import { PLANET_GLYPH } from '../glyphs/paths';
+import { signIcon } from '../sign-icon';
+import { SIGNS } from '../signs';
+import { ordinal } from '../wheel-explain/copy';
+import { MANNERS, soundsLike } from './copy';
+import type { ChartWordsModel, ReadSymbol } from './model';
+import {
+  BAND, CUSP_RING, HOUSE, HUB, RIM, SELECTED, at, clamp, f2, geometry, mod, placeWordSize, seatsFor, spread, turnOf, turnsFor,
+} from './wheel';
+
+export interface ReaderProgress { read: number; of: number; answered: number; yes: number }
+export interface ReaderHost {
+  onProgress(progress: ReaderProgress): void;
+  /** Leave the reader for the page. */
+  onClose(): void;
+  /** Offered only when the chart has no birth time. */
+  onAddTime?: () => void;
+}
+export interface Reader {
+  /** Called once the reader is on screen. */
+  opened(): void;
+  /** Back to the whole chart; false when it is already there. */
+  back(): boolean;
+  /** The size on screen may have changed. */
+  resized(): void;
+  destroy(): void;
+}
+
+type Mode = 'simple' | 'advanced';
+type View = 'whole' | 'close';
+
+interface Card {
+  symbol: ReadSymbol;
+  n: number;
+  /** The symbol on the wheel. */
+  button: HTMLButtonElement;
+  page: HTMLElement;
+  bead: HTMLElement;
+  /** The side with the question. */
+  ask: HTMLElement;
+  /** The side with the answer. */
+  answer: HTMLElement;
+  picture: HTMLElement;
+  solo: HTMLButtonElement;
+  truth: HTMLButtonElement;
+  decoy: HTMLButtonElement;
+  fit: HTMLElement;
+  next: HTMLButtonElement;
+  label: HTMLElement;
+  /** The tile that turns over: the one big card, or the true half of the test. */
+  tile: HTMLButtonElement;
+  front: boolean;
+  turning: Animation[] | null;
+  late: number;
+  said: string;
+}
+
+const SVG = 'http://www.w3.org/2000/svg';
+/** The elements the wheel is drawn with. */
+const SHAPES = {
+  circle: () => document.createElementNS(SVG, 'circle'),
+  g: () => document.createElementNS(SVG, 'g'),
+  line: () => document.createElementNS(SVG, 'line'),
+  path: () => document.createElementNS(SVG, 'path'),
+  svg: () => document.createElementNS(SVG, 'svg'),
+  text: () => document.createElementNS(SVG, 'text'),
+  textPath: () => document.createElementNS(SVG, 'textPath'),
+};
+const EASE = 'cubic-bezier(.23,1,.32,1)';
+const glide = (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
+const FLIP_MS = 680;
+/** How far into the turn the card is edge-on and changes sides. */
+const FLIP_EDGE = 0.4;
+const MOVE_MS = 950;
+const JUMP_MS = 620;
+/** The chart as astrologers write it, long enough to be recognized from the page. */
+const HOLD_MS = 360;
+/** While every word turns plain, once round the wheel, and a moment to see it. */
+const WAVE_MS = 1450;
+const PLAIN = 'In plain words:';
+
+const CHEVRON = '<svg viewBox="0 0 9 16" aria-hidden="true"><path d="M8 1 1 8l7 7"/></svg>';
+const CROSS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m2 2 12 12M14 2 2 14"/></svg>';
+const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg>';
+const TURNING = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10.500 16.400C6.200 16 3 14.200 3 12c0-2.500 4-4.500 9-4.500s9 2 9 4.500c0 1.700-1.900 3.200-4.800 4"/><path d="m8 13.400 3 3.100-3 3"/></svg>';
+const plain = (text: string) => text.replace(/[*_]/gu, '');
+/** *from the place* in italics, _from the sign_ in its colour, as the wheel sets them. */
+const marked = (text: string) => text.replace(/\*(.+?)\*/gu, '<i>$1</i>').replace(/_(.+?)_/gu, '<b>$1</b>');
+/** The same thing said two ways; the sheet shows the one that fits the mode. */
+const both = (simple: string, advanced: string) => `<span class="cw-sm">${simple}</span><span class="cw-ad">${advanced}</span>`;
+const glyph = (id: string) => (id === 'Rising' ? 'ASC'
+  : `<svg viewBox="0 0 24 24" aria-hidden="true">${PLANET_GLYPH[id]}</svg>`);
+
+/** One painting, in a size chosen by the screen alone. */
+function painting(slug: string): string {
+  const dense = (globalThis.devicePixelRatio ?? 1) >= 2.5 && !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+  return `<picture><source type="image/avif" srcset="/assets/sign-art/${slug}-${dense ? 960 : 720}.avif?v=vespro">`
+    + `<img src="/assets/sign-art/${slug}-${dense ? 1200 : 720}.webp?v=vespro" alt="" width="720" height="480" draggable="false" decoding="async"></picture>`;
+}
+
+export function mountReader(root: HTMLElement, model: ChartWordsModel, host: ReaderHost): Reader {
+  const { symbols, subject } = model;
+  const total = symbols.length;
+  const last = total - 1;
+  const them = subject === 'other';
+  const timed = model.places !== 'none';
+  const ownCusps = model.places === 'placidus';
+  const motion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
+  const still = () => motion?.matches ?? false;
+  const geo = geometry(model.left);
+  const cleanup: (() => void)[] = [];
+
+  /* ---------- the parts that stay still ---------- */
+  root.className = 'cw';
+  Object.assign(root.dataset, { view: 'whole', test: 'off', mode: 'advanced', places: model.places });
+  root.innerHTML = `<div class="cw-gallery" hidden aria-hidden="true"></div>
+    <div class="cw-dial"></div>
+    <div class="cw-lamp cw-near" aria-hidden="true"></div>
+    <div class="cw-line cw-near" aria-hidden="true"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i></div>
+    <p class="cw-what cw-near" aria-hidden="true"></p>
+    ${ownCusps ? '<p class="cw-here cw-near" aria-hidden="true"></p>' : ''}
+    <div class="cw-rounds cw-near" tabindex="0" role="group" aria-label="${total} cards. Use the left and right arrow keys to move between them, and Escape to go back to the whole chart."></div>
+    <div class="cw-beads cw-near" aria-hidden="true"></div>
+    <div class="cw-top">
+      <button class="cw-out cw-far" type="button" data-chart-words-close>${CROSS}Close</button>
+      <button class="cw-out cw-near" type="button" data-chart-words-whole>${CHEVRON}Whole chart</button>
+      <div class="cw-seg" role="group" aria-label="How to show the chart"><button type="button" data-to="simple" aria-pressed="false">Simple</button><button type="button" data-to="advanced" aria-pressed="true">Advanced</button></div>
+    </div>
+    <div class="cw-head cw-far"><h2 id="chart-words-title" tabindex="-1"></h2></div>
+    <div class="cw-foot cw-far"><p data-chart-words-lead></p><div class="cw-acts"><button class="cw-btn" type="button" data-chart-words-go></button><button class="cw-btn cw-btn--ghost" type="button" data-chart-words-more hidden></button></div></div>
+    <p class="sr-only" aria-live="polite" data-chart-words-live></p>`;
+  const $ = <T extends HTMLElement>(selector: string, inside: ParentNode = root) => inside.querySelector<T>(selector)!;
+  const gallery = $('.cw-gallery');
+  const dial = $('.cw-dial');
+  const rounds = $('.cw-rounds');
+  const beads = $('.cw-beads');
+  const what = $('.cw-what');
+  const here = root.querySelector<HTMLElement>('.cw-here');
+  const whole = $<HTMLButtonElement>('[data-chart-words-whole]');
+  const title = $('h2');
+  const lead = $('[data-chart-words-lead]');
+  const go1 = $<HTMLButtonElement>('[data-chart-words-go]');
+  const go2 = $<HTMLButtonElement>('[data-chart-words-more]');
+  const live = $('[data-chart-words-live]');
+  const modes = [...root.querySelectorAll<HTMLButtonElement>('.cw-seg button')];
+  const strokes = [...root.querySelectorAll<HTMLElement>('.cw-line i')];
+
+  /* ---------- where things stand ---------- */
+  let view: View = 'whole';
+  let mode: Mode = 'advanced';
+  /** False until the chart has been turned into plain words once. */
+  let begun = false;
+  let index = 0;
+  /** The card position as the row scrolls, whole numbers at rest. */
+  let along = 0;
+  /** 0 is the whole chart, 1 is up close. */
+  let near = 0;
+  /** A jump over several cards goes straight there: from `jumpFrom`, by `jump` 0 to 1. */
+  let jump = 1;
+  let jumpFrom = 0;
+  /** Whole turns added so the wheel never unwinds. */
+  let laps = 0;
+  let rest = 0;
+  let width = 0;
+  let testing = false;
+  const size = { s0: 1, y0: 0, s1: 1, y1: 0 };
+  const read = new Set<number>();
+  const fits = new Map<number, boolean>();
+  const marks = new Map<number, boolean>();
+  const test = { run: 0, helped: false };
+  let said: number | null = null;
+  let asked = '';
+  let turnedBack = '';
+  const timers: Record<'settle' | 'hold' | 'wave' | 'wait', number> = { settle: 0, hold: 0, wave: 0, wait: 0 };
+  const later = (name: keyof typeof timers, ms: number, run: () => void) => {
+    clearTimeout(timers[name]);
+    timers[name] = window.setTimeout(run, ms);
+  };
+  let stopMove: (() => void) | null = null;
+  let stopJump: (() => void) | null = null;
+  let frameRequest = 0;
+
+  /** The answers on the wheel: "That's me", or in the test what was right. */
+  const shown = () => (testing && (view === 'close' || marks.size) ? marks : fits);
+  const tally = (answers: Map<number, boolean>) => [...answers.values()].filter(Boolean).length;
+  /** A hidden row reports its scroll position as 0; never believe it. */
+  const offScreen = () => rounds.clientWidth === 0;
+
+  function tween(ms: number, update: (p: number) => void): () => void {
+    let request = 0;
+    let start: number | null = null;
+    const step = (now: number) => {
+      start ??= now;
+      const p = clamp((now - start) / ms, 0, 1);
+      update(glide(p));
+      if (p < 1) request = requestAnimationFrame(step);
+    };
+    request = requestAnimationFrame(step);
+    return () => cancelAnimationFrame(request);
+  }
+
+  /**
+   * iOS drops the click of a tap made while something still glides, so for
+   * touch these act when the finger lifts. By the time that tap's own click
+   * arrives something else can be under the finger, so it is not let through.
+   * Buttons that leave the reader use a plain click, so that no late click
+   * can land on the page behind it.
+   */
+  let spent = false;
+  let lifted = 0;
+  root.addEventListener('pointerdown', () => { spent = false; }, true);
+  root.addEventListener('pointerup', (event) => { lifted = event.timeStamp; }, true);
+  root.addEventListener('click', (event) => {
+    if (!spent || event.detail === 0 || event.timeStamp - lifted > 700) return;
+    spent = false;
+    event.stopPropagation();
+    event.preventDefault();
+  }, true);
+  function press(target: HTMLElement, run: () => void) {
+    let down: { id: number; x: number; y: number } | null = null;
+    target.addEventListener('pointerdown', (event) => {
+      down = event.pointerType === 'touch' ? { id: event.pointerId, x: event.clientX, y: event.clientY } : null;
+    });
+    target.addEventListener('pointercancel', () => { down = null; });
+    target.addEventListener('pointerup', (event) => {
+      if (!down || event.pointerId !== down.id) return;
+      const close = Math.hypot(event.clientX - down.x, event.clientY - down.y) < 12;
+      down = null;
+      if (close) { spent = true; run(); }
+    });
+    target.addEventListener('click', run);
+  }
+
+  /* ---------- the wheel ---------- */
+  const draw = (name: keyof typeof SHAPES, attributes: Record<string, string | number>, parent: Element) => {
+    const node = SHAPES[name]();
+    for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, String(value));
+    parent.append(node);
+    return node;
+  };
+  const plate = draw('svg', { class: 'cw-plate', viewBox: '-270 -270 540 540', 'aria-hidden': 'true' }, dial);
+  const slices = SIGNS.map((sign, k) => {
+    const style = `--c:${sign.hue}`;
+    const tint = draw('path', { d: geo.wedge(k, HUB, BAND), class: 'cw-tint', style }, plate);
+    const band = draw('path', { d: geo.wedge(k, BAND, RIM, 0.7), class: 'cw-band', style }, plate);
+    draw('path', { d: geo.rimArc(k, RIM, 0.7), class: 'cw-edge', style }, plate);
+    return { turn: turnOf(30 * k + 15, model.left), parts: [tint, band] };
+  });
+  const borders = (inner: number, outer: number, cls: string) =>
+    draw('path', { d: SIGNS.map((_, k) => geo.ray(30 * k, inner, outer)).join(''), class: cls }, plate);
+  for (const r of [HUB, HOUSE, BAND]) draw('circle', { r, class: 'cw-hair' }, plate);
+  if (ownCusps) {
+    borders(CUSP_RING, BAND, 'cw-hair');
+    borders(HUB, CUSP_RING, 'cw-hair cw-inner');
+    draw('circle', { r: CUSP_RING, class: 'cw-hair cw-cusps' }, plate);
+    draw('path', { d: model.cusps.map((lon) => geo.ray(lon, HUB, CUSP_RING)).join(''), class: 'cw-hair cw-cusps' }, plate);
+  } else borders(HUB, BAND, 'cw-hair');
+  const web = draw('g', { class: 'cw-web' }, plate);
+  const join = (a: [number, number], b: [number, number], cls: string) =>
+    draw('line', { x1: f2(a[0]), y1: f2(a[1]), x2: f2(b[0]), y2: f2(b[1]), class: cls }, web);
+  for (const aspect of model.aspects) {
+    join(at(turnOf(aspect.a, model.left), HUB), at(turnOf(aspect.b, model.left), HUB), aspect.easy ? 'easy' : 'hard');
+  }
+  if (timed) join(at(90, HUB), at(90, HOUSE), 'asc');
+  const exact = draw('g', { class: 'cw-exact' }, plate);
+  draw('path', { d: Array.from({ length: 72 }, (_, i) => (i % 6 ? geo.ray(i * 5, BAND - 4, BAND) : '')).join(''), class: 'tick' }, exact);
+  const precise = symbols.filter((symbol) => symbol.degree);
+  draw('path', { d: precise.map((symbol) => geo.ray(symbol.lon, BAND - 6, BAND)).join(''), class: 'deg' }, exact);
+  const places = new Map(spread(symbols.map((symbol) => symbol.lon)).map((row, i) => [symbols[i].n, row]));
+  draw('path', {
+    d: symbols.filter((symbol) => Math.abs(places.get(symbol.n)!.moved) > 2).map((symbol) => {
+      const row = places.get(symbol.n)!;
+      return `M${geo.pt(symbol.lon, HOUSE)}L${geo.pt(row.lon, row.radius)}`;
+    }).join(''),
+    class: 'lead',
+  }, exact);
+
+  /**
+   * Words follow the curve. From afar the ones in the top half read from
+   * outside, so none is upside down; up close every word reads from the
+   * middle out.
+   */
+  let arcs = 0;
+  const occupied = new Set(symbols.map((symbol) => symbol.sign));
+  const wave = (turn: number) => Math.round(mod(90 - turn, 360) / 30) % 12;
+  function word(text: string, turn: number, radius: number, size_: number, cls: string, hue: string, closeToo = true) {
+    const top = mod(turn, 360) > 90 && mod(turn, 360) < 270;
+    const ways: [string, boolean][] = top ? [['far', true], ...(closeToo ? [['near', false] as [string, boolean]] : [])] : [[closeToo ? 'any' : 'far', false]];
+    for (const [when, outside] of ways) {
+      const r = radius + (outside ? -0.29 : 0.29) * size_;
+      const reach = Math.sin(16 * Math.PI / 180) * r;
+      const drop = Math.cos(16 * Math.PI / 180) * r - radius;
+      const id = `cw-arc-${arcs += 1}`;
+      const svg = draw('svg', {
+        class: `cw-word ${cls} is-${when}`, viewBox: '-76 -28 152 56', 'aria-hidden': 'true',
+        style: `--t:${f2(turn)}deg;--r:${radius}px;--k:${wave(turn)};--c:${hue};--size:${f2(size_)}px`,
+      }, dial);
+      draw('path', {
+        id, fill: 'none',
+        d: outside ? `M${f2(reach)} ${f2(drop)}A${f2(r)} ${f2(r)} 0 0 1 ${f2(-reach)} ${f2(drop)}` : `M${f2(-reach)} ${f2(drop)}A${f2(r)} ${f2(r)} 0 0 0 ${f2(reach)} ${f2(drop)}`,
+      }, svg);
+      const line = draw('textPath', { href: `#${id}`, startOffset: '50%' }, draw('text', {}, svg));
+      line.textContent = text;
+    }
+  }
+  /** Discs, numbers and symbols stay upright while the wheel turns. */
+  const upright: HTMLElement[] = [];
+  function mark(cls: string, html: string, turn: number, radius: number) {
+    const span = document.createElement('span');
+    const [x, y] = at(turn, radius);
+    span.className = cls;
+    span.innerHTML = html;
+    span.setAttribute('aria-hidden', 'true');
+    span.style.cssText = `transform:translate(${f2(x)}px,${f2(y)}px);--k:${wave(turn)}`;
+    dial.append(span);
+    upright.push(span.firstChild as HTMLElement);
+  }
+  SIGNS.forEach((sign, k) => {
+    const empty = occupied.has(k) ? '' : ' is-empty';
+    word(MANNERS[k], slices[k].turn, 206, 25, `cw-plain${empty}`, sign.hue);
+    word(sign.name, slices[k].turn, 202, 22, 'cw-name', sign.hue);
+    mark('cw-disc', `<img src="${signIcon(128, sign.slug)}" alt="" width="46" height="46" draggable="false">`, slices[k].turn, 245.5);
+  });
+  const peopled = new Set(symbols.map((symbol) => symbol.house));
+  for (const place of model.placeWords) {
+    const turn = turnOf(place.mid, model.left);
+    const fitted = ownCusps ? placeWordSize(place.word, place.span) : 22.5;
+    if (fitted) word(place.word, turn, 175.5, fitted, `cw-plain cw-place${peopled.has(place.house) ? '' : ' is-empty'}`, 'var(--ink-0)', !ownCusps);
+    mark('cw-number', `<i>${place.house}</i>`, turn, 176);
+  }
+
+  /* ---------- the cards ---------- */
+  const cards: Card[] = symbols.map((symbol) => {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.tabIndex = -1;
+    button.className = `cw-symbol${symbol.id === 'Rising' ? ' is-rising' : ''}`;
+    button.innerHTML = `<i>${glyph(symbol.id)}</i>`;
+    dial.append(button);
+    upright.push(button.firstChild as HTMLElement);
+
+    const page = document.createElement('section');
+    page.className = 'cw-round';
+    page.inert = true;
+    page.style.setProperty('--c', symbol.hue);
+    page.setAttribute('aria-label', `${symbol.label}: ${symbol.where ? `${symbol.where}, ` : ''}${symbol.how}. Card ${symbol.n + 1} of ${total}`);
+    const sum = symbol.where ? `<i>${symbol.where}</i> + <b>${symbol.how}</b> = ?` : `<b>${symbol.how}</b> = ?`;
+    const sumAdvanced = symbol.house ? `<i>${ordinal(symbol.house)} house</i> + <b>${symbol.signName}</b> = ?` : `<b>${symbol.signName}</b> = ?`;
+    const inHouse = symbol.house ? `, ${ordinal(symbol.house)} house` : '';
+    const term = symbol.id === 'Rising'
+      ? both(`<b>${symbol.signName}</b> rising`, `Rising ${symbol.degree} <b>${symbol.signName}</b>${inHouse}`)
+      : both(`${symbol.id} in <b>${symbol.signName}</b>`, `${symbol.id} ${symbol.degree ?? 'in'} <b>${symbol.signName}</b>${inHouse}`);
+    // The made-up one is left and right in turn, the same way every time.
+    const pair = [['truth', symbol.line], ['decoy', symbol.decoy]];
+    if ([1, 2, 5, 8, 9].includes(symbol.n)) pair.reverse();
+    const yes = them ? 'That’s them' : 'That’s me';
+    page.innerHTML = `<div class="cw-pane">
+      <div class="cw-ask">
+        <button class="cw-tile cw-solo" type="button" data-chart-words-turn>${TURNING}<span>${both(sum, sumAdvanced)}</span><em>${symbol.n ? 'Tap to see what it means' : 'Read down the line, then tap the card'}</em></button>
+        <p>One is made up. Tap the real one.</p>
+        <div class="cw-two">${pair.map(([kind, text]) => `<button class="cw-tile cw-${kind}${text.length > 88 ? ' is-long' : ''}" type="button"><span>${plain(text)}</span></button>`).join('')}</div>
+      </div>
+      <article class="cw-answer">
+        <div class="cw-picture"></div>
+        <p class="cw-term">${term}</p>
+        <button class="cw-back" type="button" aria-label="Turn the card back over">${TURNING}</button>
+        <div class="cw-text"><p class="cw-label">${PLAIN}</p><p class="cw-say${symbol.line.length > 96 ? ' is-long' : ''}">${marked(symbol.line)}</p></div>
+        <div class="cw-fit" role="group" aria-label="Does this sound like ${them ? 'them' : 'you'}?" tabindex="-1">${[yes, 'Not really'].map((text) => `<button type="button" aria-pressed="false">${text}</button>`).join('')}</div>
+        <button class="cw-next" type="button">${ARROW}</button>
+      </article></div>`;
+    rounds.append(page);
+    const bead = document.createElement('i');
+    bead.style.setProperty('--c', symbol.hue);
+    beads.append(bead);
+    const solo = $<HTMLButtonElement>('.cw-solo', page);
+    const card: Card = {
+      symbol, n: symbol.n, button, page, bead, solo,
+      ask: $('.cw-ask', page), answer: $('.cw-answer', page), picture: $('.cw-picture', page),
+      truth: $<HTMLButtonElement>('.cw-truth', page), decoy: $<HTMLButtonElement>('.cw-decoy', page),
+      fit: $('.cw-fit', page), next: $<HTMLButtonElement>('.cw-next', page), label: $('.cw-label', page),
+      tile: solo, front: false, turning: null, late: 0, said: '',
+    };
+    card.answer.inert = true;
+    // Keyboard only: a finger goes to whichever symbol is nearest.
+    button.addEventListener('click', (event) => { if (event.detail === 0) openAt(card.n); });
+    press(card.solo, () => reveal(card));
+    press(card.truth, () => choose(card, true));
+    press(card.decoy, () => choose(card, false));
+    press(card.next, () => next(card));
+    press($('.cw-back', page), () => turnBack(card));
+    card.fit.querySelectorAll('button').forEach((button, i) => press(button, () => sounds(card, i === 0)));
+    card.answer.addEventListener('click', (event) => {
+      if (!(event.target as Element).closest('button,.cw-fit')) turnBack(card);
+    });
+    return card;
+  });
+
+  const bySign = new Map<number, Card[]>();
+  for (const card of cards) bySign.set(card.symbol.sign, [...(bySign.get(card.symbol.sign) ?? []), card]);
+  for (const group of bySign.values()) group.sort((a, b) => a.symbol.lon - b.symbol.lon);
+
+  function put(card: Card, turn: number, radius: number, scale = 1) {
+    const [x, y] = at(turn, radius);
+    card.button.style.transform = `translate(${f2(x)}px,${f2(y)}px) scale(${scale})`;
+  }
+  /** The symbol being read steps onto the line; up to two neighbours stand aside and the rest wait out of sight. */
+  function seat() {
+    const ownDegrees = view === 'whole' && (mode === 'advanced' || ownCusps);
+    for (const [sign, group] of bySign) {
+      const turn = slices[sign].turn;
+      const reading = view === 'close' ? group.find((card) => card.n === index) : undefined;
+      const plan = seatsFor(group.length);
+      const here_ = reading ? group.indexOf(reading) : -1;
+      group.forEach((card, j) => {
+        card.button.classList.toggle('is-reading', card === reading);
+        let away = false;
+        if (ownDegrees) {
+          const row = places.get(card.n)!;
+          put(card, turnOf(row.lon, model.left), row.radius);
+        } else if (card === reading) put(card, turn, SELECTED, 1.35);
+        else if (reading) {
+          // One on each side of the line, or both on the side where they are.
+          const left = group[here_ - 1] ?? group[here_ + 2];
+          const right = group[here_ + 1] ?? group[here_ - 2];
+          if (card === left) put(card, turn + 8.8, 143);
+          else if (card === right) put(card, turn - 8.8, 143);
+          else { away = true; put(card, turn - plan.seats[j].offset, plan.seats[j].radius, plan.scale); }
+        } else put(card, turn - plan.seats[j].offset, plan.seats[j].radius, plan.scale);
+        card.button.classList.toggle('is-away', away);
+      });
+    }
+  }
+
+  /* ---------- where the wheel stands ---------- */
+  const turns = turnsFor(cards.map((card) => slices[card.symbol.sign].turn), 4);
+  const turnAlong = (value: number) => {
+    const i = clamp(Math.floor(value), 0, Math.max(0, last - 1));
+    return turns[i] + ((turns[i + 1] ?? turns[i]) - turns[i]) * (value - i);
+  };
+  function angle(): number {
+    let turn = turnAlong(along) + laps;
+    if (jump < 1) turn = jumpFrom + (turn - jumpFrom) * jump;
+    return rest + (turn - rest) * near;
+  }
+  function pose() {
+    const turn = angle();
+    const scale = size.s0 + (size.s1 - size.s0) * near;
+    const y = size.y0 + (size.y1 - size.y0) * near;
+    dial.style.transform = `translate3d(0,${f2(y - RIM)}px,0) scale(${scale.toFixed(4)}) rotate(${f2(turn)}deg)`;
+    const back = `rotate(${f2(-turn)}deg)`;
+    if (back !== turnedBack) { turnedBack = back; for (const node of upright) node.style.transform = back; }
+  }
+  function measure() {
+    const W = root.clientWidth;
+    const H = root.clientHeight;
+    if (!W) return;
+    const head = $('.cw-head');
+    const top = head.offsetTop + head.offsetHeight + 14;
+    const foot = $('.cw-foot').offsetHeight + 30;
+    const far = Math.min((W - 28) / 2, (H - top - foot) / 2, 320);
+    width = rounds.clientWidth;
+    size.s0 = far / 272;
+    size.y0 = top + (H - top - foot) / 2;
+    const bar = $('.cw-top').offsetTop - 8;
+    const free = H - bar - 74 - 36;
+    const R = clamp(free * 0.447, 190, 264);
+    const card = Math.min(384, free - R);
+    const spare = free - R - card;
+    const centre = bar + 74 + spare * 0.35;
+    const cardTop = centre + R + 12;
+    const s = size.s1 = R / RIM;
+    size.y1 = centre;
+    for (const [name, value] of [['--yc', centre], ['--ct', cardTop], ['--cb', H - cardTop - card], ['--wy', centre + 175.5 * s]] as const) root.style.setProperty(name, f2(value));
+    const ends = [
+      [centre + 26, centre + (SELECTED - 23) * s - 5],
+      [centre + (SELECTED + 23) * s + 5, centre + (timed ? HOUSE : CUSP_RING) * s],
+      [centre + RIM * s + 2, cardTop - 2],
+    ];
+    strokes.forEach((stroke, i) => {
+      stroke.style.top = `${f2(ends[i][0])}px`;
+      stroke.style.height = `${f2(Math.max(0, ends[i][1] - ends[i][0]))}px`;
+    });
+    if (view === 'close') rounds.scrollLeft = index * width;
+    pose();
+  }
+
+  /* ---------- what the reader hears and sees about each symbol ---------- */
+  function describe(card: Card) {
+    const answers = shown();
+    const answer = answers.get(card.n);
+    const states = answers === marks
+      ? ['Not answered yet', 'Right', 'Wrong']
+      : [read.has(card.n) ? 'Read' : 'Not read yet', `Sounds like ${them ? 'them' : 'you'}`, `Does not sound like ${them ? 'them' : 'you'}`];
+    card.button.setAttribute('aria-label', `${card.symbol.id}. ${card.symbol.label}. ${states[answer === undefined ? 0 : answer ? 1 : 2]}`);
+  }
+  function light() {
+    const answers = shown();
+    for (const card of cards) {
+      const answer = answers.get(card.n);
+      for (const node of [card.button, card.bead]) {
+        node.classList.toggle('is-yes', answer === true);
+        node.classList.toggle('is-no', answer === false);
+      }
+      card.bead.classList.toggle('is-read', answers === fits && read.has(card.n));
+      describe(card);
+    }
+  }
+  function count() {
+    whole.setAttribute('aria-label', `Back to the whole chart. ${testing ? `${marks.size} of ${total} answered` : `${read.size} of ${total} read`}`);
+    host.onProgress({ read: read.size, of: total, answered: fits.size, yes: tally(fits) });
+  }
+  function question(soft = false) {
+    const { symbol } = cards[index];
+    const html = mode === 'simple' ? symbol.label : `${symbol.id}${symbol.degree ? `<small>${symbol.degree}</small>` : ''}`;
+    if (here) here.textContent = mode === 'simple' ? symbol.where : String(symbol.house);
+    if (asked === html) return;
+    asked = html;
+    what.innerHTML = html;
+    if (soft && !still()) what.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
+  }
+  const bead = () => { for (const card of cards) card.bead.classList.toggle('is-here', card.n === index); };
+  /** Paintings wait until a card is near, then come from the set already held. */
+  function frame(i: number) {
+    const card = cards[i];
+    if (card && !card.picture.firstChild) card.picture.append(gallery.children[card.symbol.sign].cloneNode(true));
+  }
+  const frameAround = (i: number) => { for (let k = -1; k <= 2; k += 1) frame(i + k); };
+  function pick(i: number) {
+    index = i;
+    cards[i].page.inert = false; // A quick tap counts as soon as the card is the one in front.
+    question(true);
+    seat();
+    bead();
+    frameAround(i);
+    pose();
+  }
+  /** The row has come to rest: only the card in view can be reached, and it is announced. */
+  function settled() {
+    if (view !== 'close' || offScreen()) return;
+    const card = cards[index];
+    const focused = document.activeElement;
+    const left = focused !== rounds && rounds.contains(focused) && !card.page.contains(focused);
+    for (const other of cards) other.page.inert = other !== card;
+    if (left) rounds.focus({ preventScroll: true });
+    if (said !== card.n) {
+      said = card.n;
+      const { symbol } = card;
+      live.textContent = mode === 'simple'
+        ? `${symbol.label}. ${symbol.where ? `${symbol.where}. ` : ''}${symbol.how}.`
+        : `${symbol.id}. ${symbol.house ? `${ordinal(symbol.house)} house. ` : ''}${symbol.signName}.`;
+    }
+  }
+
+  /* ---------- reading ---------- */
+  const after = (card: Card, left: (card: Card) => boolean) =>
+    cards.find((other) => other.n > card.n && left(other)) ?? cards.find(left);
+  /** The next card without an answer; undefined when every card has one. */
+  const nextOf = (card: Card) => after(card, (other) => !(testing ? marks : fits).has(other.n));
+  function arrows() {
+    for (const card of cards) {
+      const to = nextOf(card);
+      card.next.setAttribute('aria-label', to && to !== card ? `Next: ${to.symbol.label.charAt(0).toLowerCase()}${to.symbol.label.slice(1)}` : 'See the whole chart');
+    }
+  }
+  function next(card: Card) {
+    const to = nextOf(card);
+    if (to && to !== card) go(to.n); else look(false);
+  }
+  /** Turn the card over to what it means. What has been read keeps its colour on the chart. */
+  function reveal(card: Card) {
+    if (card.front || card.turning) return;
+    frame(card.n);
+    said = card.n;
+    live.textContent = plain(card.symbol.line);
+    turn(card, true);
+    if (still()) colour(card); else window.setTimeout(() => colour(card), 300);
+  }
+  function colour(card: Card) {
+    if (read.has(card.n)) return;
+    read.add(card.n);
+    for (const part of slices[card.symbol.sign].parts) part.classList.add('is-on');
+    light();
+    count();
+  }
+  /** The answer shows on the chart for a moment, and the next card comes up. */
+  function sounds(card: Card, yes: boolean) {
+    if (!card.front || card.turning) return;
+    fits.set(card.n, yes);
+    card.fit.querySelectorAll('button').forEach((button, i) => button.setAttribute('aria-pressed', String(yes === (i === 0))));
+    light();
+    count();
+    later('hold', 260, () => { if (view === 'close' && index === card.n && !testing && !offScreen()) next(card); });
+  }
+  /** The test: whichever is picked, the true card turns over, so a wrong guess still teaches. */
+  function choose(card: Card, right: boolean) {
+    if (card.front || card.turning) return;
+    if (!marks.has(card.n)) {
+      marks.set(card.n, right);
+      test.run = right ? test.run + 1 : 0;
+      if (mode === 'simple') test.helped = true;
+      card.said = !right ? 'Not that one. This one:' : test.run > 1 ? `Right. ${test.run} in a row.` : 'Right.';
+      card.label.textContent = card.said;
+      arrows();
+      count();
+      if (still()) light(); else window.setTimeout(light, 300);
+    }
+    frame(card.n);
+    said = card.n;
+    live.textContent = `${card.said} ${plain(card.symbol.line)}`;
+    turn(card, true);
+  }
+  function turnBack(card: Card) {
+    if (!card.front || card.turning) return;
+    live.textContent = 'Turned back.';
+    turn(card, false);
+  }
+  /**
+   * One turn, played forwards or backwards. The card goes edge-on, and where
+   * it is thinnest the painted side takes over. In the test the card that
+   * turns is a small one, and it grows without being stretched.
+   */
+  function turn(card: Card, up: boolean) {
+    card.front = up;
+    if (still()) { turned(card); return; }
+    const { tile, answer } = card;
+    const big = { x: answer.offsetWidth / 2, y: answer.offsetHeight / 2, h: answer.offsetHeight };
+    const small = { x: tile.offsetLeft + tile.offsetWidth / 2, y: tile.offsetTop + tile.offsetHeight / 2, h: tile.offsetHeight };
+    const dx = (big.x - small.x) / 2;
+    const dy = (big.y - small.y) / 2;
+    const h = (big.h + small.h) / 2;
+    const way = dx < -1 ? -1 : 1;
+    const pose_ = (x: number, y: number, degrees: number, scale: number) =>
+      `translate(${f2(x)}px,${f2(y)}px) perspective(1200px) rotateY(${degrees}deg) scale(${scale.toFixed(4)})`;
+    const thinSmall = pose_(dx, dy, 90 * way, h / small.h);
+    const thinBig = pose_(-dx, -dy, -90 * way, h / big.h);
+    const flat = pose_(0, 0, 0, 1);
+    const timing: KeyframeAnimationOptions = { duration: FLIP_MS, fill: 'both' };
+    card.page.classList.add('is-turning');
+    card.turning = [
+      answer.animate([
+        { transform: thinBig, opacity: 0 }, { transform: thinBig, opacity: 0, offset: FLIP_EDGE },
+        { transform: thinBig, opacity: 1, offset: FLIP_EDGE, easing: 'cubic-bezier(.2,.6,.2,1)' }, { transform: flat, opacity: 1 },
+      ], timing),
+      tile.animate([
+        { transform: flat, opacity: 1, easing: 'cubic-bezier(.5,0,.75,.5)' }, { transform: thinSmall, opacity: 1, offset: FLIP_EDGE },
+        { transform: thinSmall, opacity: 0, offset: FLIP_EDGE }, { transform: thinSmall, opacity: 0 },
+      ], timing),
+      ...(testing ? [card.decoy, $('p', card.ask)] : []).map((node) =>
+        node.animate([{ opacity: 1 }, { opacity: 0, offset: 0.26 }, { opacity: 0 }], timing)),
+    ];
+    if (!up) for (const animation of card.turning) { animation.currentTime = FLIP_MS; animation.playbackRate = -1.2; animation.play(); }
+    card.turning[0].onfinish = () => turned(card);
+    card.late = window.setTimeout(() => turned(card), FLIP_MS + 500);
+  }
+  function turned(card: Card) {
+    clearTimeout(card.late);
+    const focused = card.page.contains(document.activeElement);
+    const old = card.turning ?? [];
+    card.turning = null;
+    card.page.classList.remove('is-turning');
+    side(card);
+    for (const animation of old) animation.cancel();
+    if (focused && index === card.n && view === 'close') (!card.front ? card.tile : testing ? card.next : card.fit).focus({ preventScroll: true });
+  }
+  /** Which side is up. In the test, a pair that has been answered shows which one was made up. */
+  function side(card: Card) {
+    const known = marks.has(card.n);
+    card.page.classList.toggle('is-front', card.front);
+    card.page.classList.toggle('is-known', known);
+    card.decoy.disabled = known;
+    card.ask.inert = card.front;
+    card.answer.inert = !card.front;
+  }
+  /** The same places hold the cards or, for whoever asks, the test. */
+  function deal(tested: boolean) {
+    testing = tested;
+    root.dataset.test = tested ? 'on' : 'off';
+    for (const card of cards) {
+      if (card.turning) turned(card);
+      card.tile = tested ? card.truth : card.solo;
+      card.front = (tested ? marks : read).has(card.n);
+      side(card);
+      card.label.textContent = tested ? card.said : PLAIN;
+    }
+    light();
+    arrows();
+    count();
+  }
+
+  /* ---------- moving about ---------- */
+  rounds.addEventListener('scroll', () => {
+    if (offScreen() || view !== 'close') return;
+    frameRequest ||= requestAnimationFrame(() => {
+      frameRequest = 0;
+      if (offScreen() || view !== 'close' || !width) return;
+      along = clamp(rounds.scrollLeft / width, 0, last);
+      const i = Math.round(along);
+      if (i !== index) pick(i); else pose();
+    });
+    later('settle', 140, settled);
+  }, { passive: true });
+  function go(to: number, how: ScrollBehavior = still() ? 'auto' : 'smooth') {
+    const i = clamp(to, 0, last);
+    if (i === index) return;
+    if (how === 'smooth' && Math.abs(i - index) === 1) { rounds.scrollTo({ left: i * width, behavior: 'smooth' }); return; }
+    // Further than one card: the wheel goes straight to it by the short way and the cards change under it.
+    const now = angle();
+    stopJump?.();
+    jumpFrom = now;
+    along = i;
+    laps += 360 * Math.round((now - turnAlong(i) - laps) / 360);
+    jump = how === 'smooth' ? 0 : 1;
+    rounds.scrollLeft = i * width;
+    pick(i);
+    if (jump < 1) {
+      stopJump = tween(JUMP_MS, (p) => { jump = p; pose(); });
+      rounds.animate([{ opacity: 0 }, { opacity: 0, offset: 0.4 }, { opacity: 1 }], { duration: JUMP_MS, easing: 'ease-out' });
+    }
+    later('settle', jump < 1 ? 640 : 60, settled);
+  }
+  /** Step in to read one symbol, or back to see the whole chart. */
+  function look(close: boolean, i = index) {
+    const before = view;
+    view = close ? 'close' : 'whole';
+    if (close) {
+      index = i;
+      along = i;
+      jump = 1;
+      said = null;
+      for (const card of cards) card.page.inert = card.n !== i;
+      frameAround(i);
+      if (near < 0.02) {
+        laps = 0;
+        while (turnAlong(i) + laps - rest > 210) laps -= 360;
+        while (turnAlong(i) + laps - rest <= -150) laps += 360;
+      }
+      question();
+      bead();
+    } else {
+      if (near > 0.98) rest = 360 * Math.round(angle() / 360);
+      facts();
+    }
+    light();
+    root.dataset.view = view;
+    root.classList.remove('is-busy');
+    rounds.inert = !close;
+    dial.inert = close;
+    measure();
+    seat();
+    if (close) rounds.scrollLeft = i * width;
+    stopMove?.();
+    const from = near;
+    const to = close ? 1 : 0;
+    if (still()) { near = to; pose(); } else stopMove = tween(MOVE_MS, (p) => { near = from + (to - from) * p; pose(); });
+    if (close) later('settle', still() ? 0 : 900, settled); else clearTimeout(timers.settle);
+    if (before !== view) (close ? rounds : go1).focus({ preventScroll: true });
+  }
+
+  /* ---------- the whole chart's words ---------- */
+  type Action = [text: string, run: () => void];
+  let primary: Action = ['', () => {}];
+  let secondary: Action | null = null;
+  function facts(soft = false) {
+    const n = read.size;
+    const all = n === total;
+    const m = marks.size;
+    const done = m === total;
+    const inTest = shown() === marks;
+    const right = tally(marks);
+    const answered = fits.size;
+    const me = tally(fits);
+    const firstThree = symbols.filter((symbol) => ['Sun', 'Moon', 'Rising'].includes(symbol.id));
+    const heading = inTest && done ? `${right} of ${total} right`
+      : answered === total ? soundsLike(me, total, subject)
+      : all ? (them ? 'The whole chart' : 'Your whole chart')
+      : n ? (them ? 'The chart so far' : 'Your chart so far')
+      : them ? 'Their birth chart' : 'Your birth chart';
+    const under = inTest && done
+      ? (right < total * 0.7 ? 'Tap any symbol to read it again.'
+        : test.helped ? 'You can read a chart now. Anyone’s works the same way.' : 'With no plain words to help. You can read a real chart.')
+      : inTest ? `${right} of ${m} right so far.`
+      : answered === total && me && me < total ? 'Those are the bright symbols. The dark slices are just empty.'
+      : all && answered && answered < total ? `${soundsLike(me, answered, subject)} so far.`
+      : all && host.onAddTime ? `A birth time would add ${them ? 'their' : 'your'} Rising sign and ${them ? 'their' : 'your'} areas of life.`
+      : all ? 'The dark slices are empty, and that is normal.'
+      : model.signature && firstThree.every((symbol) => read.has(symbol.n)) && mode === 'simple' ? model.signature
+      : mode === 'advanced' && timed ? 'Every symbol at its exact degree. Tap one to read it.'
+      : n ? `${n} of ${total} read. Tap any symbol to read it.` : 'Tap any symbol to read it.';
+    const leave: Action = ['Done', host.onClose];
+    const take: Action = [done ? (test.helped ? 'Try it in Advanced' : 'Test yourself again') : m ? 'Back to the test' : 'Test yourself', m && !done ? resumeTest : startTest];
+    const addTime: Action | null = host.onAddTime ? ['Add a birth time', host.onAddTime] : null;
+    // Close is always at the top, so a chart that a birth time would complete offers that instead of Done.
+    primary = !all ? [n ? 'Keep reading' : 'Start reading', keepReading] : addTime || (m && !done) ? take : leave;
+    secondary = addTime ?? (!all ? null : m && !done ? leave : take);
+    title.classList.toggle('is-long', heading.length > 18);
+    for (const [node, text] of [[title, heading], [lead, under], [go1, primary[0]]] as const) {
+      if (node.textContent === text) continue;
+      node.textContent = text;
+      if (soft && !still()) node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: EASE });
+    }
+    go2.hidden = !secondary;
+    if (secondary) go2.textContent = secondary[0];
+  }
+  const keepReading = () => openAt(fits.has(index) ? nextOf(cards[index])?.n ?? index : index);
+
+  /* ---------- Simple and Advanced: one chart, two ways to write it ---------- */
+  function setMode(to: Mode): boolean {
+    if (mode === to) return false;
+    mode = to;
+    root.dataset.mode = to;
+    for (const button of modes) button.setAttribute('aria-pressed', String(button.dataset.to === to));
+    root.classList.add('is-waving');
+    later('wave', 1000, () => root.classList.remove('is-waving'));
+    question(true);
+    seat();
+    if (view === 'whole' && !root.classList.contains('is-busy')) facts(true);
+    return true;
+  }
+  function begin() {
+    begun = true;
+    for (const card of cards) card.button.tabIndex = 0;
+  }
+  /** The one big moment: every name turns into a plain word, once round the wheel, and the chart moves in. */
+  function unlock(i: number) {
+    begin();
+    root.classList.add('is-busy');
+    setMode('simple');
+    later('wait', still() ? 0 : WAVE_MS, () => look(true, i));
+  }
+  /** Only ever asked for. The second time round the plain words are gone, and by then they are not needed. */
+  function startTest() {
+    const to: Mode = marks.size === total && test.helped ? 'advanced' : mode;
+    marks.clear();
+    Object.assign(test, { run: 0, helped: false });
+    for (const card of cards) card.said = '';
+    deal(true);
+    clearTimeout(timers.wait);
+    if (!setMode(to) || still()) { look(true, 0); return; }
+    root.classList.add('is-busy');
+    later('wait', WAVE_MS, () => look(true, 0));
+  }
+  function resumeTest() {
+    deal(true);
+    look(true, cards.find((card) => !marks.has(card.n))!.n);
+  }
+  function openAt(i: number) {
+    if (!begun) { unlock(i); return; }
+    clearTimeout(timers.wait);
+    if (testing) deal(false);
+    if (view === 'close') go(i); else look(true, i);
+  }
+  /** A tap lands on the nearest symbol, because neighbours can sit closer than a fingertip. */
+  function nearest(event: MouseEvent): Card | null {
+    let best: Card | null = null;
+    let distance = 34;
+    for (const card of cards) {
+      if (card.button.classList.contains('is-away')) continue;
+      const box = card.button.getBoundingClientRect();
+      const d = Math.hypot(event.clientX - box.left - box.width / 2, event.clientY - box.top - box.height / 2);
+      if (d < distance) { distance = d; best = card; }
+    }
+    return best;
+  }
+  const back = () => { if (view === 'close') look(false); };
+
+  for (const button of modes) {
+    press(button, () => {
+      if (!begun) { if (button.dataset.to === mode) return; begin(); }
+      setMode(button.dataset.to as Mode);
+    });
+  }
+  press(go1, () => { if (primary[1] !== host.onClose) primary[1](); });
+  go1.addEventListener('click', () => { if (primary[1] === host.onClose) host.onClose(); });
+  go2.addEventListener('click', () => secondary?.[1]());
+  press(whole, back);
+  $('[data-chart-words-close]').addEventListener('click', () => host.onClose());
+  dial.addEventListener('click', (event) => {
+    const card = event.detail ? nearest(event) : null;
+    if (card) openAt(card.n);
+  });
+  // Any tap while the words are still turning goes straight to the card.
+  root.addEventListener('pointerdown', (event) => {
+    if (!root.classList.contains('is-busy') || (event.target as Element).closest('.cw-top')) return;
+    spent = true;
+    if (!begun) unlock(0);
+    later('wait', 0, () => look(true, testing ? 0 : index));
+  });
+  // Up close, the wheel itself is the way back.
+  rounds.addEventListener('click', (event) => {
+    const pane = $('.cw-pane', cards[index].page);
+    if ((event.target as Element).closest('.cw-pane') || event.clientY >= pane.getBoundingClientRect().top) return;
+    const card = nearest(event);
+    if (card && card.n !== index) go(card.n); else back();
+  });
+  rounds.addEventListener('keydown', (event) => {
+    const to = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: last }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    go(to, 'auto');
+  });
+  rounds.addEventListener('pointerdown', () => { clearTimeout(timers.hold); }, true);
+  const byKeys = () => root.classList.add('is-keys');
+  const byHand = () => root.classList.remove('is-keys');
+  document.addEventListener('keydown', byKeys, true);
+  document.addEventListener('pointerdown', byHand, true);
+  cleanup.push(() => document.removeEventListener('keydown', byKeys, true), () => document.removeEventListener('pointerdown', byHand, true));
+
+  rounds.inert = true;
+  facts();
+  arrows();
+  light();
+  seat();
+
+  return {
+    opened() {
+      if (!gallery.firstChild) gallery.innerHTML = SIGNS.map((sign) => painting(sign.slug)).join('');
+      measure();
+      if (!begun) {
+        root.classList.add('is-busy');
+        later('wait', still() ? 0 : HOLD_MS, () => unlock(0));
+      } else if (view === 'close') { rounds.scrollLeft = index * width; later('settle', 300, settled); }
+    },
+    back() {
+      if (view !== 'close') return false;
+      look(false);
+      return true;
+    },
+    resized: measure,
+    destroy() {
+      for (const timer of Object.values(timers)) clearTimeout(timer);
+      for (const card of cards) clearTimeout(card.late);
+      stopMove?.();
+      stopJump?.();
+      cancelAnimationFrame(frameRequest);
+      for (const undo of cleanup) undo();
+    },
+  };
+}

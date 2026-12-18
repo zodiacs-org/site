@@ -390,12 +390,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   // A desktop calculation can move into a narrower tab or split view.
   // Keep the same chart and wheel when the placement controls arrive.
   const [reveal, setReveal] = useState<Awaited<ReturnType<typeof loadChartReveal>> | null>(null);
+  const [phoneWidth, setPhoneWidth] = useState(() => globalThis.matchMedia?.('(width < 920px)').matches ?? false);
   useEffect(() => {
-    if (!chart || reveal || mode !== 'full' || !showsEnglishInterpretation) return;
+    if (!chart || mode !== 'full' || !showsEnglishInterpretation) return;
     const media = globalThis.matchMedia?.('(width < 920px)');
     if (!media) return;
     const load = () => {
-      if (media.matches) void loadChartReveal().then(setReveal, () => {});
+      setPhoneWidth(media.matches);
+      if (media.matches && !reveal) void loadChartReveal().then(setReveal, () => {});
     };
     load();
     media.addEventListener('change', load);
@@ -708,7 +710,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const timeDialog = useRef<HTMLDialogElement>(null);
   const timeTrigger = useRef<HTMLElement | null>(null);
 
-  function addBirthTime(event: MouseEvent) {
+  function addBirthTime(event: Pick<MouseEvent, 'currentTarget'>) {
     const dialog = timeDialog.current;
     if (!dialog || dialog.open || !currentResultOwner()) return;
     timeTrigger.current = event.currentTarget as HTMLElement;
@@ -2592,8 +2594,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       )}
     </>
   );
+  // On phones the result opens with the chart reader (ChartReveal), so the
+  // short guide to the wheel is not offered beside it.
   const firstReadingPromptVisible = mode === 'full'
     && firstReadingLoaded
+    && !(phoneWidth && reveal && readBigThree)
     && !tourOpen
     && (firstReading.status === 'not_started' || firstReading.status === 'in_progress');
   // The share options work while the first full-size image is being prepared.
@@ -2602,12 +2607,6 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   // work also stays outside the entrance. The readings render immediately.
   const prepareReadingImages = !firstResult || !preparingChartImage;
   const shareLabel = subjectMode === 'other' ? wheelActionCopy.shareOther : t(locale, 'shareChart');
-  // The cards' save action reads as the dock's does.
-  const saveChartLabel = saved === 'saved'
-    ? t(locale, 'chartSavedDevice')
-    : locale === 'en' && subjectMode === 'self'
-      ? 'Save my chart for Today'
-      : t(locale, 'saveThisChart');
   const shareActionLabel = preparingChartImage
     ? `${shareLabel} · ${t(locale, 'chartActionsMore')}`
     : shareLabel;
@@ -2845,10 +2844,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             <reveal.default key={resultCount} wheelSelection={reveal.wheelReading(selection, describeSelection)}
               onPlacement={index => { if (selection) applySelect(null); setMobilePlacement(index); }} chart={chart} read={readBigThree}
               subject={saved === 'saved' ? subjectMode : resultSubject}
-              saveLabel={saveChartLabel} saveError={saveError} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
+              birthDate={computedInput?.date} saveError={saveError} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
               shareLabel={preparingChartImage ? shareLabel : shareActionStatusLabel} shareDisabled={shareActionDisabled}
-              onShare={shareChartFromAction}
-              onAddTime={addBirthTime} />
+              onShare={shareChartFromAction} onAddTime={addBirthTime}
+              onReader={(step) => (step === 'opened'
+                ? track('first_reading_prompt', { action: 'start' })
+                : track('first_reading_completed', {}))} />
           )}
 
           {mode === 'full' && locale === 'en' && mirror && <mirror.default chart={chart} subject={resultSubject} />}
