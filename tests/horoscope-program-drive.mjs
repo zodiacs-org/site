@@ -303,6 +303,8 @@ const DIAL_STATE = () => {
     left: scroll.scrollLeft,
     note: [...dial.querySelectorAll('.horo-dial__note > *')].filter((node) => getComputedStyle(node).visibility === 'visible').map((node) => node.textContent).join(),
     button: reading.querySelector('.btn').getBoundingClientRect().top + scrollY,
+    // The disc in the middle is the one drawn largest.
+    largest: [...dial.querySelectorAll('.horo-dial__disc > *')].reduce((a, b) => (b.getBoundingClientRect().width > a.getBoundingClientRect().width ? b : a)).parentElement.id,
     season: dial.dataset.season,
   };
 };
@@ -401,7 +403,7 @@ async function inspectDial(browser, baseURL) {
     await page.evaluate(() => new Promise((resolve) => { requestAnimationFrame(() => requestAnimationFrame(resolve)); }));
     const tapped = await page.evaluate(DIAL_STATE);
     check('dial guest: a tap brings its sign, reading and painting to the middle', tapped.seen === SIGN_SLUGS[beside] && tapped.chosen === `dial-${SIGN_SLUGS[beside]}`
-      && tapped.painted === SIGN_SLUGS[beside] && tapped.about, JSON.stringify({ ...tapped, paintings }));
+      && tapped.largest === tapped.chosen && tapped.painted === SIGN_SLUGS[beside] && tapped.about, JSON.stringify({ ...tapped, paintings }));
     check('dial guest: the button stays where it was', Math.abs(tapped.button - first.button) < 1, `${first.button} ${tapped.button}`);
     await page.keyboard.press('End');
     const end = await page.evaluate(DIAL_STATE);
@@ -429,13 +431,14 @@ async function inspectDial(browser, baseURL) {
       ...RETURNING_PROFILE, charts: [{ ...RETURNING_PROFILE.charts[0], relationship: 'self' }],
     }) }, 'aries'],
   ]) {
-    const { context, page, paintings, discs } = await openDial(browser, baseURL, { storage });
+    const { context, page, paintings, discs, chartCode } = await openDial(browser, baseURL, { storage });
     await page.locator('[data-horo-dial][data-note="own"]').waitFor();
     const own = await page.evaluate(DIAL_STATE);
     check(`dial ${name}: opens on the reader's own sign`, own.seen === sign && own.note === 'Your sign' && own.about, JSON.stringify(own));
     await page.waitForLoadState('networkidle');
     const signs = paintings.map((file) => file.split('-')[0]);
-    asked.push([...[...paintings].sort(), ...discs.map(({ sign }) => sign)].join(' '));
+    asked.push([...[...paintings].sort(), ...discs.map(({ sign }) => sign), ...[...chartCode].sort()].join(' '));
+    check(`dial ${name}: fetches the code that reads a chart, with a chart or with only a sign`, chartCode.length > 0, chartCode.join(' '));
     check(`dial ${name}: fetches all twelve paintings, once, in zodiac order after the season's`,
       signs.join() === [own.season, ...SIGN_SLUGS.filter((slug) => slug !== own.season)].join(), signs.join(' '));
     check(`dial ${name}: exactly zero CLS`, await page.evaluate(() => globalThis.__zdxProgramLayoutShifts.reduce((sum, value) => sum + value, 0)) === 0);

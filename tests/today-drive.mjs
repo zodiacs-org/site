@@ -749,7 +749,7 @@ async function drive(BASE, browser) {
       page: document.documentElement.scrollWidth,
     };
   });
-  const moonDay = (date) => moonPhone.waitForFunction((wanted) => {
+  const moonDay = (date, page = moonPhone) => page.waitForFunction((wanted) => {
     const tab = document.querySelector('.moon-days [role="tab"][aria-selected="true"]');
     return tab.dataset.date === wanted && Math.abs(tab.getBoundingClientRect().left + 26 - innerWidth / 2) < 1;
   }, date);
@@ -815,13 +815,13 @@ async function drive(BASE, browser) {
   const longDay = (days) => new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${moonDate(days)}T12:00:00Z`));
   const lateSpoken = await spokenToday();
   await lateMoon.locator(`.moon-days [data-date="${moonDate(1)}"]`).click();
-  await lateMoon.waitForFunction(() => document.querySelector('[data-moon-other]').textContent !== '');
+  await moonDay(moonDate(1), lateMoon);
   const beforeMidnight = await lateNames();
   await lateMoon.clock.fastForward('15:00');
   await lateMoon.waitForFunction(() => document.documentElement.dataset.editionState === 'dated');
   const afterMidnight = await lateNames();
   await lateMoon.locator(`.moon-days [data-date="${moonDate(-1)}"]`).click();
-  await lateMoon.waitForFunction((before) => document.querySelector('[data-moon-other]').textContent !== before, afterMidnight.day);
+  await moonDay(moonDate(-1), lateMoon);
   const dayBefore = await lateNames();
   check('past midnight the days beside the edition are named by their weekdays',
     beforeMidnight.day === `Tomorrow, ${longDay(1).split(', ')[1]}` && afterMidnight.day === longDay(1) && dayBefore.day === longDay(-1)
