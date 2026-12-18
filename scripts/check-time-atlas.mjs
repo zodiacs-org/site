@@ -330,7 +330,11 @@ export function timeAtlasPageProblems({ page, reference, index: indexText, data,
       ['the tree size', `${base.treeFiles} files`], ['the window start', manifest.coverage.start], ['the window end', manifest.coverage.end],
       ['the definition of a difference', 'differ by one second or more'], ['the reason for rounding', 'tzdb stores whole seconds'],
       ['the two sentences on the findings', `Two explanations end with a finding about tzdb ${tzdb}, quoted as the atlas states it. At version ${version} neither had been sent to the tz project.`],
+      ['the France 1916 to 1919 archive sentence', 'The France 1916 to 1919 summer-time finding went to the tz mailing list on 16 December 2026 and is in the public archive.'],
     ]) if (!needle || !has(said, needle)) viewer(`the comparison section lacks ${what}`);
+    if (!comparison.includes(`href="${attribute(SENT_LABELS['fr-summer-time-end-hour'].url)}"`)) {
+      viewer('the comparison section does not link the public archive report');
+    }
   }
 
   // Item 2, the comparisons, in the Summary's order with its counts, in the row's attributes and in the cells a reader sees.
