@@ -91,7 +91,7 @@ function drawSky(ctx: CanvasRenderingContext2D, seed: number, sun: string) {
     const y = random() * STORY_H;
     const r = 0.5 + random() ** 4 * 2.1;
     const alpha = 0.08 + random() * 0.66;
-    const behindWords = (x > 80 && x < 1000 && ((y > 245 && y < 530) || (y > 1095 && y < 1630)))
+    const behindWords = (x > 80 && x < 1000 && ((y > 245 && y < 585) || (y > 1130 && y < 1670)))
       || (x > 280 && x < 800 && y > 1750 && y < 1845);
     const nearPlate = Math.hypot(x - CX, y - CY) < radius + 65;
     dot(ctx, x, y, r, hexAlpha('#FFFAF0', behindWords ? Math.min(alpha, 0.1) : nearPlate ? alpha * 0.45 : alpha));
@@ -208,8 +208,8 @@ function text(ctx: CanvasRenderingContext2D, value: string, x: number, y: number
 
 async function drawHeading(ctx: CanvasRenderingContext2D, model: CoverCardModel) {
   const offset = model.front ? 0 : 44;
-  text(ctx, model.kicker, CX, COVER_LINES.kicker + offset, `italic 400 42px ${STORY_SERIF}`, SOFT);
-  text(ctx, model.title, CX, COVER_LINES.title + offset, `400 144px ${STORY_SERIF}`, IVORY, 'center', -3);
+  text(ctx, model.kicker, CX, COVER_LINES.kicker + offset, `italic 400 38px ${STORY_SERIF}`, SOFT);
+  text(ctx, model.title, CX, COVER_LINES.title + offset, `400 134px ${STORY_SERIF}`, IVORY, 'center', -3);
   const nameFont = `400 38px ${STORY_SERIF}`;
   const labelFont = `500 26px ${SANS}`;
   const cells = await Promise.all(model.signs.map(async ({ label, slug }) => {
@@ -327,7 +327,7 @@ function drawStrip(ctx: CanvasRenderingContext2D, { strip }: CoverCardModel) {
 export async function prepareYearbookCoverCard(cover: YearbookCover, marks: PlateSkyMarks | null): Promise<PreparedChartCard> {
   const model = yearbookCoverCardModel(cover, marks);
   await Promise.all([
-    loadStoryFonts({ serif: [26, 28, 38, 40, 42, 80, 124, 144], mono: [26] }),
+    loadStoryFonts({ serif: [26, 28, 38, 40, 80, 124, 134], mono: [26] }),
     document.fonts?.load(`500 28px ${SANS}`).catch(() => undefined),
   ]);
   const { canvas, ctx } = storyCanvas();
