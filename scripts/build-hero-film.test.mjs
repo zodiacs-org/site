@@ -131,16 +131,23 @@ describe('homepage hero films v6 and v7', () => {
   });
 
   it('matches the sunrise on Today to the preload for each viewport', () => {
-    for (const path of ['src/pages/today/index.astro', 'src/components/localized/LocalizedToday.astro']) {
+    for (const [path, sizes] of [
+      // On phones and tablets the English page opens with the Moon instead (src/components/TodayMoon.astro).
+      ['src/pages/today/index.astro', [[1200, 'min-width: 920px']]],
+      ['src/components/localized/LocalizedToday.astro', [[720, 'max-width: 760px'], [1200, 'min-width: 761px']]],
+    ]) {
       const source = read(path);
-      for (const [width, media] of [[720, 'max-width: 760px'], [1200, 'min-width: 761px']]) {
+      for (const [width, media] of sizes) {
         const image = `/assets/art/today-sunrise-${width}.webp`;
         expect(source, path).toContain(`url('${image}')`);
         expect(source, path).toContain(`type="image/webp" href="${image}" media="(${media})"`);
       }
       expect(source, path).not.toContain('/assets/hero/');
     }
-    expect(read('src/pages/today/index.astro')).toContain('.today-hero__wheel { display: none; }');
+    const today = read('src/pages/today/index.astro');
+    expect(today).toContain('.today-hero__wheel { display: none; }');
+    expect(today).not.toContain('today-sunrise-720');
+    expect(today).toContain('type="image/webp" href={moonPicture} media="(max-width: 919.5px)"');
   });
 
   it('uses chart art at the chart invitations and specific artwork for each home card', () => {

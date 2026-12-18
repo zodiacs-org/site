@@ -214,6 +214,7 @@ describe('sign guide hand-off', () => {
     // what it does, and the Privacy page and the ledger are checked against it.
     const KNOWN: Record<string, string> = {
       'src/app.jsx': 'Astrofolio opens on the profile Sun sign and loads that sign\'s art',
+      'src/components/HoroscopeDial.astro': 'the Signs tab\'s dial reads the Today key again when the browser brings back a page it had kept, and turns to that sign; it stores and sends nothing',
       'src/components/SignGuideHint.astro': 'the English sign guide writes the guide key',
       'src/components/profile/ProfilePrepaint.astro': 'the English profile\'s head script reads the Today key (or a ?sun= link) to open on that sign, whose card picture it loads',
       'src/home/first-visit.mjs': 'the homepage head script reads the Today key (and the remembered sign) only to tell a first visit from a known one; it stores and sends nothing, and the guide key is not read',
@@ -225,7 +226,7 @@ describe('sign guide hand-off', () => {
       'src/lib/account-v2/profile-boundary.ts': 'account deletion with browser removal removes both',
       'src/lib/profile/store.ts': 'the profile reads and writes its Sun sign (the Today key)',
       'src/lib/profile/sun-sign-reader.mjs': 'defines the Today key and its reader',
-      'src/pages/horoscopes/index.astro': 'the Signs tab marks the sign and loads its card picture on phones',
+      'src/pages/horoscopes/index.astro': 'the Signs tab opens its dial on the sign and marks its link; with any sign it loads all twelve paintings',
       'src/pages/today/index.astro': 'the head script reads both, loads the sign\'s card picture on phones, and takes ?sun= from a shared card\'s page as the picked sign, then out of the address',
     };
     const NAMES = /today-sun-sign:v1|last-sign-guide:v1|TODAY_SUN_SIGN_STORAGE_KEY|LAST_SIGN_GUIDE_STORAGE_KEY|PROFILE_SUN_SIGN_KEY|loadProfileSunSign|setProfileSunSign|readProfileSunSign|readOpeningSign|sun-sign-reader/u;
