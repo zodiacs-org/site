@@ -168,6 +168,17 @@ function firstRequestOrder(pictures, address = ICON) {
   return orders;
 }
 
+/** For each size, format (and query), every sign asked for, in order and as often as it was. */
+function requestsBySet(pictures) {
+  const sets = new Map();
+  for (const path of pictures) {
+    const { size, slug, format, query = '' } = ICON.exec(path).groups;
+    const key = `${size}/*.${format}${query}`;
+    sets.set(key, [...(sets.get(key) ?? []), slug]);
+  }
+  return Object.fromEntries([...sets].sort(([one], [other]) => one.localeCompare(other)));
+}
+
 const ENGINE = process.env.SIGN_ICON_ENGINE ?? 'chromium';
 assert.ok(['chromium', 'webkit'].includes(ENGINE), `unknown engine ${ENGINE}`);
 const browser = withFullLevel(await (ENGINE === 'webkit' ? webkit.launch({ headless: true }) : chromium.launch({
@@ -203,7 +214,10 @@ try {
           `${name}: sign pictures ${key} must be asked for as all twelve, in zodiac order`);
       }
 
-      assert.deepEqual(icons(second.requests), firstIcons,
+      // Which of the page's sets WebKit asks for first changes from one load to
+      // the next, before any birth is typed, so there each set is compared.
+      const asAsked = ENGINE === 'webkit' ? requestsBySet : (pictures) => pictures;
+      assert.deepEqual(asAsked(icons(second.requests)), asAsked(firstIcons),
         `${name}: two different charts must ask for the same sign pictures in the same order`);
 
       if (pageSpec.reader) {

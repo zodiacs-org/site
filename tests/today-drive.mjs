@@ -965,7 +965,9 @@ async function drive(BASE, browser) {
   // reduced motion the card keeps its painting still, including the separate
   // portrait layer.
   const dialTurn = async (y) => {
-    await returningPhone.evaluate((top) => window.scrollTo(0, top), y);
+    // At once: the page's own scrolling is smooth, and after the Moon's button
+    // it has a way to come back.
+    await returningPhone.evaluate((top) => window.scrollTo({ top, behavior: 'instant' }), y);
     await returningPhone.waitForTimeout(150);
     return returningPhone.evaluate(() => {
       const card = document.querySelector('.today-cards__row[data-sign="leo"] .today-cards__card');
