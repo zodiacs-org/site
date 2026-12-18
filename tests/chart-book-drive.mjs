@@ -343,8 +343,7 @@ await withPreview({ port: 4410 }, async (baseURL) => {
   {
     const page = await preparedPage([], { width: 390, height: 844 });
     await openChart(page);
-    await page.locator('[data-first-reading-dismiss]').click();
-    await page.locator('[data-first-reading-prompt]').waitFor({ state: 'detached' });
+    // A phone has the chart reader, so its dock opens on the tour, not on the two-minute prompt.
     await page.locator('[data-tour-start]').click();
     await page.locator('[data-tour-card]').waitFor({ timeout: 10_000 });
     await page.locator('[data-tour-dot]').last().click();

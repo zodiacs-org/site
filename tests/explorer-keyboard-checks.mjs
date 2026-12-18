@@ -88,15 +88,15 @@ export async function runExplorerKeyboardChecks({ browser, baseURL, check, outDi
       await page.locator('[data-chart-controls-state="loading"]').getByRole('status').isVisible()
       && (await page.locator('[data-chart-controls-state="loading"]').textContent()).includes('readings and controls')
       && new URL(page.url()).searchParams.get('sel') === 'body:Sun'
-      && await page.locator('[data-first-reading-start]').isDisabled()
+      && await page.locator('[data-chart-words-open]').isEnabled()
       && await page.locator('[data-tour-card]').count() === 0);
     releaseReadings();
     await page.locator('[data-explorer-entity-picker]').waitFor({ state: 'visible', timeout: 30000 });
     await page.locator('.reading-path').waitFor({ state: 'visible' });
-    check('natal reader: module arrival restores the selected inspector, reading and quick guide',
+    check('natal reader: module arrival restores the selected inspector, reading and guide',
       await page.locator('[data-explorer-entity-picker]').inputValue() === 'body:Sun'
       && (await page.locator('[data-inspector-heading]').textContent()).includes('Sun')
-      && await page.locator('[data-first-reading-start]').isEnabled()
+      && await page.locator('[data-tour-start]').isEnabled()
       && await page.locator('.reading-path__big-three button[aria-pressed="true"]').count() === 1);
   } finally {
     releaseReadings();
@@ -122,7 +122,7 @@ export async function runExplorerKeyboardChecks({ browser, baseURL, check, outDi
       blockedRequests > 0 && await page.locator('.wheel--interactive').isVisible()
       && await page.locator('[data-chart-controls-state="error"]').getByRole('alert').isVisible()
       && (await page.locator('[data-chart-controls-state="error"]').textContent()).includes('readings and controls')
-      && await page.locator('[data-first-reading-start]').isDisabled()
+      && await page.locator('[data-chart-words-open]').isEnabled()
       && new URL(page.url()).searchParams.get('sel') === 'body:Sun'
       && await page.locator('.calc__form .calc__error').count() === 0);
     if (outDir) await page.locator('.calc__wheel').screenshot({ path: `${outDir}/entity-picker-recovery-390.png`, animations: 'disabled' });
