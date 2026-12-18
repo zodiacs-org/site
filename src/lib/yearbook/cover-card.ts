@@ -91,7 +91,8 @@ function drawSky(ctx: CanvasRenderingContext2D, seed: number, sun: string) {
     const y = random() * STORY_H;
     const r = 0.5 + random() ** 4 * 2.1;
     const alpha = 0.08 + random() * 0.66;
-    const behindWords = x > 80 && x < 1000 && ((y > 245 && y < 530) || (y > 1095 && y < 1700));
+    const behindWords = (x > 80 && x < 1000 && ((y > 245 && y < 530) || (y > 1095 && y < 1630)))
+      || (x > 280 && x < 800 && y > 1750 && y < 1845);
     const nearPlate = Math.hypot(x - CX, y - CY) < radius + 65;
     dot(ctx, x, y, r, hexAlpha('#FFFAF0', behindWords ? Math.min(alpha, 0.1) : nearPlate ? alpha * 0.45 : alpha));
   }
