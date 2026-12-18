@@ -8,12 +8,12 @@ import { scoreTier } from '../year-score/tier.js';
 import { SHARE_SIGNS, type ShareSign } from '../share-results.js';
 
 export const YEARBOOK_COVER_FILENAME = 'zodiacs-2027-almanac-cover.png';
-export const COVER_PLATE = Object.freeze({ size: 600, left: 240, top: 490 });
-export const COVER_STRIP = Object.freeze({ left: 90, width: 900, top: 1366, bottom: 1478 });
+export const COVER_PLATE = Object.freeze({ size: 544, left: 268, top: 584 });
+export const COVER_STRIP = Object.freeze({ left: 90, width: 900, top: 1408, bottom: 1520 });
 const COLUMN = COVER_STRIP.width / 12;
 export const COVER_LINES = Object.freeze({
-  kicker: 286, title: 402, signs: 480, score: 1180, tier: 1264,
-  eclipses: 1328, mercury: 1500, initials: 1550, basis: 1604, lockup: 1796,
+  kicker: 286, title: 434, signs: 542, score: 1222, tier: 1306,
+  eclipses: 1370, mercury: 1542, initials: 1592, basis: 1646, lockup: 1796,
 });
 export const IVORY = '#FFF8EF';
 export const SOFT = '#D9E3F4';
