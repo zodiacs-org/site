@@ -2315,7 +2315,7 @@ async function drive(BASE, browser) {
 
   // Sign guide hand-off: a visitor who has only read a sign's guide finds
   // Today open on that sign, with nothing moving, and the guide never becomes
-  // their chosen sign: the Signs tab labels no card "Your sign".
+  // their chosen sign: the dial on the Signs tab never calls it "Your sign".
   const guideReader = await newTodayPage(browser, {
     viewport: { width: 390, height: 664 },
     deviceScaleFactor: 2,
@@ -2358,10 +2358,10 @@ async function drive(BASE, browser) {
   await guideReader.goto(`${BASE}/horoscopes/`, { waitUntil: 'networkidle' });
   const guideReaderSigns = await guideReader.evaluate(() => ({
     attribute: document.documentElement.getAttribute('data-your-sign'),
-    labels: [...document.querySelectorAll('.horo-card__yours')].filter((node) => getComputedStyle(node).display !== 'none').length,
+    labels: [...document.querySelectorAll('.horo-dial__own')].filter((node) => getComputedStyle(node).visibility !== 'hidden').length,
   }));
   check(
-    'reading a guide marks no card "Your sign" on the Signs tab',
+    'reading a guide marks no sign "Your sign" on the Signs tab',
     guideReaderSigns.attribute === null && guideReaderSigns.labels === 0,
     JSON.stringify(guideReaderSigns),
   );

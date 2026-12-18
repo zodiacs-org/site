@@ -144,10 +144,10 @@ What the script does with them:
 - Writes the phone card a second time as two layers: the clock face alone
   with spare picture round the card's cut (`<sign>-dial-900.webp`), and the
   figure with its shadows on a clear ground (`<sign>-figure-720.webp`). Laid
-  one on the other they make the still card. On Today and the Signs tab, in
-  browsers with scroll-driven animations and for readers who have not asked
-  for reduced motion, the clock face turns 3.2 degrees clockwise under the
-  still figure between 120px and 480px of scrolling, about the centre of the
+  one on the other they make the still card. On Today, in browsers with
+  scroll-driven animations and for readers who have not asked for reduced
+  motion, the clock face turns 3.2 degrees clockwise under the still figure
+  between 120px and 480px of scrolling, about the centre of the
   circle its band of discs lies on; on a 390px phone the discs travel about
   37px by 390px. The figure's shadow stays with the figure. Every
   other browser and reader gets the still card, and only it is fetched. The

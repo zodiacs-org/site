@@ -286,13 +286,13 @@ person it was made for.
 ## The dial turn
 
 By the site owner's request (9 December 2026), the phone sign card on Today
-and on the Signs tab gives its picture depth: as the page scrolls, the clock
-face turns under the sign's figure, which stays still, so the figure reads as
-a carved piece standing above the dial.
+gives its picture depth: as the page scrolls, the clock face turns under the
+sign's figure, which stays still, so the figure reads as a carved piece
+standing above the dial.
 
 | Part | Rule |
 | --- | --- |
-| Where | The stored or chosen sign's cards on Today (up to 760px wide; each of the three reading cards and the ending card) and the "Your sign" card on the Signs tab (up to 640px). Nowhere else. |
+| Where | The stored or chosen sign's cards on Today (up to 760px wide; each of the three reading cards and the ending card). Nowhere else: the Signs tab had it too until its phone page became the sign dial (below). |
 | How | The clock face turns 3.2 degrees clockwise about the centre of the circle its band of discs lies on, so the discs travel along the band and never come nearer the figure. The turn follows the page's scroll: at rest at the top of the page, turning between 120px and 480px of scrolling, while the card comes up from the foot of the first screen, and slowing to a stop (`cubic-bezier(.333, .667, .667, 1)`). Scrolling back turns it back. It does not follow the card's place on the screen, which moves with the height of each day's text above it. The figure and its cast shadow do not move. |
 | What changes | The `rotate` of the card's `::before` only, on the compositor, driven by the page's own CSS scroll timeline. No script, no layout change. |
 | Reduced motion, and browsers without scroll-driven animations | The still card, the only picture they fetch. |
@@ -337,6 +337,45 @@ moves because the reader moved it.
 | Reduced motion | No light crossing at the opening, and the days change at once; the Moon follows the reader's own swipe, as the page follows a scroll. While the press is held the Moon brightens in place. |
 | Read aloud | The days are tabs: the arrow keys, Page Up, Page Down, Home and End move between them. The press is a button that a key, or a screen reader's own tap, completes at once, and the count of lit Moons is said in a polite status line. |
 | Code | `src/components/TodayMoon.astro` (the opening), `src/components/LightMoon.astro` (the press, and which days are lit in both), `src/lib/today/moon-face.js` (how the Moon is drawn, fetched once the page is at rest), `moon-days.ts` (the days and their words) and `moon-light.ts` (which days are lit), each held by its own test. |
+
+## The chart reader
+
+By the site owner's request (18 December 2026), a phone reads a birth chart
+by turning it: "Read it in plain words" opens the wheel and its cards as one
+full-screen reader. Everything in it moves because the reader moved it, the
+opening aside, and the page under it never moves.
+
+| Part | Rule |
+| --- | --- |
+| Where | The dialog that the first button of a phone's birth chart opens (`/birth-chart/`, English, below 920px). Nothing on the page itself moves, before or after. |
+| The opening | Once for each chart. The chart stands for 360 ms the way astrologers write it; then its symbols, places and signs turn to plain words, once round the wheel, in 1.45 s; then the wheel comes close until its first slice hangs over the first card, in 950 ms. One pass, then still. A tap anywhere goes straight to the card. Opening the reader again carries on where it was left, without this. |
+| The wheel and the cards | The cards are a row that scrolls natively and snaps card by card; the wheel turns with that scroll, so it is never ahead of the finger or behind it. A symbol further away is reached by the shorter way round in 620 ms, and the cards change under it. Between a card and the whole chart the wheel moves in or out in 950 ms. |
+| A card | Turns over when tapped, in 680 ms, changing sides when it is edge on (40% of the way), and back a fifth faster. The answer stands still from the moment it faces the reader. |
+| Simple and Advanced | The words change places in 320 ms, all at once; when a card is open its line fades in over 300 ms. The same symbols stay where they are. |
+| The dialog | Fades in over 180 ms, and closes at once. |
+| What changes | `transform` and `opacity`, on the compositor where the browser allows it. Symbols and words stay upright as the wheel turns. No loop, glow, bounce, sound or vibration. |
+| Reduced motion | The reader opens on the first card, and everything changes in place. |
+| Read aloud | Each card is a labelled group with its own buttons, the cards off screen are inert, and what a tap changed is said in one polite status line. Left and right arrow keys move between cards, and Escape goes back to the whole chart, then to the page. |
+| Code | `src/lib/chart-words/reader.ts` (behaviour), `css.ts` (the sheet), `wheel.ts` (the geometry, held by `wheel.test.ts`), `sheet.ts` (the dialog), opened by `src/islands/ChartReveal.tsx`, which fetches all of it when its button is pressed. |
+
+## The sign dial
+
+By the site owner's request (18 December 2026), the Signs tab opens on a
+phone with the twelve sign paintings on one dial: a swipe or a tap turns the
+row of discs, and the painting, the sign's name and the day's reading turn
+with it. Everything in it moves because the reader moved it.
+
+| Part | Rule |
+| --- | --- |
+| Where | The top of `/horoscopes/`, English, below 920px. Nowhere else. |
+| The discs | A row that scrolls natively and snaps sign by sign. Each disc rides a shallow curve, full size in the middle, smaller and fainter outwards. |
+| The painting | The next sign's painting comes up over the one before it as far as the dial has turned, so it is never ahead of the finger or behind it and never dips to black. The pictures do not move. |
+| The day's topic | Rolls by one line for each sign, tied to the same turn. The sign's name, its sentence and its links change at once, at the halfway point, in the same places: the button never moves. |
+| A tap, or "Back to" a sign | The browser's own smooth scroll. |
+| What changes | `transform` and `opacity`. No entrance, loop, glow, bounce, sound or vibration. The first paint already stands where the script will put it. |
+| Reduced motion | A tap jumps. The discs, painting and topic follow the reader's own swipe, as the page follows a scroll. |
+| Read aloud | The discs are tabs: the arrow keys, Home and End move between the signs, and only the chosen sign's reading is there to read. |
+| Code | `src/components/HoroscopeDial.astro`, `src/lib/horoscope-dial.ts` (the curve, the order of the paintings and the words, held by `horoscope-dial.test.ts`). |
 
 ## Files
 

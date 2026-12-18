@@ -19,8 +19,8 @@
  *
  * Plain JavaScript: the generator imports these numbers to cut the files and
  * to check that no turn shows an edge of the picture or puts a disc under the
- * figure, and Today and the Signs tab build their CSS from the same numbers
- * at build time. No script runs in the browser for it.
+ * figure, and Today builds its CSS from the same numbers at build time. No
+ * script runs in the browser for it.
  */
 
 /** The background the sign pictures are made on, in its own pixels. */
@@ -45,7 +45,7 @@ export const SIGN_CARD_DIAL = Object.freeze({
   turn: 3.2,
 });
 
-/** The art's height over its width on the cards this is cut for (Today and the Signs tab, 320 to 760px wide). */
+/** The art's height over its width on the cards this is cut for (Today, 320 to 760px wide). */
 export const SIGN_CARD_WINDOW = Object.freeze({ minRatio: 0.25, maxRatio: 0.65 });
 
 /**

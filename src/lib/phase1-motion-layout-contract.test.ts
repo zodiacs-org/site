@@ -16,6 +16,7 @@ const MOTION_SOURCES = [
   'components/SiteNav.astro',
   'components/SiteFooter.astro',
   'components/EmailCapture.astro',
+  'components/HoroscopeDial.astro',
   'components/HoroscopeProgramPage.astro',
   'components/LightMoon.astro',
   'components/TodayMoon.astro',
