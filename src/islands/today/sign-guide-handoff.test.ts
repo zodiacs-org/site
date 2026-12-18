@@ -223,7 +223,7 @@ describe('sign guide hand-off', () => {
       'src/lib/account-v2/profile-boundary.ts': 'account deletion with browser removal removes both',
       'src/lib/profile/store.ts': 'the profile reads and writes its Sun sign (the Today key)',
       'src/lib/profile/sun-sign-reader.mjs': 'defines the Today key and its reader',
-      'src/pages/horoscopes/index.astro': 'the Signs tab marks the sign and loads its card picture on phones',
+      'src/pages/horoscopes/index.astro': 'the Signs tab opens its dial on the sign and marks its link; with any sign it loads all twelve paintings',
       'src/pages/today/index.astro': 'the head script reads both, loads the sign\'s card picture on phones, and takes ?sun= from a shared card\'s page as the picked sign, then out of the address',
     };
     const NAMES = /today-sun-sign:v1|last-sign-guide:v1|TODAY_SUN_SIGN_STORAGE_KEY|LAST_SIGN_GUIDE_STORAGE_KEY|PROFILE_SUN_SIGN_KEY|loadProfileSunSign|setProfileSunSign|readProfileSunSign|readOpeningSign|sun-sign-reader/u;

@@ -2142,10 +2142,10 @@ async function drive(BASE, browser) {
   await guideReader.goto(`${BASE}/horoscopes/`, { waitUntil: 'networkidle' });
   const guideReaderSigns = await guideReader.evaluate(() => ({
     attribute: document.documentElement.getAttribute('data-your-sign'),
-    labels: [...document.querySelectorAll('.horo-card__yours')].filter((node) => getComputedStyle(node).display !== 'none').length,
+    labels: [...document.querySelectorAll('.horo-dial__own')].filter((node) => getComputedStyle(node).visibility !== 'hidden').length,
   }));
   check(
-    'reading a guide marks no card "Your sign" on the Signs tab',
+    'reading a guide marks no sign "Your sign" on the Signs tab',
     guideReaderSigns.attribute === null && guideReaderSigns.labels === 0,
     JSON.stringify(guideReaderSigns),
   );

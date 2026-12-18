@@ -285,13 +285,13 @@ person it was made for.
 ## The dial turn
 
 By the site owner's request (9 December 2026), the phone sign card on Today
-and on the Signs tab gives its picture depth: as the page scrolls, the clock
-face turns under the sign's figure, which stays still, so the figure reads as
-a carved piece standing above the dial.
+gives its picture depth: as the page scrolls, the clock face turns under the
+sign's figure, which stays still, so the figure reads as a carved piece
+standing above the dial.
 
 | Part | Rule |
 | --- | --- |
-| Where | The stored or chosen sign's cards on Today (up to 760px wide; each of the three reading cards and the ending card) and the "Your sign" card on the Signs tab (up to 640px). Nowhere else. |
+| Where | The stored or chosen sign's cards on Today (up to 760px wide; each of the three reading cards and the ending card). Nowhere else: the Signs tab had it too until its phone page became the sign dial (below). |
 | How | The clock face turns 3.2 degrees clockwise about the centre of the circle its band of discs lies on, so the discs travel along the band and never come nearer the figure. The turn follows the page's scroll: at rest at the top of the page, turned fully once the page has scrolled 240px, slowing to a stop (`cubic-bezier(.333, .667, .667, 1)`). Scrolling back turns it back. It does not follow the card's place on the screen, which moves with the height of each day's text above it. The figure and its cast shadow do not move. |
 | What changes | The `rotate` of the card's `::before` only, on the compositor, driven by the page's own CSS scroll timeline. No script, no layout change. |
 | Reduced motion, and browsers without scroll-driven animations | The still card, the only picture they fetch. |
@@ -315,6 +315,25 @@ fading in beside it, and the day's picture fades in once it has loaded. With
 reduced motion the sheet and the picture simply appear. The sheet is a modal
 dialog in the top layer, so nothing on the page moves when it opens. Code:
 `src/lib/today/send-card.js`.
+
+## The sign dial
+
+By the site owner's request (18 December 2026), the Signs tab opens on a
+phone with the twelve sign paintings on one dial: a swipe or a tap turns the
+row of discs, and the painting, the sign's name and the day's reading turn
+with it. Everything in it moves because the reader moved it.
+
+| Part | Rule |
+| --- | --- |
+| Where | The top of `/horoscopes/`, English, below 920px. Nowhere else. |
+| The discs | A row that scrolls natively and snaps sign by sign. Each disc rides a shallow curve, full size in the middle, smaller and fainter outwards. |
+| The painting | The next sign's painting comes up over the one before it as far as the dial has turned, so it is never ahead of the finger or behind it and never dips to black. The pictures do not move. |
+| The day's topic | Rolls by one line for each sign, tied to the same turn. The sign's name, its sentence and its links change at once, at the halfway point, in the same places: the button never moves. |
+| A tap, or "Back to" a sign | The browser's own smooth scroll. |
+| What changes | `transform` and `opacity`. No entrance, loop, glow, bounce, sound or vibration. The first paint already stands where the script will put it. |
+| Reduced motion | A tap jumps. The discs, painting and topic follow the reader's own swipe, as the page follows a scroll. |
+| Read aloud | The discs are tabs: the arrow keys, Home and End move between the signs, and only the chosen sign's reading is there to read. |
+| Code | `src/components/HoroscopeDial.astro`, `src/lib/horoscope-dial.ts` (the curve, the order of the paintings and the words, held by `horoscope-dial.test.ts`). |
 
 ## Files
 

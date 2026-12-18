@@ -280,6 +280,131 @@ async function inspectHubFocusRing(browser, baseURL) {
   }
 }
 
+/** The English hub on a phone: twelve paintings, discs and readings on one dial (src/components/HoroscopeDial.astro). */
+const SIGN_SLUGS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
+const DIAL_STATE = () => {
+  const dial = document.querySelector('[data-horo-dial]');
+  const reading = dial.querySelector('.horo-dial__sign[data-on]');
+  const scroll = dial.querySelector('[data-dial-scroll]');
+  return {
+    sign: reading.dataset.sign,
+    seen: [...dial.querySelectorAll('.horo-dial__sign')].filter((node) => getComputedStyle(node).visibility === 'visible').map((node) => node.dataset.sign).join(),
+    chosen: [...dial.querySelectorAll('[role="tab"][aria-selected="true"]')].map((tab) => tab.id).join(),
+    focus: document.activeElement.id,
+    left: scroll.scrollLeft,
+    note: [...dial.querySelectorAll('.horo-dial__note > *')].filter((node) => getComputedStyle(node).visibility === 'visible').map((node) => node.textContent).join(),
+    button: reading.querySelector('.btn').getBoundingClientRect().top + scrollY,
+    season: dial.dataset.season,
+  };
+};
+
+async function openDial(browser, baseURL, { storage = {}, reducedMotion = 'no-preference', javaScriptEnabled = true, width = 390 } = {}) {
+  const context = await browser.newContext({
+    baseURL, reducedMotion, javaScriptEnabled, viewport: { width, height: 844 }, deviceScaleFactor: 2, hasTouch: width < 920, isMobile: width < 920,
+  });
+  const page = await context.newPage();
+  const paintings = [];
+  page.on('request', (request) => {
+    const asked = new URL(request.url()).pathname.match(/^\/assets\/sign-art\/(.+)$/u);
+    if (asked) paintings.push(asked[1]);
+  });
+  if (javaScriptEnabled) {
+    await installLayoutShiftObserver(page);
+    await page.addInitScript((entries) => {
+      for (const [key, value] of Object.entries(entries)) localStorage.setItem(key, value);
+    }, storage);
+  }
+  await page.goto('/horoscopes/', { waitUntil: 'networkidle' });
+  if (javaScriptEnabled && width < 920) await page.locator('[data-horo-dial][data-live]').waitFor();
+  return { context, page, paintings };
+}
+
+async function inspectDial(browser, baseURL) {
+  // A reader this device knows nothing about.
+  {
+    const { context, page, paintings } = await openDial(browser, baseURL);
+    const first = await page.evaluate(DIAL_STATE);
+    check('dial guest: opens on the sign of the season, one reading shown', first.sign === first.season && first.seen === first.season && first.chosen === `dial-${first.season}`, JSON.stringify(first));
+    check('dial guest: says how to find a sign', first.note === 'Swipe or tap to find your sign', first.note);
+    check('dial guest: only the season\'s painting is fetched before a touch', paintings.length === 1 && paintings[0].startsWith(`${first.season}-`), paintings.join(' '));
+    const at = SIGN_SLUGS.indexOf(first.season);
+    const beside = at < 6 ? at + 2 : at - 2;
+    await page.locator('[role="tab"]').nth(beside).tap();
+    await page.waitForFunction((sign) => document.querySelector('.horo-dial__sign[data-on]').dataset.sign === sign, SIGN_SLUGS[beside]);
+    await page.waitForFunction((left) => Math.abs(document.querySelector('[data-dial-scroll]').scrollLeft - left) < 1, beside * 64);
+    const tapped = await page.evaluate(DIAL_STATE);
+    check('dial guest: a tap brings its sign, reading and painting to the middle', tapped.seen === SIGN_SLUGS[beside] && tapped.chosen === `dial-${SIGN_SLUGS[beside]}`
+      && paintings.some((name) => name.startsWith(`${SIGN_SLUGS[beside]}-`)), JSON.stringify({ ...tapped, paintings }));
+    check('dial guest: the button stays where it was', Math.abs(tapped.button - first.button) < 1, `${first.button} ${tapped.button}`);
+    await page.keyboard.press('End');
+    const end = await page.evaluate(DIAL_STATE);
+    await page.keyboard.press('Home');
+    await page.keyboard.press('ArrowRight');
+    const taurus = await page.evaluate(DIAL_STATE);
+    check('dial guest: the arrow keys, Home and End turn it with the focus', end.sign === 'pisces' && end.focus === 'dial-pisces' && taurus.sign === 'taurus' && taurus.focus === 'dial-taurus', JSON.stringify([end, taurus]));
+    check('dial guest: turning it stores no sign', await page.evaluate(() => localStorage.getItem('zodiacs:today-sun-sign:v1')) === null);
+    check('dial guest: exactly zero CLS', await page.evaluate(() => globalThis.__zdxProgramLayoutShifts.reduce((sum, value) => sum + value, 0)) === 0);
+    const fit = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, window: innerWidth }));
+    check('dial guest: no horizontal overflow', fit.page <= fit.window + 1, JSON.stringify(fit));
+    if (OUT) await page.screenshot({ path: `${OUT}/horoscopes-dial.png` });
+    await context.close();
+  }
+
+  // A remembered sign, and a saved chart that names one: the same pictures in the same order, whichever sign it is.
+  const asked = [];
+  for (const [name, storage, sign] of [
+    ['remembered Leo', { 'zodiacs:today-sun-sign:v1': 'leo' }, 'leo'],
+    ['remembered Pisces', { 'zodiacs:today-sun-sign:v1': 'pisces' }, 'pisces'],
+    ['saved Aries chart', { 'zodiacs.profile.v1': JSON.stringify({
+      ...RETURNING_PROFILE, charts: [{ ...RETURNING_PROFILE.charts[0], relationship: 'self' }],
+    }) }, 'aries'],
+  ]) {
+    const { context, page, paintings } = await openDial(browser, baseURL, { storage });
+    await page.locator('[data-horo-dial][data-note="own"]').waitFor();
+    const own = await page.evaluate(DIAL_STATE);
+    check(`dial ${name}: opens on the reader's own sign`, own.seen === sign && own.note === 'Your sign', JSON.stringify(own));
+    await page.waitForLoadState('networkidle');
+    const signs = paintings.map((file) => file.split('-')[0]);
+    asked.push([...paintings].sort().join(' '));
+    check(`dial ${name}: fetches all twelve paintings, once, in zodiac order after the season's`,
+      signs.join() === [own.season, ...SIGN_SLUGS.filter((slug) => slug !== own.season)].join(), signs.join(' '));
+    check(`dial ${name}: exactly zero CLS`, await page.evaluate(() => globalThis.__zdxProgramLayoutShifts.reduce((sum, value) => sum + value, 0)) === 0);
+    const away = SIGN_SLUGS.indexOf(sign) < 6 ? SIGN_SLUGS.indexOf(sign) + 2 : SIGN_SLUGS.indexOf(sign) - 2;
+    await page.locator('[role="tab"]').nth(away).tap();
+    const back = page.locator('[data-dial-back]');
+    await back.waitFor({ state: 'visible' });
+    await back.tap();
+    await page.waitForFunction((slug) => document.querySelector('[data-horo-dial]').dataset.note === 'own'
+      && document.querySelector('.horo-dial__sign[data-on]').dataset.sign === slug, sign);
+    check(`dial ${name}: offers the way back to it`, true);
+    await context.close();
+  }
+  check('dial: three readers with different signs make the same requests', new Set(asked).size === 1, asked.join(' | '));
+
+  {
+    const { context, page } = await openDial(browser, baseURL, { reducedMotion: 'reduce' });
+    await page.locator('[role="tab"]').nth(7).focus();
+    await page.locator('[role="tab"]').nth(7).press('Enter');
+    const jumped = await page.evaluate(DIAL_STATE);
+    check('dial reduced motion: a tap jumps', jumped.sign === 'scorpio' && jumped.left === 7 * 64, JSON.stringify(jumped));
+    await context.close();
+  }
+  {
+    const { context, page } = await openDial(browser, baseURL, { javaScriptEnabled: false });
+    check('dial without JavaScript: one reading is shown, with its links', await page.locator('.horo-dial__sign:visible').count() === 1
+      && await page.locator('.horo-dial__sign:visible a:visible').count() === 4);
+    check('dial without JavaScript: no dial that cannot turn, and all twelve links', !await page.locator('[role="tablist"]').isVisible()
+      && await page.locator('.horo-picker a:visible').count() === 12);
+    await context.close();
+  }
+  {
+    const { context, page, paintings } = await openDial(browser, baseURL, { width: 920 });
+    check('dial: a wide screen keeps the list and fetches no painting', !await page.locator('.horo-dial').isVisible()
+      && await page.locator('.horo-grid .horo-card:visible').count() === 12 && paintings.length === 0, paintings.join(' '));
+    await context.close();
+  }
+}
+
 async function inspectStaleEditionLabels(browser, baseURL) {
   const staleInstant = new Date(`${PROGRAM.anchorDate}T12:00:00.000Z`);
   staleInstant.setUTCDate(staleInstant.getUTCDate() + 1);
@@ -820,6 +945,7 @@ await withPreview({ port: 4409 }, async (baseURL) => {
     await inspectReturningDailyForYouMobile(browser, baseURL, QUIET_MOBILE_PROFILE, 'quiet', 0);
     await inspectDailyForYouChunkFailure(browser, baseURL);
     await inspectHubFocusRing(browser, baseURL);
+    await inspectDial(browser, baseURL);
     await inspectStaleEditionLabels(browser, baseURL);
     await inspectEditionMidnightRollover(browser, baseURL);
   } finally {

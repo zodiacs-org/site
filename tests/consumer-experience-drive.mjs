@@ -193,21 +193,25 @@ try { await withPreview({ port: 8784 }, async baseURL => {
         check('Tablet Today keeps five days', await page.locator('.focus-days button').count() === 5);
         await fits(page, 'Tablet Today');
         await page.locator('.mobile-dock a[href="/horoscopes/"]').click();
-        const art = page.locator('.horo-painting img:visible');
-        await art.waitFor();
+        // The chart from the last page names the sign the dial opens on.
+        await page.locator('.horo-dial[data-note="own"]').waitFor();
+        const sign = page.locator('.horo-dial__sign:visible');
+        check('Tablet horoscopes open on the chart\'s own Sun sign', await sign.getAttribute('data-sign') === 'cancer');
+        const art = page.locator('.horo-dial__wall picture:visible img');
         await art.evaluate(img => img.decode());
-        check('Tablet horoscope uses the full painting', await art.evaluate(img => img.naturalWidth === 1200));
+        check('Tablet horoscope uses the full painting', /\/cancer-(960|1200)\./.test(await art.evaluate(img => img.currentSrc)));
         await page.setViewportSize({ width: 919, height: 890 });
+        check('The dial keeps its sign as the tablet turns', await sign.getAttribute('data-sign') === 'cancer');
         check('Tablet picker retains all twelve signs', await page.locator('.horo-picker a:visible').count() === 12);
         await fits(page, 'Tablet horoscopes');
         await page.setViewportSize({ width: 920, height: 890 });
-        await page.locator('.horo-personal').waitFor({ state: 'hidden' });
+        await page.locator('.horo-dial').waitFor({ state: 'hidden' });
         await page.locator('.horo-jump-label').waitFor();
       });
       await journey('quick-horoscope', async page => {
         await page.goto(baseURL);
         await page.getByRole('link', { name: 'See your horoscope', exact: true }).click();
-        // A phone lists the twelve signs once; the chip picker is for wider screens.
+        // The dial shows one sign at a time; the twelve named links under it go straight to any.
         await page.locator('main a[href="/horoscopes/cancer/"]:visible').first().click();
         await page.getByRole('heading', { level: 1 }).waitFor();
         check(`${engine}: sign reading requires no chart`, /Cancer/.test(await page.locator('h1').textContent()));
@@ -215,6 +219,14 @@ try { await withPreview({ port: 8784 }, async baseURL => {
         await shot(page, `${engine}-daily-horoscope`);
         await page.goBack();
         check(`${engine}: Back returns to sign chooser`, new URL(page.url()).pathname === '/horoscopes/');
+        await page.locator('[data-guide-launcher]').waitFor({ state: 'visible' });
+        check(`${engine}: the round Guide button covers none of the dial's links`, await page.evaluate(() => {
+          const round = document.querySelector('[data-guide-launcher]').getBoundingClientRect();
+          return [...document.querySelectorAll('.horo-dial__sign[data-on] a')].every(link => {
+            const box = link.getBoundingClientRect();
+            return box.right <= round.left + 1;
+          });
+        }));
         await guide(page, engine);
       });
 
