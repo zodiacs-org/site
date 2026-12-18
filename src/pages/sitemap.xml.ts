@@ -991,8 +991,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // The 2027 almanac's gift and code entry, including disclosures during a sales pause.
   ['/privacy/', '2026-12-16'] as const,
   ['/terms/', '2026-12-16'] as const,
-  // The new almanac cover and share preview.
-  ['/2027-yearbook/', '2026-12-17'] as const,
+  // The almanac cover, share preview and lowered story brand lockup.
+  ['/2027-yearbook/', '2026-12-18'] as const,
   // Live trust fixes (2026-12-10): the occasions page's answer on the timing note under a planned day's card, the
   // compatibility page's invite line (the comparison opens on the invited person's own device), and the English
   // invite page and the sharing links on the English sharing pages.

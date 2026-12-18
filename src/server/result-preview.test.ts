@@ -1529,7 +1529,7 @@ describe('the 2027 almanac’s cover card', () => {
       expect(await (await link('')).text()).not.toContain('class="story"');
     });
 
-    it('draws the cover as a sharp 1080 × 1920 PNG from the link and the committed tables alone, every word inside the story’s safe area', async () => {
+    it('draws the cover as a sharp 1080 × 1920 PNG from the link and the committed tables alone, keeping reading lines inside the safe area and the brand lockup at the foot', async () => {
       const fetchSpy = vi.fn(() => { throw new Error('The cover’s story must not fetch anything.'); });
       vi.stubGlobal('fetch', fetchSpy);
       for (const query of [JANUARY_STORY, YEAR, LONG, `${JANUARY_STORY}&ref=card`]) {
@@ -1544,7 +1544,7 @@ describe('the 2027 almanac’s cover card', () => {
         expect([width, height]).toEqual([1080, 1920]);
         expect(png.byteLength).toBeGreaterThan(40_000);
         expect(png.byteLength).toBeLessThan(400_000);
-        // Only the seven four-point sparks may be bright outside the safe area.
+        // Only the seven four-point sparks and the footer brand lockup sit outside the reading safe area.
         const inked: number[] = [];
         for (let y = 0; y < height; y++) {
           for (let x = 0; x < width; x++) {
@@ -1555,10 +1555,13 @@ describe('the 2027 almanac’s cover card', () => {
             break;
           }
         }
+        const reading = inked.filter((y) => y < COVER_LINES.lockup - 36);
         expect(inked[0], query).toBeGreaterThanOrEqual(STORY_SAFE.top);
         expect(inked[0], query).toBeLessThan(COVER_LINES.kicker);
+        expect(reading.at(-1)!, query).toBeGreaterThan(COVER_LINES.basis - 24);
+        expect(reading.at(-1)!, query).toBeLessThanOrEqual(STORY_SAFE.bottom);
         expect(inked.at(-1)!, query).toBeGreaterThan(COVER_LINES.lockup);
-        expect(inked.at(-1)!, query).toBeLessThanOrEqual(STORY_SAFE.bottom);
+        expect(inked.at(-1)!, query).toBeLessThanOrEqual(COVER_LINES.lockup + 34);
       }
       expect(fetchSpy).not.toHaveBeenCalled();
       // Through the deployed entry too.

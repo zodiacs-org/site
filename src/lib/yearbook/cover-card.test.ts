@@ -11,7 +11,7 @@ import { refineIngressWindows, refineRetrogradeWindows } from '../nasa-instants'
 import { generalSky, type IngressWindowRecord, type SkyRetrograde } from '../year-sky/general';
 import type { EclipseRecord } from '../upcoming';
 import { TILTED_RING_DOTS, tiltedRingDots } from '../brand-lockup.mjs';
-import { STORY_MONO, STORY_SERIF, STORY_SAFE } from '../story-card';
+import { STORY_H, STORY_MONO, STORY_SERIF, STORY_SAFE } from '../story-card';
 import { eclipseMarks, retrogradeLoops } from './sky-marks';
 import { PLATE, horizonLean, plateEclipses, plateLoops, platePaces, plateRays, plateSkyMarks, rayLength } from './emblem';
 import { COVER_LINES, COVER_STRIP, UNSHOWN_RAY_ALPHA, YEARBOOK_COVER_FILENAME, yearbookCoverCardModel } from './cover-card';
@@ -331,7 +331,8 @@ describe('drawing the cover card', () => {
     expect(stars).toHaveLength(620);
     for (const { x, y, fill } of stars) {
       const alpha = Number(String(fill).split(', ').at(-1)!.slice(0, -1));
-      if (x > 90 && x < 990 && ((y > 250 && y < 515) || (y > 1100 && y < 1700))) expect(alpha).toBeLessThanOrEqual(0.1);
+      if (x > 90 && x < 990 && ((y > 250 && y < 515) || (y > 1100 && y < 1625))) expect(alpha).toBeLessThanOrEqual(0.1);
+      if (x > 290 && x < 790 && y > 1755 && y < 1840) expect(alpha).toBeLessThanOrEqual(0.1);
       if (Math.hypot(x - 540, y - 790) < 270) expect(alpha).toBeLessThanOrEqual(0.34);
     }
     const all = extra.painted.map(({ text }) => text).join(' | ');
@@ -379,9 +380,12 @@ describe('drawing the cover card', () => {
       expect(initials.map(({ text }) => text).join('')).toBe('JFMAMJJASOND');
       expect(initials.every(({ font, y }) => y === 1550 && font.startsWith('500 28px "Instrument Sans"'))).toBe(true);
       expect(labels[0].y - COVER_LINES.tier).toBe(340);
+      expect(labels[0].y).toBeLessThanOrEqual(STORY_SAFE.bottom);
       expect(painted[0].y - 42 * 0.75).toBeGreaterThanOrEqual(STORY_SAFE.top);
-      expect(painted.at(-1)!.y).toBeCloseTo(1664 + 41 * 10 / 11 * 0.65 / 2);
-      expect(COVER_LINES.lockup + 31).toBeLessThanOrEqual(STORY_SAFE.bottom);
+      expect(COVER_LINES.lockup).toBe(1796);
+      expect(painted.at(-1)!.y).toBeCloseTo(COVER_LINES.lockup + 41 * 10 / 11 * 0.65 / 2);
+      expect(COVER_LINES.lockup - labels[0].y).toBeGreaterThanOrEqual(160);
+      expect(COVER_LINES.lockup + 32).toBeLessThanOrEqual(STORY_H - 90);
     }
   });
 });
