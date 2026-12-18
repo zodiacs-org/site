@@ -418,7 +418,8 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
   same tables. `src/lib/yearbook/cover-layout.ts` gives both renderers
   the baselines, sign placements, plate geometry from `emblem.ts` and
   cadence. The plate sits at (240, 490), the basis at 1604 px and the
-  lockup at 1664 px. Words and data stay between 250 and 1700 px.
+  lockup at 1796 px. Reading words and data stay between 250 and 1700 px,
+  with the brand lockup anchored lower at the foot.
   The server uses local sign discs and Noto Sans for data, with vector
   lighting and sparks. Only the device adds the seeded stars and film
   grain. Both picture routes return 405 for methods other than GET,

@@ -13,7 +13,7 @@ export const COVER_STRIP = Object.freeze({ left: 90, width: 900, top: 1366, bott
 const COLUMN = COVER_STRIP.width / 12;
 export const COVER_LINES = Object.freeze({
   kicker: 286, title: 402, signs: 480, score: 1180, tier: 1264,
-  eclipses: 1328, mercury: 1500, initials: 1550, basis: 1604, lockup: 1664,
+  eclipses: 1328, mercury: 1500, initials: 1550, basis: 1604, lockup: 1796,
 });
 export const IVORY = '#FFF8EF';
 export const SOFT = '#D9E3F4';
