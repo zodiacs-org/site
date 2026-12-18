@@ -1015,6 +1015,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
     .map((loc) => [loc, '2026-12-16'] as const),
   // Homepage cards for the 2027 Almanac and sharing tools.
   ['/', '2026-12-17'] as const,
+  // Swift quickstart and the server card exception to the hosted server's Origin rule.
+  ...['/developers/ai/', '/developers/mcp/'].map((loc) => [loc, '2026-12-18'] as const),
 ]);
 
 function getLastmod(loc: string): string {

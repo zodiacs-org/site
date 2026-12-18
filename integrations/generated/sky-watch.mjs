@@ -53777,6 +53777,111 @@ function registerSaveTool(server, dependencies, account) {
   });
 }
 
+// src/ai-tools/server-card.ts
+import { createHash as createHash3 } from "node:crypto";
+
+// integrations/mcp-registry/server.json
+var server_default = {
+  $schema: "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  name: "org.zodiacs/astrology",
+  title: "Zodiacs",
+  description: "Astrology with planet positions tested against NASA JPL Horizons: charts, compatibility, horoscopes.",
+  version: "0.7.5",
+  repository: {
+    url: "https://github.com/zodiacs-org/site",
+    source: "github"
+  },
+  websiteUrl: "https://zodiacs.org/developers/ai/",
+  icons: [
+    {
+      src: "https://zodiacs.org/assets/ai/brand/zodiacs-avatar-v3.png",
+      mimeType: "image/png",
+      sizes: ["512x512"]
+    }
+  ],
+  remotes: [
+    {
+      type: "streamable-http",
+      url: "https://zodiacs.org/mcp"
+    }
+  ]
+};
+
+// src/ai-tools/server-card.ts
+var SERVER_CARD_ROUTE = "server-card";
+var DE440_SERVER_CARD_ROUTE = "de440-server-card";
+var supportedProtocolVersions = ["2026-07-28"];
+function serverCard(route, siteOrigin = ORIGIN) {
+  const de440 = route === DE440_SERVER_CARD_ROUTE ? de440ServerInfo() : void 0;
+  return {
+    $schema: "https://static.modelcontextprotocol.io/schemas/v1/server-card.schema.json",
+    name: server_default.name,
+    version: de440?.version ?? AI_VERSION,
+    description: server_default.description,
+    title: de440?.title ?? server_default.title,
+    websiteUrl: server_default.websiteUrl,
+    repository: server_default.repository,
+    icons: server_default.icons,
+    remotes: [{
+      type: "streamable-http",
+      url: `${siteOrigin}${de440 ? "/mcp/de440" : "/mcp"}`,
+      supportedProtocolVersions
+    }]
+  };
+}
+function etagMatches(header, etag) {
+  return header?.split(",").some((entry) => {
+    const tag = entry.trim();
+    return tag === "*" || tag === etag || tag === `W/${etag}`;
+  });
+}
+async function answerServerCard(req, res, context) {
+  const { route, rawQuery, siteOrigin, env, rateLimit, refuse } = context;
+  res.setHeader("Access-Control-Allow-Origin", "*");
+  res.setHeader("Access-Control-Allow-Methods", "GET");
+  res.setHeader("Access-Control-Allow-Headers", "Content-Type, If-None-Match");
+  res.setHeader("Access-Control-Expose-Headers", "ETag");
+  const parsed2 = req.query?.[AI_ROUTE_PARAM];
+  if (!rawQuery || rawQuery.size > 1 || rawQuery.size === 1 && rawQuery.get(AI_ROUTE_PARAM) !== route || Object.keys(req.query ?? {}).some((key2) => key2 !== AI_ROUTE_PARAM) || parsed2 !== void 0 && parsed2 !== route) {
+    return refuse(res, 400, "invalid-query");
+  }
+  const method = req.method ?? "GET";
+  if (method === "OPTIONS") {
+    res.setHeader("Cache-Control", "no-store");
+    res.statusCode = 204;
+    res.end();
+    return;
+  }
+  if (method !== "GET" && method !== "HEAD") {
+    res.setHeader("Allow", "GET, HEAD, OPTIONS");
+    return refuse(res, 405, "method-not-allowed");
+  }
+  if (env[AI_SWITCH_ENV] !== "1") return refuse(res, 503, "disabled", 3600);
+  let verdict;
+  try {
+    verdict = await rateLimit(req, COMPUTE_RATE_LIMIT_ID);
+  } catch {
+    verdict = "unavailable";
+  }
+  if (verdict === "limited") return refuse(res, 429, "rate-limited", 60);
+  if (verdict !== "allowed") return refuse(res, 503, "rate-limit-unavailable", 300);
+  const body3 = JSON.stringify(serverCard(route, siteOrigin));
+  const etag = `"${createHash3("sha256").update(body3).digest("hex").slice(0, 32)}"`;
+  res.setHeader("ETag", etag);
+  res.setHeader("Cache-Control", "public, max-age=3600");
+  res.setHeader("X-Content-Type-Options", "nosniff");
+  res.setHeader("X-Robots-Tag", "noindex");
+  if (etagMatches(req.headers["if-none-match"], etag)) {
+    res.statusCode = 304;
+    res.end();
+    return;
+  }
+  res.statusCode = 200;
+  res.setHeader("Content-Type", "application/mcp-server-card+json");
+  res.setHeader("Content-Length", String(Buffer.byteLength(body3)));
+  res.end(method === "HEAD" ? void 0 : body3);
+}
+
 // src/ai-tools/sanitize.ts
 var REVISION = /^\d{4}-\d{2}-\d{2}$/u;
 function revisions(data) {
@@ -53987,6 +54092,27 @@ function createAiNodeHandler(options = {}) {
       const validStagingHost = stagingHost !== null;
       const allowedHosts = options.allowedHosts ?? ["zodiacs.org", "www.zodiacs.org", ...validStagingHost ? [stagingHost] : []];
       if (typeof host !== "string" || !allowedHosts.includes(host.toLowerCase())) return send(res, 403, "host-not-allowed");
+      let rawQuery;
+      try {
+        rawQuery = new URL(req.url ?? "/mcp", ORIGIN).searchParams;
+      } catch {
+      }
+      const cardRoute = options.de440Route ? DE440_SERVER_CARD_ROUTE : SERVER_CARD_ROUTE;
+      const parsedRoute = req.query?.[AI_ROUTE_PARAM];
+      const firstRoute = rawQuery?.get(AI_ROUTE_PARAM) ?? (Array.isArray(parsedRoute) ? parsedRoute[0] : parsedRoute);
+      if (firstRoute === cardRoute) {
+        operation = "server-card";
+        const siteOrigin = validStagingHost && host.toLowerCase() === stagingHost ? `https://${stagingHost}` : ORIGIN;
+        await answerServerCard(req, res, {
+          route: cardRoute,
+          rawQuery,
+          siteOrigin,
+          env,
+          rateLimit: options.rateLimit ?? computeApiRateLimit,
+          refuse: send
+        });
+        return;
+      }
       const origin = req.headers?.origin;
       if (origin !== void 0 && (typeof origin !== "string" || !ALLOWED_ORIGINS.has(origin))) return send(res, 403, "origin-not-allowed");
       for (const [key2, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(key2, value);
@@ -54001,14 +54127,9 @@ function createAiNodeHandler(options = {}) {
         res.end();
         return;
       }
-      let rawQuery;
-      try {
-        rawQuery = new URL(req.url ?? "/mcp", ORIGIN).searchParams;
-      } catch {
-        return send(res, 400, "invalid-query");
-      }
+      if (!rawQuery) return send(res, 400, "invalid-query");
       const accountsOn = accountsEnabled(env);
-      const routeValue = typeof req.query?.[AI_ROUTE_PARAM] === "string" ? req.query[AI_ROUTE_PARAM] : rawQuery.get(AI_ROUTE_PARAM);
+      const routeValue = typeof parsedRoute === "string" ? parsedRoute : rawQuery.get(AI_ROUTE_PARAM);
       if (typeof routeValue === "string" && ACCOUNT_ROUTES.includes(routeValue) && !accountsOn) return send(res, 404, "not-found");
       const extraKeys = accountsOn && routeValue === "consent" ? ["authorization_id"] : [];
       const allowedKey = (key2) => key2 === AI_ROUTE_PARAM || extraKeys.includes(key2);
