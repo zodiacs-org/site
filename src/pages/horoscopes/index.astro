@@ -83,9 +83,11 @@ const jsonLd = [
         if (/^(aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)$/.test(sign || '')) {
           document.documentElement.setAttribute('data-your-sign', sign);
         }
-        // A chart kept on this device may name another sign. Keep the dial's
-        // space empty until it has been read, and only look at key names
-        // until the account boundary has granted profile access.
+        // With no sign remembered, a chart kept on this device may name one.
+        // Keep the dial's space empty until it has been read, and only look
+        // at key names until the account boundary has granted profile access.
+        // A remembered sign opens the dial at once; if the chart names
+        // another, the dial moves there when it has been read.
         var root = document.documentElement;
         var waiting = false;
         for (var i = 0; !waiting && i < localStorage.length; i++) {
@@ -264,7 +266,7 @@ const jsonLd = [
   /* Phones open on the dial, under the page's name. The twelve named links
      below it are the direct route to every sign; the previews would list the
      same twelve a third time. */
-  @media (max-width: 919.5px) {
+  @media screen and (max-width: 919.5px) {
     section:has(> .horo-hero) { display: flow-root; padding-top: 0; }
     .horo-hero {
       position: absolute;
@@ -303,7 +305,7 @@ const jsonLd = [
     .horo-picker a :global(.sign-icon) { width: 30px; height: 30px; }
   }
 
-  @media (641px <= width < 920px) {
+  @media screen and (641px <= width < 920px) {
     section:has(> .horo-hero) { max-width: 744px; }
     .horo-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
     .horo-picker a { min-height: clamp(78px, 10svh, 100px); gap: 8px; font-size: .95rem; }

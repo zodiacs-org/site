@@ -2101,7 +2101,7 @@ async function drive(BASE, browser) {
 
   // Sign guide hand-off: a visitor who has only read a sign's guide finds
   // Today open on that sign, with nothing moving, and the guide never becomes
-  // their chosen sign: the Signs tab labels no card "Your sign".
+  // their chosen sign: the dial on the Signs tab never calls it "Your sign".
   const guideReader = await newTodayPage(browser, {
     viewport: { width: 390, height: 664 },
     deviceScaleFactor: 2,

@@ -64,7 +64,7 @@ export function dialReading(program: HoroscopeProgram, sign: HoroscopeSign): Dia
 export function dialStartCss(season: HoroscopeSign): string {
   const open = (root: string, slug: string) => `:root${root} .horo-dial:not([data-live]) [data-sign="${slug}"]`;
   return [
-    '@media (max-width:919.5px){',
+    '@media screen and (max-width:919.5px){',
     `.horo-dial{--at:${SIGNS.findIndex((sign) => sign.slug === season)}}`,
     ...SIGNS.map((sign, index) => `:root[data-your-sign="${sign.slug}"] .horo-dial{--at:${index}}`),
     `${[open(':not([data-your-sign])', season), ...SIGNS.map((sign) => open(`[data-your-sign="${sign.slug}"]`, sign.slug))].join(',')}{visibility:visible}`,

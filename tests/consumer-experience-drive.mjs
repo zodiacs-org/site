@@ -220,13 +220,21 @@ try { await withPreview({ port: 8784 }, async baseURL => {
         await page.goBack();
         check(`${engine}: Back returns to sign chooser`, new URL(page.url()).pathname === '/horoscopes/');
         await page.locator('[data-guide-launcher]').waitFor({ state: 'visible' });
-        check(`${engine}: the round Guide button covers none of the dial's links`, await page.evaluate(() => {
+        // Beside the links at any scroll, and off the sentence as the page opens.
+        const clear = () => page.evaluate(() => {
           const round = document.querySelector('[data-guide-launcher]').getBoundingClientRect();
-          return [...document.querySelectorAll('.horo-dial__sign[data-on] a')].every(link => {
-            const box = link.getBoundingClientRect();
-            return box.right <= round.left + 1;
-          });
-        }));
+          const reading = document.querySelector('.horo-dial__sign[data-on]');
+          const words = document.createRange();
+          words.selectNodeContents(reading.querySelector('.horo-dial__line'));
+          return [...reading.querySelectorAll('a')].every(link => link.getBoundingClientRect().right <= round.left + 1)
+            && [...words.getClientRects()].every(box => box.right <= round.left || box.bottom <= round.top || box.top >= round.bottom);
+        });
+        check(`${engine}: the round Guide button covers none of the dial's links`, await clear());
+        const before = page.viewportSize();
+        await page.setViewportSize({ width: 320, height: 568 });
+        await page.evaluate(() => { scrollTo(0, 0); return new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); });
+        check(`${engine}: nor on the smallest phone, where it stands beside the sentence`, await clear());
+        await page.setViewportSize(before);
         await guide(page, engine);
       });
 

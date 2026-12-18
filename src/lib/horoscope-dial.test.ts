@@ -45,7 +45,8 @@ describe('where the dial stands', () => {
       expect(css).toContain(`:root[data-your-sign="${sign.slug}"] .horo-dial:not([data-live]) [data-sign="${sign.slug}"]`);
     });
     expect(css).toContain(':root:not([data-your-sign]) .horo-dial:not([data-live]) [data-sign="cancer"]');
-    expect(css.startsWith('@media (max-width:919.5px){')).toBe(true);
+    // Printed from a computer, the page keeps its list of all twelve.
+    expect(css.startsWith('@media screen and (max-width:919.5px){')).toBe(true);
   });
 
   it('puts each disc where the first paint has put it', () => {
