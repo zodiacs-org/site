@@ -15,7 +15,7 @@ import { SIGNS, signBySlug } from '../signs';
 import type { EclipseRecord, SkyMoon, SkyRetrograde, TransitCatalog } from '../today-sky';
 import { longDate, utcClock } from '../today-sky';
 import { addDays, daysBetween } from './cards.mjs';
-import { litShare } from './moon-face.js';
+import { litFraction } from './what-changed';
 
 export interface MoonDay {
   /** YYYY-MM-DD, in UTC. */
@@ -167,7 +167,8 @@ function eventsOn(day: string, { catalogs, eclipses, retrogrades }: MoonDaysInpu
 export function moonDay(date: string, input: MoonDaysInput): MoonDay {
   const noon = instant(date, 12);
   const angle = moonAngle(noon);
-  const lit = Math.round(litShare(angle) * 100);
+  // Rounded as an edition rounds it, so the page never gives two numbers for one Moon.
+  const lit = Math.round(litFraction(0, angle) * 100);
   const moons = [...input.moons].sort((a, b) => a.at.localeCompare(b.at));
   const phase = moons.find((moon) => moon.at.slice(0, 10) === date);
   const ahead = moons.find((moon) => moon.at.slice(0, 10) > date);

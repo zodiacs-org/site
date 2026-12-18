@@ -7,6 +7,7 @@ import { SIGNS } from './signs';
 
 const program = programData as HoroscopeProgram;
 const component = readFileSync(new URL('../components/HoroscopeDial.astro', import.meta.url), 'utf8');
+const chartSign = readFileSync(new URL('./dial-sign.ts', import.meta.url), 'utf8');
 
 describe('what the dial says about a sign', () => {
   it('quotes the published reading and adds nothing to it', () => {
@@ -87,6 +88,16 @@ describe('what the dial asks for and keeps', () => {
   });
 
   it('turns without saving, sending or counting anything', () => {
-    expect(component).not.toMatch(/localStorage|sessionStorage|setItem|fetch\(|sendBeacon|track\(|plausible/u);
+    expect(component + chartSign).not.toMatch(/setItem|removeItem|\.clear\(|fetch\(|sendBeacon|track\(|plausible/u);
+  });
+
+  it('reads nothing else this device keeps than the names of its keys and the sign remembered on Today', () => {
+    const reads = [
+      "Object.keys(localStorage).includes('zodiacs.profile.v1')",
+      "Object.keys(sessionStorage).some((key) => key.startsWith('zodiacs.visit-chart.v1.'))",
+      "localStorage.getItem('zodiacs:today-sun-sign:v1')",
+    ];
+    for (const read of reads) expect(component).toContain(read);
+    expect(reads.reduce((rest, read) => rest.replace(read, ''), component + chartSign)).not.toMatch(/localStorage|sessionStorage/u);
   });
 });

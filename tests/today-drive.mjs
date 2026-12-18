@@ -719,19 +719,30 @@ async function drive(BASE, browser) {
   await fallbackMobile.close();
 
   // The Moon's days turn by finger, button and key; nothing under them moves,
-  // and a wide screen's picture is not fetched.
+  // and a wide screen's picture is not fetched. These pages have noon of the
+  // edition's own day on their clocks, so they read the same at any hour.
+  const moonNoon = { time: new Date(`${manifest.date}T12:00:00Z`) };
   const moonPhone = await newTodayPage(browser, { viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, isMobile: true, hasTouch: true });
   const moonAsked = [];
   moonPhone.on('request', (request) => moonAsked.push(new URL(request.url()).pathname));
+  await moonPhone.clock.install(moonNoon);
   await observeLayoutShifts(moonPhone);
+  const moonFace = moonPhone.waitForResponse('**/assets/moon/face.webp');
   await moonPhone.goto(`${BASE}/today/`, { waitUntil: 'load' });
-  await moonPhone.waitForFunction(() => performance.getEntriesByName(new URL('/assets/moon/face.webp', location.href).href).length > 0);
+  await moonFace;
   const moonState = () => moonPhone.evaluate(() => {
     const tab = document.querySelector('.moon-days [role="tab"][aria-selected="true"]');
     const shown = (selector) => [...document.querySelectorAll(selector)].filter((node) => node.checkVisibility()).map((node) => node.innerText.trim()).join(' ');
     return {
       date: shown('.moon-days__date'), name: shown('[data-moon-name]'), title: shown('[data-moon-title]'),
       on: shown('.moon-days__on'), back: shown('.moon-days__back'),
+      // The sign in the title, and how many pixels of the button in the top row answer a finger.
+      disc: [...document.querySelectorAll('.moon-days__signs [data-on]')].map((node) => `${node.dataset.sign} ${node.querySelector('img').naturalWidth}`).join(),
+      reach: [...document.querySelectorAll('.moon-days__top button')].filter((node) => node.checkVisibility()).map((node) => {
+        const box = node.getBoundingClientRect();
+        return Array.from({ length: 80 }, (_, index) => box.top + box.height / 2 - 40 + index)
+          .filter((y) => node.contains(document.elementFromPoint(box.left + box.width / 2, y))).length;
+      }),
       day: tab.dataset.date, middle: Math.abs(tab.getBoundingClientRect().left + tab.offsetWidth / 2 - innerWidth / 2),
       focus: document.activeElement === tab, drawn: document.querySelector('.moon-days').hasAttribute('data-live'),
       signsTop: document.querySelector('#signs').getBoundingClientRect().top + scrollY,
@@ -753,8 +764,10 @@ async function drive(BASE, browser) {
   const moonTomorrow = await moonState();
   check('a tap on the next day turns to it and names it Tomorrow',
     moonTomorrow.date.startsWith('Tomorrow, ') && moonTomorrow.back === 'Back to today' && moonTomorrow.drawn
-      && moonTomorrow.signsTop === moonStart.signsTop,
+      && moonTomorrow.signsTop === moonStart.signsTop && !moonTomorrow.disc.endsWith(' 0'),
     JSON.stringify(moonTomorrow));
+  check('the buttons over the Moon answer a finger over 44 pixels',
+    [...moonStart.reach, ...moonTomorrow.reach].every((reach) => reach >= 44), JSON.stringify([moonStart.reach, moonTomorrow.reach]));
   await moonPhone.locator('.moon-days__back').click();
   await moonDay(manifest.date);
   const moonBack = await moonState();
@@ -781,11 +794,66 @@ async function drive(BASE, browser) {
   check('with Alt or Ctrl the keys stay the browser’s own', (await moonState()).day === moonTabs.at(-1));
   check('390px turning the Moon moves nothing on the page',
     await measuredCls(moonPhone) === 0 && moonLast.signsTop === moonStart.signsTop && moonLast.page <= 390, JSON.stringify(moonLast));
+  const moonLarge = await moonPhone.evaluate(() => {
+    document.documentElement.style.fontSize = '200%';
+    const top = document.querySelector('.moon-days__top');
+    return { row: top.scrollWidth, room: top.clientWidth, words: [...top.children].filter((node) => node.checkVisibility()).map((node) => node.getBoundingClientRect()).map(({ left, right }) => [left, right]) };
+  });
+  check('390px the row over the Moon fits text twice the size', moonLarge.row <= moonLarge.room
+    && moonLarge.words.length === 2 && moonLarge.words.every(([left, right]) => left >= 0 && right <= 390), JSON.stringify(moonLarge));
   await moonPhone.close();
+
+  // A page that stays open over midnight (UTC) stops calling the edition's neighbours tomorrow and yesterday.
+  const lateMoon = await newTodayPage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await lateMoon.clock.install({ time: new Date(`${manifest.date}T23:50:00Z`) });
+  await lateMoon.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  const lateNames = () => lateMoon.evaluate(() => ({
+    day: document.querySelector('[data-moon-other]').textContent,
+    state: document.documentElement.dataset.editionState,
+  }));
+  const spokenToday = () => lateMoon.getByRole('tab', { name: /^Today ?, \w+ \d+\. \w/u }).count();
+  const longDay = (days) => new Intl.DateTimeFormat('en-US', { weekday: 'long', month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${moonDate(days)}T12:00:00Z`));
+  const lateSpoken = await spokenToday();
+  await lateMoon.locator(`.moon-days [data-date="${moonDate(1)}"]`).click();
+  await lateMoon.waitForFunction(() => document.querySelector('[data-moon-other]').textContent !== '');
+  const beforeMidnight = await lateNames();
+  await lateMoon.clock.fastForward('15:00');
+  await lateMoon.waitForFunction(() => document.documentElement.dataset.editionState === 'dated');
+  const afterMidnight = await lateNames();
+  await lateMoon.locator(`.moon-days [data-date="${moonDate(-1)}"]`).click();
+  await lateMoon.waitForFunction((before) => document.querySelector('[data-moon-other]').textContent !== before, afterMidnight.day);
+  const dayBefore = await lateNames();
+  check('past midnight the days beside the edition are named by their weekdays',
+    beforeMidnight.day === `Tomorrow, ${longDay(1).split(', ')[1]}` && afterMidnight.day === longDay(1) && dayBefore.day === longDay(-1)
+      && lateSpoken === 1 && await spokenToday() === 0,
+    JSON.stringify({ beforeMidnight, afterMidnight, dayBefore, lateSpoken }));
+  await lateMoon.close();
+
+  // Without the Moon's face, a plain Moon of each day's own shape takes the place of today's picture.
+  const plainMoon = await newTodayPage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await plainMoon.route('**/assets/moon/face.webp', (route) => route.abort());
+  await plainMoon.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  const plainState = () => plainMoon.evaluate(() => {
+    const seen = (selector) => getComputedStyle(document.querySelector(`.moon-days__disc ${selector}`)).visibility === 'visible';
+    const shape = (root) => document.querySelector(`${root} .small-moon path`).getAttribute('d');
+    return { picture: seen('picture'), drawn: seen('canvas'), own: shape('.moon-days__disc') === shape('.moon-days [aria-selected="true"]') };
+  });
+  const plainStart = await plainState();
+  await plainMoon.locator(`.moon-days [data-date="${moonDate(3)}"]`).click();
+  await plainMoon.waitForFunction(() => getComputedStyle(document.querySelector('.moon-days__disc picture')).visibility === 'hidden', null, { timeout: 5000 }).catch(() => {});
+  const plainAway = await plainState();
+  await plainMoon.locator('.moon-days__back').click();
+  await plainMoon.waitForFunction(() => getComputedStyle(document.querySelector('.moon-days__disc picture')).visibility === 'visible', null, { timeout: 5000 }).catch(() => {});
+  const plainBack = await plainState();
+  check('without its face the Moon still has the shape of the day it stands on',
+    plainStart.picture && plainStart.own && !plainAway.picture && !plainAway.drawn && plainAway.own && plainBack.picture && plainBack.own,
+    JSON.stringify({ plainStart, plainAway, plainBack }));
+  await plainMoon.close();
 
   // A finger that turns the days while the page is still arriving: the words
   // and the picture are that day's once the page is there.
   const earlyMoon = await newTodayPage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await earlyMoon.clock.install(moonNoon);
   let letEnd;
   const rest = new Promise((resolve) => { letEnd = resolve; });
   await earlyMoon.route(`${BASE}/today/`, async (route) => {
@@ -825,6 +893,18 @@ async function drive(BASE, browser) {
     });
     check(`${viewport.width}px the Guide button stands clear of the Moon's own`,
       sides.button <= sides.guide && sides.words <= 0 && sides.height < 50 && sides.page <= viewport.width, JSON.stringify(sides));
+    // With one of the longest sentences the Moon has: nothing under it moves as the days turn.
+    const tall = await small.evaluate(() => {
+      const line = document.querySelector('[data-moon-line]');
+      const days = JSON.parse(document.querySelector('[data-moon-days]').textContent).map((day) => day[4]);
+      line.textContent = '';
+      const kept = line.getBoundingClientRect().height;
+      return [...days, 'It seems to move backward until February 16. In astrology, a time to rethink surprises.'].filter((text) => {
+        line.textContent = text;
+        return line.getBoundingClientRect().height > kept + 0.5;
+      });
+    });
+    check(`${viewport.width}px every day's sentence keeps to its two lines`, tall.length === 0, tall.join(' | '));
     await small.close();
   }
 
@@ -851,16 +931,26 @@ async function drive(BASE, browser) {
   await stillMoon.close();
 
   // "Light today's Moon": for a reader with a chart, the day is kept by
-  // holding, not by a tap, and shows here and among the days at the top.
+  // holding, not by a tap, and shows here and among the days at the top. The
+  // visit the page has counted in the same record stays counted.
   const lightPhone = await newTodayPage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC' });
-  await lightPhone.addInitScript((saved) => localStorage.setItem('zodiacs.profile.v1', JSON.stringify(saved)), profile);
+  await lightPhone.clock.install(moonNoon);
+  await lightPhone.addInitScript(([saved, record]) => {
+    localStorage.setItem('zodiacs.profile.v1', JSON.stringify(saved));
+    localStorage.setItem('zodiacs.today.v1', JSON.stringify(record));
+  }, [profile, { version: 1, count: 4, lastOpenedUtcDay: moonDate(-1) }]);
   await lightPhone.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
-  const lightState = () => lightPhone.evaluate(() => ({
-    title: document.querySelector('#moon-light-title').innerText,
-    count: document.querySelector('[data-light-count]').innerText,
-    kept: JSON.parse(localStorage.getItem('zodiacs.today.v1') ?? '{}').readLocalDays ?? [],
-    days: [...document.querySelectorAll('.moon-days__day[data-read]')].map((day) => day.dataset.date),
-  }));
+  await lightPhone.waitForFunction(() => JSON.parse(localStorage.getItem('zodiacs.today.v1')).count === 5);
+  const lightState = () => lightPhone.evaluate(() => {
+    const record = JSON.parse(localStorage.getItem('zodiacs.today.v1') ?? '{}');
+    return {
+      title: document.querySelector('#moon-light-title').innerText,
+      count: document.querySelector('[data-light-count]').innerText,
+      kept: record.readLocalDays ?? [],
+      visits: `${record.count} ${record.lastOpenedUtcDay}`,
+      days: [...document.querySelectorAll('.moon-days__day[data-read]')].map((day) => day.dataset.date),
+    };
+  });
   const lightPress = lightPhone.locator('[data-light-press]');
   await lightPress.scrollIntoViewIfNeeded();
   await lightPress.click();
@@ -874,9 +964,29 @@ async function drive(BASE, browser) {
   check('a tap leaves today\'s Moon dark; holding it lights the day here and at the top',
     lightTapped.title === 'Light today’s Moon' && lightTapped.kept.length === 0
       && lightHeld.title === 'Today is lit' && /^1 of (29|30) Moons lit this month\.$/u.test(lightHeld.count)
-      && lightHeld.kept.join() === manifest.date && lightHeld.days.join() === manifest.date,
+      && lightHeld.kept.join() === manifest.date && lightHeld.days.join() === manifest.date && lightHeld.visits === `5 ${manifest.date}`,
     JSON.stringify({ lightTapped, lightHeld }));
   await lightPhone.close();
+
+  // Days the reader has cleared since the page opened do not come back with the next one.
+  const clearedMoon = await newTodayPage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, timezoneId: 'UTC' });
+  await clearedMoon.clock.install(moonNoon);
+  await clearedMoon.addInitScript(([saved, record]) => {
+    localStorage.setItem('zodiacs.profile.v1', JSON.stringify(saved));
+    localStorage.setItem('zodiacs.today.v1', JSON.stringify(record));
+  }, [profile, { version: 1, count: 2, lastOpenedUtcDay: moonDate(-1), readLocalDays: [moonDate(-2), moonDate(-1)] }]);
+  await clearedMoon.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  const clearedBefore = await clearedMoon.locator('.moon-days__day[data-read]').count();
+  await clearedMoon.evaluate(() => localStorage.removeItem('zodiacs.today.v1'));
+  await clearedMoon.locator('[data-light-press]').focus();
+  await clearedMoon.keyboard.press('Enter');
+  const clearedAfter = await clearedMoon.evaluate(() => ({
+    kept: JSON.parse(localStorage.getItem('zodiacs.today.v1') ?? '{}').readLocalDays?.join(),
+    days: [...document.querySelectorAll('.moon-days__day[data-read]')].map((day) => day.dataset.date).join(),
+  }));
+  check('a key lights the day at once, and cleared days stay cleared',
+    clearedBefore === 2 && clearedAfter.kept === manifest.date && clearedAfter.days === manifest.date, JSON.stringify({ clearedBefore, clearedAfter }));
+  await clearedMoon.close();
 
   // A phone that remembers a sign has that sign's reading one tap under the
   // Moon, as three cards in a row (Today in three cards, owner-approved

@@ -1,3 +1,4 @@
+import { moonPhase } from '@zodiacs/engine';
 import { describe, expect, it } from 'vitest';
 import daily from '../../data/daily.json';
 import eclipseData from '../../data/eclipses.json';
@@ -76,6 +77,12 @@ describe('the days of Today’s Moon', () => {
     const { name, fact } = on(daily.date);
     const lit = Math.round(daily.moon.illumination * 100);
     if (!/^(New|Full) Moon$/u.test(name) && lit > 0 && lit < 100) expect(fact).toContain(`${lit}% lit`);
+    // And on every day of two years, from the engine the editions are made with, rounded as they are
+    // (scripts/daily-snapshot-lib.mjs): to a tenth of a percent first, and then to a whole one.
+    for (const day of year) {
+      const printed = Math.round(Math.round(moonPhase(new Date(`${day.date}T12:00:00.000Z`)).illumination * 1000) / 1000 * 100);
+      if (!/^(New|Full) Moon$/u.test(day.name) && printed > 0 && printed < 100) expect(day.fact, day.date).toContain(`${printed}% lit`);
+    }
   });
 
   it('opens on the edition, with days on both sides of it wherever it falls in the month', () => {

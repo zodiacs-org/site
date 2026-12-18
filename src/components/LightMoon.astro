@@ -47,15 +47,19 @@ const { picture } = Astro.props;
 
   // The days read to the end on this device, at the top of the page
   // (TodayMoon.astro) and here, where only a reader with a chart sees them.
-  // Storage may be refused; a Moon lit now still shows.
   const light = document.querySelector<HTMLElement>('[data-moon-light]')!;
   const press = light.querySelector<HTMLElement>('[data-light-press]')!;
   const month = [...light.querySelectorAll<SVGElement>('.small-moon')];
   const tabs = document.querySelectorAll<HTMLElement>('[data-today-moon] [data-date]');
   const moons = JSON.parse(document.getElementById('today-cards-data')!.textContent!) as { newMoons: string[]; fullMoons: string[] };
-  let kept: unknown = null;
+  /** A Moon lit while storage is refused: it shows for this visit. */
+  let unstored: unknown;
+  // Read again every time: the page counts the visit in the same record, and the reader can clear it.
+  function record(): unknown {
+    try { return unstored ?? JSON.parse(localStorage.getItem(TODAY_RECORD_KEY)!); } catch { return null; }
+  }
   function paintLit() {
-    try { kept = JSON.parse(localStorage.getItem(TODAY_RECORD_KEY) ?? 'null') ?? kept; } catch { /* What this visit knows stands. */ }
+    const kept = record();
     const now = Date.now();
     const days = litDays(kept, now);
     for (const tab of tabs) tab.toggleAttribute('data-read', days.includes(tab.dataset.date!));
@@ -87,16 +91,19 @@ const { picture } = Astro.props;
   }
   function lightToday() {
     letGo();
+    const kept = record();
     const now = Date.now();
     const own = litMonth(kept, now, moons);
-    if (!own || own.lit[own.today]) return;
-    kept = withLitDay(kept, now, own.first);
-    try { localStorage.setItem(TODAY_RECORD_KEY, JSON.stringify(kept)); } catch { /* Lit for this visit. */ }
+    if (!own || own.lit[own.today]) return paintLit();
+    const next = withLitDay(kept, now, own.first);
+    try { localStorage.setItem(TODAY_RECORD_KEY, JSON.stringify(next)); } catch { unstored = next; }
     paintLit();
     settleTick(window);
   }
   press.addEventListener('pointerdown', (event) => {
-    if (event.button || light.hasAttribute('data-lit')) return;
+    // Held by one finger: a second one neither starts nor restarts it.
+    if (event.button || !event.isPrimary || light.hasAttribute('data-lit')) return;
+    clearTimeout(holding);
     light.setAttribute('data-hold', '');
     holding = setTimeout(lightToday, HOLD_MS);
   });

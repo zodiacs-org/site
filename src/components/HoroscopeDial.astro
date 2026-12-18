@@ -11,7 +11,8 @@
  * Pictures: the season's painting is the same for everyone and loads with the
  * page. A reader whose sign is known fetches all twelve, always in zodiac
  * order, so the request says nothing about which one is theirs. Everyone else
- * fetches a painting as the dial comes near it.
+ * fetches a painting as the dial comes near it. The twelve discs wait until the
+ * season's painting is on the screen, so on a slow connection it comes first.
  */
 import EditionText from './EditionText.astro';
 import SignIcon from './SignIcon.astro';
@@ -34,8 +35,10 @@ const cards = SIGNS.map((sign) => ({ sign, ...dialReading(program, sign.slug) })
 // Every reading says what it starts from; if one ever does not, the line goes for all twelve.
 const topics = cards.every(({ topic }) => topic);
 const PHONE = '(max-width: 919.5px)';
-// The painting covers its frame (--wall below), so it is drawn at least half as wide again as that is high.
-const sizes = 'max(100vw, min(63vh, 630px))';
+// The wall crops a painting drawn somewhat wider than the phone. Asking for a hair under the phone's own
+// width gives a 3x screen the largest file all the same. It spares a 1.75x one, 721 pixels across, the size
+// above 720, which is half as heavy again and on a slow connection holds up the first screen.
+const sizes = '99vw';
 const slugs = SIGNS.map((sign) => sign.slug);
 ---
 <div class="horo-dial" data-horo-dial data-season={season}>
@@ -66,7 +69,7 @@ const slugs = SIGNS.map((sign) => sign.slug);
             aria-selected="false"
             tabindex="-1"
           >
-            <SignIcon sign={sign.slug} size={50} loading="eager" fetchPriority="low" />
+            <SignIcon sign={sign.slug} size={50} loading="eager" fetchPriority="low" webpOnly deferred />
           </button>
         ))}
       </div>
@@ -82,6 +85,19 @@ const slugs = SIGNS.map((sign) => sign.slug);
         source.srcset = source.dataset.srcset;
         source.removeAttribute('data-srcset');
       }
+      // Then the discs: once the season's painting has been drawn, or if it
+      // never comes. A wide screen has no painting and fetches no discs.
+      const painting = document.querySelector(`.horo-dial__wall [data-sign="${season}"] img`);
+      const discs = () => {
+        for (const disc of document.querySelectorAll('.horo-dial__strip [data-src]')) {
+          disc.src = disc.dataset.src;
+          disc.removeAttribute('data-src');
+        }
+      };
+      const drawn = () => painting.decode().catch(() => {}).then(() => requestAnimationFrame(() => requestAnimationFrame(discs)));
+      if (painting.naturalWidth) drawn();
+      else painting.addEventListener('load', drawn, { once: true });
+      addEventListener('load', () => { if (painting.currentSrc && !painting.naturalWidth) discs(); });
     })();
   </script>
 
@@ -131,10 +147,6 @@ const slugs = SIGNS.map((sign) => sign.slug);
 </div>
 
 <script>
-  import { loadVisit, visitReading } from '../lib/profile/visit-chart';
-  import { profileAccessAllowed } from '../lib/account-v2/profile-access-reader';
-  import { loadProfile, explicitSelfChart } from '../lib/profile/read-store';
-  import { chartPlacements } from './PlacementList';
   import { DIAL_STEP, discAt, paintingAt } from '../lib/horoscope-dial';
 
   const root = document.documentElement;
@@ -151,7 +163,8 @@ const slugs = SIGNS.map((sign) => sign.slug);
 
   /** The reader's own sign. A remembered one is theirs from the first frame; a saved chart can name another. */
   let own = '';
-  const opening = slugs.indexOf(root.dataset.yourSign ?? dial.dataset.season!);
+  /** Where the page itself put the dial. Anywhere else, the reader has turned it. */
+  let opening = slugs.indexOf(root.dataset.yourSign ?? dial.dataset.season!);
   let at = opening;
   let shown = -1;
   let touched = false;
@@ -182,7 +195,7 @@ const slugs = SIGNS.map((sign) => sign.slug);
       tab.tabIndex = i === index ? 0 : -1;
     });
     readings.forEach((reading, i) => reading.toggleAttribute('data-on', i === index));
-    // It only leaves the sign the page opened on when someone turns it, which can be before this script runs.
+    // Someone may have turned it before this script ran.
     if (index !== opening) touched = true;
     if (touched) loadNear(index);
     note();
@@ -222,19 +235,47 @@ const slugs = SIGNS.map((sign) => sign.slug);
     loadNear(shown);
   }
 
-  function personalize() {
-    const chart = visitReading()?.chart ?? explicitSelfChart(loadProfile().charts);
-    const sun = chart && chartPlacements(chart).find((place) => place.label === 'Sun');
-    const next = sun?.slug ?? root.dataset.yourSign ?? '';
+  /**
+   * Whether this device keeps anything of its reader's. Only the names of its keys are looked at. A chart carried here
+   * from the page before has none left once it has been received (visit-navigation.js).
+   */
+  function kept() {
+    if (root.dataset.yourSign || window.zodiacsVisit) return true;
+    try {
+      return Object.keys(localStorage).includes('zodiacs.profile.v1')
+        || Object.keys(sessionStorage).some((key) => key.startsWith('zodiacs.visit-chart.v1.'));
+    } catch {
+      return false;
+    }
+  }
+
+  let code: Promise<typeof import('../lib/dial-sign')> | undefined;
+  /**
+   * Turns to the sign in the reader's own chart, where there is one. The code that reads a chart is fetched only where
+   * something is kept, a sign or a chart alike: in everyone's way, it would hold up the painting.
+   */
+  async function personalize() {
+    let found: string | null = '';
+    try {
+      if (code || kept()) found = await (await (code ??= import('../lib/dial-sign'))).chartSign();
+    } catch {
+      // The dial opens without it, and the next change to the chart asks again.
+      code = undefined;
+    }
+    const next = found || (root.dataset.yourSign ?? '');
     // Keep the space empty while the account check is in flight.
-    if (!next && root.hasAttribute('data-horo-wait') && !profileAccessAllowed()) return;
+    if (!next && found === null && root.hasAttribute('data-horo-wait')) return;
     root.removeAttribute('data-horo-wait');
     if (next === own) return;
     // A reading that is taken away goes at once; a reader who has turned the dial keeps their place.
     const leave = !touched || slugs[shown] === own;
     claim(next);
     if (own) slugs.forEach((_, i) => load(i));
-    if (leave) turn(slugs.indexOf(own || dial.dataset.season!));
+    if (leave) {
+      touched = false;
+      opening = slugs.indexOf(own || dial.dataset.season!);
+      turn(opening);
+    }
     note();
   }
 
@@ -273,8 +314,16 @@ const slugs = SIGNS.map((sign) => sign.slug);
   }).observe(scroll);
 
   for (const type of ['zodiacs:profile-access', 'zodiacs:profile', 'zodiacs:visit-chart']) window.addEventListener(type, personalize);
-  void loadVisit().then(personalize);
-  window.addEventListener('pageshow', (event) => { if (event.persisted) personalize(); });
+  void personalize();
+  // Back on a page the browser had kept: a sign may have been remembered on another one since.
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    let sign: string | null = null;
+    try { sign = localStorage.getItem('zodiacs:today-sun-sign:v1'); } catch { /* Nothing is remembered here. */ }
+    if (sign && slugs.includes(sign)) root.dataset.yourSign = sign;
+    else delete root.dataset.yourSign;
+    void personalize();
+  });
 </script>
 
 <style>
@@ -340,6 +389,8 @@ const slugs = SIGNS.map((sign) => sign.slug);
       opacity: calc(1 - min(0.62, var(--away) / 300));
       transform: translateY(calc(min(31, 0.0042 * var(--x) * var(--x)) * 1px)) scale(calc(1.2 - min(0.5, var(--away) / 330)));
       will-change: transform, opacity;
+      /* Its colour until its picture has come. */
+      background: radial-gradient(closest-side, var(--sign) 94%, transparent 96%);
     }
     .horo-dial__disc:focus-visible { outline: none; }
     .horo-dial__disc:focus-visible > :global(.sign-icon) { outline: 2px solid var(--ink-0); outline-offset: 4px; border-radius: 50%; }

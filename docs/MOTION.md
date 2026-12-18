@@ -333,7 +333,7 @@ moves because the reader moved it.
 | A tap on a day, "Next big day" and "Back to today" | The browser's own smooth scroll. |
 | The white button | Scrolls smoothly to the signs, or to the reading. |
 | "Light today's Moon" | While the press is held, the light crosses the Moon and a ring grows out to its line, evenly, over 900 ms. Letting go early takes both back in 200 ms. Lit, the Moon stands still. |
-| What changes | `transform` and `opacity`, and the Moon's own picture, drawn again for each place between two days. No loop, glow, bounce, sound or vibration. |
+| What changes | `transform` and `opacity`, and the Moon's own picture, drawn again for each place between two days. No loop, glow, bounce or sound. As the press lights the day, a phone that can gives the one short tick that the sign cards give as they come to rest; never with reduced motion. |
 | Reduced motion | No light crossing at the opening, and the days change at once; the Moon follows the reader's own swipe, as the page follows a scroll. While the press is held the Moon brightens in place. |
 | Read aloud | The days are tabs: the arrow keys, Page Up, Page Down, Home and End move between them. The press is a button that a key, or a screen reader's own tap, completes at once, and the count of lit Moons is said in a polite status line. |
 | Code | `src/components/TodayMoon.astro` (the opening), `src/components/LightMoon.astro` (the press, and which days are lit in both), `src/lib/today/moon-face.js` (how the Moon is drawn, fetched once the page is at rest), `moon-days.ts` (the days and their words) and `moon-light.ts` (which days are lit), each held by its own test. |
