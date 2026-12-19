@@ -249,7 +249,7 @@ describe('the page view a page with a saved chart sends without a script', () =>
       { fetch: (input, init) => { calls.push({ input, init }); return fetch(); } },
       { referrer }, // no createElement and no head: adding a script would throw
       { getItem: () => session },
-      { origin: url.origin, pathname: url.pathname, search: url.search, hash: url.hash, href },
+      { origin: url.origin, host: url.host, pathname: url.pathname, search: url.search, hash: url.hash, href },
       { webdriver, userAgent },
       'zodiacs:guide-private',
     );
@@ -275,19 +275,28 @@ describe('the page view a page with a saved chart sends without a script', () =>
     const referrerSent = async (referrer) => JSON.parse((await open({ referrer }))[0].init.body).r;
     expect(await referrerSent('https://partner.example/form?birthDate=1990-05-03&name=Alice#section')).toBe('https://partner.example/');
     expect(await referrerSent('https://zodiacs.org/birth-chart/?date=1990-05-03')).toBeUndefined();
+    expect(await referrerSent('https://www.zodiacs.org/birth-chart/?date=1990-05-03')).toBeUndefined();
     expect(await referrerSent('android-app://com.example.app/')).toBeUndefined();
     expect(await referrerSent('')).toBeUndefined();
   });
 
-  it("sends what the loader lets Vercel's own script send", async () => {
+  it.each([
+    'https://partner.example/form/result?name=Alice',
+    'https://search.example/?q=zodiacs.org',
+    'https://zodiacs.org/birth-chart/?date=1990-05-03',
+    'https://www.zodiacs.org/',
+    'android-app://com.example.app/',
+    '',
+  ])("sends what the loader lets Vercel's own script send, arriving from '%s'", async (referrer) => {
     const href = 'https://zodiacs.org/today/?birth=1990-05-03#frag';
-    const referrer = 'https://partner.example/form/result?name=Alice';
+    const { host } = new URL(href);
     const sent = [];
     const fakeWindow = { fetch: (input, init) => { sent.push({ input, init }); return Promise.resolve({ ok: false }); } };
     const loader = new Function('window', 'document', 'sessionStorage', 'location', 'guidePrivateSessionKey', await inlineScript('webAnalyticsEnabled'));
     loader(fakeWindow, {}, { getItem: () => null }, { origin: 'https://zodiacs.org', href }, 'zodiacs:guide-private');
-    // The request Vercel's script 0.1.3 makes for a page view.
-    await fakeWindow.fetch('/_vercel/insights/view', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ o: href, sv: '0.1.3', r: referrer }) });
+    // The request Vercel's script 0.1.3 makes for a page view: it leaves out a referrer that names this host.
+    const view = { o: href, sv: '0.1.3', ...(referrer && !referrer.includes(host) ? { r: referrer } : {}) };
+    await fakeWindow.fetch('/_vercel/insights/view', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(view) });
     expect(await open({ href, referrer })).toEqual([sent.at(-1)]);
   });
 

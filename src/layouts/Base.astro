@@ -538,7 +538,8 @@ const rtlDocumentDirection = (direction: 'ltr' | 'rtl') => direction === 'rtl' ?
           var view = { o: location.origin + location.pathname, sv: '0.1.3' };
           try {
             var from = new URL(document.referrer);
-            if ((from.protocol === 'http:' || from.protocol === 'https:') && from.origin !== location.origin) view.r = from.origin + '/';
+            // Its rule too: a referrer that names this host is left out.
+            if ((from.protocol === 'http:' || from.protocol === 'https:') && document.referrer.indexOf(location.host) === -1) view.r = from.origin + '/';
           } catch (error) {}
           try {
             window.fetch('/_vercel/insights/view', {
