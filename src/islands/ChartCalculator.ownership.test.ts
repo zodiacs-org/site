@@ -83,7 +83,7 @@ function harness() {
   for (const name of ['primaryProfileOrigin', 'mineProfileOrigin', 'focusAfterCompute', 'practiceArrival']) context[name + 'Ref'] = { current: false };
   for (const name of ['resultOwner', 'receiptExport', 'primaryProfileChartId', 'result', 'shareReturn', 'saveReturn', 'wheelbox']) context[name + 'Ref'] = { current: null };
   context.shareRuntimeRef = { current: {} }; context.saveOriginRef = { current: 'free' };
-  const setterNames = [...source.matchAll(/\b(set[A-Z]\w*)\b/g)].map((match) => match[1]);
+  const setterNames = [...source.matchAll(/\b(set(?!Timeout\b)[A-Z]\w*)\b/g)].map((match) => match[1]);
   for (const setter of new Set(setterNames)) {
     const key = setter[3].toLowerCase() + setter.slice(4);
     context[setter] = (value: unknown) => {
@@ -431,16 +431,41 @@ describe('ChartCalculator result ownership', () => {
       return { ...h, went, frame: () => { for (const callback of h.frames.splice(0)) callback(); } };
     }
 
-    it('waits for the exercise, then goes to it in one step', async () => {
-      const exercise = deferred();
-      const h = arrive(true, ({ context }) => { context.loadPractice = () => exercise.promise; });
+    /** Holds back one of the files the exercise waits for. */
+    function hold(h: ReturnType<typeof harness>, part: string, file: Promise<any>) {
+      if (part === 'the exercise') h.context.loadPractice = () => file;
+      else if (part === 'the reading') h.context.loadChartControls = () => file;
+      else h.modules.set(part === 'the opening line' ? '../lib/chart-signature' : './ApproachRead', file);
+    }
+
+    it.each([
+      ['the exercise', { default: 'the exercise' }],
+      ['the reading', { default: () => null }],
+      ['the opening line', { chartSignature: () => ({ title: 'Synthetic signature' }) }],
+      ['the section below', { default: () => null }],
+    ])('waits for %s, then goes to the exercise in one step', async (part, file) => {
+      const held = deferred();
+      const h = arrive(true, (run) => hold(run, part, held.promise));
       await flush(); await flush();
       expect(h.context.chart).toBeNull(); expect(h.context.busy).toBe(true); expect(h.context.practising()).toBe(true);
-      exercise.resolve({ default: 'the exercise' });
+      held.resolve(file);
       await vi.waitFor(() => expect(h.context.chart).not.toBeNull());
-      expect(h.context.practice).toBe('the exercise');
+      if (part === 'the exercise') expect(h.context.practice).toBe('the exercise');
       h.frame();
       expect(h.went).toEqual(['focus learning-practice-title', 'instant to learning-practice-title']);
+    });
+
+    it('stops waiting after 8 seconds for a file that never answers', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        const h = arrive(true, (run) => hold(run, 'the section below', new Promise(() => {})));
+        await vi.advanceTimersByTimeAsync(7_999);
+        expect(h.context.chart).toBeNull(); expect(h.context.busy).toBe(true);
+        await vi.advanceTimersByTimeAsync(1); await flush(); await flush();
+        expect(h.context.chart).not.toBeNull(); expect(h.context.busy).toBe(false);
+        h.frame();
+        expect(h.went).toEqual(['focus learning-practice-title', 'instant to learning-practice-title']);
+      } finally { vi.useRealTimers(); }
     });
 
     it.each(['exercise', 'reading'])('still shows the chart when the %s does not load', async (part) => {

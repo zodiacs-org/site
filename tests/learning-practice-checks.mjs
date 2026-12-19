@@ -43,7 +43,8 @@ export async function runLearningPracticeChecks({ browser, baseURL, check, outDi
     context.on('page', (page) => {
       page.on('pageerror', (error) => errors.push(error.message));
       page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
-      page.on('requestfailed', (request) => errors.push(request.url()));
+      // A page that is left cancels what it was still loading, such as the font Learn's list of charts has just asked for.
+      page.on('requestfailed', (request) => { if (!['net::ERR_ABORTED', 'cancelled'].includes(request.failure()?.errorText)) errors.push(request.url()); });
     });
     try {
       await seedCharts(context);

@@ -5,7 +5,8 @@
 .learning-practice h3 { font: 500 clamp(24px, 3vw, 32px)/1.15 var(--font-serif); margin: 0 0 12px; }
 .learning-practice p { color: var(--muted); line-height: 1.6; }
 .learning-practice label { display: grid; gap: 8px; font: 500 14px/1.5 var(--font-sans); }
-.learning-practice select { min-height: 44px; max-width: 100%; width: 100%; padding: 10px 12px; color: var(--text); background: var(--bg, #08090b); border: 1px solid var(--hair-2); border-radius: 10px; font: inherit; }
+/* A plain height: Safari on a Mac puts its own min-height on a select, which left these 23px tall. */
+.learning-practice select { height: max(44px, 3em); max-width: 100%; width: 100%; padding: 10px 12px; color: var(--text); background: var(--bg, #08090b); border: 1px solid var(--hair-2); border-radius: 10px; font: inherit; }
 .learning-practice button, .learning-practice a { min-height: 44px; }
 .learning-practice--entry > button { margin-top: 14px; }
 .learning-practice__actions { display: flex; gap: 10px; flex-wrap: wrap; margin-block: 12px; }

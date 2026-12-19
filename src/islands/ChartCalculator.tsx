@@ -1742,8 +1742,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       }
       // Practice opens at its exercise, so its result waits for the reading that holds it and for
       // the parts that would move it or change under it: the opening line and the section below.
+      // A file that never answers holds the chart back for 8 seconds at most.
       if (practising()) {
-        await Promise.allSettled([loadChartControls(), practiceReady, signatureModule, import('./ApproachRead')]);
+        await Promise.race([
+          Promise.allSettled([loadChartControls(), practiceReady, signatureModule, import('./ApproachRead')]),
+          new Promise((resolve) => { setTimeout(resolve, 8_000); }),
+        ]);
         if (!runIsCurrent()) return;
       }
       let receiptModule: Awaited<ReturnType<typeof loadCalculatorReceipt>> | null = null;
