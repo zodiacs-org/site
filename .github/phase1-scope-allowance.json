@@ -1,7 +1,7 @@
 {
   "version": 1,
   "id": "chatgpt-entry-links-es-pt-compatibility-2026-12-08",
-  "baseCommit": "197f455ac79d75a754e187f50319cb69e4ef8ce0",
+  "baseCommit": "eeb651a615732140472bc26bcd36e4f403b14017",
   "protectedPaths": [
     "src/pages/es/compatibility/index.astro",
     "src/pages/pt/compatibility/index.astro"

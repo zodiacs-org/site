@@ -139,7 +139,7 @@ const slugs = SIGNS.map((sign) => sign.slug);
           <a href={`/horoscopes/${sign.slug}/love/`}>Love</a>
         </nav>
         <p class="horo-dial__why">
-          {topics && <EditionText current={why!} editionDate={editionDate} />} {SUN_SIGN_READING_CONFIDENCE_LABEL}.
+          {topics && <EditionText current={why!} editionDate={editionDate} />} {SUN_SIGN_READING_CONFIDENCE_LABEL}.<wbr />
         </p>
       </div>
     ))}
@@ -259,7 +259,8 @@ const slugs = SIGNS.map((sign) => sign.slug);
     try {
       if (code || kept()) found = await (await (code ??= import('../lib/dial-sign'))).chartSign();
     } catch {
-      // The dial opens without it, and the next change to the chart asks again.
+      // The dial opens without it, and the next change to the chart asks again (in Safari only once the page is
+      // opened again: it remembers a module that failed).
       code = undefined;
     }
     const next = found || (root.dataset.yourSign ?? '');
@@ -415,20 +416,23 @@ const slugs = SIGNS.map((sign) => sign.slug);
     .horo-dial__readings { display: grid; grid-template-rows: repeat(4, auto); max-width: 500px; margin: 2px auto 0; padding-inline: 20px; }
     .horo-dial__sign { display: grid; grid-area: 1 / 1 / span 4; grid-template-rows: subgrid; justify-items: center; visibility: hidden; }
     .horo-dial__sign[data-on] { visibility: visible; }
-    .horo-dial__sign header { position: absolute; z-index: 1; inset: 0 0 auto; display: flex; flex-direction: column; justify-content: flex-end; height: var(--wall); padding-bottom: 6px; pointer-events: none; }
+    .horo-dial__sign header { position: absolute; z-index: 1; inset: 0 0 auto; display: grid; grid-template-rows: 1fr 1.6em; row-gap: 7px; align-items: end; height: var(--wall); padding-bottom: 6px; font-size: 0.8125rem; pointer-events: none; }
     /* On screen through the moment the page hands its sections the web fonts (Base.astro), so these two keep the faces they start in. */
     .horo-dial__sign header {
       --font-serif: 'EB Garamond Fallback', 'EB Garamond Fallback Android', 'EB Garamond Fallback Times', 'Iowan Old Style', Georgia, serif;
       --font-sans: 'Instrument Sans Fallback', 'Instrument Sans Fallback Android', system-ui, -apple-system, sans-serif;
       font-family: var(--font-sans);
     }
-    .horo-dial__sign h2 { margin: 0; font: 500 3rem / 1 var(--font-serif); letter-spacing: -0.02em; }
-    .horo-dial__sign header p { margin: 7px 0 0; color: var(--ink-1); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+    .horo-dial__sign h2 { margin: 0; font: 500 min(3rem, 24vw) / 1 var(--font-serif); letter-spacing: -0.02em; }
+    .horo-dial__sign header p { margin: 0; color: var(--ink-1); font-variant-numeric: tabular-nums; }
     .horo-dial__line { display: grid; align-content: center; min-height: 2lh; margin: 2px 0 0; color: var(--ink-0); font: 400 1.4375rem / 1.28 var(--font-serif); text-wrap: balance; }
     .horo-dial__sign .btn { margin-top: 14px; }
-    .horo-dial__sign nav { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; width: min(calc(100vw - 112px), 330px); margin-top: 12px; }
-    .horo-dial__sign nav a { display: grid; place-items: center; min-height: 44px; border: 1px solid var(--hair-2); border-radius: 28px; color: var(--ink-1); font-size: 0.9375rem; text-decoration: none; }
+    .horo-dial__sign nav { display: flex; flex-wrap: wrap; gap: 8px; width: min(calc(100vw - 112px), 330px); margin-top: 12px; }
+    .horo-dial__sign nav a { display: grid; flex: 1 0 calc((100% - 16px) / 3); place-items: center; min-height: 44px; border: 1px solid var(--hair-2); border-radius: 28px; color: var(--ink-1); font-size: 0.9375rem; text-decoration: none; }
     .horo-dial__sign nav a:active { opacity: 0.75; }
+    /* While the page still comes in, these three change with each word and link. Each is drawn once what stands after it is there:
+       the last line ends in a <wbr> for that. (Browsers match :last-child only when the parent is whole.) */
+    .horo-dial__sign > .btn:not(:has(+ nav)), .horo-dial__sign > nav:not(:has(+ p)), .horo-dial__why:not(:has(> wbr)) { visibility: hidden; }
     .horo-dial__why { max-width: min(calc(100vw - 112px), 42ch); margin: 14px 0 0; color: var(--ink-2); font-size: 0.875rem; line-height: 1.5; text-wrap: balance; }
   }
 
