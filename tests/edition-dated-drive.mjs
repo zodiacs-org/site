@@ -267,8 +267,9 @@ await withPreview({ port: 4393 }, async (baseURL) => {
             `${texts.live.length}/${texts.server.length} nodes; ${JSON.stringify(wrong.slice(0, 2))}`,
           );
 
+          // A label filled in later, as the Moon's for another day is, has no forms yet and shows nothing.
           const spans = await page.$$eval('[data-edition-text]', (elements) => elements.map((element) => (
-            element.textContent === element.getAttribute('data-edition-dated')
+            element.textContent === (element.getAttribute('data-edition-dated') ?? '')
           )));
           check(`${where}: EditionText shows its dated form`, spans.every(Boolean), `${spans.filter(Boolean).length}/${spans.length}`);
           const scopeText = (await page.locator('[data-edition-content]').allInnerTexts()).join('\n');
@@ -323,7 +324,7 @@ await withPreview({ port: 4393 }, async (baseURL) => {
         const shifts = await page.evaluate(() => globalThis.__editionShifts);
         check(`${where}: CLS is exactly 0`, total(shifts) === 0, JSON.stringify(shifts));
         const spans = await page.$$eval('[data-edition-text]', (elements) => elements.map((element) => (
-          element.textContent === element.getAttribute('data-edition-current')
+          element.textContent === (element.getAttribute('data-edition-current') ?? '')
         )));
         check(`${where}: EditionText shows its current form`, spans.every(Boolean), `${spans.filter(Boolean).length}/${spans.length}`);
         const texts = await scopeTexts(page, route);

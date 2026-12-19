@@ -1,0 +1,99 @@
+import type { HoroscopeProgram, HoroscopeSign } from './horoscope-program';
+import { SIGNS, signBySlug } from './signs';
+
+/**
+ * What the phone dial on /horoscopes/ says about a sign: the part of life the
+ * day's reading starts from, in everyday words, and the reading's own first
+ * sentence. Nothing here is written for the dial; it is the published reading.
+ */
+export interface DialReading {
+  /** "travel and big ideas", or null when the reading records no starting place. */
+  topic: string | null;
+  /** The reading's first sentence, without "Today,": the line above it has just said so. */
+  line: string;
+  /** Where the topic comes from, in one sentence. */
+  why: string | null;
+}
+
+/** The twelve places a reading can start from, the way a person would say them. */
+export const DIAL_TOPICS: Readonly<Record<number, string>> = {
+  1: 'you',
+  2: 'money',
+  3: 'messages and errands',
+  4: 'home and family',
+  5: 'fun and creativity',
+  6: 'work and routine',
+  7: 'your relationships',
+  8: 'trust and shared money',
+  9: 'travel and big ideas',
+  10: 'career',
+  11: 'friends and plans',
+  12: 'rest',
+};
+
+const NTH = ['', '', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
+
+function firstSentence(text: string): string {
+  const [first] = new Intl.Segmenter('en', { granularity: 'sentence' }).segment(text);
+  const bare = (first?.segment ?? text).trim().replace(/^(?:Today|First), /u, '');
+  return bare.charAt(0).toUpperCase() + bare.slice(1);
+}
+
+export function dialReading(program: HoroscopeProgram, sign: HoroscopeSign): DialReading {
+  const opening = program.signs.find((entry) => entry.sign === sign)?.readings.today.passages[0];
+  if (!opening) throw new Error(`Horoscope program has no reading for ${sign}`);
+  const line = firstSentence(opening.text);
+  const from = program.evidence.find((receipt) => receipt.kind === 'solar-house' && opening.evidenceRefs.includes(receipt.id));
+  const topic = DIAL_TOPICS[from?.house ?? 0];
+  if (!topic || !from?.body || !from.sign || !from.house) return { topic: null, line, why: null };
+  const body = from.body === 'Moon' || from.body === 'Sun' ? `the ${from.body}` : from.body;
+  const place = from.house === 1 ? 'your own sign' : `the ${NTH[from.house]} sign counting from yours`;
+  return {
+    topic,
+    line,
+    why: `Why ${topic}? Today’s reading starts from ${body} in ${signBySlug(from.sign as HoroscopeSign).name}, ${place}.`,
+  };
+}
+
+/**
+ * The dial before its script runs, so the first paint is already right: the
+ * sign remembered on this device, which the page's head names on <html>, or
+ * else the sign of the season. The dial's own rules place the discs and the
+ * rolling word from `--at`.
+ */
+export function dialStartCss(season: HoroscopeSign): string {
+  const open = (root: string, slug: string) => `:root${root} .horo-dial:not([data-live]) [data-sign="${slug}"]`;
+  return [
+    '@media screen and (max-width:919.5px){',
+    `.horo-dial{--at:${SIGNS.findIndex((sign) => sign.slug === season)}}`,
+    ...SIGNS.map((sign, index) => `:root[data-your-sign="${sign.slug}"] .horo-dial{--at:${index}}`),
+    `${[open(':not([data-your-sign])', season), ...SIGNS.map((sign) => open(`[data-your-sign="${sign.slug}"]`, sign.slug))].join(',')}{visibility:visible}`,
+    ...SIGNS.map((sign) => `:root[data-your-sign="${sign.slug}"] .horo-picker a[data-name="${sign.name}"]{border-color:var(--sign);color:var(--sign)}`),
+    '}',
+  ].join('');
+}
+
+/** The dial snaps to one sign every 64px. */
+export const DIAL_STEP = 64;
+
+/** A disc `offset` pixels from the middle: lower, smaller and fainter the further out it is. */
+export function discAt(offset: number): { y: number; scale: number; opacity: number } {
+  const away = Math.abs(offset);
+  return {
+    y: Math.min(31, 0.0042 * offset * offset),
+    scale: 1.2 - Math.min(0.5, away / 330),
+    opacity: 1 - Math.min(0.62, away / 300),
+  };
+}
+
+/**
+ * How much of painting `index` shows with the dial at `at`, in signs. The one
+ * underneath stays whole while the next comes up over it, so the picture never
+ * dips to black between two signs.
+ */
+export function paintingAt(index: number, at: number): number {
+  const under = Math.floor(at);
+  const past = at - under;
+  if (index === under) return 1;
+  return index === under + 1 ? past * past * (3 - 2 * past) : 0;
+}

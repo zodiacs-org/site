@@ -18,6 +18,8 @@ import SignIcon from '../../components/SignIcon.astro';
 import ToolIcon from '../../components/ToolIcon.astro';
 import TodayBrief from '../../islands/today/TodayBrief';
 import TodayCards from '../../components/TodayCards.astro';
+import LightMoon from '../../components/LightMoon.astro';
+import TodayMoon from '../../components/TodayMoon.astro';
 import SkyTicker from '../../islands/SkyTicker';
 import Wheel from '../../lib/wheel/Wheel';
 import dailyData from '../../data/daily.json';
@@ -35,6 +37,7 @@ import { pageReadingFromProgram } from '../../lib/horoscope-page-data';
 import todayCardsScript from '../../lib/today/cards.mjs?raw';
 import sendCardUrl from '../../lib/today/send-card.js?url';
 import { lunationFor, lunationRings, nextSkyRoom, utcWhen } from '../../lib/today/cards.mjs';
+import { moonDays } from '../../lib/today/moon-days';
 import { litFraction, priorEditionDate, whatChanged, type EditionSky } from '../../lib/today/what-changed';
 import { editionDateLabel } from '../../lib/edition-freshness';
 import { ASPECT_GLYPH, PLANET_GLYPH } from '../../lib/glyphs/paths';
@@ -280,6 +283,16 @@ const cardNextSkyRoom = nextSkyRoom(cardEvents);
 const todayCardsSend = { src: sendCardUrl, date: publication.date, label: publicationLabel };
 const todayCardsData = JSON.stringify({ ...cardMoons, events: cardEvents, send: todayCardsSend, prior: priorSky ? priorDate : null }).replace(/</gu, '\\u003c');
 const eclipseAhead = nextEclipse(daily, eclipseData.eclipses);
+// The phone's opening: the Moon of each day of its month, in plain words.
+const moonMonth = moonDays({
+  date: publication.date,
+  moons: skyData.moons,
+  catalogs,
+  eclipses: eclipseData.eclipses,
+  retrogrades: refineRetrogradeWindows(skyData.retrogrades),
+});
+// The date in the address keeps one day's Moon from being shown on the next.
+const moonPicture = `/today/moon.webp?d=${publication.date}`;
 const timeline = retrogradeTimeline(daily, refineRetrogradeWindows(skyData.retrogrades));
 const allAspects = aspectsToday(daily);
 const aspectCards = allAspects.slice(0, 4);
@@ -439,9 +452,11 @@ const monthDay = (iso: string) => ({
       } catch (error) {}
     })();
   </script>
-  <!-- Preload only the sunrise that matches this screen. -->
-  <link slot="head" rel="preload" as="image" type="image/webp" href="/assets/art/today-sunrise-720.webp" media="(max-width: 760px)" fetchpriority="high" />
-  <link slot="head" rel="preload" as="image" type="image/webp" href="/assets/art/today-sunrise-1200.webp" media="(min-width: 761px)" fetchpriority="high" />
+  <!-- The Moon opens the page on a phone, the sunrise on a wide screen. -->
+  <link slot="head" rel="preload" as="image" type="image/webp" href={moonPicture} media="(max-width: 919.5px)" fetchpriority="high" />
+  <!-- The readings under the Moon show these discs. Named here they come quietly, after it; the browser would fetch five of them ahead of it. -->
+  {SIGNS.map((sign) => <link slot="head" rel="preload" as="image" type="image/webp" href={`/assets/zodiac-icons/128/${sign.slug}.webp`} media="(max-width: 919.5px)" fetchpriority="low" />)}
+  <link slot="head" rel="preload" as="image" type="image/webp" href="/assets/art/today-sunrise-1200.webp" media="(min-width: 920px)" fetchpriority="high" />
   <section
     class="today-page"
     data-edition-content="true"
@@ -488,6 +503,7 @@ const monthDay = (iso: string) => ({
         />
       </figure>
     </header>
+    <TodayMoon days={moonMonth.days} today={moonMonth.today} picture={moonPicture} />
 
     <!-- 2. The reader first: the Moon from each Sun sign, and the version
          that is only yours. It sits directly under the opening, in source
@@ -516,9 +532,9 @@ const monthDay = (iso: string) => ({
       <style is:inline set:html={`${signCardGlide}${todayCardsRowCss}`}></style>
       <!-- The complete no-chart brief is server-rendered. This island owns all
            of its copy, so it needs neither the full client UI catalog nor eager
-           hydration; personalization can wait until the first paint is idle. -->
+           hydration; personalization can wait until the first paint is done. -->
       <TodayBrief
-        client:idle
+        client:painted
         editionDate={daily.date}
         bodies={daily.bodies}
         priorDays={priorDays}
@@ -557,6 +573,7 @@ const monthDay = (iso: string) => ({
       <script type="application/json" is:inline id="today-cards-data" set:html={todayCardsData}></script>
       <script type="module" is:inline set:html={`${todayCardsScript}\nbootTodayCards(document, window);`}></script>
     </section>
+    <LightMoon picture={moonPicture} />
 
     <!-- 3. The sky in one line, the same line the home page shows: it opens
          the part of the page that is about the sky itself. -->
@@ -1739,30 +1756,11 @@ const monthDay = (iso: string) => ({
     .today-fallback__personalize { flex-direction: column; align-items: flex-start; }
   }
   @media (max-width: 919.5px) {
-    .today-hero { grid-template-columns: minmax(0, 1fr); min-height: 0; padding-top: 104px; }
-    .today-hero__body { padding-top: 0; }
-    .today-hero__wheel { width: 100%; max-width: 520px; margin-inline: auto; }
+    /* At this width only paper still shows the headline. The table below
+       lists all the positions from the wheel. */
+    .today-hero { grid-template-columns: minmax(0, 1fr); }
+    .today-hero__wheel { display: none; }
     .today-method { grid-template-columns: minmax(0, 1fr); gap: 12px; }
-  }
-  @media (max-width: 919.5px) {
-    .today-hero {
-      gap: 36px;
-      margin: calc(8px - var(--nav-space, 64px)) 8px 0;
-      padding: 92px 20px 28px;
-      border-radius: 24px;
-      background-image: url('/assets/art/today-sunrise-720.webp');
-      background-position: 30% 50%;
-    }
-    .today-hero::before {
-      background:
-        linear-gradient(90deg, rgba(6, 7, 9, 0.94), rgba(6, 7, 9, 0.8) 44%, transparent 82%),
-        linear-gradient(180deg, rgba(6, 7, 9, 0.48), transparent 38%, rgba(6, 7, 9, 0.92) 100%);
-    }
-    .today-crumbs { margin-bottom: 18px; }
-    .today-hero h1 { font-size: 3.4rem; }
-    .today-hero__lede { margin-top: 16px; font-size: 1.06rem; }
-    .today-hero__actions { flex-direction: column; align-items: stretch; margin-top: 24px; }
-    .today-hero__actions .btn { width: 100%; }
     .today-skyline .skyticker { gap: 10px 18px; }
     .today-lights { grid-template-columns: minmax(0, 1fr); gap: 16px; }
     .today-light__art .artframe { aspect-ratio: 16 / 9; }
@@ -1823,29 +1821,20 @@ const monthDay = (iso: string) => ({
     .today-ask { padding: 22px 20px; }
   }
   /* ── Phones: the reader first ────────────────────────────────────
-     The first screen answers "what about me, today?". The opening is a
-     short header (the date, the headline and the day's own news) over
-     the sunrise. The note for the visitor's sign
-     follows at once, on that sign's painting. Source order is the screen
-     order from the opening through the note, so nothing that arrives later
-     in the response can move what is already painted. */
-  @media (max-width: 919.5px) {
-    .today-hero {
-      display: block;
-      padding: 70px 20px 14px;
-    }
+     The day's Moon opens the page (TodayMoon.astro), and the note for the
+     visitor's sign follows it, on that sign's painting. Source order is the
+     screen order from the opening through the note, so nothing that arrives
+     later in the response can move what is already painted. */
+  @media screen and (max-width: 919.5px) {
+    /* The Moon stands where wide screens, and paper, have the headline and
+       the wheel; the date, the headline and the day's news stay for a screen
+       reader. */
+    .today-hero { position: absolute; width: 1px; min-height: 0; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); background: none; }
     .today-crumbs,
     .today-hero__actions,
     .today-hero__note { display: none; }
-    .today-hero__kicker { margin-bottom: 6px; }
-    .today-hero h1 { max-width: 72%; font-size: 2.5rem; line-height: 1; }
-    .today-hero__lede { max-width: none; margin-top: 12px; font-size: 1rem; line-height: 1.45; }
-    /* The day has news of its own: that sentence is the header's line, and
-       the page's description waits in the sections below. */
-    .today-hero__lede--news .today-hero__about { display: none; }
-    /* The table below lists all the positions from the desktop wheel. */
-    .today-hero__wheel { display: none; }
-
+  }
+  @media (max-width: 919.5px) {
     /* The note leads its section: the island's own title is the visible
        one, and the section heading stays for assistive technology. */
     .today-signs { padding-top: 0; }
@@ -2333,13 +2322,8 @@ const monthDay = (iso: string) => ({
     .today-cards__card::before { animation: none; }
   }
 
-  @media (761px <= width < 920px) {
-    .today-hero { background-image: url('/assets/art/today-sunrise-1200.webp'); }
-  }
   @media (641px <= width < 920px) {
     .today-signs { max-width: 712px; }
-    .today-hero .today-hero__lede { max-width: 44ch; font-size: 1.125rem; }
-    .today-hero .today-hero__body { max-width: 712px; margin-inline: auto; }
     .focus-deck .focus-hero { border-radius: 22px 22px 0 0; overflow: hidden; }
     .focus-deck .focus-hero::after {
       background: linear-gradient(0deg,var(--void-0),transparent 45%),
@@ -2357,8 +2341,6 @@ const monthDay = (iso: string) => ({
   }
   .focus-deck, .focus-pending { display: none; }
   @media (max-width: 919.5px) {
-    :root[data-today-saved-chart] .today-hero { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); padding: 0; }
-    :root[data-today-saved-chart] .today-hero__actions,
     :root[data-today-saved-chart] .today-signs > .today-head,
     :root[data-today-saved-chart] .today-card__head,
     :root[data-today-saved-chart] .today-reading__head .today-reading__intro,
