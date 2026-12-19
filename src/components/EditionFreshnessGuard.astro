@@ -114,18 +114,20 @@ const titleRules = inlineEditionTitleRules(locale);
     }
 
     // One node the parser, an island or a script has just added or changed.
+    // True when that took care of everything inside the node as well.
     function sync(node) {
       var element = node.nodeType === Node.ELEMENT_NODE ? node : node.parentElement;
-      if (!element) return;
+      if (!element) return false;
       if (element.closest('head > title')) {
         syncTitle();
-        return;
+        return true;
       }
       var span = element.closest('[data-edition-text]');
       if (root.getAttribute('data-edition-state') === 'dated') {
         if (span) dateNode(span);
         else if (element.closest('[data-edition-content]')) dateNode(node);
-        return;
+        else return false;
+        return true;
       }
       // Each span's server text is the longer dated label. Replace it as it
       // arrives, and again if the parser appends more to the replacement.
@@ -135,11 +137,18 @@ const titleRules = inlineEditionTitleRules(locale);
           editionText(match, 'current');
         });
       }
+      return true;
     }
     function syncRecords(records) {
+      // The parser reports a node and then, one by one, everything inside it.
+      // Reading the outermost has read them all, so each text is read once
+      // and not once for every element around it.
+      var whole = null;
       records.forEach(function (record) {
         if (record.type === 'characterData') sync(record.target);
-        record.addedNodes.forEach(sync);
+        record.addedNodes.forEach(function (node) {
+          if (!(whole && whole.contains(node)) && sync(node)) whole = node;
+        });
       });
     }
 
