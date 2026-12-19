@@ -1750,7 +1750,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         ]);
         if (!runIsCurrent()) return;
         // An exercise still on its way by then is said not to have loaded; if it arrives, it takes that line's place.
-        setPractice((current) => current ?? null);
+        setPractice((current: ReadingPathProps['Practice']) => current ?? null);
       }
       let receiptModule: Awaited<ReturnType<typeof loadCalculatorReceipt>> | null = null;
       if (mode === 'full') {
