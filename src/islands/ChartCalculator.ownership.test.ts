@@ -468,6 +468,20 @@ describe('ChartCalculator result ownership', () => {
       } finally { vi.useRealTimers(); }
     });
 
+    it('says so when the exercise is the file that never answered, until it arrives after all', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        const late = deferred();
+        const h = arrive(true, (run) => hold(run, 'the exercise', late.promise));
+        await vi.advanceTimersByTimeAsync(7_999);
+        expect(h.context.chart).toBeNull(); expect(h.context.practice).toBeUndefined();
+        await vi.advanceTimersByTimeAsync(1); await flush(); await flush();
+        expect(h.context.chart).not.toBeNull(); expect(h.context.practice).toBeNull();
+        late.resolve({ default: 'the exercise' }); await flush();
+        expect(h.context.practice).toBe('the exercise');
+      } finally { vi.useRealTimers(); }
+    });
+
     it.each(['exercise', 'reading'])('still shows the chart when the %s does not load', async (part) => {
       const h = arrive(true, ({ context }) => {
         context[part === 'exercise' ? 'loadPractice' : 'loadChartControls'] = () => Promise.reject(Error('Synthetic download failed'));

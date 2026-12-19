@@ -1749,6 +1749,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           new Promise((resolve) => { setTimeout(resolve, 8_000); }),
         ]);
         if (!runIsCurrent()) return;
+        // An exercise still on its way by then is said not to have loaded; if it arrives, it takes that line's place.
+        setPractice((current) => current ?? null);
       }
       let receiptModule: Awaited<ReturnType<typeof loadCalculatorReceipt>> | null = null;
       if (mode === 'full') {
