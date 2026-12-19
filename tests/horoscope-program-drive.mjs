@@ -298,7 +298,8 @@ const DIAL_STATE = () => {
     painted: wall?.querySelector('img').naturalWidth ? wall.dataset.sign : null,
     about: !line || reading.textContent.includes(` is about ${word?.textContent}.`),
     sign: reading.dataset.sign,
-    seen: [...dial.querySelectorAll('.horo-dial__sign')].filter((node) => getComputedStyle(node).visibility === 'visible').map((node) => node.dataset.sign).join(),
+    // A reading is seen when every part of it is.
+    seen: [...dial.querySelectorAll('.horo-dial__sign')].filter((node) => [node, ...node.children].every((part) => getComputedStyle(part).visibility === 'visible')).map((node) => node.dataset.sign).join(),
     chosen: [...dial.querySelectorAll('[role="tab"][aria-selected="true"]')].map((tab) => tab.id).join(),
     focus: document.activeElement.id,
     left: scroll.scrollLeft,
@@ -436,12 +437,17 @@ async function inspectDial(browser, baseURL) {
     await context.close();
   }
   {
-    // A browser can paint while the page still comes in: the sign's name stands where it stays before its dates have come.
+    // A browser can paint while the page still comes in: the sign's name stands where it stays before its dates have come,
+    // and the button, the three links and the last line are drawn once they are whole.
     // Not as a phone: there Chrome counts no move of the first half second, when the viewport tag sets the window's size.
     const proxy = await startStreamedPreview(baseURL, (path, html) => {
       if (path !== '/horoscopes/') return [];
       const reading = html.indexOf(`id="reading-${html.match(/data-season="(\w+)"/u)[1]}"`);
-      return [html.indexOf('</h2>', reading) + '</h2>'.length];
+      const button = html.indexOf('>', html.indexOf('<a class="btn', reading)) + 1;
+      const links = html.indexOf('<nav', button);
+      const weekly = html.indexOf('</a>', links) + '</a>'.length;
+      const why = html.indexOf('</span>', html.indexOf('class="horo-dial__why"', weekly)) + '</span>'.length;
+      return [html.indexOf('</h2>', reading) + '</h2>'.length, button, links, weekly, html.indexOf('</a>', weekly) + '</a>'.length, why];
     });
     try {
       const { context, page } = await openDial(browser, proxy.origin, { isMobile: false });
@@ -534,7 +540,7 @@ async function inspectDial(browser, baseURL) {
   {
     const { context, page } = await openDial(browser, baseURL, { javaScriptEnabled: false });
     check('dial without JavaScript: one reading is shown, with its links', await page.locator('.horo-dial__sign:visible').count() === 1
-      && await page.locator('.horo-dial__sign:visible a:visible').count() === 4);
+      && await page.locator('.horo-dial__sign:visible a:visible').count() === 4 && await page.locator('.horo-dial__why:visible').count() === 1);
     check('dial without JavaScript: no dial that cannot turn, and all twelve links', !await page.locator('[role="tablist"]').isVisible()
       && await page.locator('.horo-picker a:visible').count() === 12);
     await context.close();

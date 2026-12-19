@@ -835,7 +835,8 @@ async function drive(BASE, browser) {
   await lateMoon.close();
 
   // A response can pause anywhere in the opening, and a browser can paint there.
-  // Each word, the title's disc and every day of the strip come in where they stay.
+  // Each word, the title's disc and every day of the strip come in where they stay,
+  // and so do the tab bar's icons and the box of the visit count.
   // Not as a phone: there Chrome counts no move of the first half second, when the viewport tag sets the window's size.
   const moonProxy = await startStreamedPreview(BASE, (path, html) => {
     if (path !== '/today/') return [];
@@ -847,12 +848,14 @@ async function drive(BASE, browser) {
     const title = html.indexOf('data-moon-title');
     const disc = html.slice(title, html.indexOf('data-moon-line', title)).indexOf(' data-on');
     return [
+      ...[...html.matchAll(/class="mobile-dock__icon"/gu)].map((icon) => after('</svg>', icon.index)),
       after('</span>', title),
       ...(disc > 0 ? [after('</picture>', title + disc)] : []),
       ...[-3, -2, -1, 0, 1, 2, 3].flatMap((days) => {
         const day = html.indexOf(`data-date="${moonDate(days)}"`);
         return [after('</span>', day), after('</svg>', day)];
       }),
+      after('</strong>', html.indexOf('class="today-streak__count"')),
     ];
   }, 150);
   try {
@@ -862,7 +865,7 @@ async function drive(BASE, browser) {
     const slowCls = await measuredCls(slowMoon);
     const painted = await slowMoon.evaluate(() => performance.getEntriesByName('first-contentful-paint')[0].startTime
       < performance.getEntriesByType('navigation')[0].responseEnd);
-    check('390px: the opening Moon drawn while the page still comes in has exactly zero CLS', painted && slowCls === 0, JSON.stringify({ painted, slowCls }));
+    check('390px: the tab bar, the opening Moon and the sign picker drawn while the page still comes in have exactly zero CLS', painted && slowCls === 0, JSON.stringify({ painted, slowCls }));
     await slowMoon.close();
   } finally {
     await moonProxy.close();
@@ -2468,7 +2471,8 @@ async function drive(BASE, browser) {
 
   // A response can pause anywhere in the brief, and a browser can paint
   // there. Which sign's cards show is decided before the parser reaches
-  // them, so each paint shows them where they stay.
+  // them, so each paint shows them where they stay. So does each paint of a
+  // card that is still half there: the first one's marks and sign name.
   const cardsProxy = await startStreamedPreview(BASE, (path, html) => {
     if (path !== '/today/') return [];
     const row = html.indexOf('<div class="today-cards__row" data-sign="leo"');
@@ -2476,7 +2480,11 @@ async function drive(BASE, browser) {
     const link = html.indexOf('<a class="today-cards__all"', nextRow);
     const brief = html.indexOf('</astro-island>', link) + '</astro-island>'.length;
     assert.ok(row > 0 && nextRow > row && link > nextRow && brief > link);
-    return [row, html.indexOf('</article>', row), nextRow, link, brief];
+    const mark = html.indexOf('</i>', row) + '</i>'.length;
+    const unnamed = html.indexOf('>', html.indexOf('class="today-cards__name"', mark)) + 1;
+    const name = html.indexOf('</p>', unnamed) + '</p>'.length;
+    const heading = html.indexOf('</h3>', name) + '</h3>'.length;
+    return [row, mark, unnamed, name, heading, html.indexOf('</article>', row), nextRow, link, brief];
   }, 400);
   try {
     const streamedCards = await newTodayPage(browser, {
