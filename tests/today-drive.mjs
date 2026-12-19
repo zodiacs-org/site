@@ -841,10 +841,12 @@ async function drive(BASE, browser) {
   const plainState = () => plainMoon.evaluate(() => {
     const seen = (selector) => getComputedStyle(document.querySelector(`.moon-days__disc ${selector}`)).visibility === 'visible';
     const shape = (root) => document.querySelector(`${root} .small-moon path`).getAttribute('d');
-    // Its circle is 20 of its 24 units across, so the drawing is 1.2 times as wide as the Moon it stands in for.
+    // Its circle is 20 of its 24 units across, and it is as large as the Moon it stands in for, less a hair and
+    // without an outline, so that nothing of it shows round today's picture, which lies over it.
     const [disc, plain] = ['.moon-days__disc', '.moon-days__disc > .small-moon'].map((selector) => document.querySelector(selector).getBoundingClientRect());
     return { picture: seen('picture'), drawn: seen('canvas'), own: shape('.moon-days__disc') === shape('.moon-days [aria-selected="true"]'),
-      fits: Math.abs(plain.width / disc.width - 1.2) < 0.01 && Math.abs(plain.left + plain.width / 2 - disc.left - disc.width / 2) < 1 };
+      fits: getComputedStyle(document.querySelector('.moon-days__disc > .small-moon circle')).stroke === 'none'
+        && Math.abs(plain.width * (20 / 24) / disc.width - 0.985) < 0.01 && Math.abs(plain.left + plain.width / 2 - disc.left - disc.width / 2) < 1 };
   });
   const plainStart = await plainState();
   await plainMoon.locator(`.moon-days [data-date="${moonDate(3)}"]`).click();
@@ -857,6 +859,16 @@ async function drive(BASE, browser) {
     plainStart.picture && plainStart.own && !plainAway.picture && !plainAway.drawn && plainAway.own && plainAway.fits && plainBack.picture && plainBack.own,
     JSON.stringify({ plainStart, plainAway, plainBack }));
   await plainMoon.close();
+
+  // Offline, or where the picture fails, the plain Moon stands alone. (Safari draws a mark over a picture it could not get.)
+  const lostMoon = await newTodayPage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+  await lostMoon.route(/\/today\/moon\.webp/u, (route) => route.abort());
+  await lostMoon.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+  const lostPicture = await lostMoon.evaluate(() => ({ pictures: document.querySelectorAll('.moon-days__disc img').length,
+    plain: document.querySelector('.moon-days__disc > .small-moon').getBoundingClientRect().width > 200 }));
+  check('a picture of the Moon that cannot be fetched leaves the plain Moon and no broken picture',
+    lostPicture.pictures === 0 && lostPicture.plain, JSON.stringify(lostPicture));
+  await lostMoon.close();
 
   // The day after, on the narrowest phone: the longest names of the days still leave the way back on their line.
   const narrowMoon = await newTodayPage(browser, { viewport: { width: 320, height: 690 }, isMobile: true, hasTouch: true });
