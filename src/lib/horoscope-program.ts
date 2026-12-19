@@ -1295,7 +1295,7 @@ function dailyLines(
   return {
     opening,
     signLine,
-    agenda: third === 1 ? fixed.agenda : `The ${phase} gives ${theme} one more day before moving on.`,
+    agenda: third === 1 ? fixed.agenda : `The ${phase} spends one last day on ${theme}.`,
     decision: `${DAILY_STEP[houses.secondary][third - 1]}.`,
     step: houses.exact || third === 2 ? checkpoint : DAILY_STEP[stepHouse][1],
   };

@@ -807,7 +807,7 @@ describe('a today reading says something new every day from NEW_DAILY_LINES_FROM
     const theme = HOUSE_THEME[solarHouse('leo', 'aries')];
     for (const degree of [0, 9.99]) expect(agendaAt(degree)).toBe(`The waxing gibbous Moon has just brought ${theme} onto the day’s agenda.`);
     for (const degree of [10, 19.99]) expect(agendaAt(degree)).toBe(`The waxing gibbous Moon puts ${theme} on the day’s agenda.`);
-    for (const degree of [20, 29.99]) expect(agendaAt(degree)).toBe(`The waxing gibbous Moon gives ${theme} one more day before moving on.`);
+    for (const degree of [20, 29.99]) expect(agendaAt(degree)).toBe(`The waxing gibbous Moon spends one last day on ${theme}.`);
   });
 
   it('follows up on the second paragraph only when that paragraph opened with the decision', () => {
