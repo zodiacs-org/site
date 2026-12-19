@@ -935,6 +935,18 @@ gate it runs; and from 22:00 UTC the evening before, while a pre-staged
 edition's publishing run is in flight and main's edition is still current, it
 passes, so a merge then still moves main under that run.
 
+Publishing goes first. Site Check's first job, "Publishing goes first", reads
+main's edition when an ordinary pull request's run starts (not a push, a
+dispatched run or a `publish/` pull request). If the edition is a day or more
+old and it is before 06:00 UTC, that job fails, the other jobs are skipped,
+and Build & Check fails at once with "Checks stood aside for today's
+edition", so GitHub's runners go to the Daily Sky run and the required check
+stays red rather than skipped. The merge gate would keep that pull request
+red anyway. Once the edition lands, merge main into the branch or re-run all
+failed jobs (re-running Build & Check alone keeps the earlier answer). From
+06:00 UTC a late edition no longer holds checks back, and if main cannot be
+read the checks go ahead.
+
 `.github/workflows/dependency-advisories.yml` runs Build & Check's dependency
 audit on main at 12:41 and 19:41 UTC, ahead of the Daily Sky run, and keeps one
 issue, "Dependency advisories will block the next daily edition", open while it

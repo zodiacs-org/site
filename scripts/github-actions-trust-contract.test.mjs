@@ -605,7 +605,7 @@ describe('GitHub Actions trust boundaries', () => {
     // publishing dispatches this workflow with scope_base and waits for the
     // required context "Build & Check" by that name.
     expect(body).toMatch(/^on:\n {2}push:\n {4}branches:\n {6}- main\n(?: {2}#.*\n)* {2}pull_request:\n {2}workflow_dispatch:\n {4}inputs:\n {6}scope_base:\n/mu);
-    expect(body).toContain('\n  build-check:\n    name: Build & Check\n    runs-on: ubuntu-latest\n    timeout-minutes: 90\n    steps:\n');
+    expect(body).toContain('\n  build-check:\n    name: Build & Check\n    needs: publishing-first\n    if: ${{ !cancelled() }}\n    runs-on: ubuntu-latest\n    timeout-minutes: 90\n    steps:\n');
     // The gate is the job's last step, under its exact condition: an ordinary
     // pull request, whatever its base (one into another branch can be
     // retargeted to main without a new run), never a push, a dispatch, a
@@ -614,7 +614,7 @@ describe('GitHub Actions trust boundaries', () => {
     const stepNames = [...job.matchAll(/\n {6}- name: (.+)/gu)].map((match) => match[1]);
     expect(stepNames.at(-1)).toBe("Today's edition is on main (merge gate)");
     const step = job.slice(job.lastIndexOf("\n      - name: Today's edition is on main (merge gate)\n"));
-    expect(step).toContain("\n        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'publish/') && !cancelled()\n");
+    expect(step).toContain("\n        if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'publish/') && !cancelled() && needs.publishing-first.result != 'failure'\n");
     expect(step).not.toMatch(/base_ref|GITHUB_BASE_REF/u);
     expect(step).toContain('\n        timeout-minutes: 2\n');
     expect(step).not.toMatch(/continue-on-error|working-directory|\n {8}env:/u);
@@ -726,6 +726,83 @@ describe('GitHub Actions trust boundaries', () => {
       const unreachable = gate('2026-08-02T01:00:00.000Z');
       expect(unreachable.status).toBe(1);
       expect(unreachable.stdout).toContain('::error title=The merge gate could not read main::Reading src/data/daily.json from main failed; re-run this job.');
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  });
+
+  it("stands a pull request's checks aside while today's edition is late, before 06:00 UTC, and never skips Build & Check", async () => {
+    const body = await readFile(resolve(workflowsRoot, 'site-check.yml'), 'utf8');
+    const jobsText = body.slice(body.indexOf('\njobs:\n'));
+    const jobIds = [...jobsText.matchAll(/\n {2}([A-Za-z0-9_-]+):\n/gu)].map((match) => match[1]);
+    expect(jobIds[0]).toBe('publishing-first');
+    expect(jobIds[1]).toBe('build-check');
+    // The short job runs only on an ordinary pull request: pushes, dispatched
+    // runs (publishing's own) and publish/ heads skip it and run as before.
+    const gate = body.slice(body.indexOf('\n  publishing-first:\n'), body.indexOf('\n  build-check:\n'));
+    expect(gate).toContain("\n    name: Publishing goes first\n    if: github.event_name == 'pull_request' && !startsWith(github.head_ref, 'publish/')\n    runs-on: ubuntu-latest\n    timeout-minutes: 3\n    steps:\n");
+    expect(gate).not.toMatch(/actions\/checkout|needs:|secrets\.|: write\b|continue-on-error/u);
+    expect([...gate.matchAll(/\$\{\{([^}]*)\}\}/gu)].map((match) => match[1].trim())).toEqual(['github.token']);
+    // Build & Check runs whatever the short job did, and fails at once when it
+    // stood the checks aside: the required check is red, never skipped.
+    const build = body.slice(body.indexOf('\n  build-check:\n'), body.indexOf('\n  legacy-drift:\n'));
+    const firstStep = build.slice(build.indexOf('\n      - name: '), build.indexOf('\n      - name: Checkout\n'));
+    expect(firstStep).toContain("\n      - name: Publishing goes first\n        if: needs.publishing-first.result == 'failure'\n");
+    expect(firstStep).toContain('\n          exit 1\n');
+    // Every other job stands aside only when the short job failed, and runs
+    // when it passed or was skipped.
+    for (const id of jobIds.slice(2)) {
+      const start = jobsText.indexOf(`\n  ${id}:\n`);
+      const header = jobsText.slice(start, start + 800).split('\n').slice(1)
+        .filter((line) => !/^ {4}#/u.test(line)).slice(0, 4).join('\n');
+      expect(header, id).toMatch(new RegExp(`^ {2}${id}:\\n {4}name: .+\\n {4}needs: publishing-first\\n {4}if: \\$\\{\\{ !cancelled\\(\\) && needs\\.publishing-first\\.result != 'failure' \\}\\}$`, 'u'));
+    }
+
+    // Run the step against a stand-in for gh that serves main's daily.json.
+    const runStep = gate.match(/\n {8}run: \|\n((?: {10}.*\n|\n)+)/u)?.[1] ?? '';
+    expect(runStep).not.toContain('${{');
+    expect(runStep).not.toMatch(/[\u2013\u2014]/u);
+    const script = runStep.replace(/^ {10}/gmu, '');
+    const dir = await mkdtemp(resolve(tmpdir(), 'publishing-first-'));
+    try {
+      await mkdir(resolve(dir, 'bin'));
+      const fakeGh = resolve(dir, 'bin/gh');
+      await writeFile(fakeGh, '#!/bin/bash\n[ -n "$FAKE_GH_FAIL" ] && exit 1\nprintf %s "$FAKE_DAILY"\n');
+      await chmod(fakeGh, 0o755);
+      const run = (at, daily, extra = {}) => spawnSync('bash', ['-e', '-o', 'pipefail', '-c', script], {
+        cwd: dir,
+        encoding: 'utf8',
+        env: {
+          PATH: `${resolve(dir, 'bin')}:${process.env.PATH}`,
+          HOME: dir,
+          GITHUB_REPOSITORY: 'zodiacs-org/site',
+          GH_TOKEN: 'test',
+          FAKE_DAILY: daily,
+          ...extra,
+          ZODIACS_FROZEN_CLOCK: at,
+          NODE_OPTIONS: `--import=${resolve(root, 'scripts/frozen-clock.mjs')}`,
+        },
+      });
+      const yesterday = JSON.stringify({ date: '2026-08-01' });
+      const late = run('2026-08-02T00:40:00.000Z', yesterday);
+      expect(late.status).toBe(1);
+      expect(late.stdout).toContain(
+        "::error title=Checks stood aside for today's edition::Today's edition, 2026-08-02 UTC, is not on main yet (main carries 2026-08-01),"
+        + " so this pull request's checks stood aside to leave GitHub's runners for it. Nothing in this pull request needs fixing."
+        + ' Once the edition has landed, merge main into the branch or re-run all failed jobs.\n',
+      );
+      expect(run('2026-08-02T05:59:00.000Z', yesterday).status).toBe(1);
+      // From 06:00 UTC a late edition no longer holds the checks back.
+      const afternoon = run('2026-08-02T06:00:00.000Z', yesterday);
+      expect(afternoon.status, afternoon.stderr).toBe(0);
+      expect(afternoon.stdout).toContain('past 06:00 UTC, so the checks go ahead');
+      // The edition has landed, or the evening before midnight: go ahead.
+      expect(run('2026-08-02T00:50:00.000Z', JSON.stringify({ date: '2026-08-02' })).status).toBe(0);
+      expect(run('2026-08-01T23:59:00.000Z', yesterday).status).toBe(0);
+      // Anything it cannot read lets the checks go ahead.
+      expect(run('2026-08-02T00:40:00.000Z', '', { FAKE_GH_FAIL: '1' }).status).toBe(0);
+      expect(run('2026-08-02T00:40:00.000Z', 'not json').status).toBe(0);
+      expect(run('2026-08-02T00:40:00.000Z', JSON.stringify({ date: 'soon' })).status).toBe(0);
     } finally {
       await rm(dir, { recursive: true, force: true });
     }
