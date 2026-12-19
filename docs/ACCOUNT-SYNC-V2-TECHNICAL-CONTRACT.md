@@ -130,6 +130,13 @@ counted. Ordinary content pages keep the same privacy-scoped analytics they
 had with the v1 client: canonical path only, no referrer, no query, no account
 or chart data. The privacy policy describes the same split.
 
+With `PUBLIC_VERCEL_WEB_ANALYTICS=1`, an English `accountSurface` page is still
+counted (owner-approved, 2026-12-19). The layout sends Vercel's counter one page
+view itself, with the page path and any external referring origin, and loads no
+script to do it, so no third-party code shares a document with a chart
+(`docs/ANALYTICS.md`, "Vercel Web Analytics"). `privateSurface` pages and the
+translated pages send nothing.
+
 ## Data planes
 
 | Plane | Contents | Browser access | Retention |

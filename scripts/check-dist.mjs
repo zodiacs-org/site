@@ -2177,7 +2177,16 @@ for (const path of Object.keys(LEGAL_PAGE_RULES)) {
       const privateFile = resolve(root, privatePath.slice(1), 'index.html');
       if (await stat(privateFile).catch(() => null)) {
         const privateHtml = await readFile(privateFile, 'utf8');
-        if (privateHtml.includes('/_vercel/insights/script.js')) fail(`vercel web analytics: ${privatePath} must omit insights loader`);
+        if (privateHtml.includes('/_vercel/insights/')) fail(`vercel web analytics: ${privatePath} must omit insights loader and page view`);
+      }
+    }
+    // A page that can show a saved chart runs no insights script while account
+    // sync v2 is on, so it has to send its own page view to be counted at all.
+    for (const countedPath of ['/', '/today/', '/birth-chart/', '/horoscopes/']) {
+      const countedHtml = await readFile(resolve(root, countedPath.slice(1), 'index.html'), 'utf8');
+      if (!countedHtml.includes('/_vercel/insights/view')) fail(`vercel web analytics: ${countedPath} is not counted`);
+      if (/<html\b[^>]*\sdata-account-sync-v2\b/u.test(countedHtml) && countedHtml.includes('/_vercel/insights/script.js')) {
+        fail(`vercel web analytics: ${countedPath} must omit insights loader while account sync v2 is on`);
       }
     }
   }
