@@ -15,7 +15,7 @@ interface Props extends ExerciseInput { source: PracticeSource; onShow: (entity:
 type ExerciseId = 'big-three' | 'planets-houses' | 'aspects';
 
 export default function LearningPractice({ source, onShow, ...input }: Props) {
-  const { sources, accessGeneration } = useLearningSources();
+  const { accessGeneration } = useLearningSources();
   const { progress, act, resetRevision } = useLearningProgress();
   const [id, setId] = useState<ExerciseId>('big-three');
   const [focus, setFocus] = useState<'Sun' | 'Moon' | 'Rising'>('Sun');
@@ -30,13 +30,12 @@ export default function LearningPractice({ source, onShow, ...input }: Props) {
   const captured = useMemo(() => ({ ...source, access: accessGeneration.current }), [source.id, source.identity, source.run, source.inputRevision]);
   const valid = () => mounted.current && source.isCurrent(captured.run, captured.inputRevision)
     && captured.access === accessGeneration.current && learningSourceCurrent(captured);
+  // Read afresh on every render; useLearningSources renders this again on profile, storage and pageshow.
   const current = valid();
   useLayoutEffect(() => {
     token.current += 1; refreshToken(token.current); setActive(false); setAnswer(''); setFeedback(''); setCorrect(false); setReflection(false);
   }, [captured, current, resetRevision]);
   useLayoutEffect(() => () => { mounted.current = false; token.current += 1; }, []);
-  // `sources` refreshes disclosure on profile/storage/pageshow; handlers also reread synchronously.
-  const available = current && sources.some((candidate) => candidate.id === captured.id && candidate.identity === captured.identity);
   const exercise = learningExercises(input, focus)[id];
   const renderedToken = token.current;
   const interactionCurrent = () => valid() && token.current === renderedToken;
@@ -50,9 +49,9 @@ export default function LearningPractice({ source, onShow, ...input }: Props) {
     });
   }
   return <section class="learning-practice" aria-labelledby="learning-practice-title">
-    <h3 id="learning-practice-title">Try it with your chart</h3>
+    <h3 id="learning-practice-title" tabIndex={-1}>Try it with your chart</h3>
     <p>Look, answer, then reflect. A correct answer is a starting point; you decide when the lesson feels understood.</p>
-    {!available ? <p role="status">This practice no longer matches an available saved chart. Open your saved chart again to begin a fresh attempt.</p> : <>
+    {!current ? <p role="status">This practice no longer matches an available saved chart. Open your saved chart again to begin a fresh attempt.</p> : <>
       <label>Practice
         <select aria-label="Practice" value={id} onChange={(event) => { reset(); setId(event.currentTarget.value as ExerciseId); }}>
           <option value="big-three">Your big three</option><option value="planets-houses">Planets and houses</option><option value="aspects">A connection between planets</option>

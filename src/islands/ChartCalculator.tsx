@@ -22,7 +22,7 @@ import { createModuleLoader } from '../lib/module-load';
 import { countFunnel } from '../lib/funnel/count';
 import { savedRecordsEnabled } from '../lib/profile/saved-record-flags';
 import type { SavedRecordsCopy } from './saved-records-copy';
-import type { ReadingScrollBehavior } from './explorer/ReadingPath';
+import type { ReadingPathProps, ReadingScrollBehavior } from './explorer/ReadingPath';
 import {
   EMPTY_FIRST_READING,
   readFirstReadingProgress,
@@ -54,7 +54,7 @@ import {
   followWithHandoff,
   hasHandoffOrLegacyDetails,
   mineHandoffFromHash,
-  profileChartIdFromHash,
+  savedChartArrival,
   profileHandoffOriginsFromHash,
   sessionHandoffAvailable,
   someoneElseHandoffPath,
@@ -143,6 +143,8 @@ const loadChartMirror = createModuleLoader(() => import('./ChartMirror'));
 // Fetch the phone placement controls with the engine so the reading and wheel arrive together.
 const loadChartReveal = createModuleLoader(() => import('./ChartReveal'));
 const loadChartControls = createModuleLoader(() => import('./ChartActionDock'));
+// The exercise at the end of the full reading needs a saved chart, so only one fetches its code.
+const loadPractice = createModuleLoader(() => import('./explorer/LearningPractice'));
 const loadCalculatorReceipt = createModuleLoader(() => import('./calculator-receipt'));
 const loadNotices = createModuleLoader(() => import('../lib/chart-notices'));
 // The Big Three reading text only shows with a result, so it downloads with the calculation.
@@ -390,6 +392,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   // A desktop calculation can move into a narrower tab or split view.
   // Keep the same chart and wheel when the placement controls arrive.
   const [reveal, setReveal] = useState<Awaited<ReturnType<typeof loadChartReveal>> | null>(null);
+  const [Practice, setPractice] = useState<ReadingPathProps['Practice']>();
   const [phoneWidth, setPhoneWidth] = useState(() => globalThis.matchMedia?.('(width < 920px)').matches ?? false);
   useEffect(() => {
     if (!chart || mode !== 'full' || !showsEnglishInterpretation) return;
@@ -543,6 +546,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   }
   const primaryProfileOriginRef = useRef(false);
   const primaryProfileChartIdRef = useRef<string | null>(null);
+  const practiceArrivalRef = useRef(false);
+  /** The reader came from the Learn page to practise with the saved chart on show. */
+  function practising() {
+    return practiceArrivalRef.current && primaryProfileChartIdRef.current !== null;
+  }
   const mineProfileOriginRef = useRef(false);
   const runChartIdRef = useRef(0);
   useEffect(() => () => {
@@ -1451,13 +1459,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     }
 
     if (params.has('profileChartId')) {
-      const profileChartId = profileChartIdFromHash(hash);
+      const arrival = savedChartArrival(hash);
       clearFragment();
-      if (!profileChartId || params.size !== 1) {
+      if (!arrival) {
         setError(t(locale, 'chartError'));
         return;
       }
-      return openProfileChart(profileChartId);
+      practiceArrivalRef.current = arrival.practice;
+      return openProfileChart(arrival.id);
     }
 
     // An explicit shared, saved or dated link always wins. Direct visits and
@@ -1707,6 +1716,9 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       const revealReady = mode === 'full' && showsEnglishInterpretation && globalThis.matchMedia?.('(width < 920px)').matches
         ? loadChartReveal().catch(() => null)
         : null;
+      const practiceReady = showsEnglishInterpretation && primaryProfileChartIdRef.current
+        ? loadPractice().then((module) => setPractice(() => module.default), () => setPractice(null))
+        : null;
       const engine = await loadEngine();
       if (!runIsCurrent()) return;
       await localTimeReady;
@@ -1727,6 +1739,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         const module = await revealReady;
         if (!runIsCurrent()) return;
         if (module) setReveal(module);
+      }
+      // Practice opens at its exercise, so its result waits for the reading that holds it and for
+      // the parts that would move it or change under it: the opening line and the section below.
+      if (practising()) {
+        await Promise.allSettled([loadChartControls(), practiceReady, signatureModule, import('./ApproachRead')]);
+        if (!runIsCurrent()) return;
       }
       let receiptModule: Awaited<ReturnType<typeof loadCalculatorReceipt>> | null = null;
       if (mode === 'full') {
@@ -1903,6 +1921,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       }));
       requestAnimationFrame(() => {
         if (!runIsCurrent()) return;
+        const exercise = practising() ? document.getElementById('learning-practice-title') : null;
+        if (exercise) {
+          exercise.focus({ preventScroll: true });
+          exercise.scrollIntoView({ behavior: 'instant', block: 'start' });
+          return;
+        }
         // Put the first wheel in view before its entrance. Smooth scrolling
         // during the reveal also makes the phone lay out intervening sections.
         const instant = (mode === 'full' && resultCount === 0)
@@ -2845,6 +2869,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             <reveal.default key={resultCount} wheelSelection={reveal.wheelReading(selection, describeSelection)}
               onPlacement={index => { if (selection) applySelect(null); setMobilePlacement(index); }} chart={chart} read={readBigThree}
               subject={saved === 'saved' ? subjectMode : resultSubject}
+              fullReading={practising()}
               birthDate={computedInput?.date} saveError={saveError} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
               shareLabel={preparingChartImage ? shareLabel : shareActionStatusLabel} shareDisabled={shareActionDisabled}
               onShare={shareChartFromAction} onAddTime={addBirthTime}
@@ -3312,6 +3337,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
               {/* A visual story leads; exact data remains available below. */}
               {showsEnglishInterpretation && reading && ReadingPath && (
                 <ReadingPath
+                  Practice={Practice}
                   practiceSource={primaryProfileChartIdRef.current && computedInput ? {
                     id: primaryProfileChartIdRef.current,
                     identity: learningInputIdentity({ ...computedInput, subjectMode: computedInput.subjectMode ?? 'self' }),

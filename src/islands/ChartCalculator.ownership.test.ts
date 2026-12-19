@@ -2,7 +2,7 @@ import { visitRunInput } from '../lib/profile/profile-chart-handoff';
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
-import { hasHandoffOrLegacyDetails, stashChartHandoff, takeChartHandoff } from '../lib/chart-handoff';
+import { hasHandoffOrLegacyDetails, profileChartHandoffFragment, savedChartArrival, stashChartHandoff, takeChartHandoff } from '../lib/chart-handoff';
 import { UNDER_13_SENTENCE, birthDateRefusal, birthDateRefusalText } from '../lib/birth-date-policy';
 
 // Execute the actual component's ownership functions with controlled async
@@ -11,7 +11,7 @@ const source = readFileSync(new URL('./ChartCalculator.tsx', import.meta.url), '
 const ast = ts.createSourceFile('ChartCalculator.tsx', source, ts.ScriptTarget.Latest, true, ts.ScriptKind.TSX);
 const names = [
   'clearReceiptExport', 'advanceInputRevision', 'resultIsCurrent', 'currentResultOwner',
-  'clearResult', 'invalidateProfileHandoff', 'runChart', 'openShareOptions',
+  'clearResult', 'invalidateProfileHandoff', 'practising', 'runChart', 'openShareOptions',
   'shareChartFromAction', 'closeShareDialog', 'closeSavePrompt', 'chartIdentity', 'commitSave',
   'startTour', 'selectLens', 'toggleDepth', 'resetLens', 'exitTour', 'requestChartControls', 'openSavePrompt',
 ];
@@ -55,7 +55,7 @@ function harness() {
     navigator: { userAgent: 'Synthetic browser' }, localStorage: {},
     document: { activeElement: null, body: {} }, HTMLElement: class {},
     window: { location: { hash: '', pathname: '/birth-chart/', search: '' }, dispatchEvent: () => { calls.push('computed-event'); }, matchMedia: () => ({ matches: false }), removeEventListener() {} },
-    hasHandoffOrLegacyDetails, takeChartHandoff, birthDateRefusal, birthDateRefusalText,
+    hasHandoffOrLegacyDetails, savedChartArrival, takeChartHandoff, birthDateRefusal, birthDateRefusalText,
     history: { replaceState() {} }, subjectModeFromHash: () => 'other', mineHandoffFromHash: () => ({ kind: 'profile', id: 'synthetic-profile-id' }), profileHandoffOriginsFromHash: () => ({ mine: true }),
     NAME_MAX: 24, linkName: null, isAutoName: () => true,
     CustomEvent: class {}, matchMedia: () => ({ matches: true }),
@@ -80,7 +80,7 @@ function harness() {
     moonIsUncertain: (chart: any) => chart.moonSignCandidates?.length !== 1,
   };
   for (const name of ['inputRevision', 'runChartId', 'chartContextId', 'profileAccessGeneration', 'profileHandoffId', 'savePromptGeneration']) context[name + (name === 'profileAccessGeneration' ? '' : 'Ref')] = { current: 0 };
-  for (const name of ['primaryProfileOrigin', 'mineProfileOrigin', 'focusAfterCompute']) context[name + 'Ref'] = { current: false };
+  for (const name of ['primaryProfileOrigin', 'mineProfileOrigin', 'focusAfterCompute', 'practiceArrival']) context[name + 'Ref'] = { current: false };
   for (const name of ['resultOwner', 'receiptExport', 'primaryProfileChartId', 'result', 'shareReturn', 'saveReturn', 'wheelbox']) context[name + 'Ref'] = { current: null };
   context.shareRuntimeRef = { current: {} }; context.saveOriginRef = { current: 'free' };
   const setterNames = [...source.matchAll(/\b(set[A-Z]\w*)\b/g)].map((match) => match[1]);
@@ -96,6 +96,7 @@ function harness() {
   context.loadEngine = () => Promise.resolve(engine);
   context.loadWheel = () => Promise.resolve({ default: () => null });
   context.loadChartControls = () => Promise.resolve({ default: () => null });
+  context.loadPractice = () => { calls.push('practice-code'); return Promise.resolve({ default: () => null }); };
   context.loadCalculatorReceipt = () => Promise.resolve({ computeCalculatorReceipt: (calculation: any) => { calls.push('portable-natal'); return { chart: chart(calculation), envelopeJson: 'synthetic exact envelope' }; } });
   context.loadNotices = () => Promise.resolve({ resolveEngine2Notices: () => [] });
   context.loadInterpretations = () => Promise.resolve({ bigThree: () => 'Synthetic reading' });
@@ -409,6 +410,76 @@ describe('ChartCalculator result ownership', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  describe('a saved chart opened to practise with', () => {
+    const id = '12345678-1234-4234-8234-123456789abc';
+    /** Opens a saved chart from a link; `went` is where each new result takes the reader. */
+    function arrive(practice: boolean, prepare: (h: ReturnType<typeof harness>) => void = () => {}) {
+      const h = harness(), went: string[] = [];
+      const place = (name: string) => ({
+        focus: (options: FocusOptions) => { went.push(`focus ${name}${options.preventScroll ? '' : ', scrolling'}`); },
+        scrollIntoView: (options: ScrollIntoViewOptions) => { went.push(`${options.behavior} to ${name}`); },
+      });
+      h.context.document.getElementById = (name: string) => (h.context.chart ? place(name) : null);
+      h.context.resultRef.current = { ...place('the result'), querySelector: () => null };
+      h.context.window.location.hash = `#${profileChartHandoffFragment(id, { practice })}`;
+      h.context.window.addEventListener = () => {};
+      h.modules.set('../lib/profile/profile-chart-handoff', Promise.resolve({ loadProfileChartRunInput: () => input() }));
+      prepare(h);
+      h.context.initialize();
+      return { ...h, went, frame: () => { for (const callback of h.frames.splice(0)) callback(); } };
+    }
+
+    it('waits for the exercise, then goes to it in one step', async () => {
+      const exercise = deferred();
+      const h = arrive(true, ({ context }) => { context.loadPractice = () => exercise.promise; });
+      await flush(); await flush();
+      expect(h.context.chart).toBeNull(); expect(h.context.busy).toBe(true); expect(h.context.practising()).toBe(true);
+      exercise.resolve({ default: 'the exercise' });
+      await vi.waitFor(() => expect(h.context.chart).not.toBeNull());
+      expect(h.context.practice).toBe('the exercise');
+      h.frame();
+      expect(h.went).toEqual(['focus learning-practice-title', 'instant to learning-practice-title']);
+    });
+
+    it.each(['exercise', 'reading'])('still shows the chart when the %s does not load', async (part) => {
+      const h = arrive(true, ({ context }) => {
+        context[part === 'exercise' ? 'loadPractice' : 'loadChartControls'] = () => Promise.reject(Error('Synthetic download failed'));
+        if (part === 'reading') context.document.getElementById = () => null;
+      });
+      await vi.waitFor(() => expect(h.context.chart).not.toBeNull());
+      if (part === 'exercise') expect(h.context.practice).toBeNull();
+      h.frame();
+      expect(h.went.at(-1)).toBe(part === 'exercise' ? 'instant to learning-practice-title' : 'instant to the result');
+    });
+
+    it('leaves a saved chart opened any other way at the top of its result, without waiting', async () => {
+      const h = arrive(false, ({ context }) => { context.loadPractice = () => new Promise(() => {}); });
+      await vi.waitFor(() => expect(h.context.chart).not.toBeNull());
+      expect(h.context.practising()).toBe(false);
+      h.frame();
+      expect(h.went).toEqual(['instant to the result']);
+    });
+
+    it('is over once the reader changes the details', async () => {
+      const h = arrive(true);
+      await vi.waitFor(() => expect(h.context.chart).not.toBeNull());
+      h.frame(); h.went.length = 0;
+      h.context.invalidateProfileHandoff();
+      expect(h.context.practising()).toBe(false);
+      await h.context.runChart(input('1991-06-15'), false); await flush();
+      h.frame();
+      expect(h.went).toEqual(['instant to the result']);
+    });
+
+    it('fetches the practice code for a saved chart only', async () => {
+      const typed = harness(); await typed.context.runChart(input(), true); await flush();
+      expect(typed.calls).not.toContain('practice-code');
+      const saved = arrive(false);
+      await vi.waitFor(() => expect(saved.context.chart).not.toBeNull());
+      expect(saved.calls).toContain('practice-code');
+    });
   });
 
   it('does not apply a profile-origin session handoff until profile access is granted', async () => {

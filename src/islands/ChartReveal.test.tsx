@@ -46,6 +46,13 @@ describe('ChartReveal', () => {
     expect(markup).toContain('Full reading');
   });
 
+  it('starts with the full reading open only for a reader who came for something in it', () => {
+    const toggle = (markup: string) => markup.match(/<div class="chart-glance__tools">.*?<button[^>]*aria-expanded="(\w+)"[^>]*>([^<]*)</u)?.slice(1);
+    expect(toggle(html(timed))).toEqual(['false', 'Full reading']);
+    expect(toggle(html(timed, { fullReading: false }))).toEqual(['false', 'Full reading']);
+    expect(toggle(html(timed, { fullReading: true }))).toEqual(['true', 'Less detail']);
+  });
+
   it('shows Sun, Moon and Rising at once, with the first sentence of the one chosen', () => {
     const markup = html(timed);
     expect(markup.match(/aria-pressed=/g)).toHaveLength(3);
