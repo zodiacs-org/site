@@ -9,6 +9,7 @@ import {
   inlineCriticalStyles,
   phoneFacePages,
 } from './inline-critical-styles.mjs';
+import { profileChartHandoffFragment } from '../src/lib/chart-handoff.ts';
 
 const temporaryRoots = [];
 
@@ -421,6 +422,19 @@ describe('deferred font loader', () => {
     expect(h.added).toEqual(h.loads.map(({ face }) => face));
     expect(h.changes).toEqual(['removed']);
     expect(h.events.has('pointerdown')).toBe(false);
+  });
+
+  // Learn's practice link goes straight to an exercise far down the page, so
+  // what the held stylesheets change above it has to come before the chart.
+  it.each([
+    ['starts at once for the practice link from Learn', { practice: true }, 2],
+    ['still waits for any other link to a saved chart', {}, 0],
+  ])('%s', async (_label, options, started) => {
+    const h = await harness({ hash: `#${profileChartHandoffFragment('c5c1e710-ae43-4f98-a27c-2976aaf4a5de', options)}` });
+    expect(h.loads).toHaveLength(started);
+    h.events.get('load')();
+    h.timers[0].fn();
+    expect(h.loads).toHaveLength(2);
   });
 
   it('keeps a successful face when the other download fails', async () => {
