@@ -724,6 +724,7 @@ function quietEditions(firstDate: string, count: number, moonStart: number, spee
 }
 
 const sentencesOf = (text: string): string[] => text.split(/(?<=[.!?])\s+/u);
+const LONG_DASH = /[\u2013\u2014]/u;
 /** A reading's first sentence as the phone dial shows it: without "Today, " or the alternate frame's "First, ". */
 const openingLine = (text: string): string => sentencesOf(text)[0].replace(/^(?:Today|First), /u, '');
 
@@ -754,12 +755,16 @@ describe('a today reading says something new every day from NEW_DAILY_LINES_FROM
     }
   });
 
-  it('has three openings for each house, each short enough for two lines on a phone', () => {
-    const openings = new Set(runs.flatMap(({ programs }) => programs.flatMap((program) => (
-      SIGN_SLUGS.map((sign) => openingLine(readingOf(program, sign, 'today').text))
-    ))));
+  it('has three openings for each house and three lines for each sign, the openings short enough for two lines on a phone', () => {
+    const readings = runs.flatMap(({ programs }) => programs.flatMap((program) => (
+      SIGN_SLUGS.map((sign) => readingOf(program, sign, 'today').text)
+    )));
+    const openings = new Set(readings.map(openingLine));
+    const signLines = new Set(readings.map((text) => sentencesOf(text)[1].replace(/^For \w+, /u, '')));
     expect(openings.size).toBe(36);
+    expect(signLines.size).toBe(36);
     for (const opening of openings) expect(opening.length, opening).toBeLessThanOrEqual(70);
+    for (const line of [...openings, ...signLines]) expect(line).not.toMatch(LONG_DASH);
   });
 
   it('passes the validator and the independent verifier every day, without filler', () => {
@@ -791,6 +796,7 @@ describe('a today reading says something new every day from NEW_DAILY_LINES_FROM
       expect(new Set(refused.map(({ path }) => path)).size, refused.map(({ path }) => path).join(' ')).toBe(12);
     }
     expect(actions.size).toBe(24);
+    for (const action of actions) expect(action).not.toMatch(LONG_DASH);
   });
 
   it('says where the Moon is in its stay', () => {
@@ -821,6 +827,29 @@ describe('a today reading says something new every day from NEW_DAILY_LINES_FROM
         const { passages } = readingOf(buildHoroscopeProgram(fixture), 'cancer', 'today');
         expect(passages[1].text.startsWith(decision), passages[1].text).toBe(followsUp);
         expect(followUp.test(passages[2].text), passages[2].text).toBe(followsUp);
+      }
+    }
+  });
+
+  it('leaves tomorrow, love and career, and the close of a day with an exact event, wherever the Moon is in its sign', () => {
+    // One sky on two dates a week apart, either side of NEW_DAILY_LINES_FROM. Mars enters Taurus while
+    // the Moon is in Leo, so a close that followed the Moon instead of the event would differ.
+    const weekBefore = new Date(Date.parse(`${NEW_DAILY_LINES_FROM}T00:00:00.000Z`) - 7 * 86_400_000).toISOString().slice(0, 10);
+    for (const degree of [5, 15, 25]) {
+      const [before, after] = [weekBefore, NEW_DAILY_LINES_FROM].map((date) => {
+        const fixture = pinnedInput(date, date, QUIET_SKY);
+        for (const daily of fixture.dailySnapshots) place(daily, 'Moon', 'leo', degree);
+        anchorOf(fixture).events = [{
+          kind: 'ingress', planet: 'Mars', sign: 'taurus', retrograde: false, at: `${date}T06:00:00.000Z`,
+        }];
+        return buildHoroscopeProgram(fixture);
+      });
+      for (const sign of SIGN_SLUGS) {
+        for (const surface of ['tomorrow', 'love', 'career'] as const) {
+          expect(readingOf(after, sign, surface).text, `${surface}, ${sign}, ${degree}°`).toBe(readingOf(before, sign, surface).text);
+        }
+        expect(readingOf(after, sign, 'today').passages[2].text, `${sign}, ${degree}°`)
+          .toBe(readingOf(before, sign, 'today').passages[2].text);
       }
     }
   });
