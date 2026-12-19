@@ -26,6 +26,10 @@ async function practiseFromLearn(page, baseURL, chartId) {
   await page.waitForFunction(() => document.activeElement?.id === 'learning-practice-title', undefined, { timeout: 45_000 }).catch(() => {});
 }
 
+/** True once it is so. A page that never gets there fails the check that asks. */
+const comesTrue = (waiting) => waiting.then(() => true, () => false);
+const shows = (locator) => comesTrue(locator.waitFor({ state: 'visible', timeout: 10_000 }));
+
 /** The whole of it is on screen, with neither the navigation nor a phone's dock over it. */
 const onScreen = async (locator) => await locator.isVisible() && locator.evaluate((node) => {
   const box = node.getBoundingClientRect();
@@ -55,7 +59,7 @@ export async function runLearningPracticeChecks({ browser, baseURL, check, outDi
       const practice = page.getByRole('region', { name: 'Try it with your chart', exact: true });
       const title = page.locator('#learning-practice-title');
       const fullReading = page.locator('.chart-glance__tools [aria-expanded]');
-      const arrived = async () => await title.evaluate((node) => node === document.activeElement)
+      const arrived = async () => await title.evaluate((node) => node === document.activeElement) && await onScreen(title)
         && await onScreen(practice.getByRole('button', { name: 'Begin this exercise', exact: true }));
       check(`practice ${width}: opens on the exercise, with no other tap`, await arrived());
       if (phone) check(`practice ${width}: the full reading is open and says how to fold it`,
@@ -100,14 +104,15 @@ export async function runLearningPracticeChecks({ browser, baseURL, check, outDi
       check(`practice ${width}: ordinary five destinations remain`, await page.locator('[data-learning-step] a').count() === 5);
       await page.goto(`${baseURL}/birth-chart/#profileChartId=${id}`, { waitUntil: 'networkidle' });
       await title.waitFor({ state: 'attached', timeout: 45_000 });
-      check(`practice ${width}: a saved chart opened any other way starts at its result`, !await arrived()
-        && await page.locator('.calc__result').evaluate((node) => Math.abs(node.getBoundingClientRect().top) < innerHeight / 2));
+      // The page goes to the result one frame after the exercise is in it.
+      const atResult = await comesTrue(page.waitForFunction(() => Math.abs(document.querySelector('.calc__result').getBoundingClientRect().top) < innerHeight / 2, undefined, { timeout: 10_000 }));
+      check(`practice ${width}: a saved chart opened any other way starts at its result`, atResult && !await arrived());
       if (phone) {
-        check(`practice ${width}: its reading stays folded, with the reader and the wheel shown`, await title.isHidden()
-          && await fullReading.textContent() === 'Full reading' && await page.locator('[data-chart-words-open]').isVisible() && await page.locator('.wheel--interactive').isVisible());
+        check(`practice ${width}: its reading stays folded, with the reader and the wheel shown`, await shows(page.locator('[data-chart-words-open]'))
+          && await shows(page.locator('.wheel--interactive')) && await fullReading.textContent() === 'Full reading' && await title.isHidden());
         await fullReading.click();
       }
-      check(`practice ${width}: its full reading ends with the exercise`, await title.isVisible());
+      check(`practice ${width}: its full reading ends with the exercise`, await shows(title));
 
       await practiseFromLearn(page, baseURL, unknownId);
       check(`practice unknown ${width}: opens on the exercise, with no other tap`, await arrived());
