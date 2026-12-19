@@ -416,7 +416,7 @@ const slugs = SIGNS.map((sign) => sign.slug);
     .horo-dial__readings { display: grid; grid-template-rows: repeat(4, auto); max-width: 500px; margin: 2px auto 0; padding-inline: 20px; }
     .horo-dial__sign { display: grid; grid-area: 1 / 1 / span 4; grid-template-rows: subgrid; justify-items: center; visibility: hidden; }
     .horo-dial__sign[data-on] { visibility: visible; }
-    .horo-dial__sign header { position: absolute; z-index: 1; inset: 0 0 auto; display: flex; flex-direction: column; justify-content: flex-end; height: var(--wall); padding-bottom: 6px; pointer-events: none; }
+    .horo-dial__sign header { position: absolute; z-index: 1; inset: 0 0 auto; display: grid; grid-template-rows: 1fr 1.6em; row-gap: 7px; align-items: end; height: var(--wall); padding-bottom: 6px; font-size: 0.8125rem; pointer-events: none; }
     /* On screen through the moment the page hands its sections the web fonts (Base.astro), so these two keep the faces they start in. */
     .horo-dial__sign header {
       --font-serif: 'EB Garamond Fallback', 'EB Garamond Fallback Android', 'EB Garamond Fallback Times', 'Iowan Old Style', Georgia, serif;
@@ -424,7 +424,7 @@ const slugs = SIGNS.map((sign) => sign.slug);
       font-family: var(--font-sans);
     }
     .horo-dial__sign h2 { margin: 0; font: 500 min(3rem, 24vw) / 1 var(--font-serif); letter-spacing: -0.02em; }
-    .horo-dial__sign header p { margin: 7px 0 0; color: var(--ink-1); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+    .horo-dial__sign header p { margin: 0; color: var(--ink-1); font-variant-numeric: tabular-nums; }
     .horo-dial__line { display: grid; align-content: center; min-height: 2lh; margin: 2px 0 0; color: var(--ink-0); font: 400 1.4375rem / 1.28 var(--font-serif); text-wrap: balance; }
     .horo-dial__sign .btn { margin-top: 14px; }
     .horo-dial__sign nav { display: flex; flex-wrap: wrap; gap: 8px; width: min(calc(100vw - 112px), 330px); margin-top: 12px; }

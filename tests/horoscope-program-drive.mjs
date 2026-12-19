@@ -10,6 +10,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { findChromium, STABLE_CHROMIUM_ARGS } from './visual/browser.mjs';
 import { withPreview } from './visual/preview-server.mjs';
+import { startStreamedPreview } from './visual/streamed-preview.mjs';
 
 const OUT = process.env.OUT_DIR ?? null;
 const CHROMIUM = await findChromium();
@@ -348,9 +349,9 @@ async function inspectEarlySwipe(browser, baseURL) {
   }
 }
 
-async function openDial(browser, baseURL, { storage = {}, reducedMotion = 'no-preference', javaScriptEnabled = true, width = 390, block } = {}) {
+async function openDial(browser, baseURL, { storage = {}, reducedMotion = 'no-preference', javaScriptEnabled = true, width = 390, isMobile = width < 920, block } = {}) {
   const context = await browser.newContext({
-    baseURL, reducedMotion, javaScriptEnabled, viewport: { width, height: 844 }, deviceScaleFactor: 2, hasTouch: width < 920, isMobile: width < 920,
+    baseURL, reducedMotion, javaScriptEnabled, viewport: { width, height: 844 }, deviceScaleFactor: 2, hasTouch: width < 920, isMobile,
   });
   const page = await context.newPage();
   const paintings = [];
@@ -433,6 +434,24 @@ async function inspectDial(browser, baseURL) {
     });
     check('dial guest: large text keeps every sign\'s name and links on the screen', cut.length === 0, cut.join(', '));
     await context.close();
+  }
+  {
+    // A browser can paint while the page still comes in: the sign's name stands where it stays before its dates have come.
+    // Not as a phone: there Chrome counts no move of the first half second, when the viewport tag sets the window's size.
+    const proxy = await startStreamedPreview(baseURL, (path, html) => {
+      if (path !== '/horoscopes/') return [];
+      const reading = html.indexOf(`id="reading-${html.match(/data-season="(\w+)"/u)[1]}"`);
+      return [html.indexOf('</h2>', reading) + '</h2>'.length];
+    });
+    try {
+      const { context, page } = await openDial(browser, proxy.origin, { isMobile: false });
+      const slow = await page.evaluate(() => ({ cls: globalThis.__zdxProgramLayoutShifts.reduce((sum, value) => sum + value, 0),
+        painted: performance.getEntriesByName('first-contentful-paint')[0].startTime < performance.getEntriesByType('navigation')[0].responseEnd }));
+      check('dial guest: drawn while the page still comes in, exactly zero CLS', slow.painted && slow.cls === 0, JSON.stringify(slow));
+      await context.close();
+    } finally {
+      await proxy.close();
+    }
   }
 
   // A remembered sign, and a saved chart that names one: the same pictures in the same order, whichever sign it is.

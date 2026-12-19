@@ -63,10 +63,12 @@ const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name
       <p class="moon-days__name" data-moon-name>{own.name}</p>
       <p class="moon-days__fact" data-moon-fact>{own.fact}</p>
       <p class="moon-days__title">
-        <span class="moon-days__signs" aria-hidden="true">
-          {SIGNS.map((sign) => <span data-sign={sign.slug} data-on={sign.slug === own.sign ? '' : undefined}><SignIcon sign={sign.slug} size={24} webpOnly deferred={sign.slug !== own.sign} /></span>)}
+        <span data-moon-what data-signed={own.sign ? '' : undefined}>
+          <span data-moon-title>{own.title}</span>
+          <span class="moon-days__signs" aria-hidden="true">
+            {SIGNS.map((sign) => <span data-sign={sign.slug} data-on={sign.slug === own.sign ? '' : undefined}><SignIcon sign={sign.slug} size={24} webpOnly deferred={sign.slug !== own.sign} /></span>)}
+          </span>
         </span>
-        <span data-moon-title>{own.title}</span>
       </p>
       <p class="moon-days__line" data-moon-line>{own.line}</p>
     </div>
@@ -167,6 +169,7 @@ const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name
     find('[data-moon-title]').textContent = title;
     find('[data-moon-line]').textContent = line;
     for (const disc of signs) disc.toggleAttribute('data-on', disc.dataset.sign === sign);
+    find('[data-moon-what]').toggleAttribute('data-signed', Boolean(sign));
     find('.moon-days__disc path').setAttribute('d', tabs[index].querySelector('path')!.getAttribute('d')!);
     find('#moon-day').setAttribute('aria-labelledby', tabs[index].id);
     const step = index - today;
@@ -321,15 +324,19 @@ const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name
     .moon-days__name { font: 500 min(2.5rem, 10.4vw) / 1.08 var(--font-serif); letter-spacing: -0.02em; }
     .moon-days__say .moon-days__fact { margin-top: 5px; color: var(--ink-1); font-size: 0.9375rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
     .moon-days__say .moon-days__title { height: 28px; margin-top: 12px; font: 500 min(1.3125rem, 5.7vw) / 28px var(--font-serif); white-space: nowrap; }
-    .moon-days__signs > span { display: none; margin-right: 9px; vertical-align: top; }
-    .moon-days__signs > [data-on] { display: inline-grid; height: 28px; align-items: center; }
+    /* The words come first and keep the disc's place free, so nothing moves if the page is drawn before the disc has come. */
+    [data-moon-what] { position: relative; display: inline-block; }
+    [data-moon-what][data-signed] { padding-left: 33px; }
+    .moon-days__signs > span { position: absolute; inset: 0 auto 0 0; display: none; align-items: center; }
+    .moon-days__signs > [data-on] { display: grid; }
     .moon-days__say .moon-days__line { min-height: 2lh; max-width: 36ch; margin-inline: auto; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.45; text-wrap: balance; }
 
     /* The strip's scroller covers the Moon and the words too: a finger anywhere on them turns the days. */
     .moon-days__scroll { position: absolute; inset: 0; display: flex; align-items: flex-end; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
     .moon-days__scroll::-webkit-scrollbar { display: none; }
     .moon-days__days { display: flex; flex: none; align-items: flex-end; height: var(--row); padding-bottom: 4px; padding-inline: calc(50vw - 26px); padding-inline: calc(50cqw - 26px); }
-    .moon-days__day { position: relative; display: grid; flex: none; align-content: center; justify-items: center; gap: 5px; width: 52px; height: 82px; padding: 0 0 6px; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 0.75rem; line-height: 1.2; scroll-snap-align: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    /* Its three rows have their height before their content, so nothing moves if the page is drawn half way through a day. */
+    .moon-days__day { position: relative; display: grid; flex: none; grid-template-rows: 1.2em 24px 1.2em; align-content: center; justify-items: center; gap: 5px; width: 52px; height: 82px; padding: 0 0 6px; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 0.75rem; line-height: 1.2; scroll-snap-align: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
     .moon-days__day b { font-weight: 500; font-variant-numeric: tabular-nums; }
     .moon-days__day.is-today,
     .moon-days__day[aria-selected='true'] { color: var(--ink-0); }

@@ -834,6 +834,40 @@ async function drive(BASE, browser) {
     JSON.stringify({ beforeMidnight, afterMidnight, dayBefore, lateSpoken }));
   await lateMoon.close();
 
+  // A response can pause anywhere in the opening, and a browser can paint there.
+  // Each word, the title's disc and every day of the strip come in where they stay.
+  // Not as a phone: there Chrome counts no move of the first half second, when the viewport tag sets the window's size.
+  const moonProxy = await startStreamedPreview(BASE, (path, html) => {
+    if (path !== '/today/') return [];
+    const after = (text, from) => {
+      const at = html.indexOf(text, from);
+      assert.ok(from > 0 && at > 0, `${text} after ${from}`);
+      return at + text.length;
+    };
+    const title = html.indexOf('data-moon-title');
+    const disc = html.slice(title, html.indexOf('data-moon-line', title)).indexOf(' data-on');
+    return [
+      after('</span>', title),
+      ...(disc > 0 ? [after('</picture>', title + disc)] : []),
+      ...[-3, -2, -1, 0, 1, 2, 3].flatMap((days) => {
+        const day = html.indexOf(`data-date="${moonDate(days)}"`);
+        return [after('</span>', day), after('</svg>', day)];
+      }),
+    ];
+  }, 150);
+  try {
+    const slowMoon = await newTodayPage(browser, { viewport: { width: 390, height: 844 }, hasTouch: true });
+    await observeLayoutShifts(slowMoon);
+    await slowMoon.goto(`${moonProxy.origin}/today/`, { waitUntil: 'networkidle' });
+    const slowCls = await measuredCls(slowMoon);
+    const painted = await slowMoon.evaluate(() => performance.getEntriesByName('first-contentful-paint')[0].startTime
+      < performance.getEntriesByType('navigation')[0].responseEnd);
+    check('390px: the opening Moon drawn while the page still comes in has exactly zero CLS', painted && slowCls === 0, JSON.stringify({ painted, slowCls }));
+    await slowMoon.close();
+  } finally {
+    await moonProxy.close();
+  }
+
   // Without the Moon's face, a plain Moon of each day's own shape takes the place of today's picture.
   const plainMoon = await newTodayPage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
   await plainMoon.route('**/assets/moon/face.webp', (route) => route.abort());
