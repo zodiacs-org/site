@@ -766,6 +766,9 @@ async function drive(BASE, browser) {
     JSON.stringify({ moonStart, pictures: moonAsked.filter((path) => /moon|sunrise/u.test(path)) }));
   await moonPhone.locator(`.moon-days [data-date="${moonDate(1)}"]`).click();
   await moonDay(moonDate(1));
+  // The sign's disc is fetched when its day is turned to. A busy machine can stand the strip still before it has come.
+  await moonPhone.waitForFunction(() => [...document.querySelectorAll('.moon-days__signs [data-on] img')]
+    .every((image) => image.naturalWidth > 0), null, { timeout: 10_000 }).catch(() => {});
   const moonTomorrow = await moonState();
   check('a tap on the next day turns to it and names it Tomorrow',
     moonTomorrow.date.startsWith('Tomorrow, ') && moonTomorrow.back === 'Back to today' && moonTomorrow.drawn
