@@ -772,6 +772,27 @@ describe('a today reading says something new every day from NEW_DAILY_LINES_FROM
     }
   }, 30_000);
 
+  it('opens the second paragraph with an action the independent verifier would refuse to read twice', () => {
+    // With every second body in one sign, the twelve signs read it in all twelve houses.
+    const sky: Sky = { ...QUIET_SKY, Mercury: ['virgo', 10], Venus: ['virgo', 10], Mars: ['virgo', 10], Saturn: ['virgo', 10] };
+    const actions = new Set<string>();
+    for (const degree of [15, 25]) {
+      const fixture = pinnedInput(NEW_DAILY_LINES_FROM, NEW_DAILY_LINES_FROM, sky);
+      place(anchorOf(fixture), 'Moon', 'leo', degree);
+      const tampered = buildHoroscopeProgram(fixture);
+      for (const sign of SIGN_SLUGS) {
+        const reading = readingOf(tampered, sign, 'today');
+        const [action] = sentencesOf(reading.passages[1].text);
+        actions.add(action);
+        reading.passages[2].text = `${action} ${reading.passages[2].text}`;
+        reading.text = reading.passages.map(({ text }) => text).join('\n\n');
+      }
+      const refused = verifyHoroscopeProgramCopy(tampered).filter(({ ruleId }) => ruleId === 'COPY-DIST-INTRA-ACTION');
+      expect(new Set(refused.map(({ path }) => path)).size, refused.map(({ path }) => path).join(' ')).toBe(12);
+    }
+    expect(actions.size).toBe(24);
+  });
+
   it('says where the Moon is in its stay', () => {
     const agendaAt = (degree: number) => {
       const [program] = quietEditions(NEW_DAILY_LINES_FROM, 1, SIGN_SLUGS.indexOf('leo') * 30 + degree, 0);

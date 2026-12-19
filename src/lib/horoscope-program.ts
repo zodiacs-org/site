@@ -367,12 +367,13 @@ const DAILY_OPENING: Record<number, readonly [string, string, string]> = {
 /**
  * Two more practical steps per house for the today reading. The second paragraph takes turns with
  * HOUSE_DECISION and these, the close of a quiet day with these and DAILY_CHECKPOINT, so the two
- * never draw the same line on one day (dailyLines).
+ * never draw the same line on one day (dailyLines). Each opens with a verb by which the independent
+ * verifier knows an action (PROGRAM_ACTION_CLAUSE_OPENING), so it refuses one said twice in a reading.
  */
 const DAILY_STEP: Record<number, readonly [string, string]> = {
   1: [
     'Say how you would like the day to go, once and early, so people can plan around it',
-    'Drop one thing you only do because people expect it of you, and see who notices',
+    'Leave out one thing you only do because people expect it of you, and see who notices',
   ],
   2: [
     'Look through the payments that renew on their own, and end one for something you no longer use',
@@ -383,16 +384,16 @@ const DAILY_STEP: Record<number, readonly [string, string]> = {
     'Ask one neighbor, sibling, or colleague how they are, and stay for the real answer',
   ],
   4: [
-    'Save one hour of the evening for the people, or the quiet, you come home to',
+    'Keep one hour of the evening for the people, or the quiet, you come home to',
     'Make one room easier to live in, and leave the rest of the house alone',
   ],
   5: [
-    'Do the fun part first for once, and let the useful part wait half an hour',
-    'Show someone the unfinished version, and ask what they liked before you ask what is wrong',
+    'Start with the fun part for once, and let the useful part wait half an hour',
+    'Let someone see the unfinished version, and ask what they liked before you ask what is wrong',
   ],
   6: [
     'Write the whole list down, then cross out the two things that can wait until next week',
-    'Do one job from start to finish before you open anything else, and that includes messages',
+    'Pick one job and stay with it to the end before you open anything else, messages included',
   ],
   7: [
     'Say what you can do and what you cannot, so nobody has to guess later',
@@ -400,10 +401,10 @@ const DAILY_STEP: Record<number, readonly [string, string]> = {
   ],
   8: [
     'Put the shared plan in writing, including who pays for what, by when, and what happens if it changes',
-    'If you were told something in confidence, leave it there, even with people you trust',
+    'Keep what you were told in confidence to yourself, even around the people you trust most',
   ],
   9: [
-    'Before you book the trip or the class, ask someone who has done it what they would change',
+    'Ask someone who has made the trip or taken the class what they would change, before you book yours',
     'Look at the plan as if a year had passed, and keep the part that still matters',
   ],
   10: [
