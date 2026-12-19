@@ -231,3 +231,74 @@ describe('Vercel Web Analytics referrer and query privacy', () => {
     expect(fakeWindow.fetch).toBe(origFetch);
   });
 });
+
+describe('the page view a page with a saved chart sends without a script', () => {
+  async function inlineScript(condition) {
+    const base = await readFile(resolve(root, 'src/layouts/Base.astro'), 'utf8');
+    const blockStart = base.indexOf(`{${condition} && (`);
+    expect(blockStart).toBeGreaterThan(-1);
+    const bodyStart = base.indexOf('>', base.indexOf('<script is:inline', blockStart)) + 1;
+    return base.slice(bodyStart, base.indexOf('</script>', bodyStart));
+  }
+
+  async function open({ href = 'https://zodiacs.org/today/', referrer = '', webdriver = false, userAgent = 'Mozilla/5.0 (iPhone) Safari', session = null, fetch = () => Promise.resolve({ ok: true }) } = {}) {
+    const calls = [];
+    const url = new URL(href);
+    const run = new Function('window', 'document', 'sessionStorage', 'location', 'navigator', 'guidePrivateSessionKey', await inlineScript('scriptlessPageViewEnabled'));
+    run(
+      { fetch: (input, init) => { calls.push({ input, init }); return fetch(); } },
+      { referrer }, // no createElement and no head: adding a script would throw
+      { getItem: () => session },
+      { origin: url.origin, pathname: url.pathname, search: url.search, hash: url.hash, href },
+      { webdriver, userAgent },
+      'zodiacs:guide-private',
+    );
+    return calls;
+  }
+
+  it('sends the page path once, with no query, fragment, cookie or Referer', async () => {
+    const calls = await open({ href: 'https://zodiacs.org/birth-chart/?date=1990-05-03#t=14:30' });
+    expect(calls).toHaveLength(1);
+    expect(calls[0].input).toBe('/_vercel/insights/view');
+    expect(calls[0].init).toEqual({
+      method: 'POST',
+      keepalive: true,
+      headers: { 'Content-Type': 'application/json' },
+      body: '{"o":"https://zodiacs.org/birth-chart/","sv":"0.1.3"}',
+      credentials: 'omit',
+      referrerPolicy: 'no-referrer',
+      redirect: 'error',
+    });
+  });
+
+  it('keeps only the origin of another site, and nothing of this one', async () => {
+    const referrerSent = async (referrer) => JSON.parse((await open({ referrer }))[0].init.body).r;
+    expect(await referrerSent('https://partner.example/form?birthDate=1990-05-03&name=Alice#section')).toBe('https://partner.example/');
+    expect(await referrerSent('https://zodiacs.org/birth-chart/?date=1990-05-03')).toBeUndefined();
+    expect(await referrerSent('android-app://com.example.app/')).toBeUndefined();
+    expect(await referrerSent('')).toBeUndefined();
+  });
+
+  it("sends what the loader lets Vercel's own script send", async () => {
+    const href = 'https://zodiacs.org/today/?birth=1990-05-03#frag';
+    const referrer = 'https://partner.example/form/result?name=Alice';
+    const sent = [];
+    const fakeWindow = { fetch: (input, init) => { sent.push({ input, init }); return Promise.resolve({ ok: false }); } };
+    const loader = new Function('window', 'document', 'sessionStorage', 'location', 'guidePrivateSessionKey', await inlineScript('webAnalyticsEnabled'));
+    loader(fakeWindow, {}, { getItem: () => null }, { origin: 'https://zodiacs.org', href }, 'zodiacs:guide-private');
+    // The request Vercel's script 0.1.3 makes for a page view.
+    await fakeWindow.fetch('/_vercel/insights/view', { method: 'POST', keepalive: true, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ o: href, sv: '0.1.3', r: referrer }) });
+    expect(await open({ href, referrer })).toEqual([sent.at(-1)]);
+  });
+
+  it('sends nothing in a private Guide tab or an automated browser', async () => {
+    expect(await open({ session: '1' })).toEqual([]);
+    expect(await open({ webdriver: true })).toEqual([]);
+    expect(await open({ userAgent: 'Mozilla/5.0 HeadlessChrome/140.0.0.0' })).toEqual([]);
+  });
+
+  it('stays silent when the request fails', async () => {
+    await expect(open({ fetch: () => Promise.reject(new TypeError('offline')) })).resolves.toHaveLength(1);
+    await expect(open({ fetch: () => { throw new TypeError('blocked'); } })).resolves.toHaveLength(1);
+  });
+});

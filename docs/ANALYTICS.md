@@ -83,6 +83,21 @@ Boundary, in the same terms as the Plausible decision above:
   referring site URL (`r`) to its origin only (`https://example.com/`, removing
   external paths, query strings, and fragments; same-origin referrers and
   uninspectable payloads are dropped);
+- an English page that can show a saved chart (`accountSurface`: the home page,
+  Today, the birth chart, the Horoscopes hub and daily sign pages, transits,
+  Moon and rising sign, the pair pages, solar and lunar return and the others
+  `tests/analytics-account-surfaces.test.ts` finds) runs no analytics script
+  while account sync v2 is on. The layout sends one page view itself to
+  `/_vercel/insights/view`: the path, any external referring origin and the
+  version of Vercel's script whose format it follows, exactly what the loader
+  above lets that script send. No code from Vercel runs there, and Plausible
+  and its events stay off. The translated versions of these pages are not
+  counted, because their privacy pages promise no analytics script of any kind
+  there. Private surfaces and private Guide tabs send nothing.
+  `scripts/check-dist.mjs` fails a flag-on build in which Home, Today, the
+  birth chart or Horoscopes has no page view. Approved by the owner on
+  2026-12-19: it is the narrower exclusion of option (c) of Proposal A in
+  `docs/growth/records/2026/GROWTH-2026-11-16-eight-tests.md`;
 - Vercel identifies a visitor for same-day deduplication with a hash derived
   from the request (IP address and User-Agent) that is discarded after the
   day; no cookie, no persistent identifier, no cross-site identifier;
