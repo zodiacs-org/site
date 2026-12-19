@@ -497,6 +497,7 @@ describe('ChartCalculator result ownership', () => {
       const h = arrive(false, ({ context }) => { context.loadPractice = () => new Promise(() => {}); });
       await vi.waitFor(() => expect(h.context.chart).not.toBeNull());
       expect(h.context.practising()).toBe(false);
+      expect(h.context.practice).toBeUndefined(); // an exercise still on its way is not called lost here
       h.frame();
       expect(h.went).toEqual(['instant to the result']);
     });
