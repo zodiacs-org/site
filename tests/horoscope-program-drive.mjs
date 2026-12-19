@@ -10,6 +10,7 @@ import { mkdir, readFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { findChromium, STABLE_CHROMIUM_ARGS } from './visual/browser.mjs';
 import { withPreview } from './visual/preview-server.mjs';
+import { startStreamedPreview } from './visual/streamed-preview.mjs';
 
 const OUT = process.env.OUT_DIR ?? null;
 const CHROMIUM = await findChromium();
@@ -297,7 +298,8 @@ const DIAL_STATE = () => {
     painted: wall?.querySelector('img').naturalWidth ? wall.dataset.sign : null,
     about: !line || reading.textContent.includes(` is about ${word?.textContent}.`),
     sign: reading.dataset.sign,
-    seen: [...dial.querySelectorAll('.horo-dial__sign')].filter((node) => getComputedStyle(node).visibility === 'visible').map((node) => node.dataset.sign).join(),
+    // A reading is seen when every part of it is.
+    seen: [...dial.querySelectorAll('.horo-dial__sign')].filter((node) => [node, ...node.children].every((part) => getComputedStyle(part).visibility === 'visible')).map((node) => node.dataset.sign).join(),
     chosen: [...dial.querySelectorAll('[role="tab"][aria-selected="true"]')].map((tab) => tab.id).join(),
     focus: document.activeElement.id,
     left: scroll.scrollLeft,
@@ -348,9 +350,9 @@ async function inspectEarlySwipe(browser, baseURL) {
   }
 }
 
-async function openDial(browser, baseURL, { storage = {}, reducedMotion = 'no-preference', javaScriptEnabled = true, width = 390, block } = {}) {
+async function openDial(browser, baseURL, { storage = {}, reducedMotion = 'no-preference', javaScriptEnabled = true, width = 390, isMobile = width < 920, block } = {}) {
   const context = await browser.newContext({
-    baseURL, reducedMotion, javaScriptEnabled, viewport: { width, height: 844 }, deviceScaleFactor: 2, hasTouch: width < 920, isMobile: width < 920,
+    baseURL, reducedMotion, javaScriptEnabled, viewport: { width, height: 844 }, deviceScaleFactor: 2, hasTouch: width < 920, isMobile,
   });
   const page = await context.newPage();
   const paintings = [];
@@ -419,7 +421,43 @@ async function inspectDial(browser, baseURL) {
     const fit = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, window: innerWidth }));
     check('dial guest: no horizontal overflow', fit.page <= fit.window + 1, JSON.stringify(fit));
     if (OUT) await page.screenshot({ path: `${OUT}/horoscopes-dial.png` });
+    // The narrowest phone, with text twice the size.
+    await page.setViewportSize({ width: 320, height: 700 });
+    const cut = await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+      return [...document.querySelectorAll('.horo-dial__sign :is(h2, nav a)')].filter((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const { left, right } = range.getBoundingClientRect();
+        // Not innerWidth: a phone zooms out to what sticks out, and that grows with it.
+        return left < 0 || right > document.documentElement.clientWidth;
+      }).map((node) => node.textContent);
+    });
+    check('dial guest: large text keeps every sign\'s name and links on the screen', cut.length === 0, cut.join(', '));
     await context.close();
+  }
+  {
+    // A browser can paint while the page still comes in: the sign's name stands where it stays before its dates have come,
+    // and the button, the three links and the last line are drawn once they are whole.
+    // Not as a phone: there Chrome counts no move of the first half second, when the viewport tag sets the window's size.
+    const proxy = await startStreamedPreview(baseURL, (path, html) => {
+      if (path !== '/horoscopes/') return [];
+      const reading = html.indexOf(`id="reading-${html.match(/data-season="(\w+)"/u)[1]}"`);
+      const button = html.indexOf('>', html.indexOf('<a class="btn', reading)) + 1;
+      const links = html.indexOf('<nav', button);
+      const weekly = html.indexOf('</a>', links) + '</a>'.length;
+      const why = html.indexOf('</span>', html.indexOf('class="horo-dial__why"', weekly)) + '</span>'.length;
+      return [html.indexOf('</h2>', reading) + '</h2>'.length, button, links, weekly, html.indexOf('</a>', weekly) + '</a>'.length, why];
+    });
+    try {
+      const { context, page } = await openDial(browser, proxy.origin, { isMobile: false });
+      const slow = await page.evaluate(() => ({ cls: globalThis.__zdxProgramLayoutShifts.reduce((sum, value) => sum + value, 0),
+        painted: performance.getEntriesByName('first-contentful-paint')[0].startTime < performance.getEntriesByType('navigation')[0].responseEnd }));
+      check('dial guest: drawn while the page still comes in, exactly zero CLS', slow.painted && slow.cls === 0, JSON.stringify(slow));
+      await context.close();
+    } finally {
+      await proxy.close();
+    }
   }
 
   // A remembered sign, and a saved chart that names one: the same pictures in the same order, whichever sign it is.
@@ -502,7 +540,7 @@ async function inspectDial(browser, baseURL) {
   {
     const { context, page } = await openDial(browser, baseURL, { javaScriptEnabled: false });
     check('dial without JavaScript: one reading is shown, with its links', await page.locator('.horo-dial__sign:visible').count() === 1
-      && await page.locator('.horo-dial__sign:visible a:visible').count() === 4);
+      && await page.locator('.horo-dial__sign:visible a:visible').count() === 4 && await page.locator('.horo-dial__why:visible').count() === 1);
     check('dial without JavaScript: no dial that cannot turn, and all twelve links', !await page.locator('[role="tablist"]').isVisible()
       && await page.locator('.horo-picker a:visible').count() === 12);
     await context.close();

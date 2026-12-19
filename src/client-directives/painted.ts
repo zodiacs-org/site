@@ -2,8 +2,8 @@ import type { ClientDirective } from 'astro';
 
 /**
  * client:painted hydrates an island in the first idle period after the page's
- * first contentful paint. It is client:idle for islands below the first
- * screen: on a phone the first paint usually comes before the island's script
+ * first contentful paint. It is client:idle for islands the server has already
+ * drawn: on a phone the first paint usually comes before the island's script
  * runs, so the two behave alike, but where the page loads before it paints,
  * the island's scripts no longer share the window in which the hero is drawn.
  * Browsers without paint timing hydrate when idle, as client:idle does, and a
