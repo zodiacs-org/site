@@ -419,6 +419,19 @@ async function inspectDial(browser, baseURL) {
     const fit = await page.evaluate(() => ({ page: document.documentElement.scrollWidth, window: innerWidth }));
     check('dial guest: no horizontal overflow', fit.page <= fit.window + 1, JSON.stringify(fit));
     if (OUT) await page.screenshot({ path: `${OUT}/horoscopes-dial.png` });
+    // The narrowest phone, with text twice the size.
+    await page.setViewportSize({ width: 320, height: 700 });
+    const cut = await page.evaluate(() => {
+      document.documentElement.style.fontSize = '200%';
+      return [...document.querySelectorAll('.horo-dial__sign :is(h2, nav a)')].filter((node) => {
+        const range = document.createRange();
+        range.selectNodeContents(node);
+        const { left, right } = range.getBoundingClientRect();
+        // Not innerWidth: a phone zooms out to what sticks out, and that grows with it.
+        return left < 0 || right > document.documentElement.clientWidth;
+      }).map((node) => node.textContent);
+    });
+    check('dial guest: large text keeps every sign\'s name and links on the screen', cut.length === 0, cut.join(', '));
     await context.close();
   }
 
