@@ -13,6 +13,7 @@ import { rangeWords, sincePhrase } from '../../lib/range-words';
  */
 import Base from '../../layouts/Base.astro';
 import HeroArt from '../art/HeroArt.astro';
+import ChatGptLink from '../ChatGptLink.astro';
 import '../../styles/rx-table.css';
 import sky from '../../data/sky.json';
 import { bodyLongitude } from '../../lib/engine/full';
@@ -59,6 +60,8 @@ interface Copy {
   advice: string;
   /** Text, emphasised possessive, text, birth-chart link label, text. */
   chart: [string, string, string, string, string];
+  /** The link to the Zodiacs app in ChatGPT, below the chart paragraph. */
+  chatgpt: string;
   faqHeading: string;
   faqNext: { q: string; a: (status: string, year: number | string) => string };
   faq: { q: string; a: string }[];
@@ -113,6 +116,7 @@ const COPY: Record<Locale, Copy> = {
       'carta natal',
       '. Y si naciste con Mercurio retrógrado (más o menos una de cada cinco personas), la astrología lo lee como una manera de procesar hacia adentro, no como un defecto.',
     ],
+    chatgpt: 'Consulta Mercurio retrógrado en ChatGPT',
     faqHeading: 'Preguntas y respuestas',
     faqNext: {
       q: '¿Cuándo es el próximo Mercurio retrógrado?',
@@ -179,6 +183,7 @@ const COPY: Record<Locale, Copy> = {
       'mapa astral',
       '. E, se você nasceu com Mercúrio retrógrado (mais ou menos uma em cada cinco pessoas), a astrologia lê isso como um jeito de processar as coisas por dentro, não como um defeito.',
     ],
+    chatgpt: 'Consulte Mercúrio retrógrado no ChatGPT',
     faqHeading: 'Perguntas e respostas',
     faqNext: {
       q: 'Quando é o próximo Mercúrio retrógrado?',
@@ -245,6 +250,7 @@ const COPY: Record<Locale, Copy> = {
       'thème astral',
       '. Et si Mercure était rétrograde à ta naissance (environ une personne sur cinq), les astrologues y voient une façon de réfléchir tournée vers l’intérieur, pas un défaut.',
     ],
+    chatgpt: 'Consulte Mercure rétrograde dans ChatGPT',
     faqHeading: 'Questions et réponses',
     faqNext: {
       q: 'Quand a lieu le prochain Mercure rétrograde ?',
@@ -311,6 +317,7 @@ const COPY: Record<Locale, Copy> = {
       'tema natale',
       '. E se alla tua nascita Mercurio era retrogrado (più o meno una persona su cinque), gli astrologi lo leggono come un modo di elaborare rivolto verso l’interno, non come un difetto.',
     ],
+    chatgpt: 'Controlla Mercurio retrogrado su ChatGPT',
     faqHeading: 'Domande e risposte',
     faqNext: {
       q: 'Quando è il prossimo Mercurio retrogrado?',
@@ -534,6 +541,7 @@ const jsonLd = [
       <p>{c.advice}</p>
       <p>{c.chart[0]}<em>{c.chart[1]}</em>{c.chart[2]}<a href={`${prefix}/birth-chart/`}>{c.chart[3]}</a>{c.chart[4]}</p>
     </div>
+    <ChatGptLink label={c.chatgpt} locale={locale} />
   </section>
 
   <section class="section--tight container container--narrow">
