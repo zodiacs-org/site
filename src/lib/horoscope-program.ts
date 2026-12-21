@@ -2077,31 +2077,31 @@ function careerSky(third: MoonThird, sun: string, planet: string, houses: { moon
       ? [
           `${sun} and ${planet} both join the Moon on ${moonArea}, so the day has one clear center.`,
           `${sun} and ${planet} are both on ${moonArea} as well, so there is one place to look.`,
-          `Behind the day, ${uncap(sun)} and ${planet} both share ${moonArea} with the Moon, so nothing pulls the other way.`,
+          `In the background, ${uncap(sun)} and ${planet} both share ${moonArea} with the Moon, so nothing pulls the other way.`,
         ][third]
       : [
-          `${sun} and ${planet} both keep ${sunTheme} in the work picture, so one long theme runs behind the day.`,
-          `${planet} brings ${sunTheme} into the work picture and ${uncap(sun)} is there too, so one long theme runs behind the day.`,
-          `Behind the day, ${uncap(sun)} and ${planet} are both with ${sunTheme}, which makes one long theme to come back to.`,
+          `${sun} and ${planet} both keep ${sunTheme} in the work picture, so one long theme runs in the background.`,
+          `${planet} brings ${sunTheme} into the work picture and ${uncap(sun)} is there too, so one long theme runs in the background.`,
+          `In the background, ${uncap(sun)} and ${planet} are both with ${sunTheme}, which makes one long theme to come back to.`,
         ][third];
   }
   if (houses.sun === houses.moon) {
     return [
       `${sun} joins the Moon on ${moonArea}, and ${planet} adds ${planetTheme}.`,
       `${sun} is there too, and ${planet} brings ${planetTheme} into the work picture.`,
-      `Behind the day, ${uncap(sun)} shares ${moonArea} with the Moon, and ${planet} is with ${planetTheme}.`,
+      `In the background, ${uncap(sun)} shares ${moonArea} with the Moon, and ${planet} is with ${planetTheme}.`,
     ][third];
   }
   return houses.planet === houses.moon
     ? [
         `${sun} keeps ${sunTheme} in the work picture, and ${planet} joins the Moon on ${moonArea}.`,
         `${planet} is on ${moonArea} too, while ${uncap(sun)} widens the frame to ${sunTheme}.`,
-        `Behind the day, ${uncap(sun)} is with ${sunTheme}, and ${planet} shares ${moonArea} with the Moon.`,
+        `In the background, ${uncap(sun)} is with ${sunTheme}, and ${planet} shares ${moonArea} with the Moon.`,
       ][third]
     : [
         `${sun} keeps ${sunTheme} in the work picture, and ${planet} adds ${planetTheme}.`,
         `${planet} brings ${planetTheme} into the work picture, while ${uncap(sun)} widens the frame to ${sunTheme}.`,
-        `Behind the day, ${uncap(sun)} is with ${sunTheme}, and ${planet} is with ${planetTheme}.`,
+        `In the background, ${uncap(sun)} is with ${sunTheme}, and ${planet} is with ${planetTheme}.`,
       ][third];
 }
 
