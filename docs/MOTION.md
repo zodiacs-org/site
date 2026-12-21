@@ -309,6 +309,15 @@ the clock face turns with the page's scroll as on the sign card (The dial
 turn), not card by card, and an ending ring fills in place, without motion.
 Code: `src/components/TodayCards.astro`, `src/lib/today/cards.mjs`.
 
+A wide screen lays the same three passages out as one spread beside the
+sign's painting (`src/styles/today-sign-spread.css`), and a saved chart's
+reading as another beside its planet's picture. Nothing in either moves by
+itself. A sign just picked opens its spread where the twelve notes were, and
+the page's own smooth scroll brings it into view only as far as it is out of
+it; choosing another changes the words and the painting in place. In a saved
+chart's reading the picture and the line under the days change in 180 ms, as
+on a phone.
+
 The ending card's "Send today's card" (owner-approved, 10 December 2026)
 opens a sheet from the bottom of the screen: it rises 32px into place as it
 fades in, over 280 ms (`cubic-bezier(.22, 1, .36, 1)`), with its backdrop

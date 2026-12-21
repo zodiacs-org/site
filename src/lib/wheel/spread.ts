@@ -3,8 +3,8 @@
  * every two at least `apart` degrees from each other, in the order they stand
  * in the sky, and each as close to its true place as that allows.
  *
- * Only pages built on the server use it, so none of it is in a page's scripts;
- * they hand the result to the wheel (`drawAt` in Wheel.tsx).
+ * Only pages built on the server use it (StillWheel.tsx), so none of it is in
+ * a page's scripts.
  */
 export function spreadApart(bodies: readonly { body: string; lon: number }[], apart: number): Map<string, number> {
   const turn = (degrees: number) => ((degrees % 360) + 360) % 360;

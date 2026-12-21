@@ -103,12 +103,6 @@ export interface WheelProps {
   renderOverlay?: (geo: WheelGeometry) => ComponentChildren;
   /** Caller-specific accessible name; the historical default is unchanged. */
   ariaLabel?: string;
-  /**
-   * Static wheels only: where to draw each planet's marker, when the caller
-   * has moved close neighbours apart (./spread.ts). Each gets a line back to
-   * its true place. Without it the pinned layout of the share card stands.
-   */
-  drawAt?: Map<string, number>;
 }
 
 
@@ -133,7 +127,7 @@ const ASPECT_STROKE = [0.9, 1.3, 1.8] as const;
 
 export default function Wheel({
   bodies, asc = null, mc = null, cusps = null, aspects = [], size = 420, animate = false,
-  interactive, preview = false, deferIcons = false, renderOverlay, ariaLabel = 'Birth chart wheel', drawAt,
+  interactive, preview = false, deferIcons = false, renderOverlay, ariaLabel = 'Birth chart wheel',
 }: WheelProps) {
   const cx = size / 2;
   const cy = size / 2;
@@ -259,7 +253,7 @@ export default function Wheel({
   // The static/share path retains its pinned historical layout.
   const drawLon = ix
     ? new Map(ix.scene.bodies.map((b) => [b.body, b.drawLon]))
-    : drawAt ?? collisionNudge(bodies);
+    : collisionNudge(bodies);
 
   // Overlay chord hit strokes are painted above natal markers. A tap inside
   // a visible natal circle belongs to that body, even where a chord ends.
@@ -552,7 +546,7 @@ export default function Wheel({
         const bodyRef: EntityRef = { kind: 'body', body: b.body as any };
         const id = `body:${b.body}`;
         const selected = ix?.selection && entityId(ix.selection) === id;
-        const leader = ix || drawAt ? bodyLeaderPath(b.lon, lonDraw, rSignsIn - size * 0.014, rBodies + size * 0.033, pt) : null;
+        const leader = ix ? bodyLeaderPath(b.lon, lonDraw, rSignsIn - size * 0.014, rBodies + size * 0.033, pt) : null;
         const insetRx = ix && b.retrograde;
         const glyphSize = size * (insetRx ? 0.042 : 0.05);
         return (

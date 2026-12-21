@@ -7,6 +7,8 @@
  * just picked opens where the twelve notes were.
  */
 @media screen and (min-width: 919.51px) {
+  /* The way down from the Moon stops with the heading just under the bar, so a whole spread fits a laptop's window. */
+  .today-signs { scroll-margin-top: 14px; }
   :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-cards,
   .today-fallback[data-today-picked] .today-cards { --today-row: grid; display: block; min-width: 0; }
   :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-fallback__intro,
@@ -33,7 +35,7 @@
     border-radius: 28px;
     background: color-mix(in oklab, var(--sign) 4%, var(--void-1));
     /* A sign just picked opens under the picker, which stays in sight. */
-    scroll-margin: 254px 0 32px;
+    scroll-margin: 228px 0 20px;
   }
   .today-cards__row:focus { outline: none; }
   .today-cards__row:focus-visible { outline: 2px solid var(--ink-0); outline-offset: 3px; }
@@ -73,10 +75,11 @@
   .today-cards__exact,
   .today-cards__all { display: none; }
 
-  .today-cards__who { position: absolute; bottom: 62px; left: 32px; margin: 0; }
-  .today-cards__name { color: var(--ink-0); font-family: var(--font-serif); font-size: clamp(2.6rem, 4vw, 3.5rem); font-weight: 500; letter-spacing: -0.02em; line-height: 1; }
+  .today-cards__who { position: absolute; bottom: calc(28px + 2.125rem); left: 32px; margin: 0; }
+  .today-cards__name { color: var(--ink-0); font-family: var(--font-serif); font-size: min(clamp(2.6rem, 4vw, 3.5rem), 5.3vw); font-weight: 500; letter-spacing: -0.02em; line-height: 1; }
   .today-cards__foot { position: absolute; bottom: 28px; left: 32px; margin: 0; }
-  .today-cards__full { color: var(--ink-0); font-size: 0.9375rem; font-weight: 600; text-decoration: underline; text-decoration-color: var(--hair-3); text-underline-offset: 4px; }
+  /* On one line inside the painting's column, in large text too. */
+  .today-cards__full { color: var(--ink-0); font-size: min(0.9375rem, 1.6vw, 24px); font-weight: 600; white-space: nowrap; text-decoration: underline; text-decoration-color: var(--hair-3); text-underline-offset: 4px; }
   .today-cards__part { margin: 0; color: var(--sign); font-family: var(--font-serif); font-size: 1.3125rem; font-style: italic; font-weight: 400; line-height: 1.2; }
   .today-cards__basis { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 20px; margin: 10px 0 0; color: color-mix(in oklab, var(--ink-1), var(--ink-2)); font-size: 13.5px; line-height: 1.35; }
   .today-cards__planet { display: inline-flex; align-items: center; gap: 8px; }
@@ -84,11 +87,16 @@
   .today-cards__planet--glyph::before { content: none; }
   .today-cards__planet svg { flex: none; width: 20px; height: 20px; padding: 3px; border: 1px solid var(--hair-2); border-radius: 50%; }
   .today-cards__confidence { color: var(--faint); font-size: 12.5px; }
-  .today-cards__lead { align-self: start; margin: 12px 0 0; padding: 0; border: 0; background: none; color: var(--ink-0); font-family: var(--font-serif); font-size: 1.375rem; font-weight: 400; line-height: 1.27; text-align: left; text-wrap: pretty; }
+  .today-cards__lead { display: grid; align-self: start; align-content: start; margin: 12px 0 0; padding: 0; border: 0; background: none; color: var(--ink-0); font-family: var(--font-serif); font-size: 1.375rem; font-weight: 400; line-height: 1.27; text-align: left; text-wrap: pretty; }
   .today-cards__card:first-child .today-cards__lead { max-width: 24em; font-size: clamp(1.75rem, 2.5vw, 2.125rem); line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
   button.today-cards__lead { cursor: pointer; }
   .today-cards__rest { margin: 10px 0 0; color: color-mix(in oklab, var(--ink-1), var(--ink-2)); font-size: 0.9375rem; line-height: 1.55; text-wrap: pretty; }
   .today-cards__card:first-child .today-cards__rest { max-width: 62ch; }
+  /* The lines nearly every sign's passages take, kept for all: another sign, or the typefaces a moment late, moves nothing. */
+  .today-cards__lead { min-height: 3lh; }
+  .today-cards__rest { min-height: 4lh; }
+  .today-cards__card:first-child .today-cards__lead { min-height: 2lh; }
+  .today-cards__card:first-child .today-cards__rest { min-height: 3lh; }
   .today-cards__card .card-why { margin: 8px 0 0; color: var(--ink-1); font-size: 0.875rem; line-height: 1.5; }
   .card-why summary { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; color: var(--ink-2); cursor: pointer; list-style: none; }
   .card-why summary::-webkit-details-marker { display: none; }
@@ -106,4 +114,7 @@
   :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-card__head { top: 32px; right: clamp(28px, 3.2vw, 44px); }
   /* The words are kept unpainted until all of them have arrived: a later passage can still make the spread taller. */
   :root[data-today-stream-pending] .today-cards__card { visibility: hidden; }
+}
+@media screen and (min-width: 919.51px) and (max-width: 1179.5px) {
+  .today-cards__card:not(:first-child) .today-cards__rest { min-height: 5lh; }
 }

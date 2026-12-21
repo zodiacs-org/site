@@ -248,19 +248,19 @@ export function comingDays(input: MoonDaysInput, count: number): ComingDay[] {
 }
 
 /**
- * The days a finger can reach: the Moon's month from its new Moon to the
- * next one, with a few days before the edition and a week and a half after it
- * whatever part of the month it falls in.
+ * The days a finger or a pointer can reach: the Moon's month from its new Moon
+ * to the next one. Near either end the month moves along with the edition,
+ * which always has four days before it and ten after, and it is never longer
+ * than 31 days: on a wide screen they stand in one row.
  */
 export function moonDays(input: MoonDaysInput): { days: MoonDay[]; today: number } {
   const { date } = input;
   const news = input.moons.filter((moon) => moon.type === 'new').map((moon) => moon.at.slice(0, 10)).sort();
-  const earliest = addDays(date, -4);
-  const latest = addDays(date, 10);
-  const began = news.filter((day) => day <= date).at(-1);
-  const ends = news.find((day) => day > date);
-  const first = began && began < earliest ? began : earliest;
-  const last = ends && ends > latest ? ends : latest;
+  const within = (from: string, day: string, to: string) => (day < from ? from : day > to ? to : day);
+  const began = news.filter((day) => day <= date).at(-1) ?? date;
+  const ends = news.find((day) => day > date) ?? date;
+  const first = within(addDays(date, -20), began, addDays(date, -4));
+  const last = within(addDays(date, 10), ends, addDays(first, 30));
   const days = Array.from({ length: daysBetween(first, last) + 1 }, (_, index) => moonDay(addDays(first, index), input));
   return { days, today: daysBetween(first, date) };
 }

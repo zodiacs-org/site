@@ -37,7 +37,9 @@ export async function editionLayoutStreaming(baseURL) {
     assert.ok(start > 0 && close > start, `Today must have ${marker} ... ${end}`);
     return close + end.length;
   };
-  // Under the Moon and before its name; half way along the days; in the third of the dates coming up, before its words.
+  // Before the Moon has come at all; under it and before its name; half way along the days; in the third of the dates coming up, before its words.
+  const openingCut = todayHTML.indexOf('<section class="moon-days"');
+  assert.ok(openingCut > 0, 'Today must open with its Moon');
   const moonCut = cutAfter('class="moon-days__disc"', '</canvas>');
   const middle = [...todayHTML.matchAll(/data-date="\d{4}-\d\d-\d\d"/gu)][14];
   assert.ok(middle?.index > moonCut, 'The real days must be present');
@@ -56,7 +58,7 @@ export async function editionLayoutStreaming(baseURL) {
   for (const cut of Object.values(cuts)) assert.ok(cut > periods, 'Every control pause must be inside the controls');
   const pages = new Map([
     ['/horoscopes/aries/', { html, cuts: { ...cuts, brand: afterTag(html, 'class="nav__mark"', '</a>') } }],
-    ['/today/', { html: todayHTML, cuts: { moon: moonCut, days: daysCut, dates: datesCut } }],
+    ['/today/', { html: todayHTML, cuts: { opening: openingCut, moon: moonCut, days: daysCut, dates: datesCut } }],
   ]);
   const appsResponse = await fetch(new URL('/apps/', baseURL));
   assert.equal(appsResponse.status, 200);
@@ -144,7 +146,7 @@ export async function editionLayoutStreaming(baseURL) {
         { path, width: 1280, pause: 'card' },
         { path, width: 900, pause: 'teaser' },
       ]),
-      ...['moon', 'days'].flatMap(pause => [[360, 740], [412, 823], [960, 700], [1280, 800]].map(([width, height]) => ({ path: '/today/', width, height, pause }))),
+      ...['opening', 'moon', 'days'].flatMap(pause => [[360, 740], [412, 823], [960, 700], [1280, 800]].map(([width, height]) => ({ path: '/today/', width, height, pause }))),
       ...[360, 900, 1280].map(width => ({ path: '/today/', width, height: 1400, pause: 'dates' })),
     ];
     for (const { path, width, height = 1600, pause } of scenarios) {

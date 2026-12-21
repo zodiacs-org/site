@@ -220,9 +220,9 @@ const slugs = SIGNS.map((sign) => sign.slug);
     note();
   }
 
-  /** Resolves once a picture can be drawn, or has failed. */
+  /** Resolves once a picture can be drawn, or has failed. One asked for while the pointer stood on its disc may have done either by now. */
   const drawable = (image: HTMLImageElement) => new Promise<void>((done) => {
-    if (image.naturalWidth && image.complete) return done();
+    if (image.complete && image.currentSrc) return done();
     for (const type of ['load', 'error']) image.addEventListener(type, () => done(), { once: true });
   }).then(() => image.decode()).catch(() => {});
 
@@ -256,6 +256,17 @@ const slugs = SIGNS.map((sign) => sign.slug);
     };
     if (first) drawn();
     else void drawable(paintings[index].querySelector('img')!).then(drawn);
+  }
+
+  /** No painting has come up yet: the next one stands there at once. */
+  function clearWall() {
+    raised = 0;
+    layers = [];
+    for (const painting of paintings) {
+      painting.style.zIndex = '';
+      painting.style.visibility = 'hidden';
+      for (const running of painting.getAnimations()) running.cancel();
+    }
   }
 
   /** On a wide screen the row stands still and the raised place travels along it to the disc that was chosen. */
@@ -356,6 +367,8 @@ const slugs = SIGNS.map((sign) => sign.slug);
     if (leave) {
       touched = false;
       opening = slugs.indexOf(own || dial.dataset.season!);
+      // Theirs from the start, as far as anyone can see: no other sign's painting stands there first and fades.
+      if (wide.matches && opening !== goal) clearWall();
       turn(opening);
     }
     note();
@@ -416,14 +429,9 @@ const slugs = SIGNS.map((sign) => sign.slug);
     if (raised) {
       // Narrowed on the way to a sign: that is where the dial opens.
       at = goal;
-      raised = 0;
-      layers = [];
+      clearWall();
       cancelAnimationFrame(frame);
       frame = 0;
-      for (const painting of paintings) {
-        painting.style.zIndex = '';
-        for (const running of painting.getAnimations()) running.cancel();
-      }
     }
     if (!scroll.clientWidth) return;
     if (Math.abs(scroll.scrollLeft - at * DIAL_STEP) > 1) turn(Math.round(at));
@@ -524,7 +532,7 @@ const slugs = SIGNS.map((sign) => sign.slug);
     :global(html[data-your-sign]) .horo-dial:not([data-note]) .horo-dial__own { visibility: visible; }
 
     .horo-dial__about { margin: 10px 20px 0; color: var(--ink-1); font: italic 400 1.125rem / 1.35 var(--font-serif); }
-    .horo-dial__drum { display: block; height: 1.4em; overflow: hidden; mask-image: linear-gradient(transparent, #000 26%, #000 80%, transparent); font: 500 min(2.125rem, 8.6vw) / 1.4 var(--font-serif); letter-spacing: -0.01em; }
+    .horo-dial__drum { display: block; height: 1.4em; overflow: hidden; mask-image: linear-gradient(transparent, #000 22%, #000 93%, transparent); font: 500 min(2.125rem, 8.6vw) / 1.4 var(--font-serif); letter-spacing: -0.01em; }
     .horo-dial__drum > span { display: block; transform: translateY(calc(var(--at) * -1.4em)); will-change: transform; }
     .horo-dial__drum b { display: block; height: 1.4em; color: var(--sign); font-weight: 500; white-space: nowrap; }
 
@@ -636,7 +644,7 @@ const slugs = SIGNS.map((sign) => sign.slug);
     :global(html[data-your-sign]) .horo-dial:not([data-note]) .horo-dial__own { visibility: visible; }
 
     .horo-dial__about { grid-area: 2 / 1; margin: var(--air-2) 0 0; color: var(--ink-1); font: italic 400 1.25rem / 1.3 var(--font-serif); }
-    .horo-dial__drum { display: block; height: 1.4em; overflow: hidden; mask-image: linear-gradient(transparent, #000 22%, #000 84%, transparent); font: 500 var(--about) / 1.4 var(--font-serif); letter-spacing: -0.012em; }
+    .horo-dial__drum { display: block; height: 1.4em; overflow: hidden; mask-image: linear-gradient(transparent, #000 20%, #000 93%, transparent); font: 500 var(--about) / 1.4 var(--font-serif); letter-spacing: -0.012em; }
     .horo-dial__drum > span { display: block; transform: translateY(calc(var(--at) * -1.4em)); will-change: transform; }
     .horo-dial__drum b { display: block; height: 1.4em; color: var(--sign); font-weight: 500; white-space: nowrap; }
 
@@ -656,8 +664,9 @@ const slugs = SIGNS.map((sign) => sign.slug);
     @media (hover: hover) and (pointer: fine) {
       .horo-dial__sign nav a:hover { border-color: var(--hair-3); color: var(--ink-0); }
     }
-    .horo-dial__why { grid-row: 5; max-width: 52ch; margin: 18px 0 0; color: var(--ink-2); font-size: 0.875rem; line-height: 1.5; text-wrap: pretty; }
-    .horo-dial__why > span { display: block; }
+    /* The label first: the reason after it takes one line or two, by the sign and by the face, and then moves nothing. */
+    .horo-dial__why { grid-row: 5; display: grid; align-content: start; max-width: 52ch; margin: 18px 0 0; color: var(--ink-2); font-size: 0.875rem; line-height: 1.5; text-wrap: pretty; }
+    .horo-dial__why > span:last-of-type { order: -1; }
     .horo-dial__why > wbr { display: none; }
     /* A chosen sign's words come in once, as the rest of the site's do. */
     .horo-dial[data-turned] .horo-dial__sign[data-on] > * { animation: horo-dial-in 440ms cubic-bezier(0.23, 1, 0.32, 1) both; }
@@ -671,6 +680,11 @@ const slugs = SIGNS.map((sign) => sign.slug);
   }
   @media screen and (min-width: 919.51px) and (max-height: 800px) {
     .horo-dial { padding-top: calc(var(--nav-space) + 3.125rem); }
+  }
+  /* Lower still, the raised disc of the first signs would stand on that line: it moves up beside "Today is about". */
+  @media screen and (min-width: 919.51px) and (max-height: 760px) {
+    .horo-dial { padding-bottom: calc(var(--row) + 40px); }
+    .horo-dial__why { grid-row: 2; margin: calc(var(--air-2) + 0.3rem) 0 0 10rem; }
   }
   @media screen and (min-width: 919.51px) and (prefers-reduced-motion: reduce) {
     .horo-dial[data-turned] .horo-dial__sign[data-on] > * { animation: none; }

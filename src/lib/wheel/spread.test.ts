@@ -2,6 +2,7 @@ import { render } from 'preact-render-to-string';
 import { h } from 'preact';
 import { describe, expect, it } from 'vitest';
 import { computeBodies } from '../engine/full';
+import StillWheel from './StillWheel';
 import Wheel from './Wheel';
 import { spreadApart } from './spread';
 
@@ -38,10 +39,18 @@ describe('the planets of a still wheel', () => {
     expect([pair.get('Venus'), pair.get('Mercury')].sort((a, b) => a! - b!)).toEqual([6.5, 353.5]);
   });
 
-  it('draws a line back to the true place of every planet it moved, and none on the pinned wheel', () => {
+  it('draws a line back to the true place of every planet it moved', () => {
     const sky = [{ body: 'Sun', lon: 269.6 }, { body: 'Mercury', lon: 263.3 }, { body: 'Moon', lon: 53.5 }];
-    const lines = (html: string) => [...html.matchAll(/data-body-leader="([^"]+)"/gu)].map(([, body]) => body).sort();
-    expect(lines(render(h(Wheel, { bodies: sky, drawAt: spreadApart(sky, 13) })))).toEqual(['Mercury', 'Sun']);
-    expect(lines(render(h(Wheel, { bodies: sky })))).toEqual([]);
+    const lines = [...render(h(StillWheel, { bodies: sky })).matchAll(/data-body-leader="([^"]+)"/gu)].map(([, body]) => body);
+    expect(lines).toEqual(['Sun', 'Mercury']);
+  });
+
+  it('is the shared wheel to the last mark where no planet has to move', () => {
+    const drawing = {
+      bodies: [{ body: 'Sun', lon: 5 }, { body: 'Moon', lon: 65.4 }, { body: 'Mars', lon: 185.25, retrograde: true }, { body: 'Pluto', lon: 304.9 }],
+      aspects: [{ a: 'Sun', b: 'Mars', type: 'opposition' }, { a: 'Sun', b: 'Moon', type: 'sextile' }, { a: 'Mars', b: 'Moon', type: 'trine' }],
+      ariaLabel: 'The sky',
+    };
+    expect(render(h(StillWheel, drawing))).toBe(render(h(Wheel, drawing)));
   });
 });

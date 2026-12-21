@@ -350,7 +350,7 @@ async function inspectEarlySwipe(browser, baseURL) {
   }
 }
 
-async function openDial(browser, baseURL, { storage = {}, reducedMotion = 'no-preference', javaScriptEnabled = true, width = 390, isMobile = width < 920, block } = {}) {
+async function openDial(browser, baseURL, { storage = {}, reducedMotion = 'no-preference', javaScriptEnabled = true, width = 390, isMobile = width < 920, block, before } = {}) {
   const context = await browser.newContext({
     baseURL, reducedMotion, javaScriptEnabled, viewport: { width, height: 844 }, deviceScaleFactor: 2, hasTouch: width < 920, isMobile,
   });
@@ -373,6 +373,7 @@ async function openDial(browser, baseURL, { storage = {}, reducedMotion = 'no-pr
     if (pathOf(request).startsWith('/assets/sign-art/')) come.push(pathOf(request).split('/').at(-1).split('-')[0]);
   });
   if (block) await page.route(block, (route) => route.abort());
+  await before?.(page);
   if (javaScriptEnabled) {
     await installLayoutShiftObserver(page);
     await page.addInitScript((entries) => {
@@ -575,12 +576,14 @@ async function inspectWideDial(browser, baseURL) {
       const dial = document.querySelector('[data-horo-dial]');
       const reading = dial.querySelector('.horo-dial__sign[data-on]');
       const tabs = [...dial.querySelectorAll('[role="tab"]')].map(box);
-      const parts = [...reading.children].filter((node) => !node.matches('.sr-only') && node.checkVisibility()).map(box);
+      const shown = [...reading.children].filter((node) => !node.matches('.sr-only') && node.checkVisibility());
+      // In a low window the last line, how much birth detail was used, stands beside "Today is about" instead.
+      const parts = shown.filter((node) => innerHeight > 760 || !node.matches('.horo-dial__why')).map(box);
       const name = document.createRange();
       name.selectNodeContents(reading.querySelector('h2'));
       return {
         inWindow: box(dial).bottom <= innerHeight && tabs[0].left >= 0 && tabs[11].right <= innerWidth && document.documentElement.scrollWidth <= innerWidth,
-        inOrder: parts.every((part, index) => index === 0 || part.top >= parts[index - 1].top) && Math.max(...parts.map((part) => part.bottom)) <= Math.min(...tabs.map((tab) => tab.top)),
+        inOrder: parts.every((part, index) => index === 0 || part.top >= parts[index - 1].top) && Math.max(...shown.map((node) => box(node).bottom)) <= Math.min(...tabs.map((tab) => tab.top)),
         named: [...dial.querySelectorAll('[role="tab"]')].every((tab) => getComputedStyle(tab, '::after').content.includes(tab.dataset.name)),
         clear: name.getBoundingClientRect().right <= innerWidth * 0.58,
       };
@@ -654,6 +657,62 @@ async function inspectWideDial(browser, baseURL) {
     await page.locator('[role="tab"]').nth(2).click();
     const still = await page.evaluate(DIAL_STATE);
     check('dial 1440px reduced motion: the sign changes at once', still.sign === 'gemini' && still.largest === 'dial-gemini', JSON.stringify(still));
+    // In a low window too no disc, however far it is raised, stands on a word of its sign's reading.
+    const covered = [];
+    for (const [width, height] of [[1366, 768], [1366, 650], [1280, 720], [1280, 620], [1024, 700], [920, 600]]) {
+      await page.setViewportSize({ width, height });
+      for (const index of [0, 1, 2, 3]) {
+        await page.locator('[role="tab"]').nth(index).click();
+        covered.push(...await page.evaluate(() => {
+          const reading = document.querySelector('.horo-dial__sign[data-on]');
+          const words = [...reading.querySelectorAll('h2, header p, .horo-dial__line, .btn, nav a, .horo-dial__why span')].filter((node) => node.checkVisibility()).map((node) => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return [node, node.matches('a') ? node.getBoundingClientRect() : range.getBoundingClientRect()];
+          });
+          return [...document.querySelectorAll('.horo-dial__disc .sign-icon')].flatMap((disc) => {
+            const one = disc.getBoundingClientRect();
+            return words.filter(([, two]) => one.left < two.right && one.right > two.left && one.top < two.bottom && one.bottom > two.top)
+              .map(([node]) => `${innerWidth}x${innerHeight} ${reading.dataset.sign}: ${node.textContent.trim().slice(0, 30)}`);
+          });
+        }));
+      }
+    }
+    check('dial: in a low window too no raised disc stands on the reading', covered.length === 0, covered.slice(0, 4).join(' | '));
+    await context.close();
+  }
+  {
+    // A saved chart alone names the reader's sign a moment after the page: its painting is the first on the wall all the same.
+    const { context, page } = await openDial(browser, baseURL, {
+      width: 1440,
+      storage: { 'zodiacs.profile.v1': JSON.stringify({ ...RETURNING_PROFILE, charts: [{ ...RETURNING_PROFILE.charts[0], relationship: 'self' }] }) },
+      before: async (target) => {
+        await target.route('**/assets/sign-art/aries-*', async (route) => { await new Promise((resolve) => setTimeout(resolve, 700)); await route.continue(); });
+        await target.addInitScript(() => {
+          globalThis.__wall = [];
+          const look = () => {
+            const seen = [...document.querySelectorAll('.horo-dial__wall picture')].filter((node) => node.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+            for (const node of seen) if (globalThis.__wall.at(-1) !== node.dataset.sign) globalThis.__wall.push(node.dataset.sign);
+            requestAnimationFrame(look);
+          };
+          requestAnimationFrame(look);
+        });
+      },
+    });
+    await page.locator('[data-horo-dial][data-note="own"]').waitFor();
+    await page.waitForTimeout(900);
+    const wall = await page.evaluate(() => globalThis.__wall);
+    check('dial 1440px: a saved chart alone opens it on its own painting, with no other sign\'s before it', wall.join() === 'aries' && (await page.evaluate(DIAL_STATE)).sign === 'aries', wall.join(' '));
+    await context.close();
+  }
+  {
+    // The painting of a sign that failed while the pointer stood on its disc still gives way when the sign is chosen.
+    const { context, page } = await openDial(browser, baseURL, { width: 1440, block: '**/assets/sign-art/cancer-*' });
+    await page.locator('#dial-cancer').hover();
+    await page.waitForLoadState('networkidle');
+    await page.locator('#dial-cancer').click();
+    const gone = await page.waitForFunction(() => [...document.querySelectorAll('.horo-dial__wall picture')].filter((node) => getComputedStyle(node).visibility === 'visible').map((node) => node.dataset.sign).join() === 'cancer', null, { timeout: 5_000 }).then(() => true, () => false);
+    check('dial 1440px: a painting that never comes does not leave another sign\'s in its place', gone);
     await context.close();
   }
 }
@@ -994,10 +1053,17 @@ async function inspectRenderedPage(page, route, viewportKey) {
       && periodLinks.find(({ current }) => current === 'page')?.href === route.path,
     JSON.stringify(periodLinks.filter(({ current }) => current === 'page')),
   );
-  const signRail = await page.locator('nav[aria-label="Switch sign"] a').evaluateAll((links) => links.map((link) => ({
+  // A phone has the twelve signs once, after the reading; a wide screen has them beside the periods as well.
+  const phone = page.viewportSize().width < 920;
+  const signLinks = page.locator(phone ? '.program__signs a' : 'nav[aria-label="Switch sign"] a');
+  const signRail = await signLinks.evaluateAll((links) => links.filter((link) => link.checkVisibility()).map((link) => ({
     href: link.getAttribute('href'),
     current: link.getAttribute('aria-current'),
   })));
+  if (phone) {
+    const title = await page.locator('h1').evaluate((node) => node.getBoundingClientRect().height / parseFloat(getComputedStyle(node).lineHeight));
+    check(`${route.key} ${viewportKey}: the title stands on one line, so the date over it stays off the figure`, Math.round(title) === 1, String(title));
+  }
   check(
     `${route.key} ${viewportKey}: the sign switch keeps the period for all twelve signs`,
     signRail.length === 12

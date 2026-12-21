@@ -85,13 +85,15 @@ describe('the days of Today’s Moon', () => {
     }
   });
 
-  it('opens on the edition, with days on both sides of it wherever it falls in the month', () => {
+  it('opens on the edition, with days on both sides of it wherever it falls in the month, and a month in all', () => {
     for (let index = 0; index < 60; index += 1) {
       const date = addDays('2026-11-20', index);
       const { days, today } = moonDays({ ...input, date });
       expect(days[today].date).toBe(date);
       expect(today).toBeGreaterThanOrEqual(4);
       expect(days.length - 1 - today).toBeGreaterThanOrEqual(10);
+      // A wide screen sets them in one row, and "Today" has to fit into its own day.
+      expect([30, 31], date).toContain(days.length);
       expect(daysBetween(days[0].date, days.at(-1)!.date)).toBe(days.length - 1);
     }
     const { days, today } = moonDays(input);

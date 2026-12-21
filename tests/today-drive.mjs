@@ -340,9 +340,9 @@ async function drive(BASE, browser) {
   check('another day changes the words and keeps the spread as it was',
     deckTurned.day !== deckOpen.day && deckTurned.height === deckOpen.height && deckTurned.beside, JSON.stringify(deckTurned));
   await desktop.locator('.focus-why summary').click();
-  const deckReason = await deckState();
-  check('its reason makes the spread longer and leaves the picture and the date where they were',
-    deckReason.height > deckOpen.height && deckReason.picture === deckOpen.picture && String(deckReason.date) === String(deckOpen.date), JSON.stringify(deckReason));
+  const deckReason = { ...await deckState(), count: await desktop.locator('.today-streak').evaluate((node) => getComputedStyle(node).visibility) };
+  check('its reason makes the spread longer, takes the visit count\'s line, and leaves the picture and the date where they were',
+    deckReason.count === 'hidden' && deckReason.height > deckOpen.height && deckReason.picture === deckOpen.picture && String(deckReason.date) === String(deckOpen.date), JSON.stringify(deckReason));
   if (OUT) await desktop.screenshot({ path: `${OUT}/today-1440.png`, fullPage: true });
   await desktop.close();
 
@@ -935,6 +935,8 @@ async function drive(BASE, browser) {
       await wideMoon.mouse.move(day.x + day.width / 2, all.y + all.height / 2, { steps: 8 });
     };
     const opened = await wideState();
+    const lit = await wideMoon.locator('.moon-days__disc i').evaluate((node) => node.getAnimations().map((run) => run.effect.getKeyframes().length));
+    check(`${viewport.width}px the light crosses the Moon once as Today opens`, lit.join() === '2', lit.join());
     check(`${viewport.width}px Today opens on its own Moon, whole and clear of the words, with the month under it`,
       opened.day === manifest.date && opened.inWindow && opened.clear && opened.framed < 1 && opened.page <= viewport.width
         && wideAsked.includes('/today/moon.webp') && !wideAsked.some((path) => path.includes('today-sunrise')), JSON.stringify(opened));
@@ -996,6 +998,54 @@ async function drive(BASE, browser) {
   check('a sharp wide screen gets the finer Moon and no other', sharpState.live && sharpState.canvas === 1280
     && sharpAsked.includes('/today/moon-1280.webp') && !sharpAsked.some((path) => /\/(?:moon|face)\.webp$/u.test(path)), JSON.stringify({ sharpState, asked: sharpAsked.filter((path) => /moon|face/u.test(path)) }));
   await sharpMoon.close();
+  // A tablet held sideways: a finger that comes down on the row to scroll the page chooses no day, and one that moves along the row does.
+  const tablet = await newTodayPage(browser, { viewport: { width: 1180, height: 820 }, hasTouch: true });
+  await tablet.goto(`${BASE}/today/`, { waitUntil: 'load' });
+  const tabletTouch = await tablet.context().newCDPSession(tablet);
+  const tabletRow = await tablet.locator('[data-moon-scroll]').boundingBox();
+  const swipe = async (from, by) => {
+    const point = (part) => [{ x: from.x + by.x * part, y: from.y + by.y * part }];
+    await tabletTouch.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: point(0) });
+    for (let i = 1; i <= 12; i += 1) {
+      await tabletTouch.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: point(i / 12) });
+      await tablet.waitForTimeout(16);
+    }
+    await tabletTouch.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await tablet.waitForTimeout(700);
+    return tablet.evaluate(() => ({ away: document.querySelector('.moon-days').hasAttribute('data-away'), scrolled: scrollY }));
+  };
+  const onRow = { x: tabletRow.x + 90, y: tabletRow.y + 50 };
+  const scrolledFrom = await swipe(onRow, { x: 6, y: -380 });
+  await tablet.evaluate(() => scrollTo(0, 0));
+  await tablet.waitForTimeout(200);
+  const turnedBy = await swipe(onRow, { x: 480, y: 4 });
+  check('a finger that scrolls the page from the row of days chooses none, and one that moves along the row does',
+    !scrolledFrom.away && scrolledFrom.scrolled > 100 && turnedBy.away && turnedBy.scrolled === 0, JSON.stringify({ scrolledFrom, turnedBy }));
+  await tablet.close();
+  // The typefaces can come a moment after the first paint: what stands in for them takes the same room.
+  const roomOf = async (viewport, block) => {
+    const page = await newTodayPage(browser, { viewport });
+    if (block) await page.route('**/*.woff2', (route) => route.abort());
+    await page.goto(`${BASE}/today/?sun=leo#signs`, { waitUntil: 'load' });
+    await page.locator('.today-cards__row[data-sign="leo"]').waitFor();
+    await page.evaluate(() => document.fonts.ready);
+    const rects = await page.evaluate(() => {
+      const box = (node) => { const { left, top, right } = node.getBoundingClientRect(); return [left, top + scrollY, ...(node.matches('.btn') ? [right] : [])].map(Math.round).join(' '); };
+      const row = document.querySelector('.today-cards__row[data-sign="leo"]');
+      const label = document.querySelector('.moon-days__day.is-today [data-edition-text]').getBoundingClientRect();
+      const inside = [...document.querySelectorAll('.moon-days__go .btn')].every((node) => node.scrollWidth <= node.clientWidth);
+      const passages = [...row.querySelectorAll('.today-cards__part, .today-cards__lead, .today-cards__rest')].filter((node) => node.checkVisibility());
+      return { room: [...document.querySelectorAll('.moon-days__go .btn'), row, ...passages].map(box), height: Math.round(row.getBoundingClientRect().height),
+        inside: inside && label.width < document.querySelector('.moon-days__day.is-today').getBoundingClientRect().width };
+    });
+    await page.close();
+    return rects;
+  };
+  for (const viewport of [{ width: 1040, height: 768 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }]) {
+    const [own, standIn] = [await roomOf(viewport, false), await roomOf(viewport, true)];
+    check(`${viewport.width}px: the buttons, the day's label and a sign's passages keep their places in either face`,
+      own.inside && standIn.inside && JSON.stringify(own) === JSON.stringify(standIn), JSON.stringify({ own, standIn }));
+  }
 
   // A page that stays open over midnight (UTC) stops calling the edition's neighbours tomorrow and yesterday.
   const lateMoon = await newTodayPage(browser, { viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });

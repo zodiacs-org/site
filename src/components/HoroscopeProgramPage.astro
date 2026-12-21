@@ -282,6 +282,8 @@ const descriptionTail = reading.description.includes(': ')
   : reading.description;
 const heroCaption = capitalize(descriptionTail);
 const heroTitle = `${sign.name} ${reading.title}`;
+/** The length of the longest of a period's twelve titles, in ems and with a little to spare: a phone sets each on one line, under the figure. */
+const heroTitleEms: Record<HoroscopeSurface, number> = { today: 10.7, tomorrow: 12.9, weekly: 11.5, monthly: 12.2, love: 10.4, career: 11.1, year: 10.8, year2026: 10.8 };
 const heroFacts = [
   { label: signDateRange(sign), disc: true },
   { label: capitalize(sign.element) },
@@ -462,7 +464,7 @@ const ctaLede = edgeMoon && moonHouse
           </>
         ) : <span aria-current="page">{sign.name}</span>}
       </nav>
-      <div class="hz-hero__body" data-daily-hero={editionDate ? true : undefined}>
+      <div class="hz-hero__body" data-daily-hero={editionDate ? true : undefined} style={`--title:${heroTitleEms[surface]}`}>
         {editionDate && (
           <div class="hz-hero__measure" aria-hidden="true">
             <span class="kicker" data-label={heroKicker}></span>
@@ -1362,7 +1364,7 @@ const ctaLede = edgeMoon && moonHouse
     .program__crumbs { top: 80px; left: 20px; }
     .program__crumbs > :not(:first-child) { display: none; }
     .program__crumbs > a::before { content: '‹'; margin-right: 0.45em; }
-    .hz-hero__body { left: 20px; right: 20px; bottom: 26px; }
+    .hz-hero__body { left: 20px; right: 20px; bottom: 18px; }
     /* The body spans the frame. Its bottom-aligned grid measures the complete
        mobile copy first, then paints incoming text at the top of that cell. */
     .hz-hero__body[data-daily-hero] { top: 0; display: grid; align-content: end; pointer-events: none; }
@@ -1373,7 +1375,8 @@ const ctaLede = edgeMoon && moonHouse
     .hz-hero__measure [data-label]::after { content: attr(data-label); }
     .hz-hero__measure .hz-hero__title { display: block; }
     .hz-hero__measure-disc { width: 20px; height: 20px; margin-right: 8px; }
-    .hz-hero__title { font-size: var(--text-2xl); line-height: 1.04; letter-spacing: -0.005em; }
+    /* One line for every sign: a second one would push the date up onto the figure. */
+    .hz-hero__title { font-size: min(var(--text-2xl), (100vw - 56px) / var(--title)); line-height: 1.04; letter-spacing: -0.005em; }
     .hz-hero__cap { display: none; }
     .hz-hero__facts { margin-top: 16px; font-size: 12.5px; gap: 4px 8px; }
     .hz-hero__facts > span + span::before { margin-right: 8px; }

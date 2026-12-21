@@ -7,7 +7,8 @@
  * Until then it is hidden, so it takes no tap and no Tab. Outside the row, it
  * never makes a card taller: the short phone keeps its Next button above the
  * tab bar. Two short lines, the question and then the step, in a 44px tap
- * area. Phones only, as the cards are.
+ * area. Phones only: a wide screen has no
+ * ending card, and shows the way to a chart under its opening.
  */
 @media (max-width: 919.5px) {
   .today-cards__exact {

@@ -19,7 +19,7 @@ import TodayBrief from '../../islands/today/TodayBrief';
 import TodayCards from '../../components/TodayCards.astro';
 import LightMoon from '../../components/LightMoon.astro';
 import TodayMoon from '../../components/TodayMoon.astro';
-import Wheel from '../../lib/wheel/Wheel';
+import StillWheel from '../../lib/wheel/StillWheel';
 import dailyData from '../../data/daily.json';
 import publicationData from '../../data/daily-publication.json';
 import programData from '../../data/horoscope-program.json';
@@ -36,7 +36,6 @@ import todayCardsScript from '../../lib/today/cards.mjs?raw';
 import sendCardUrl from '../../lib/today/send-card.js?url';
 import { lunationFor, lunationRings, nextSkyRoom, utcWhen } from '../../lib/today/cards.mjs';
 import SmallMoon from '../../components/SmallMoon.astro';
-import { spreadApart } from '../../lib/wheel/spread';
 import { FINE_MOON_MEDIA } from '../../lib/today/moon-face.js';
 import { comingDays, moonDays } from '../../lib/today/moon-days';
 import { DIAL_TOPICS } from '../../lib/horoscope-dial';
@@ -693,10 +692,9 @@ const monthDay = (iso: string) => ({
       <div class="today-places__both">
         <figure class="today-places__wheel">
           <div class="today-wheel">
-            <Wheel
-              bodies={daily.bodies.map((body) => ({ body: body.body, lon: body.lon, retrograde: body.retrograde }))}
+            <StillWheel
+              bodies={daily.bodies}
               aspects={wheelAspects}
-              drawAt={spreadApart(daily.bodies, 13)}
               ariaLabel={`The sky at noon UTC on ${publicationLabel}: the Sun, the Moon and the planets in their signs, with the aspects within three degrees of exact`}
             />
             <svg class="today-wheel__moon" viewBox="-24 -24 48 48" aria-hidden="true">
@@ -863,8 +861,10 @@ const monthDay = (iso: string) => ({
         var exact = document.querySelector('[data-today-exact]');
         var open = function () { exact.open = true; };
         if (location.hash === '#today-sky') open();
-        // On paper nobody can tap it open.
-        window.addEventListener('beforeprint', open);
+        // On paper nobody can tap it open, and afterwards it stands as it stood.
+        var stood = false;
+        window.addEventListener('beforeprint', function () { stood = exact.open; open(); });
+        window.addEventListener('afterprint', function () { exact.open = stood; });
         document.addEventListener('click', function (event) {
           if (event.target.closest && event.target.closest('a[href="#today-sky"]')) open();
         });
@@ -1495,7 +1495,6 @@ const monthDay = (iso: string) => ({
     line-height: 1.55;
   }
   .today-fallback__actions { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 12px 20px; }
-  /* A 44px touch target around the 36px pill. */
   .today-method-details {
     border-top: 1px solid var(--hair-1);
     padding-top: 16px;
@@ -1733,6 +1732,12 @@ const monthDay = (iso: string) => ({
     /* The Moon stands where paper has the headline and the wheel; the date,
        the headline and the day's news stay for a screen reader. */
     .today-hero { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  }
+  @media print {
+    /* In line with the sections after it. */
+    .today-hero { width: min(100% - 48px, 1200px); margin: 0 auto 28px; }
+    /* Clear of the line under the days. */
+    .focus-reading { padding-top: 20px; }
   }
   @media (max-width: 919.5px) {
     /* The note leads its section: the island's own title is the visible
@@ -2075,8 +2080,6 @@ const monthDay = (iso: string) => ({
        foot, unpainted until it has. */
     :root[data-today-stream-pending] .today-cards__foot { visibility: hidden; }
 
-    /* The sky line is one row to swipe, as it is on wide screens. */
-
     /* The sky's own sections, set for a thumb. The two lights sit side by
        side to swipe, the Moon's card showing at the edge. */
     .today-lights {
@@ -2112,8 +2115,6 @@ const monthDay = (iso: string) => ({
     from { opacity: 0; transform: scale(1.04); }
     to { opacity: 1; transform: scale(1); }
   }
-  /* Phones: reserve two lines for the headline. On smaller screens the
-     peak note gives way to the dates (the peak day carries its own label). */
   /* At 320px five 44px days still fit side by side, and the title keeps its words. */
   @media (max-width: 480px) {
     .today-page[data-living-chart-enabled] .today-returning-chart-placeholder .today-reading__head h3 {
@@ -2267,8 +2268,10 @@ const monthDay = (iso: string) => ({
   @media screen and (min-width: 919.51px) {
     .today-reading--resolved, .today-returning-chart-placeholder:has(.focus-pending) { grid-template-columns: repeat(2, minmax(0, 1fr)); max-width: none; gap: 20px 24px; }
     :is(.today-reading--resolved, .today-returning-chart-placeholder:has(.focus-pending)) > :not(.today-useful, .living-moment-slot) { grid-column: 1 / -1; }
-    /* The visit count stands at the end of the spread's last line. */
-    :root[data-today-saved-chart] .today-card__head { top: 446px; right: clamp(28px, 3.2vw, 44px); }
+    /* The visit count stands at the end of the spread's last line. Very large text needs that line for the words: then the count has no height. */
+    :root[data-today-saved-chart] .today-card__head { top: 446px; right: clamp(28px, 3.2vw, 44px); max-height: calc((100vw - 57rem) * 999); overflow: hidden; }
+    /* An opened reason needs that line. */
+    .today-card:has(.focus-why[open]) .today-streak[data-ready] { visibility: hidden; }
     .focus-deck,
     :root[data-today-saved-chart] .focus-pending {
       --panel: #0B0E14;
