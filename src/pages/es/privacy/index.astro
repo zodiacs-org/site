@@ -10,8 +10,8 @@ const accountSyncV2Enabled = isAccountSyncV2Enabled({
 });
 const weeklyDigestEnabled = weeklyDigestSignupEnabled();
 const webPushEnabled = import.meta.env.PUBLIC_WEB_PUSH_ENABLED === '1';
-const updated = '10 de diciembre de 2026';
-const modifiedAt = '2026-12-10T00:00:00.000Z';
+const updated = '21 de diciembre de 2026';
+const modifiedAt = '2026-12-21T00:00:00.000Z';
 
 const jsonLd = [
   {
@@ -78,7 +78,7 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
       {accountSyncV2Enabled ? (
         <p>
           Las páginas de la calculadora de carta natal y de la calculadora de
-          compatibilidad no cargan ningún script de analítica ni envían a ningún
+          compatibilidad no cargan ningún script de analítica de terceros ni envían a ningún
           otro servicio nada de lo que escribes, salvo una dirección de correo electrónico si decides registrarte. Otras páginas, como la{' '}
           <a href="/es/methodology/">página de metodología</a>, cargan
           Plausible, la analítica del sitio, descrita en «Alojamiento,
@@ -412,7 +412,7 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
         Los eventos de Aura solo llevan categorías permitidas, como un
         resultado y un rango aproximado del número de signos que se poseen;
         los demás eventos registran de forma similar «se guardó una carta»,
-        nunca de quién.{accountSyncV2Enabled ? ' Ningún script de analítica se ejecuta en tu página de perfil, en la página de inicio de sesión ni en ninguna página que pueda mostrar una carta guardada en tu navegador o sincronizada con tu cuenta, como la página de inicio, la carta natal o los tránsitos.' : ''}
+        nunca de quién.{accountSyncV2Enabled ? ' Ningún script de analítica de terceros se ejecuta en tu página de perfil, en la página de inicio de sesión ni en ninguna página que pueda mostrar una carta guardada en tu navegador o sincronizada con tu cuenta, como la página de inicio, la carta natal o los tránsitos.' : ''}
       </p>
       {webAnalyticsEnabled && (
         <p>

@@ -180,7 +180,7 @@ const LOCALIZED_PRIVACY = Object.freeze({
       'um arquivo de mudanças históricas de horário, escolhido pelo fuso horário do local de nascimento',
       'quando nenhuma hora de nascimento é informada, mais um script, que mostra ao nosso provedor de hospedagem apenas que nenhuma hora foi informada',
       'Nenhuma dessas solicitações vai para outro serviço.',
-      'nenhum script de análise de uso',
+      'análise de uso e não envia',
       'carregam o Plausible, a análise de uso do site, descrita em “Hospedagem, registros e análise de uso”',
       'Plausible, um serviço de análise sem cookies',
     ],

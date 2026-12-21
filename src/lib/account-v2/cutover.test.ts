@@ -173,7 +173,7 @@ describe('account sync v2 cutover guards', () => {
     // The flagged Vercel pageview counter sits behind the same surface exclusions
     // and the same private-session check as Plausible.
     expect(base).toContain('vercelWebAnalyticsFlag(import.meta.env) && (!props.noindex || props.analyticsOnNoindex) && !analyticsExcluded');
-    const vercelBlock = base.slice(base.indexOf('{webAnalyticsEnabled && ('), base.indexOf('<slot name="head" />'));
+    const vercelBlock = base.slice(base.indexOf('{webAnalyticsEnabled && ('), base.indexOf('{scriptlessPageViewEnabled && ('));
     expect(vercelBlock).toContain("sessionStorage.getItem(guidePrivateSessionKey) === '1'");
     expect(vercelBlock).toContain("'/_vercel/insights/script.js'");
     expect(vercelBlock).toContain("credentials: 'omit'");
