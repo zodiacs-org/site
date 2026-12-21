@@ -6,6 +6,8 @@ import {
   eventClockHeading, eventClockRows, eventQuestions, eventTimesLine, guideDescription,
 } from './year-format';
 import { formatDate } from '../i18n/dates';
+import { bodyLongitude } from '../engine/full';
+import { signForLongitude } from '../signs';
 import { worldTimes } from '../../world-times/world-times';
 
 const catalog = eventsCatalog();
@@ -76,6 +78,37 @@ describe('the year-page format on the style-guide event pages', () => {
       const description = guideDescription(event.facts);
       expect(description.length, `${event.facts.id}: ${description}`).toBeLessThanOrEqual(200);
       expect(description).toContain('New York, London, Kolkata and Sydney');
+    }
+  });
+});
+
+describe('retrograde clock labels and signs FAQ follow the order the planet crosses the signs (ZOD-567)', () => {
+  const labels = (id: string) => eventClockRows(catalog.byId.get(id)!.facts).map((row) => row.label);
+  const whichSigns = (id: string) => eventQuestions(catalog.byId.get(id)!, resolve, catalog.events)
+    .find(({ q }) => q.startsWith('Which signs does'))!.a;
+
+  it('Mars 2027 turns retrograde in Virgo and direct in Leo', () => {
+    const rows = labels('mars-retrograde-2027-01-10');
+    expect(rows).toContain('Mars turns retrograde in Virgo');
+    expect(rows).toContain('Mars turns direct in Leo');
+    expect(whichSigns('mars-retrograde-2027-01-10'))
+      .toBe('It turns retrograde in Virgo and backs into Leo, where it turns direct.');
+  });
+
+  it('Mercury 2027 turns retrograde in Pisces and direct in Aquarius', () => {
+    const rows = labels('mercury-retrograde-2027-02-09');
+    expect(rows).toContain('Mercury turns retrograde in Pisces');
+    expect(rows).toContain('Mercury turns direct in Aquarius');
+    expect(whichSigns('mercury-retrograde-2027-02-09'))
+      .toBe('It turns retrograde in Pisces and backs into Aquarius, where it turns direct.');
+  });
+
+  it('every style-guide retrograde names the signs the engine puts at its two stations', () => {
+    for (const { facts } of pages.filter((event) => event.facts.family === 'retrograde' && !event.facts.clamped && event.facts.end)) {
+      const rows = eventClockRows(facts);
+      const sign = (iso: string) => signForLongitude(bodyLongitude(facts.bodies[0] as Parameters<typeof bodyLongitude>[0], new Date(iso))).name;
+      expect(rows.find((row) => row.label.includes('turns retrograde in'))!.label, facts.id).toContain(`in ${sign(facts.start!)}`);
+      expect(rows.find((row) => row.label.includes('turns direct in'))!.label, facts.id).toContain(`in ${sign(facts.end!)}`);
     }
   });
 });

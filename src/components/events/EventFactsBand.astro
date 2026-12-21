@@ -8,6 +8,7 @@
 import SignIcon from '../SignIcon.astro';
 import { formatLongitude, signBySlug } from '../../lib/signs';
 import { eventClock, eventDay } from '../../lib/events/format';
+import { eclipseCoverageRow, retrogradeSignsRow } from '../../lib/events/facts-rows';
 import type { EventFacts } from '../../lib/events/types';
 
 interface Props {
@@ -66,13 +67,8 @@ if (facts.family === 'lunation' || facts.family === 'eclipse') {
   if (facts.family === 'lunation' && facts.moonName) {
     rows.push({ label: 'Traditional name', value: facts.moonName === 'Blue' ? 'Blue moon' : `${facts.moonName} Moon` });
   }
-  if (facts.family === 'eclipse' && facts.obscuration !== undefined) {
-    rows.push({
-      label: 'Sun or Moon covered',
-      value: `${Math.round(facts.obscuration * 100)}% at most`,
-      mono: true,
-    });
-  }
+  const coverage = eclipseCoverageRow(facts);
+  if (coverage) rows.push({ ...coverage, mono: true });
   if (facts.family === 'eclipse' && facts.totalMinutes) {
     rows.push({ label: 'Totality lasts', value: `${facts.totalMinutes} minutes`, mono: true });
   }
@@ -105,9 +101,7 @@ if (facts.family === 'retrograde') {
       mono: true,
     });
   }
-  rows.push(facts.signs.length === 1
-    ? { label: 'Entirely within', value: signName(facts.signs[0]), sign: facts.signs[0] }
-    : { label: 'Crosses back from', value: facts.signs.map(signName).join(' into '), sign: facts.signs[facts.signs.length - 1] });
+  rows.push(retrogradeSignsRow(facts.signs, signName));
 }
 
 if (facts.family === 'ingress') {

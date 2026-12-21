@@ -7,6 +7,7 @@
 import EvidenceDisclosure from '../EvidenceDisclosure.astro';
 import { formatLongitude } from '../../lib/signs';
 import { eventClock } from '../../lib/events/format';
+import { eclipseObscurationEvidence } from '../../lib/events/facts-rows';
 import type { CatalogEvent } from '../../lib/events/types';
 
 interface Props {
@@ -36,7 +37,8 @@ if (facts.degree !== undefined && facts.longitude === undefined) {
   rows.push({ label: 'Degree in sign', value: `${facts.degree.toFixed(2)}°` });
 }
 if (facts.orb === 0) rows.push({ label: 'Orb at the listed instant', value: '0°, an exact hit, not an approximation' });
-if (facts.obscuration !== undefined) rows.push({ label: 'Maximum obscuration', value: facts.obscuration.toFixed(3) });
+const obscuration = eclipseObscurationEvidence(facts);
+if (obscuration) rows.push(obscuration);
 rows.push({
   label: 'Fact source',
   value: facts.provenance.source === 'fixture'

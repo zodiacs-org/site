@@ -41,12 +41,14 @@ import {
 } from '../world-times/updated';
 import { PEOPLE_DEGREES_MODIFIED_AT, peopleDegreesChanged } from '../lib/people-degrees';
 import daily from '../data/daily.json';
+import eclipsesData from '../data/eclipses.json';
 import developerGuides from '../data/developer-guides.json';
 import horoscopeProgram from '../data/horoscope-program.json';
 import registryResearchPublicationData from '../data/registry-research/publication.json';
 import registryResearchPause from '../data/registry-research/pause.json';
 import { eventsPublication } from '../lib/events/site-publication';
 import { EVENT_READINGS_2027_UPDATED, STYLE_GUIDE_READING_IDS } from '../lib/events/readings-2027';
+import { EVENT_FACTS_ROWS_UPDATED } from '../lib/events/facts-rows';
 
 import { EDITORIAL_METADATA } from '../lib/editorial-metadata.mjs';
 import { isHiddenAlmanacSlug, isHiddenChildPage } from '../data/hidden-child-pages.mjs';
@@ -427,6 +429,14 @@ const EVENT_NASA_TIMES_LASTMOD = '2026-11-06';
 // "Behind this event" prints its instants to the minute, as the rest of each event page does.
 const EVENT_EVIDENCE_MINUTE_LASTMOD = '2026-11-13';
 const SOLAR_ECLIPSE_DEGREE_LASTMOD = '2026-11-14';
+// ZOD-567: the pages whose facts band changed (src/lib/events/facts-rows.ts) are dated with the day the fix
+// went live, which they print as "Updated". A penumbral lunar eclipse is found in eclipses.json because the
+// publication receipt names no eclipse kind.
+const PENUMBRAL_ECLIPSE_PAGE_IDS = new Set(
+  (eclipsesData.eclipses as { type: string; kind: string; peak: string }[])
+    .filter((eclipse) => eclipse.type === 'lunar' && eclipse.kind === 'penumbral')
+    .map((eclipse) => `eclipse-${eclipse.peak.slice(0, 10)}`),
+);
 const ACCURACY_AUDIT_REST_LASTMOD = '2026-11-07';
 const ACCURACY_AUDIT_REST_ROUTES = [
   '/', '/events/', '/moon-phase/', '/tools/',
@@ -1204,7 +1214,9 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
         EVERGREEN_LASTMOD.get(event.path) ?? '',
         STYLE_GUIDE_READING_IDS.includes(event.id) ? EVENT_READINGS_2027_UPDATED : '',
         // A solar eclipse page labels its degree as the Sun's, which is what eclipses.json keeps.
-        event.family === 'eclipse' && event.subtype === 'solar' ? SOLAR_ECLIPSE_DEGREE_LASTMOD : '']
+        event.family === 'eclipse' && event.subtype === 'solar' ? SOLAR_ECLIPSE_DEGREE_LASTMOD : '',
+        (event.family === 'retrograde' && event.signs.length > 1) || PENUMBRAL_ECLIPSE_PAGE_IDS.has(event.id)
+          ? EVENT_FACTS_ROWS_UPDATED : '']
         .reduce((latest, date) => (date > latest ? date : latest)),
     })),
     // The research notes under /terminal/research/ are noindex (owner decision, 2026-10-26); only their archive,
