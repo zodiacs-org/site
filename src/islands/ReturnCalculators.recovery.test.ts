@@ -243,7 +243,7 @@ describe('return calculator file recovery', () => {
 describe('event transit ownership', () => {
   const instant = '2026-09-16T08:31:12.865Z';
   const Ring = () => null;
-  const ringModule = { default: Ring, resolveEngine2Notices };
+  const ringModule = { default: Ring, resolveEngine2Notices, UNKNOWN_TIME_NOTICE: { en: 'Birth time is unknown.' } };
   const chart = {
     bodies: [{ body: 'Sun', lon: 30 }, { body: 'Moon', lon: 100 }],
     angles: { asc: 5, mc: 275 }, houses: { system: 'whole', cusps: Array.from({ length: 12 }, (_, i) => i * 30) },
@@ -323,6 +323,8 @@ describe('event transit ownership', () => {
     expect(natal.asc).toBeNull(); expect(natal.mc).toBeNull(); expect(natal.cusps).toBeNull();
     expect(natal.calendarPositions).toBeNull();
     expect(ring().props.nowMs).toBe(Date.parse(instant));
+    expect(nodes(render(transit)).some((node) => node.props.role === 'status'
+      && node.props.children === 'Birth time is unknown.')).toBe(true);
   });
 
   it('uses a captured saved chart and rejects pending results after the saved profile changes', async () => {

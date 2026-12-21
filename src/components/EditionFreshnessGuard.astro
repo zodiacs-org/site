@@ -12,6 +12,14 @@
  * pageshow and when the tab becomes visible. Without JavaScript, EditionText's
  * server text is the dated form.
  *
+ * Many readers have their browser translate the page. Once it is parsed, an
+ * EditionText that holds neither of its two forms is such a translation and
+ * is left alone. No rule finds "today" in one, though, so while the edition
+ * is current the guard keeps the source of each relative text a translator
+ * takes. When the day turns it writes that source again, dated, and the
+ * browser translates it anew: a translated page does not call an old reading
+ * today's either (tests/edition-translated-drive.mjs).
+ *
  * `rules` below are the page locale's rules from src/lib/edition-freshness.ts,
  * with the edition's date already in each replacement, so the browser dates
  * text exactly as `datedEditionTextIn` does on the server;
@@ -41,6 +49,25 @@ const titleRules = inlineEditionTitleRules(locale);
     function dated(value) {
       return compiled.reduce(function (text, rule) { return text.replace(rule[0], rule[1]); }, value);
     }
+    function isDated() { return root.getAttribute('data-edition-state') === 'dated'; }
+    function decide() {
+      root.setAttribute('data-edition-state', editionDate === new Date().toISOString().slice(0, 10) ? 'current' : 'dated');
+    }
+
+    // A text with two forms of its own. Once the page is parsed, any other
+    // text in its place is a translation, and stays until the day turns.
+    var parsed = false;
+    var foreign = false;
+    function write(node, current, datedForm, turned) {
+      var text = node.textContent;
+      var value = isDated() ? datedForm : current;
+      if (value === null || text === value) return;
+      if (parsed && !turned && text !== current && text !== datedForm) foreign = true;
+      else node.textContent = value;
+    }
+    function editionText(node, turned) {
+      write(node, node.getAttribute('data-edition-current'), node.getAttribute('data-edition-dated'), turned);
+    }
     // A Spanish or Portuguese tab title names its date beside "hoy" or
     // "hoje"; dated, it keeps the date and loses the word. The title is
     // parsed after this script, so it is dated as it arrives.
@@ -49,25 +76,14 @@ const titleRules = inlineEditionTitleRules(locale);
     function datedTitle(value) {
       return titleCompiled.reduce(function (text, rule) { return text.replace(rule[0], rule[1]); }, value);
     }
-    function syncTitle() {
+    function syncTitle(turned) {
       var title = titleCompiled.length ? document.querySelector('head > title') : null;
       if (!title) return;
       var value = title.textContent;
-      if (titleSource === null || (value !== titleSource && value !== datedTitle(titleSource))) titleSource = value;
-      var next = root.getAttribute('data-edition-state') === 'dated' ? datedTitle(titleSource) : titleSource;
-      if (value !== next) title.textContent = next;
-    }
-    function decide() {
-      var state = editionDate === new Date().toISOString().slice(0, 10) ? 'current' : 'dated';
-      root.setAttribute('data-edition-state', state);
-      return state;
-    }
-    function editionText(node, state) {
-      var value = node.getAttribute(state === 'current' ? 'data-edition-current' : 'data-edition-dated');
-      if (value !== null && node.textContent !== value) node.textContent = value;
+      if (titleSource === null || (!parsed && value !== titleSource && value !== datedTitle(titleSource))) titleSource = value;
+      write(title, titleSource, datedTitle(titleSource), turned);
     }
 
-    var parsed = false;
     // The parser can append the rest of a text node after its start was
     // dated ("Today" before ", read"), so date the whole source again.
     var sources = typeof WeakMap === 'function' ? new WeakMap() : null;
@@ -82,7 +98,11 @@ const titleRules = inlineEditionTitleRules(locale);
         : value;
       var next = dated(source);
       if (sources) sources.set(node, { source: source, dated: next });
-      if (next !== value) node.nodeValue = next;
+      if (next === value) return;
+      // Chrome translates what the reader has yet to reach from the wording it
+      // read at the start, unless a new text stands in its place.
+      if (/\btranslated-/.test(root.className)) parent.replaceChild(document.createTextNode(next), node);
+      else node.nodeValue = next;
     }
     function dateNode(node) {
       if (node.nodeType === Node.TEXT_NODE) {
@@ -93,7 +113,7 @@ const titleRules = inlineEditionTitleRules(locale);
       // A dated span's server text is final, but mid-parse it may still be
       // arriving; put it back only after parsing.
       if (node.matches('[data-edition-text]')) {
-        if (parsed) editionText(node, 'dated');
+        if (parsed) editionText(node);
         return;
       }
       ['aria-label', 'title'].forEach(function (attribute) {
@@ -104,13 +124,68 @@ const titleRules = inlineEditionTitleRules(locale);
       });
       node.childNodes.forEach(dateNode);
     }
-    function update() {
-      var state = decide();
-      syncTitle();
+    function update(first) {
+      var was = isDated();
+      decide();
+      var turned = first || was !== isDated();
+      syncTitle(turned);
       document.querySelectorAll('[data-edition-text]').forEach(function (node) {
-        editionText(node, state);
+        editionText(node, turned);
       });
-      if (state === 'dated') document.querySelectorAll('[data-edition-content]').forEach(dateNode);
+      if (!isDated()) return;
+      putBack();
+      document.querySelectorAll('[data-edition-content]').forEach(dateNode);
+    }
+
+    // What a translator took of the relative texts while the edition was
+    // current: an element and its children as they were, or a text or
+    // attribute it changed in place and the source.
+    var lang = root.lang;
+    var taken = [];
+    var changed = new Map();
+    function relative(text) { return Boolean(text) && dated(text) !== text; }
+    function keep(record, records) {
+      var target = record.target;
+      var element = target.nodeType === Node.ELEMENT_NODE ? target : target.parentElement;
+      if (!element || element.closest('[data-edition-text], [data-edition-current-only]')) return;
+      // Chrome and Firefox name their language on <html> before they start.
+      // Until something has shown the page to be translated, a text changed in
+      // place or swapped for another is the page's own doing.
+      var translated = foreign || root.lang !== lang;
+      if (record.type !== 'childList') {
+        var text = record.attributeName ? target.getAttributeNode(record.attributeName) : target;
+        changed.delete(text);
+        if (translated && text && relative(record.oldValue) && !relative(text.nodeValue)) changed.set(text, record.oldValue);
+        return;
+      }
+      if (![].some.call(record.removedNodes, function (node) {
+        return node.nodeType === Node.TEXT_NODE && !node.isConnected && relative(node.nodeValue);
+      })) return;
+      // The children before these changes: undo them, from the last one back.
+      var nodes = [].slice.call(target.childNodes);
+      records.slice().reverse().forEach(function (other) {
+        if (other.type !== 'childList' || other.target !== target) return;
+        var end = other.nextSibling ? nodes.indexOf(other.nextSibling) : nodes.length;
+        nodes.splice.apply(nodes, [end - other.addedNodes.length, other.addedNodes.length].concat([].slice.call(other.removedNodes)));
+      });
+      // Safari leaves no sign, but it alone takes a text out in one step and
+      // puts a new text there in the next.
+      if (!translated && (record.addedNodes.length || ![].some.call(target.childNodes, function (node) {
+        return node.nodeType === Node.TEXT_NODE && nodes.indexOf(node) < 0;
+      }))) return;
+      foreign = true;
+      taken.push([target, nodes]);
+    }
+    function putBack() {
+      while (taken.length) {
+        var last = taken.pop();
+        last[0].textContent = '';
+        last[1].forEach(function (node) {
+          last[0].appendChild(node.nodeType === Node.TEXT_NODE ? document.createTextNode(dated(node.nodeValue)) : node);
+        });
+      }
+      changed.forEach(function (source, text) { text.nodeValue = dated(source); });
+      changed.clear();
     }
 
     // One node the parser, an island or a script has just added or changed.
@@ -123,7 +198,7 @@ const titleRules = inlineEditionTitleRules(locale);
         return true;
       }
       var span = element.closest('[data-edition-text]');
-      if (root.getAttribute('data-edition-state') === 'dated') {
+      if (isDated()) {
         if (span) dateNode(span);
         else if (element.closest('[data-edition-content]')) dateNode(node);
         else return false;
@@ -131,11 +206,9 @@ const titleRules = inlineEditionTitleRules(locale);
       }
       // Each span's server text is the longer dated label. Replace it as it
       // arrives, and again if the parser appends more to the replacement.
-      if (span) editionText(span, 'current');
+      if (span) editionText(span);
       else if (node.nodeType === Node.ELEMENT_NODE) {
-        node.querySelectorAll('[data-edition-text]').forEach(function (match) {
-          editionText(match, 'current');
-        });
+        node.querySelectorAll('[data-edition-text]').forEach(function (match) { editionText(match); });
       }
       return true;
     }
@@ -150,6 +223,7 @@ const titleRules = inlineEditionTitleRules(locale);
           if (!(whole && whole.contains(node)) && sync(node)) whole = node;
         });
       });
+      if (parsed && !isDated()) records.forEach(function (record) { keep(record, records); });
     }
 
     decide();
@@ -157,16 +231,21 @@ const titleRules = inlineEditionTitleRules(locale);
     if (observer) observer.observe(root, { childList: true, characterData: true, subtree: true });
 
     document.addEventListener('DOMContentLoaded', function () {
-      parsed = true;
       if (observer) {
         syncRecords(observer.takeRecords());
         observer.disconnect();
       }
-      update();
-      // From here on only the edition scopes change, as islands hydrate.
+      parsed = true;
+      update(true);
+      // From here on only the edition scopes change, as islands hydrate or a
+      // browser translates the page.
       if (observer) {
         document.querySelectorAll('[data-edition-content]').forEach(function (scope) {
-          observer.observe(scope, { childList: true, characterData: true, subtree: true });
+          observer.observe(scope, {
+            childList: true, subtree: true,
+            characterData: true, characterDataOldValue: true,
+            attributeFilter: ['aria-label', 'title'], attributeOldValue: true,
+          });
         });
       }
       function schedule() {
@@ -177,7 +256,7 @@ const titleRules = inlineEditionTitleRules(locale);
       document.addEventListener('visibilitychange', function () {
         if (document.visibilityState === 'visible') update();
       });
-      window.addEventListener('pageshow', update);
+      window.addEventListener('pageshow', function () { update(); });
       schedule();
     }, { once: true });
   })();

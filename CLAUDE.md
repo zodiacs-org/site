@@ -424,7 +424,9 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   day's program; `verify-horoscope-window.ts --replay` checks it). It holds the
   editions for the day before, the day of and the day after the committed daily
   date; `api/_ai/handler.ts` reads it when a horoscope is asked for. Dated
-  readings from 2026-12-10 name each house theme once (`HOUSE_THEME_ONCE_FROM`);
+  readings from 2026-12-10 name each house theme once (`HOUSE_THEME_ONCE_FROM`),
+  and today readings from 2026-12-26 turn their lines with the Moon's place in
+  its sign, so none repeats the day before's (`NEW_DAILY_LINES_FROM`);
   earlier editions keep their words. `npx vite-node --script
   scripts/verify-horoscope-range.ts -- --from <date> --through <date>` replays
   and checks any span of editions.
