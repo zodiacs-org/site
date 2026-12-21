@@ -2173,7 +2173,7 @@ for (const path of Object.keys(LEGAL_PAGE_RULES)) {
       if (!loaderScript.includes('/_vercel/insights/view')) fail('vercel web analytics: /about/ missing pageview-only endpoint guard');
       if (!/\.origin\s*\+\s*['"]\/['"]/u.test(loaderScript)) fail('vercel web analytics: /about/ missing external referrer origin sanitizer');
     }
-    for (const privatePath of ['/profile/', '/auth/callback/', '/developers/precision-preview/']) {
+    for (const privatePath of ['/profile/', '/compatibility/', '/ask/', '/auth/callback/', '/developers/precision-preview/']) {
       const privateFile = resolve(root, privatePath.slice(1), 'index.html');
       if (await stat(privateFile).catch(() => null)) {
         const privateHtml = await readFile(privateFile, 'utf8');
@@ -2181,13 +2181,16 @@ for (const path of Object.keys(LEGAL_PAGE_RULES)) {
       }
     }
     // No page may be counted twice, and only an indexed English page may send a
-    // page view of its own. The built scripts are minified, so any quote counts.
+    // page view of its own, by whatever call its script makes. The loader names
+    // the view address too, in the filter it gives Vercel's script: it counts once.
     for (const [file, path] of builtPageByFile) {
       const html = idCache.get(file) ?? (await readFile(file, 'utf8'));
-      const ownViews = html.match(/\bfetch\(["'`]\/_vercel\/insights\/view["'`]/gu)?.length ?? 0;
-      const loaders = html.match(/["'`]\/_vercel\/insights\/script\.js["'`]/gu)?.length ?? 0;
-      if (ownViews + loaders > 1) fail(`vercel web analytics: ${path} would be counted more than once`);
-      if (ownViews && (hasNoindex(html) || !/<html\b[^>]*\slang="en"/u.test(html))) fail(`vercel web analytics: ${path} must not send a page view of its own`);
+      const counters = [...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/giu)]
+        .map(([script]) => script).filter((script) => script.includes('/_vercel/insights/'));
+      const own = counters.filter((script) => !script.includes('/_vercel/insights/script.js'));
+      const views = own.reduce((total, script) => total + script.split('/_vercel/insights/').length - 1, 0);
+      if (counters.length - own.length + views > 1) fail(`vercel web analytics: ${path} would be counted more than once`);
+      if (own.length && (hasNoindex(html) || !/<html\b[^>]*\slang="en"/u.test(html))) fail(`vercel web analytics: ${path} must not send a page view of its own`);
     }
     // A page that can show a saved chart runs no insights script while account
     // sync v2 is on, so it has to send its own page view to be counted at all.

@@ -5,7 +5,8 @@
  * counter sends (tests/privacy-leak-allowlist.ts). One more write is out of this
  * test's sight: with PUBLIC_VERCEL_WEB_ANALYTICS=1 and account sync v2 on, the
  * English birth chart page sends its own page view while its head loads, before
- * there is a form to type in, and not from an automated browser such as this one.
+ * there is a form to type in. It skips a browser that says it is automated, and
+ * this one still does by calling itself HeadlessChrome.
  * scripts/analytics-referrer-privacy.test.mjs holds that request to its exact
  * bytes. Every request is scanned for the
  * birth date, time, place and coordinates in the written forms listed below. Plain `npm test` runs only the checks of the
