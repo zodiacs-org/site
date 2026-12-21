@@ -76,6 +76,7 @@ const INSTRUMENTS = [
   'src/components/yearbook/MeridianPlate.tsx',
   'src/components/yearbook/RhythmStrip.tsx',
   'src/components/yearbook/SpecimenFolio.astro',
+  'src/components/yearbook/PaceMeter.tsx',
   'src/components/yearbook/scenes/meridian-plate.ts',
 ];
 const general = generalSky({ eclipses: ECLIPSES, retrogrades: skyData.retrogrades, ingresses: INGRESSES });
@@ -496,10 +497,24 @@ describe('the Observatory Folio’s stylesheet', () => {
     expect(css).not.toMatch(/yb-ribbon__bar[^{]*\{[^}]*--sign-/u);
   });
 
-  it('keeps the sky on screen and reserves the entire preview and clipboard fallback before drawing', () => {
+  it('wears the site’s void on screen and reserves the entire preview and clipboard fallback before drawing', () => {
     const screen = blockAfter(css, '@media screen {');
-    expect(screen).toContain('linear-gradient(180deg, #090D1B');
-    expect(screen).toContain('var(--cover-hue) 58%');
+    expect(css).toMatch(/\.yb-cover \{[^}]*background: var\(--void-1\);/u);
+    expect(screen).toContain('color: var(--ink-0); }');
+    expect(screen).not.toContain('--cover-hue');
+    // Every screen colour is a token, a sign hue, or the hairlines', inks' and void's own rgb at an alpha (DESIGN.md, "Visual
+    // System"). The story image's thumbnail alone wears that image's own sky.
+    const page = strip(readFileSync(resolve('src/styles/yearbook.css'), 'utf8'));
+    const thumbnail = /\.yb-share \.story-share__preview \{[^}]*\}/u.exec(page)![0];
+    for (const sheet of [css, page.replace(thumbnail, '')]) {
+      const onScreen = sheet.replace(blockAfter(sheet, '@media print {'), '').replace(/mask-image:[^;]+;/gu, '');
+      expect(onScreen).not.toMatch(/#[0-9a-f]{3,8}\b(?=[^{}]*[;}])/iu);
+      for (const [, rgb] of onScreen.matchAll(/rgba?\(\s*(\d+,\s*\d+,\s*\d+)/gu)) expect(['198, 204, 218', '238, 241, 247', '6, 7, 9']).toContain(rgb);
+      // No glow and no drop shadow: a shadow only draws a hairline ring, with no blur.
+      for (const [, value] of onScreen.matchAll(/box-shadow:\s*([^;]+);/gu)) {
+        for (const layer of value.split(/,(?![^(]*\))/u)) expect(layer.trim()).toMatch(/^(?:none|(?:inset )?0 0 0 \d+px var\(--(?:void|hair)-\d\))$/u);
+      }
+    }
     expect(screen).toContain('.yb-cover__sign img { display: block; width: 40px; height: 40px; }');
     const print = blockAfter(css, '@media print {');
     expect(print).toContain('.yb-cover__sign { display: none; }');
@@ -769,7 +784,7 @@ describe('the checkout switch', () => {
       expect(page.heroLede).toMatch(/^A personal timing calendar for January 2027: /u);
       expect(page.heroLede).toContain('calculated in your browser');
       // One button, down to the chooser, which the island opens on the same click.
-      expect(page.cta).toEqual({ href: '#almanac', label: 'Your January 2027, free and calculated in your browser' });
+      expect(page.cta).toEqual({ href: '#almanac', label: 'Open your free January 2027' });
       expect(page.chapterTags).toEqual([ALMANAC_WORDS.chapterOpen, ...Array(11).fill(null)]);
       // The questions are January's, the reader's privacy, a missing birth time and the exports, then the two every build asks.
       expect(page.faq.map(({ q }) => q)).toEqual([

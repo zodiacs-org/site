@@ -20,7 +20,7 @@ import { yearSkyWords } from '../year-sky/copy';
 import type { ScorePoint, SlowPlanet } from '../year-score/core';
 import type { DriverTone } from '../year-score/reading';
 import type { ScoreTier } from '../year-score/tier';
-import { defineAlmanacWords, type AlmanacLead, type AlmanacLinkedText, type AlmanacWords, type MonthCharacter } from './copy';
+import { defineAlmanacWords, type AlmanacLead, type AlmanacWords, type MonthCharacter } from './copy';
 import { dayLanguage, type DayAspect, type DayClock, type DayEclipse, type DayTemplates, type MoonCourse, type MoonWhen } from './day-words';
 
 const Y = yearSkyWords('it');
@@ -38,8 +38,6 @@ const WEEKDAYS = ['domenica', 'lunedì', 'martedì', 'mercoledì', 'giovedì', '
 const NUMBERS = ['zero', 'un', 'due', 'tre', 'quattro', 'cinque', 'sei', 'sette', 'otto', 'nove', 'dieci', 'undici', 'dodici'];
 /** "cinque" for 5; "una" for one of a feminine noun; digits from 13 on. */
 const number = (count: number, feminine = false) => (count === 1 && feminine ? 'una' : NUMBERS[count] ?? String(count));
-/** A number said with a vowel first ("otto", "undici") takes "gli" and "l’". */
-const vowelNumber = (count: number) => count === 8 || count === 11;
 
 const monthOf = (date: string) => MONTHS[Number(date.slice(5, 7)) - 1];
 const dayOf = (date: string) => Number(date.slice(8, 10));
@@ -302,17 +300,17 @@ const WORDS: AlmanacWords = {
   pageDescription: 'Il tuo almanacco del 2027, dal tuo tema natale: i giorni di slancio, i punti di svolta e i giorni di pausa di gennaio, con un file di calendario e un’edizione da stampare, calcolato nel tuo browser.',
   kicker: 'L’almanacco del 2027',
   heroTitle: 'Il tuo almanacco del 2027',
-  heroLede: 'Un calendario personale per gennaio 2027: i giorni per cominciare le cose, i punti di svolta che toccano il tuo tema e i giorni per rallentare e fare il punto. Letto dal tuo tema natale e calcolato nel tuo browser, per la tua app di calendario o per la carta.',
-  heroCta: 'Il tuo gennaio 2027, gratis e calcolato nel tuo browser',
+  heroLede: 'Un calendario personale per gennaio 2027: i tuoi giorni per cominciare le cose, i tuoi giorni per riposare e i punti di svolta nel mezzo. Letto dal tuo tema natale e calcolato nel tuo browser.',
+  heroCta: 'Apri gratis il tuo gennaio 2027',
   noscript: 'L’almanacco viene calcolato nella pagina e ha bisogno di JavaScript. I dodici capitoli qui sotto funzionano anche senza.',
 
   // ── Whose year ───────────────────────────────────────────────────────
-  chooserTitle: 'L’anno di chi?',
+  chooserTitle: 'Di chi apriamo l’anno?',
   chooserSaved: 'Tema salvato',
   savedLede: (name) => (name ? `Dal tuo tema salvato, ${name}.` : 'Scegli uno dei tuoi temi salvati.'),
   enterOther: 'Inserisci altri dati di nascita',
   useSaved: 'Usa un tema salvato',
-  enterLede: 'Inserisci una data di nascita, e l’ora e il luogo se li conosci, per aprire l’anno di quel tema.',
+  enterLede: 'Servono una data e un luogo di nascita. Aggiungi anche l’ora di nascita, se la conosci.',
   enterButton: 'Inserisci i dati di nascita',
   open: 'Apri gennaio',
   openFull: 'Apri il mio 2027',
@@ -401,6 +399,7 @@ const WORDS: AlmanacWords = {
   character: { focus: 'Un mese di slancio', balanced: 'Un mese equilibrato', reset: 'Un mese di pausa' } as Record<MonthCharacter, string>,
   pace: (score) => `Ritmo ${score} su 10`,
   turnsTitle: 'Punti di svolta',
+  stripKey: { focus: 'Giorno di slancio', reset: 'Giorno di pausa', turn: 'Punto di svolta' },
   turnsEmpty: 'Niente di grande tocca il tuo tema questo mese. Il cielo condiviso vale comunque.',
   sharedTag: 'Cielo condiviso',
   focusTitle: 'Giorni di slancio',
@@ -420,19 +419,22 @@ const WORDS: AlmanacWords = {
 
   // ── The Meridian Plate ───────────────────────────────────────────────
   plateMonths: 'I dodici mesi del 2027',
-  plateRest: (eclipses, loops) => `Il 2027 in un solo disco: le dodici stagioni, le ${number(eclipses, true)} eclissi, ${vowelNumber(loops) ? 'gli' : 'i'} ${number(loops)} moti retrogradi di Mercurio e i pianeti lenti. Scegli un mese.`,
+  plateRest: (eclipses, loops) => `Il cielo del 2027: ${number(eclipses, true)} eclissi e ${loops === 1 ? 'un moto retrogrado' : `${number(loops)} moti retrogradi`} di Mercurio. Scegli un mese per vederne le date.`,
 
   // ── The example January in the hero ──────────────────────────────────
   specimenChip: 'Un esempio',
-  specimenKicker: 'Dall’almanacco',
   specimenLabel: 'Un gennaio 2027 di esempio, dall’almanacco',
+  specimenFocus: 'Buoni per cominciare qualcosa di nuovo.',
+  specimenReset: 'Buoni per riposare e fare il punto.',
+  specimenTurn: 'Punto di svolta',
   specimenBasis: (signs, confidence) => `${signs}. ${Y.confidence(confidence)}.`,
 
   // ── The rest of the year ─────────────────────────────────────────────
   appendixTitle: 'Il resto del 2027',
   appendixLede: 'Le date che condividiamo tutti da febbraio a dicembre, secondo il tuo orologio.',
-  chaptersLede: 'Il tuo gennaio contiene il tuo ritmo, i punti di svolta che toccano il tuo tema, i tuoi giorni di slancio e di pausa e una domanda per il mese. Sotto ogni mese trovi le date che condividiamo tutti, per giorno UTC; dentro il tuo almanacco passano al tuo orologio.',
-  chapterOpen: 'Il tuo: aprilo qui sopra',
+  chaptersLede: 'Le date che condividiamo tutti nel 2027, mese per mese e per giorno UTC. Dentro il tuo almanacco passano al tuo orologio.',
+  chapterJanuary: 'Nel tuo almanacco, gennaio contiene anche il tuo ritmo, i tuoi giorni di slancio e di pausa, i punti di svolta che toccano il tuo tema e una domanda per il mese.',
+  chapterOpen: 'Apri il tuo gennaio',
   chapterQuiet: 'Un mese tranquillo nel cielo condiviso.',
 
   // ── The page's questions ─────────────────────────────────────────────
@@ -445,7 +447,7 @@ const WORDS: AlmanacWords = {
       q: 'I miei dati di nascita lasciano questo dispositivo?',
       a: 'No. Il tuo almanacco viene calcolato su questo dispositivo, da un tema salvato in questo browser o dai dati che scrivi. I tuoi dati di nascita non vengono inviati, né conservati, né messi in un link.',
     },
-    { q: 'E se non conosco la mia ora di nascita?', a: `Aprilo con la sola data di nascita. ${Y.unknownTime}` },
+    { q: 'E se non conosco la mia ora di nascita?', a: `Lascia vuota l’ora: bastano una data e un luogo di nascita. ${Y.unknownTime}` },
     {
       q: 'Posso stamparlo o aggiungerlo al mio calendario?',
       a: 'Sì. Stampalo o salvalo come PDF dal tuo browser, impaginato per la carta bianca: la copertina, poi gennaio su una pagina tutta sua, infine le date che il resto dell’anno condivide. Il file di calendario porta nella tua app di calendario il ritmo di gennaio, i suoi giorni di slancio, i giorni di pausa e i punti di svolta. Nessuno dei due riporta data, ora o luogo di nascita.',
@@ -548,16 +550,24 @@ const WORDS: AlmanacWords = {
   // ── The page around the almanac ──────────────────────────────────────
   chaptersTitle: 'I dodici capitoli',
   methodTitle: 'Come nasce l’almanacco',
-  methodIntro: [
-    'L’almanacco legge, per un solo tema, tre calcoli che il sito pubblica già: ',
-    { to: 'year-score', text: 'il punteggio dell’anno che viene' },
-    ' per il ritmo di ogni mese, ',
-    { to: 'year-sky', text: 'Il tuo cielo del 2027' },
-    ' per i punti di svolta, e ',
-    { to: 'good-days', text: 'la ricerca dei giorni favorevoli' },
-    ' per i giorni di slancio e di pausa.',
-  ] as AlmanacLinkedText,
-  methodTakeaway: 'Ogni mese si apre con una conclusione semplice. I pianeti che ci stanno dietro sono a un tocco di distanza, sotto «Il cielo dietro il mese», per chi vuole controllare il calcolo.',
+  methodLede: 'Tre calcoli che il sito pubblica già, letti per un solo tema. Ogni mese si apre con una conclusione semplice, e i pianeti che ci stanno dietro sono a un tocco di distanza.',
+  methodSteps: [
+    {
+      title: 'Il ritmo di ogni mese',
+      text: 'Da 0 a 10, quanto del cielo aiuta il tuo tema in quel mese e quanto lo mette sotto pressione.',
+      from: ['Dal ', { to: 'year-score', text: 'punteggio dell’anno che viene' }],
+    },
+    {
+      title: 'I tuoi punti di svolta',
+      text: 'Le date in cui i pianeti più lenti dell’anno raggiungono i punti del tuo tema natale.',
+      from: ['Dalla pagina ', { to: 'year-sky', text: 'Il tuo cielo del 2027' }],
+    },
+    {
+      title: 'Giorni di slancio e di pausa',
+      text: 'I giorni che la tradizione favorisce per cominciare, e quelli che tiene per concludere e riposare.',
+      from: ['Dalla ', { to: 'good-days', text: 'ricerca dei giorni favorevoli' }],
+    },
+  ],
   methodMoreTitle: 'Da dove vengono le date',
   methodMore: [
     'I cambi di segno e le stazioni retrograde del cielo condiviso hanno gli stessi orari che riportano le pagine degli eventi del sito.',

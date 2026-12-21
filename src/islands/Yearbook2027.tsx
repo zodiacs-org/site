@@ -134,6 +134,7 @@ import StoryCardShare from '../components/StoryCardShare';
 import AlmanacEmblemPrint, { type EmblemMarks } from '../components/yearbook/AlmanacEmblemPrint';
 import CadenceRibbon, { type RibbonMonth } from '../components/yearbook/CadenceRibbon';
 import ChapterCrest from '../components/yearbook/ChapterCrest';
+import PaceMeter from '../components/yearbook/PaceMeter';
 import CoverPlate from '../components/yearbook/CoverPlate';
 import CoverShare from '../components/yearbook/CoverShare';
 import RhythmStrip from '../components/yearbook/RhythmStrip';
@@ -230,6 +231,11 @@ function goToMonth(index: number) {
   target?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
 }
 
+/** The cover's italic, asked for as the reader begins, so the cover arrives in its own face and nothing shifts as it loads. */
+function warmCoverFace() {
+  void document.fonts?.load('italic 400 20px "EB Garamond"').catch(() => {});
+}
+
 /** The chooser's first field, or its open button: where the hero's button and an opened gift bring the reader. */
 function focusChooser(scroll: boolean) {
   const form = document.querySelector<HTMLFormElement>('[data-yearbook-chooser]');
@@ -282,7 +288,7 @@ const yieldToBrowser = () => new Promise<void>((resolve) => { setTimeout(resolve
 function DayList({ days, empty, kind }: { days: { date: string; when: string; verdict: string | null; reason: string }[]; empty: string; kind: 'focus' | 'reset' }) {
   if (!days.length) return <p class="yb-days__empty">{empty}</p>;
   return <ol class="yb-days__list">{days.map((day) => <li class="yb-day" key={day.date}>
-    <span class={`yb-day__chip yb-day__chip--${kind}`} aria-hidden="true" />
+    <span class={`yb-day__chip yb-day__chip--${kind}`} aria-hidden="true">{Number(day.date.slice(8, 10))}</span>
     <p class="yb-day__when"><time dateTime={day.date}>{day.when}</time>{day.verdict && <span class="yb-day__verdict">{day.verdict}</span>}</p>
     <p class="yb-day__reason">{day.reason}</p>
   </li>)}</ol>;
@@ -332,28 +338,39 @@ export function TurnTrack({ month, turn }: { month: number; turn: Pick<AlmanacTu
 }
 
 /**
- * One open month, as a page of the almanac: its crest, character and pace,
- * its rhythm strip, the takeaway, a card for each turning point, the focus
- * and reset days with the strip's own marks, a question, and the sky behind
- * it. Its reading confidence sits beside the reading's basis, the sky behind
- * the month, never beside its pace. While it is new (data-settle) its crest,
+ * One open month, as a page of the almanac. It opens on one panel that says
+ * the month at a glance: its crest, character and pace, its rhythm strip with
+ * a key to the marks, and the takeaway. Then a card for each turning point,
+ * the focus and reset days wearing the strip's own marks, a question, and the
+ * sky behind it. Its reading confidence sits beside the reading's basis, the
+ * sky behind the month, never beside its pace. While it is new (data-settle) its crest,
  * strip and tracks draw in once (src/styles/yearbook-plate.css).
  */
 export function MonthSpreadView({ month, words: W = ALMANAC_WORDS }: { month: AlmanacMonth; words?: AlmanacWords }) {
   const spread = month.spread!;
   const days = typeof spread.days === 'object' ? spread.days : null;
   const sign = MONTH_SEASON_SIGNS[month.index];
+  // The strip sets a planet's glyph over each turning point's day: the key borrows the first one.
+  const marked = spread.turns.find((turn) => turn.date?.startsWith(month.key));
   return <section class="yb-month" aria-labelledby={`yb-month-${month.key}`} data-character={spread.character} data-settle style={`--crest:var(--sign-${sign});--crest-ink:${SEASON_INKS[sign]}`}>
+    <div class="yb-month__opening">
     <header class="yb-month__head">
       <p class="yb-month__running" aria-hidden="true"><span>{W.runningHead}</span><span>{W.monthTitle(month.name)}</span></p>
       <ChapterCrest index={month.index} title={W.monthTitle(month.name)} titleId={`yb-month-${month.key}`} season={W.season(sign)} />
       <div class="yb-month__line">
         <p class="yb-month__character">{W.character[spread.character]}</p>
         <p class="yb-month__pace">{W.pace(W.decimal(spread.score.toFixed(1)))}</p>
+        <PaceMeter score={spread.score} />
       </div>
     </header>
     <RhythmStrip month={month.index} focus={days?.focus ?? []} reset={days?.reset ?? []} turns={spread.turns} />
+    <ul class="yb-strip-key" aria-hidden="true">
+      {Boolean(days?.focus.length) && <li><span class="yb-mark yb-mark--focus" />{W.stripKey.focus}</li>}
+      {Boolean(days?.reset.length) && <li><span class="yb-mark yb-mark--reset" />{W.stripKey.reset}</li>}
+      {marked && <li style={`--turn:var(--sign-${PLANET_SIGN[marked.body] ?? sign})`}><span class="yb-mark yb-mark--turn"><PlanetGlyph body={marked.body} size={14} /></span>{W.stripKey.turn}</li>}
+    </ul>
     <p class="yb-month__takeaway">{spread.takeaway}</p>
+    </div>
 
     <div class="yb-month__block">
       <h3>{W.turnsTitle}</h3>
@@ -371,12 +388,12 @@ export function MonthSpreadView({ month, words: W = ALMANAC_WORDS }: { month: Al
     </div>
 
     <div class="yb-month__pair">
-      <div class="yb-month__block">
+      <div class="yb-month__block yb-month__days" data-kind="focus">
         <h3>{W.focusTitle}</h3>
         <p class="yb-month__lede">{W.focusLede}</p>
         {spread.days === 'failed' ? <p class="yb-days__empty">{W.daysFailed}</p> : days && <DayList days={days.focus} empty={W.focusEmpty} kind="focus" />}
       </div>
-      <div class="yb-month__block">
+      <div class="yb-month__block yb-month__days" data-kind="reset">
         <h3>{W.resetTitle}</h3>
         <p class="yb-month__lede">{W.resetLede}</p>
         {spread.days === 'failed' ? <p class="yb-days__empty">{W.daysFailed}</p> : days && <DayList days={days.reset} empty={W.resetEmpty} kind="reset" />}
@@ -513,19 +530,19 @@ export function AlmanacBook({ edition, sky, dedication, onDedication, status, on
     </nav>
 
     <div class="yb-overview">
-      {edition.highlights.length > 0 && <div class="yb-overview__block">
+      {edition.highlights.length > 0 && <div class="yb-overview__block yb-overview__brief">
         <h3>{W.briefTitle}</h3>
         <ol class="yb-brief">{edition.highlights.map((item) => <li key={item.key}>
-          <PlanetGlyph body={item.body} size={16} class="yb-glyph" />
-          <span>{item.title}</span>
+          <PlanetGlyph body={item.body} size={18} class="yb-glyph" />
+          <span class="yb-brief__title">{item.title}</span>
           <span class="yb-brief__when">{item.when}</span>
         </li>)}</ol>
       </div>}
-      {edition.allYear.length > 0 && <div class="yb-overview__block">
+      {edition.allYear.length > 0 && <div class="yb-overview__block yb-overview__all">
         <h3>{W.allYearTitle}</h3>
-        <ul class="yb-allyear">{edition.allYear.map((item) => <li key={item.key}><PlanetGlyph body={item.body} size={16} class="yb-glyph" /> {item.line}</li>)}</ul>
+        <ul class="yb-allyear">{edition.allYear.map((item) => <li key={item.key}><PlanetGlyph body={item.body} size={18} class="yb-glyph" /> <span>{item.line}</span></li>)}</ul>
       </div>}
-      <div class="yb-overview__block">
+      <div class="yb-overview__block yb-overview__pace">
         <h3>{W.paceTitle}</h3>
         <p class="yb-month__lede">{edition.unlocked ? W.paceLede : W.paceLedeJanuary}</p>
         <CadenceRibbon months={ribbonMonths(edition, W)} eclipses={sky.eclipses} loops={sky.loops} onPick={goToMonth} words={W} />
@@ -677,6 +694,8 @@ export default function Yearbook2027({ locale = 'en', eclipses, ingresses, retro
     clearGiftPrint.current?.();
     returnWait.current?.cancel();
   }, []);
+
+  useEffect(() => { if (entering) warmCoverFace(); }, [entering]);
 
   // The hero's button jumps to the chooser by itself; once the island runs, the same click opens the birth details too.
   useEffect(() => {
@@ -830,6 +849,7 @@ export default function Yearbook2027({ locale = 'en', eclipses, ingresses, retro
   }
 
   function submit(event: Event) {
+    warmCoverFace();
     event.preventDefault();
     if (busy) return;
     choose();

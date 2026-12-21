@@ -21,7 +21,7 @@ import { yearSkyWords } from '../year-sky/copy';
 import type { ScorePoint, SlowPlanet } from '../year-score/core';
 import type { DriverTone } from '../year-score/reading';
 import type { ScoreTier } from '../year-score/tier';
-import { defineAlmanacWords, type AlmanacLead, type AlmanacLinkedText, type AlmanacWords, type MonthCharacter } from './copy';
+import { defineAlmanacWords, type AlmanacLead, type AlmanacWords, type MonthCharacter } from './copy';
 import { dayLanguage, type DayAspect, type DayClock, type DayEclipse, type DayTemplates, type MoonCourse, type MoonWhen } from './day-words';
 
 const Y = yearSkyWords('fr');
@@ -298,17 +298,17 @@ const WORDS: AlmanacWords = {
   pageDescription: 'Ton almanach 2027, à partir de ton thème astral\u202F: les jours porteurs, les tournants et les jours de pause de janvier, avec un fichier de calendrier et une édition à imprimer, calculés dans ton navigateur.',
   kicker: 'L’almanach 2027',
   heroTitle: 'Ton almanach 2027',
-  heroLede: 'Un calendrier personnel pour janvier 2027\u202F: les jours pour commencer quelque chose, les tournants qui touchent ton thème et les jours pour ralentir et faire le point. Il se lit dans ton propre thème astral et se calcule dans ton navigateur, pour ton application de calendrier ou pour le papier.',
-  heroCta: 'Ton janvier 2027, gratuit et calculé dans ton navigateur',
+  heroLede: 'Un calendrier personnel pour janvier 2027\u202F: tes jours pour commencer quelque chose, tes jours pour te reposer et les tournants entre les deux. Il se lit dans ton thème astral et se calcule dans ton navigateur.',
+  heroCta: 'Ouvre gratuitement ton janvier 2027',
   noscript: 'L’almanach se calcule dans la page et a besoin de JavaScript. Les douze chapitres ci-dessous fonctionnent sans.',
 
   // ── Whose year ───────────────────────────────────────────────────────
-  chooserTitle: 'L’année de qui\u202F?',
+  chooserTitle: 'De qui ouvrons-nous l’année\u202F?',
   chooserSaved: 'Thème enregistré',
   savedLede: (name) => (name ? `Avec ton thème enregistré, ${name}.` : 'Choisis un de tes thèmes enregistrés.'),
   enterOther: 'Saisir d’autres données de naissance',
   useSaved: 'Utiliser un thème enregistré',
-  enterLede: 'Saisis une date de naissance, puis l’heure et le lieu si tu les connais, pour ouvrir l’année de ce thème.',
+  enterLede: 'Il te faut une date et un lieu de naissance. Ajoute aussi l’heure de naissance si tu la connais.',
   enterButton: 'Saisir des données de naissance',
   open: 'Ouvrir janvier',
   openFull: 'Ouvrir mon 2027',
@@ -397,6 +397,7 @@ const WORDS: AlmanacWords = {
   character: { focus: 'Un mois porteur', balanced: 'Un mois équilibré', reset: 'Un mois de pause' } as Record<MonthCharacter, string>,
   pace: (score) => `Rythme ${score} sur 10`,
   turnsTitle: 'Tournants',
+  stripKey: { focus: 'Jour porteur', reset: 'Jour de pause', turn: 'Tournant' },
   turnsEmpty: 'Rien de grand ne touche ton thème ce mois-ci. Le ciel partagé compte toujours.',
   sharedTag: 'Ciel partagé',
   focusTitle: 'Jours porteurs',
@@ -416,19 +417,22 @@ const WORDS: AlmanacWords = {
 
   // ── The Meridian Plate ───────────────────────────────────────────────
   plateMonths: 'Les douze mois de 2027',
-  plateRest: (eclipses, loops) => `2027 sur un seul disque\u202F: les douze saisons, ${eclipses === 1 ? 'l’éclipse' : `les ${number(eclipses)} éclipses`}, ${loops === 1 ? 'la rétrogradation' : `les ${number(loops)} rétrogradations`} de Mercure et les planètes lentes. Choisis un mois.`,
+  plateRest: (eclipses, loops) => `Le ciel de 2027\u202F: ${eclipses === 1 ? 'une éclipse' : `${number(eclipses)} éclipses`} et ${loops === 1 ? 'une rétrogradation' : `${number(loops)} rétrogradations`} de Mercure. Choisis un mois pour voir ses dates.`,
 
   // ── The example January in the hero ──────────────────────────────────
   specimenChip: 'Un exemple',
-  specimenKicker: 'Extrait de l’almanach',
   specimenLabel: 'Un exemple de janvier 2027, tiré de l’almanach',
+  specimenFocus: 'Bons pour un nouveau départ.',
+  specimenReset: 'Bons pour se reposer et faire le point.',
+  specimenTurn: 'Tournant',
   specimenBasis: (signs, confidence) => `${signs}. ${Y.confidence(confidence)}.`,
 
   // ── The rest of the year ─────────────────────────────────────────────
   appendixTitle: 'Le reste de 2027',
   appendixLede: 'Les dates que tout le monde partage de février à décembre, à ton heure locale.',
-  chaptersLede: 'Ton janvier contient ton rythme, les tournants qui touchent ton thème, tes jours porteurs et tes jours de pause, et une question pour le mois. Sous chaque mois se trouvent les dates que tout le monde partage, par jour UTC\u202F; dans ton almanach, elles passent à ton heure locale.',
-  chapterOpen: 'Le tien\u202F: ouvre-le plus haut',
+  chaptersLede: 'Les dates que tout le monde partage en 2027, mois par mois et par jour UTC. Dans ton almanach, elles passent à ton heure locale.',
+  chapterJanuary: 'Dans ton almanach, janvier contient aussi ton rythme, tes jours porteurs et tes jours de pause, les tournants qui touchent ton thème et une question pour le mois.',
+  chapterOpen: 'Ouvre ton janvier',
   chapterQuiet: 'Un mois calme dans le ciel partagé.',
 
   // ── The page's questions ─────────────────────────────────────────────
@@ -441,7 +445,7 @@ const WORDS: AlmanacWords = {
       q: 'Mes données de naissance quittent-elles cet appareil\u202F?',
       a: 'Non. Ton almanach est calculé sur cet appareil, à partir d’un thème enregistré dans ce navigateur ou des données que tu saisis. Tes données de naissance ne sont ni envoyées, ni conservées, ni mises dans un lien.',
     },
-    { q: 'Et si je ne connais pas mon heure de naissance\u202F?', a: `Ouvre-le avec la date de naissance seule. ${Y.unknownTime}` },
+    { q: 'Et si je ne connais pas mon heure de naissance\u202F?', a: `Laisse l’heure vide\u202F: une date et un lieu de naissance suffisent. ${Y.unknownTime}` },
     {
       q: 'Puis-je l’imprimer ou l’ajouter à mon calendrier\u202F?',
       a: 'Oui. Imprime-le ou enregistre-le en PDF depuis ton navigateur. La mise en page est pensée pour du papier blanc\u202F: la couverture, puis janvier sur sa propre page, puis les dates que partage le reste de l’année. Le fichier de calendrier met dans ton application de calendrier le rythme de janvier, ses jours porteurs, ses jours de pause et ses tournants. Aucun des deux ne contient de date, d’heure ou de lieu de naissance.',
@@ -543,16 +547,24 @@ const WORDS: AlmanacWords = {
   // ── The page around the almanac ──────────────────────────────────────
   chaptersTitle: 'Les douze chapitres',
   methodTitle: 'Comment l’almanach est fait',
-  methodIntro: [
-    'L’almanach lit, pour un seul thème, trois calculs que le site publie déjà\u202F: ',
-    { to: 'year-score', text: 'le Score de l’année' },
-    ' pour le rythme de chaque mois, ',
-    { to: 'year-sky', text: 'Ton ciel de 2027' },
-    ' pour les tournants, et ',
-    { to: 'good-days', text: 'l’outil Bons jours' },
-    ' pour les jours porteurs et les jours de pause.',
-  ] as AlmanacLinkedText,
-  methodTakeaway: 'Chaque mois s’ouvre sur une conclusion simple. Les planètes qui sont derrière se trouvent un appui plus loin, sous «\u202FLe ciel derrière le mois\u202F», pour qui veut vérifier le calcul.',
+  methodLede: 'Trois calculs que le site publie déjà, lus pour un seul thème. Chaque mois s’ouvre sur une conclusion simple, et les planètes qui sont derrière se trouvent un appui plus loin.',
+  methodSteps: [
+    {
+      title: 'Le rythme de chaque mois',
+      text: 'De 0 à 10, la part du ciel qui aide ton thème ce mois-là et celle qui pèse sur lui.',
+      from: ['D’après ', { to: 'year-score', text: 'le Score de l’année' }],
+    },
+    {
+      title: 'Tes tournants',
+      text: 'Les dates où les planètes les plus lentes de l’année atteignent les points de ton propre thème astral.',
+      from: ['D’après ', { to: 'year-sky', text: 'Ton ciel de 2027' }],
+    },
+    {
+      title: 'Jours porteurs et jours de pause',
+      text: 'Les jours que la tradition favorise pour commencer, et ceux qu’elle garde pour terminer et se reposer.',
+      from: ['D’après ', { to: 'good-days', text: 'l’outil Bons jours' }],
+    },
+  ],
   methodMoreTitle: 'D’où viennent les dates',
   methodMore: [
     'Les changements de signe et les stations rétrogrades du ciel partagé portent les mêmes heures que les pages d’événements du site.',

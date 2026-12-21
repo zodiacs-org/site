@@ -81,6 +81,13 @@ first, then Origin:
   MCP clients that send no `Origin` (desktop and command-line clients, the
   official SDK client, curl) are unaffected by the Origin rule; the Host rule
   still applies.
+- **Server cards.** The only Origin exception is for the public descriptions at
+  `/mcp/server-card` and `/mcp/de440/server-card` (route values `server-card`
+  and `de440-server-card`). After the Host check, `src/ai-tools/server-card.ts`
+  answers any Origin with `Access-Control-Allow-Origin: *`. Preflight
+  (`OPTIONS`) needs no quota. `GET` and `HEAD` require `ZODIACS_MCP_ENABLED=1`
+  and use the per-address limit. The five origins for protocol requests stay
+  the same.
 
 `ZODIACS_MCP_STAGING_HOST` for a preview deployment:
 

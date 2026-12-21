@@ -11,7 +11,8 @@
  * It serves the runtime production serves at /mcp and /mcp/de440 alike (api/_ai/runtime.mjs, on JPL DE440), with the
  * site's own data files: at /mcp by default, as production's /mcp does, and with --candidate at /mcp/de440, as
  * production's /mcp/de440 does, which names its route and engine in initialize and in its status check. Only the
- * switches decide which tools are listed, draw_tarot among them. For reviewing a change before it is deployed:
+ * switches decide which tools are listed, draw_tarot among them. The card is at /mcp/server-card by default
+ * and /mcp/de440/server-card with --candidate. For reviewing a change before it is deployed:
  *
  *   node scripts/serve-hosted-mcp.mjs 4521               # /mcp, at http://127.0.0.1:4521/mcp
  *   ZODIACS_COVERAGE_ENABLED=1 ZODIACS_TAROT_ENABLED=1 node scripts/serve-hosted-mcp.mjs 4521 --candidate
@@ -43,9 +44,17 @@ export async function serveHostedMcp({ port, candidate, shell = process.env }) {
   const { createAiNodeHandler } = await import('../api/_ai/runtime.mjs');
   const [horoscopeWindow, horoscopeMonths, horoscopeProgram] = await Promise.all([json('../src/data/horoscope-window.json'), json('../src/data/horoscope-months.json'), json('../src/data/horoscope-program.json')]);
   let handle = async () => {};
+  const endpoint = candidate ? '/mcp/de440' : '/mcp';
+  const routes = new Map([
+    [endpoint, candidate ? 'de440' : '1'],
+    [`${endpoint}/server-card`, candidate ? 'de440-server-card' : 'server-card'],
+  ]);
   const server = createServer((request, response) => {
-    // /mcp/de440 reaches the handler as vercel.json's rewrite does: /mcp with the route key.
-    if (candidate) request.url = request.url.replace(/^\/mcp\/de440\/?(?=$|\?)/u, '/mcp?__zodiacs_ai=de440');
+    // As in vercel.json, prepend the destination query and keep duplicate keys for the handler to reject.
+    const [pathname, search] = request.url.split(/\?(.*)/su);
+    const route = routes.get(pathname.replace(/\/$/u, ''));
+    if (!route) { response.statusCode = 404; response.end(); return; }
+    request.url = `/api/compatibility?__zodiacs_ai=${route}${search ? `&${search}` : ''}`;
     void handle(request, response);
   });
   await new Promise((done) => server.listen(port, '127.0.0.1', done));

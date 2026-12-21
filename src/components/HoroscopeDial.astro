@@ -1,0 +1,452 @@
+---
+/**
+ * The phone's way into the daily horoscopes: the twelve paintings, the twelve
+ * discs on a curve beneath them, and the day's reading for the disc in the
+ * middle. One swipe moves all three. Wide screens keep the list on the page.
+ *
+ * It opens on the reader's own sign when this device knows it, else on the
+ * sign of the season. Without its script it shows that sign and no dial; the
+ * twelve links under it stay the direct way to every reading.
+ *
+ * Pictures: the season's painting is the same for everyone and loads with the
+ * page. A reader whose sign is known fetches all twelve, always in zodiac
+ * order, so the request says nothing about which one is theirs. Everyone else
+ * fetches a painting as the dial comes near it. The twelve discs wait until the
+ * season's painting is on the screen, so on a slow connection it comes first.
+ */
+import EditionText from './EditionText.astro';
+import SignIcon from './SignIcon.astro';
+import { dialReading } from '../lib/horoscope-dial';
+import type { HoroscopeProgram, HoroscopeSign } from '../lib/horoscope-program';
+import { SIGN_ART_AVIF_MEDIA, SIGN_ART_SIZE, signArtAvifSrcset, signArtSrcset } from '../lib/sign-art';
+import { signDateRange } from '../lib/sign-display';
+import { SIGNS } from '../lib/signs';
+import { SUN_SIGN_READING_CONFIDENCE_LABEL } from '../lib/sun-sign-reading-confidence';
+
+interface Props {
+  program: HoroscopeProgram;
+  /** The sign of the season: where a reader we know nothing about starts. */
+  season: HoroscopeSign;
+}
+
+const { program, season } = Astro.props;
+const editionDate = program.anchorDate;
+const cards = SIGNS.map((sign) => ({ sign, ...dialReading(program, sign.slug) }));
+// Every reading says what it starts from; if one ever does not, the line goes for all twelve.
+const topics = cards.every(({ topic }) => topic);
+const PHONE = '(max-width: 919.5px)';
+// The wall crops a painting drawn somewhat wider than the phone. Asking for a hair under the phone's own
+// width gives a 3x screen the largest file all the same. It spares a 1.75x one, 721 pixels across, the size
+// above 720, which is half as heavy again and on a slow connection holds up the first screen.
+const sizes = '99vw';
+const slugs = SIGNS.map((sign) => sign.slug);
+---
+<div class="horo-dial" data-horo-dial data-season={season}>
+  <div class="horo-dial__view">
+    <div class="horo-dial__wall" aria-hidden="true">
+      {SIGNS.map((sign) => {
+        const set = sign.slug === season ? 'srcset' : 'data-srcset';
+        return (
+          <picture data-sign={sign.slug} style={`--sign:${sign.hue}`}>
+            <source media={`${PHONE} and ${SIGN_ART_AVIF_MEDIA}`} type="image/avif" sizes={sizes} {...{ [set]: signArtAvifSrcset(sign.slug) }} />
+            <source media={PHONE} type="image/webp" sizes={sizes} {...{ [set]: signArtSrcset(sign.slug) }} />
+            <img alt="" width={SIGN_ART_SIZE.width} height={SIGN_ART_SIZE.height} decoding="async" draggable="false" fetchpriority={sign.slug === season ? 'high' : undefined} />
+          </picture>
+        );
+      })}
+    </div>
+    <div class="horo-dial__scroll" data-dial-scroll>
+      <div class="horo-dial__strip" role="tablist" aria-label="Choose a sign">
+        {SIGNS.map((sign, index) => (
+          <button
+            type="button"
+            role="tab"
+            id={`dial-${sign.slug}`}
+            class="horo-dial__disc"
+            style={`--i:${index}`}
+            aria-label={sign.name}
+            aria-controls={`reading-${sign.slug}`}
+            aria-selected="false"
+            tabindex="-1"
+          >
+            <SignIcon sign={sign.slug} size={50} loading="eager" fetchPriority="low" webpOnly deferred />
+          </button>
+        ))}
+      </div>
+    </div>
+  </div>
+  <script is:inline define:vars={{ slugs, season }}>
+    // Before the first paint: turn the dial to its first sign, and for a
+    // remembered one ask for the pictures, all twelve whichever it is.
+    (() => {
+      const own = document.documentElement.getAttribute('data-your-sign');
+      document.querySelector('[data-dial-scroll]').scrollLeft = 64 * slugs.indexOf(own || season);
+      if (own) for (const source of document.querySelectorAll('.horo-dial__wall source[data-srcset]')) {
+        source.srcset = source.dataset.srcset;
+        source.removeAttribute('data-srcset');
+      }
+      // Then the discs: once the season's painting has been drawn, or if it
+      // never comes. A wide screen has no painting and fetches no discs.
+      const painting = document.querySelector(`.horo-dial__wall [data-sign="${season}"] img`);
+      const discs = () => {
+        for (const disc of document.querySelectorAll('.horo-dial__strip [data-src]')) {
+          disc.src = disc.dataset.src;
+          disc.removeAttribute('data-src');
+        }
+      };
+      const drawn = () => painting.decode().catch(() => {}).then(() => requestAnimationFrame(() => requestAnimationFrame(discs)));
+      if (painting.naturalWidth) drawn();
+      else painting.addEventListener('load', drawn, { once: true });
+      addEventListener('load', () => { if (painting.currentSrc && !painting.naturalWidth) discs(); });
+    })();
+  </script>
+
+  <div class="horo-dial__note">
+    <span class="horo-dial__find">Swipe or tap to find your sign</span>
+    <span class="horo-dial__own">Your sign</span>
+    <button type="button" class="horo-dial__back" data-dial-back>Back to <span data-dial-own></span></button>
+  </div>
+
+  {topics && (
+    <p class="horo-dial__about" aria-hidden="true">
+      <EditionText current="Today is about" editionDate={editionDate} />
+      <span class="horo-dial__drum"><span data-dial-drum>
+        {cards.map(({ sign, topic }) => <b style={`--sign:${sign.hue}`}>{topic}</b>)}
+      </span></span>
+    </p>
+  )}
+
+  <div class="horo-dial__readings">
+    {cards.map(({ sign, topic, line, why }) => (
+      <div
+        class="horo-dial__sign"
+        id={`reading-${sign.slug}`}
+        role="tabpanel"
+        aria-labelledby={`dial-${sign.slug}`}
+        data-sign={sign.slug}
+        style={`--sign:${sign.hue}`}
+      >
+        <header>
+          <h2>{sign.name}</h2>
+          <p>{signDateRange(sign)}</p>
+        </header>
+        {topics && <p class="sr-only"><EditionText current={`Today is about ${topic}.`} editionDate={editionDate} /></p>}
+        <p class="horo-dial__line"><EditionText current={line} editionDate={editionDate} /></p>
+        <a class="btn btn--primary" href={`/horoscopes/${sign.slug}/`}>Read the full horoscope<span class="sr-only"> for {sign.name}</span></a>
+        <nav aria-label={`More for ${sign.name}`}>
+          <a href={`/horoscopes/${sign.slug}/weekly/`}>Weekly</a>
+          <a href={`/horoscopes/${sign.slug}/monthly/`}>Monthly</a>
+          <a href={`/horoscopes/${sign.slug}/love/`}>Love</a>
+        </nav>
+        <p class="horo-dial__why">
+          {topics && <EditionText current={why!} editionDate={editionDate} />} {SUN_SIGN_READING_CONFIDENCE_LABEL}.<wbr />
+        </p>
+      </div>
+    ))}
+  </div>
+</div>
+
+<script>
+  import { DIAL_STEP, discAt, paintingAt } from '../lib/horoscope-dial';
+
+  const root = document.documentElement;
+  const dial = document.querySelector<HTMLElement>('[data-horo-dial]')!;
+  const scroll = dial.querySelector<HTMLElement>('[data-dial-scroll]')!;
+  const tabs = [...dial.querySelectorAll<HTMLElement>('[role="tab"]')];
+  const discs = tabs.map((tab) => tab.firstElementChild as HTMLElement);
+  const paintings = [...dial.querySelectorAll<HTMLElement>('.horo-dial__wall picture')];
+  const readings = [...dial.querySelectorAll<HTMLElement>('.horo-dial__sign')];
+  const drum = dial.querySelector<HTMLElement>('[data-dial-drum]');
+  const slugs = readings.map((reading) => reading.dataset.sign!);
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+  const last = slugs.length - 1;
+
+  /** The reader's own sign. A remembered one is theirs from the first frame; a saved chart can name another. */
+  let own = '';
+  /** Where the page itself put the dial. Anywhere else, the reader has turned it. */
+  let opening = slugs.indexOf(root.dataset.yourSign ?? dial.dataset.season!);
+  let at = opening;
+  let shown = -1;
+  let touched = false;
+  let frame = 0;
+
+  function load(index: number) {
+    for (const source of paintings[index]?.querySelectorAll<HTMLSourceElement>('source[data-srcset]') ?? []) {
+      source.srcset = source.dataset.srcset!;
+      source.removeAttribute('data-srcset');
+    }
+  }
+  const loadNear = (index: number) => [0, 1, -1, 2, -2].forEach((step) => load(index + step));
+
+  function claim(sign: string) {
+    own = sign;
+    if (own) dial.querySelector('[data-dial-own]')!.textContent = tabs[slugs.indexOf(own)].getAttribute('aria-label');
+  }
+
+  function note() {
+    dial.dataset.note = !own ? 'find' : slugs[shown] === own ? 'own' : 'back';
+  }
+
+  function show(index: number) {
+    if (index === shown) return;
+    shown = index;
+    tabs.forEach((tab, i) => {
+      tab.setAttribute('aria-selected', String(i === index));
+      tab.tabIndex = i === index ? 0 : -1;
+    });
+    readings.forEach((reading, i) => reading.toggleAttribute('data-on', i === index));
+    // Someone may have turned it before this script ran.
+    if (index !== opening) touched = true;
+    if (touched) loadNear(index);
+    note();
+  }
+
+  function paint() {
+    frame = 0;
+    // Wide screens do not draw the dial; it keeps its place for when they narrow.
+    if (!scroll.clientWidth) return;
+    const left = scroll.scrollLeft;
+    at = Math.min(last, Math.max(0, left / DIAL_STEP));
+    discs.forEach((disc, i) => {
+      const { y, scale, opacity } = discAt(i * DIAL_STEP - left);
+      disc.style.transform = `translate3d(0,${y.toFixed(1)}px,0) scale(${scale.toFixed(3)})`;
+      disc.style.opacity = opacity.toFixed(2);
+    });
+    paintings.forEach((painting, i) => {
+      const part = paintingAt(i, at);
+      painting.style.opacity = part.toFixed(3);
+      painting.style.visibility = part ? 'visible' : 'hidden';
+    });
+    if (drum) drum.style.transform = `translate3d(0,${(-1.4 * at).toFixed(3)}em,0)`;
+    show(Math.round(at));
+    dial.dataset.live = '';
+  }
+
+  function turn(index: number, smooth = false) {
+    const glide = smooth && !still.matches;
+    at = Math.min(last, Math.max(0, index));
+    scroll.scrollTo({ left: at * DIAL_STEP, behavior: glide ? 'smooth' : 'auto' });
+    if (!glide) paint();
+  }
+
+  function touch() {
+    if (touched) return;
+    touched = true;
+    loadNear(shown);
+  }
+
+  /**
+   * Whether this device keeps anything of its reader's. Only the names of its keys are looked at. A chart carried here
+   * from the page before has none left once it has been received (visit-navigation.js).
+   */
+  function kept() {
+    if (root.dataset.yourSign || window.zodiacsVisit) return true;
+    try {
+      return Object.keys(localStorage).includes('zodiacs.profile.v1')
+        || Object.keys(sessionStorage).some((key) => key.startsWith('zodiacs.visit-chart.v1.'));
+    } catch {
+      return false;
+    }
+  }
+
+  let code: Promise<typeof import('../lib/dial-sign')> | undefined;
+  /**
+   * Turns to the sign in the reader's own chart, where there is one. The code that reads a chart is fetched only where
+   * something is kept, a sign or a chart alike: in everyone's way, it would hold up the painting.
+   */
+  async function personalize() {
+    let found: string | null = '';
+    try {
+      if (code || kept()) found = await (await (code ??= import('../lib/dial-sign'))).chartSign();
+    } catch {
+      // The dial opens without it, and the next change to the chart asks again (in Safari only once the page is
+      // opened again: it remembers a module that failed).
+      code = undefined;
+    }
+    const next = found || (root.dataset.yourSign ?? '');
+    // Keep the space empty while the account check is in flight.
+    if (!next && found === null && root.hasAttribute('data-horo-wait')) return;
+    root.removeAttribute('data-horo-wait');
+    if (next === own) return;
+    // A reading that is taken away goes at once; a reader who has turned the dial keeps their place.
+    const leave = !touched || slugs[shown] === own;
+    claim(next);
+    if (own) slugs.forEach((_, i) => load(i));
+    if (leave) {
+      touched = false;
+      opening = slugs.indexOf(own || dial.dataset.season!);
+      turn(opening);
+    }
+    note();
+  }
+
+  scroll.addEventListener('scroll', () => { frame ||= requestAnimationFrame(paint); }, { passive: true });
+  for (const type of ['pointerdown', 'wheel', 'focusin']) scroll.addEventListener(type, touch, { passive: true });
+  scroll.addEventListener('click', (event) => {
+    const index = tabs.indexOf((event.target as Element).closest<HTMLElement>('[role="tab"]')!);
+    if (index < 0) return;
+    loadNear(index);
+    turn(index, true);
+  });
+  scroll.addEventListener('keydown', (event) => {
+    // With Alt, Ctrl or Cmd these keys are the browser's own.
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const to = { ArrowRight: shown + 1, ArrowLeft: shown - 1, Home: 0, End: last }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    turn(to);
+    tabs[shown].focus({ preventScroll: true });
+  });
+  dial.querySelector('[data-dial-back]')!.addEventListener('click', () => {
+    // The button goes once it has worked, so the focus moves on to the sign first.
+    const home = slugs.indexOf(own);
+    tabs[home].focus({ preventScroll: true });
+    turn(home, true);
+  });
+  claim(root.dataset.yourSign ?? '');
+  // Start from where the dial stands; a swipe may have come before this script.
+  if (scroll.clientWidth) at = scroll.scrollLeft / DIAL_STEP;
+  // Runs once at the start, then when a wide window narrows to the dial, which
+  // has forgotten its place by then.
+  new ResizeObserver(() => {
+    if (!scroll.clientWidth) return;
+    if (Math.abs(scroll.scrollLeft - at * DIAL_STEP) > 1) turn(Math.round(at));
+    else paint();
+  }).observe(scroll);
+
+  for (const type of ['zodiacs:profile-access', 'zodiacs:profile', 'zodiacs:visit-chart']) window.addEventListener(type, personalize);
+  void personalize();
+  // Back on a page the browser had kept: a sign may have been remembered on another one since.
+  window.addEventListener('pageshow', (event) => {
+    if (!event.persisted) return;
+    let sign: string | null = null;
+    try { sign = localStorage.getItem('zodiacs:today-sun-sign:v1'); } catch { /* Nothing is remembered here. */ }
+    if (sign && slugs.includes(sign)) root.dataset.yourSign = sign;
+    else delete root.dataset.yourSign;
+    void personalize();
+  });
+</script>
+
+<style>
+  .horo-dial { display: none; }
+
+  @media screen and (max-width: 919.5px) {
+    .horo-dial {
+      /* Tall enough for the sign's name under the bar, in large text too. */
+      --wall: clamp(14.5rem, 42svh, max(420px, 14.5rem));
+      --row: 90px;
+      position: relative;
+      display: block;
+      /* Edge to edge. The picture starts behind the bar at the top, so each figure stands clear below it. */
+      margin: calc(-1 * var(--nav-space)) min(-20px, calc((744px - 100vw) / 2)) 0;
+      text-align: center;
+    }
+    :global(html[data-horo-wait]) .horo-dial * { visibility: hidden !important; }
+    /* A reader with a sign of their own has the page to themselves; everyone else keeps the round Guide button, clear of the links. */
+    :global(body:has(.horo-dial[data-note]:not([data-note='find'])) .zguide-launcher) { display: none; }
+
+    .horo-dial__view { position: relative; container-type: inline-size; height: calc(var(--wall) + var(--row)); }
+    .horo-dial__view::after { content: ''; position: absolute; bottom: 4px; left: 50%; width: 1px; height: 12px; background: var(--ink-3); pointer-events: none; }
+    .horo-dial__wall {
+      position: absolute;
+      inset: 0 0 var(--row);
+      overflow: hidden;
+      mask-image: linear-gradient(to top, transparent 4%, rgb(0 0 0 / 0.26) 22%, #000 54%);
+    }
+    .horo-dial__wall::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgb(6 7 9 / 0.8), rgb(6 7 9 / 0.7) calc(var(--nav-space) + 24px), transparent calc(var(--nav-space) + 72px)); }
+    .horo-dial__wall picture { position: absolute; inset: 10px 0 -10px; visibility: hidden; background: color-mix(in oklab, var(--sign) 24%, var(--void-1)); }
+    .horo-dial__wall img { display: block; width: 100%; height: 100%; object-fit: cover; }
+
+    .horo-dial__scroll {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      align-items: flex-end;
+      overflow: auto hidden;
+      scroll-snap-type: x mandatory;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+    }
+    .horo-dial__scroll::-webkit-scrollbar { display: none; }
+    .horo-dial__strip { display: flex; flex: none; height: var(--row); padding-inline: calc(50vw - 32px); padding-inline: calc(50cqw - 32px); }
+    .horo-dial__disc {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 64px;
+      height: 80px;
+      padding: 0;
+      border: 0;
+      background: none;
+      scroll-snap-align: center;
+      touch-action: manipulation;
+      -webkit-tap-highlight-color: transparent;
+      cursor: pointer;
+    }
+    /* Where the script will put each disc (discAt in horoscope-dial.ts), so nothing moves when it starts. */
+    .horo-dial__disc > :global(.sign-icon) {
+      --x: calc((var(--i) - var(--at)) * 64);
+      --away: max(var(--x), -1 * var(--x));
+      opacity: calc(1 - min(0.62, var(--away) / 300));
+      transform: translateY(calc(min(31, 0.0042 * var(--x) * var(--x)) * 1px)) scale(calc(1.2 - min(0.5, var(--away) / 330)));
+      will-change: transform, opacity;
+      /* Its colour until its picture has come. */
+      background: radial-gradient(closest-side, var(--sign) 94%, transparent 96%);
+    }
+    .horo-dial__disc:focus-visible { outline: none; }
+    .horo-dial__disc:focus-visible > :global(.sign-icon) { outline: 2px solid var(--ink-0); outline-offset: 4px; border-radius: 50%; }
+
+    .horo-dial__note { display: grid; place-items: center; min-height: 22px; color: var(--ink-2); font-size: 0.875rem; line-height: 1.3; }
+    .horo-dial__note > * { grid-area: 1 / 1; visibility: hidden; }
+    .horo-dial__back { position: relative; padding: 0; border: 0; background: none; color: var(--ink-0); font: inherit; text-decoration: underline; text-decoration-color: var(--hair-3); text-underline-offset: 4px; cursor: pointer; }
+    .horo-dial__back::before { content: ''; position: absolute; inset: -13px -16px; }
+    .horo-dial:not([data-note]) .horo-dial__find,
+    .horo-dial[data-note='find'] .horo-dial__find,
+    .horo-dial[data-note='own'] .horo-dial__own,
+    .horo-dial[data-note='back'] .horo-dial__back { visibility: visible; }
+    :global(html[data-your-sign]) .horo-dial:not([data-note]) .horo-dial__find { visibility: hidden; }
+    :global(html[data-your-sign]) .horo-dial:not([data-note]) .horo-dial__own { visibility: visible; }
+
+    .horo-dial__about { margin: 10px 20px 0; color: var(--ink-1); font: italic 400 1.125rem / 1.35 var(--font-serif); }
+    .horo-dial__drum { display: block; height: 1.4em; overflow: hidden; mask-image: linear-gradient(transparent, #000 26%, #000 80%, transparent); font: 500 min(2.125rem, 8.6vw) / 1.4 var(--font-serif); letter-spacing: -0.01em; }
+    .horo-dial__drum > span { display: block; transform: translateY(calc(var(--at) * -1.4em)); will-change: transform; }
+    .horo-dial__drum b { display: block; height: 1.4em; color: var(--sign); font-weight: 500; white-space: nowrap; }
+
+    /* All twelve readings share these four rows, so the button stays put and nothing under it moves as the dial turns. */
+    .horo-dial__readings { display: grid; grid-template-rows: repeat(4, auto); max-width: 500px; margin: 2px auto 0; padding-inline: 20px; }
+    .horo-dial__sign { display: grid; grid-area: 1 / 1 / span 4; grid-template-rows: subgrid; justify-items: center; visibility: hidden; }
+    .horo-dial__sign[data-on] { visibility: visible; }
+    .horo-dial__sign header { position: absolute; z-index: 1; inset: 0 0 auto; display: grid; grid-template-rows: 1fr 1.6em; row-gap: 7px; align-items: end; height: var(--wall); padding-bottom: 6px; font-size: 0.8125rem; pointer-events: none; }
+    /* On screen through the moment the page hands its sections the web fonts (Base.astro), so these two keep the faces they start in. */
+    .horo-dial__sign header {
+      --font-serif: 'EB Garamond Fallback', 'EB Garamond Fallback Android', 'EB Garamond Fallback Times', 'Iowan Old Style', Georgia, serif;
+      --font-sans: 'Instrument Sans Fallback', 'Instrument Sans Fallback Android', system-ui, -apple-system, sans-serif;
+      font-family: var(--font-sans);
+    }
+    .horo-dial__sign h2 { margin: 0; font: 500 min(3rem, 24vw) / 1 var(--font-serif); letter-spacing: -0.02em; }
+    .horo-dial__sign header p { margin: 0; color: var(--ink-1); font-variant-numeric: tabular-nums; }
+    .horo-dial__line { display: grid; align-content: center; min-height: 2lh; margin: 2px 0 0; color: var(--ink-0); font: 400 1.4375rem / 1.28 var(--font-serif); text-wrap: balance; }
+    .horo-dial__sign .btn { margin-top: 14px; }
+    .horo-dial__sign nav { display: flex; flex-wrap: wrap; gap: 8px; width: min(calc(100vw - 112px), 330px); margin-top: 12px; }
+    .horo-dial__sign nav a { display: grid; flex: 1 0 calc((100% - 16px) / 3); place-items: center; min-height: 44px; border: 1px solid var(--hair-2); border-radius: 28px; color: var(--ink-1); font-size: 0.9375rem; text-decoration: none; }
+    .horo-dial__sign nav a:active { opacity: 0.75; }
+    /* While the page still comes in, these three change with each word and link. Each is drawn once what stands after it is there:
+       the last line ends in a <wbr> for that. (Browsers match :last-child only when the parent is whole.) */
+    .horo-dial__sign > .btn:not(:has(+ nav)), .horo-dial__sign > nav:not(:has(+ p)), .horo-dial__why:not(:has(> wbr)) { visibility: hidden; }
+    .horo-dial__why { max-width: min(calc(100vw - 112px), 42ch); margin: 14px 0 0; color: var(--ink-2); font-size: 0.875rem; line-height: 1.5; text-wrap: balance; }
+  }
+
+  /* On the narrowest phones the sentence and its button keep clear of the round Guide button too. */
+  @media screen and (max-width: 359.5px) {
+    .horo-dial__line, .horo-dial__sign .btn { max-width: calc(100vw - 112px); }
+    .horo-dial__line { font-size: 1.25rem; }
+    .horo-dial__sign .btn { padding-inline: 12px; }
+  }
+
+  /* Without scripts the dial cannot turn: the season's reading stands on its own, above the twelve links. */
+  @media screen and (max-width: 919.5px) and (scripting: none) {
+    .horo-dial__scroll, .horo-dial__view::after, .horo-dial__note { display: none; }
+    .horo-dial__view { height: var(--wall); }
+    .horo-dial__wall { inset: 0; }
+  }
+</style>

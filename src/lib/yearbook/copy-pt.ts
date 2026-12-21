@@ -21,7 +21,7 @@ import { yearSkyWords } from '../year-sky/copy';
 import type { ScorePoint, SlowPlanet } from '../year-score/core';
 import type { DriverTone } from '../year-score/reading';
 import type { ScoreTier } from '../year-score/tier';
-import { defineAlmanacWords, type AlmanacLead, type AlmanacLinkedText, type AlmanacWords, type MonthCharacter } from './copy';
+import { defineAlmanacWords, type AlmanacLead, type AlmanacWords, type MonthCharacter } from './copy';
 import { dayLanguage, type DayAspect, type DayClock, type DayEclipse, type DayTemplates, type MoonCourse, type MoonWhen } from './day-words';
 
 const Y = yearSkyWords('pt');
@@ -277,17 +277,17 @@ const WORDS: AlmanacWords = {
   pageDescription: 'Seu almanaque de 2027, a partir do seu mapa astral: os dias de foco, os pontos de virada e os dias de pausa de janeiro, com um arquivo de calendário e uma edição para imprimir, calculado no seu navegador.',
   kicker: 'O almanaque de 2027',
   heroTitle: 'Seu almanaque de 2027',
-  heroLede: 'Um calendário pessoal para janeiro de 2027: os dias para começar coisas, os pontos de virada que tocam o seu mapa e os dias para desacelerar e fazer uma pausa. Lido a partir do seu próprio mapa astral e calculado no seu navegador, para o seu app de calendário ou para o papel.',
-  heroCta: 'Seu janeiro de 2027, grátis e calculado no seu navegador',
+  heroLede: 'Um calendário pessoal para janeiro de 2027: seus dias para começar coisas, seus dias para descansar e os pontos de virada entre uns e outros. Lido a partir do seu mapa astral e calculado no seu navegador.',
+  heroCta: 'Abra grátis o seu janeiro de 2027',
   noscript: 'O almanaque é calculado na página e precisa de JavaScript. Os doze capítulos abaixo funcionam sem ele.',
 
   // ── Whose year ───────────────────────────────────────────────────────
-  chooserTitle: 'O ano de quem?',
+  chooserTitle: 'Vamos abrir o ano de quem?',
   chooserSaved: 'Mapa salvo',
   savedLede: (name) => (name ? `Com o seu mapa salvo, ${name}.` : 'Escolha um dos seus mapas salvos.'),
   enterOther: 'Usar outros dados de nascimento',
   useSaved: 'Usar um mapa salvo',
-  enterLede: 'Digite uma data de nascimento, e o horário e o local se você souber, para abrir o ano desse mapa.',
+  enterLede: 'Você precisa de uma data e de um local de nascimento. Inclua também o horário de nascimento, se souber.',
   enterButton: 'Digitar os dados de nascimento',
   open: 'Abrir janeiro',
   openFull: 'Abrir o meu 2027',
@@ -376,6 +376,7 @@ const WORDS: AlmanacWords = {
   character: { focus: 'Um mês de foco', balanced: 'Um mês equilibrado', reset: 'Um mês de pausa' } as Record<MonthCharacter, string>,
   pace: (score) => `Ritmo ${score} de 10`,
   turnsTitle: 'Pontos de virada',
+  stripKey: { focus: 'Dia de foco', reset: 'Dia de pausa', turn: 'Ponto de virada' },
   turnsEmpty: 'Nada grande toca o seu mapa neste mês. O céu compartilhado continua valendo.',
   sharedTag: 'Céu compartilhado',
   focusTitle: 'Dias de foco',
@@ -395,19 +396,22 @@ const WORDS: AlmanacWords = {
 
   // ── The Meridian Plate ───────────────────────────────────────────────
   plateMonths: 'Os doze meses de 2027',
-  plateRest: (eclipses, loops) => `2027 em um só disco: as doze temporadas, os ${number(eclipses)} eclipses, as ${number(loops, true)} retrogradações de Mercúrio e os planetas lentos. Escolha um mês.`,
+  plateRest: (eclipses, loops) => `O céu de 2027: ${number(eclipses)} eclipses e ${number(loops, true)} retrogradações de Mercúrio. Escolha um mês para ver as datas dele.`,
 
   // ── The example January in the hero ──────────────────────────────────
   specimenChip: 'Um exemplo',
-  specimenKicker: 'Do almanaque',
   specimenLabel: 'Um janeiro de 2027 de exemplo, tirado do almanaque',
+  specimenFocus: 'Bons para começar algo novo.',
+  specimenReset: 'Bons para descansar e revisar.',
+  specimenTurn: 'Ponto de virada',
   specimenBasis: (signs, confidence) => `${signs}. ${Y.confidence(confidence)}.`,
 
   // ── The rest of the year ─────────────────────────────────────────────
   appendixTitle: 'O resto de 2027',
   appendixLede: 'As datas que todos compartilham de fevereiro a dezembro, no seu horário local.',
-  chaptersLede: 'O seu janeiro traz o seu ritmo, os pontos de virada que tocam o seu mapa, os seus dias de foco e de pausa e uma pergunta para o mês. Abaixo de cada mês estão as datas que todos compartilham, por dia UTC; dentro do seu almanaque, elas passam para o seu horário local.',
-  chapterOpen: 'O seu: abra acima',
+  chaptersLede: 'As datas que todos compartilham em 2027, mês a mês e por dia UTC. Dentro do seu almanaque, elas passam para o seu horário local.',
+  chapterJanuary: 'No seu almanaque, janeiro traz também o seu ritmo, os seus dias de foco e de pausa, os pontos de virada que tocam o seu mapa e uma pergunta para o mês.',
+  chapterOpen: 'Abra o seu janeiro',
   chapterQuiet: 'Um mês tranquilo no céu compartilhado.',
 
   // ── The page's questions ─────────────────────────────────────────────
@@ -420,7 +424,7 @@ const WORDS: AlmanacWords = {
       q: 'Meus dados de nascimento saem deste aparelho?',
       a: 'Não. Seu almanaque é calculado neste aparelho, a partir de um mapa salvo neste navegador ou dos dados que você digita. Seus dados de nascimento não são enviados, não são guardados e não entram em nenhum link.',
     },
-    { q: 'E se eu não souber meu horário de nascimento?', a: `Abra só com a data de nascimento. ${Y.unknownTime}` },
+    { q: 'E se eu não souber meu horário de nascimento?', a: `Deixe o horário em branco: uma data e um local de nascimento bastam. ${Y.unknownTime}` },
     {
       q: 'Posso imprimir ou adicionar ao meu calendário?',
       a: 'Sim. Imprima ou salve como PDF pelo navegador, em um formato pensado para papel branco: a capa, depois janeiro na sua própria página e, por fim, as datas que o resto do ano compartilha. O arquivo de calendário coloca no seu app de calendário o ritmo de janeiro, os dias de foco, os dias de pausa e os pontos de virada. Nenhum dos dois leva data, horário ou local de nascimento.',
@@ -517,16 +521,24 @@ const WORDS: AlmanacWords = {
   // ── The page around the almanac ──────────────────────────────────────
   chaptersTitle: 'Os doze capítulos',
   methodTitle: 'Como o almanaque é feito',
-  methodIntro: [
-    'O almanaque lê, para um único mapa, três cálculos que o site já publica: ',
-    { to: 'year-score', text: 'a pontuação do ano que vem' },
-    ' para o ritmo de cada mês, ',
-    { to: 'year-sky', text: 'Seu céu de 2027' },
-    ' para os pontos de virada e ',
-    { to: 'good-days', text: 'o buscador de dias favoráveis' },
-    ' para os dias de foco e de pausa.',
-  ] as AlmanacLinkedText,
-  methodTakeaway: 'Cada mês abre com uma conclusão simples. Os planetas por trás dela ficam a um toque de distância, em “O céu por trás do mês”, para quem quiser conferir o cálculo.',
+  methodLede: 'Três cálculos que o site já publica, lidos para um único mapa. Cada mês abre com uma conclusão simples, e os planetas por trás dela ficam a um toque de distância.',
+  methodSteps: [
+    {
+      title: 'O ritmo de cada mês',
+      text: 'De 0 a 10, quanto do céu ajuda o seu mapa naquele mês e quanto o pressiona.',
+      from: ['Da ', { to: 'year-score', text: 'pontuação do ano que vem' }],
+    },
+    {
+      title: 'Seus pontos de virada',
+      text: 'As datas em que os planetas mais lentos do ano chegam aos pontos do seu próprio mapa astral.',
+      from: ['De ', { to: 'year-sky', text: 'Seu céu de 2027' }],
+    },
+    {
+      title: 'Dias de foco e de pausa',
+      text: 'Os dias que a tradição favorece para começar e os que ela reserva para terminar e descansar.',
+      from: ['Do ', { to: 'good-days', text: 'buscador de dias favoráveis' }],
+    },
+  ],
   methodMoreTitle: 'De onde vêm as datas',
   methodMore: [
     'As mudanças de signo e as estações retrógradas do céu compartilhado trazem os mesmos horários que as páginas de eventos do site mostram.',

@@ -78,6 +78,13 @@ describe('birth chart time switch', () => {
     },
   );
 
+  // The form is drawn by the server. Started when idle, its 80 KB script sometimes came before the first paint and
+  // sometimes after, and the speed check of /birth-chart/ swung with it, between 2.5 and 3.5 s for the largest paint.
+  it('starts the form of /birth-chart/ after the first paint', () => {
+    const source = readFileSync(new URL('../pages/birth-chart/index.astro', import.meta.url), 'utf8');
+    expect(source.match(/<ChartCalculator\b[^>]*\sclient:(\w+)/)?.[1]).toBe('painted');
+  });
+
   it.each([true, false])('matches the knob and focus rules with toggleBelowTime=%s', (toggleBelowTime) => {
     const all = walk(parse(render(h('main', { class: 'bc-main' },
       h(ChartCalculator, { mode: 'full', locale: 'fr', toggleBelowTime })))));

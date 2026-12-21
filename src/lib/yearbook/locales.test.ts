@@ -326,7 +326,10 @@ describe.each(NON_ENGLISH)('the almanac’s words in %s', (locale: NonEnglish) =
     for (const text of all()) expect(text, text).not.toMatch(/\b(?:NASA|JPL|Horizons)\b/u);
     for (const list of [W.monthNames, W.monthShort, W.monthInitials]) expect(list).toHaveLength(12);
     expect(new Set(W.monthNames).size).toBe(12);
-    expect(W.methodIntro.filter((part) => typeof part !== 'string').map((part) => (part as { to: string }).to).sort()).toEqual(['good-days', 'year-score', 'year-sky']);
+    // Three method cards, as on the English page, each naming the one page its calculation comes from, in the same order.
+    expect(W.methodSteps).toHaveLength(ALMANAC_WORDS.methodSteps.length);
+    for (const step of W.methodSteps) expect(Object.keys(step)).toEqual(['title', 'text', 'from']);
+    expect(W.methodSteps.map((step) => step.from.filter((part) => typeof part !== 'string').map((part) => (part as { to: string }).to))).toEqual([['year-score'], ['year-sky'], ['good-days']]);
     expect(W.cursorPattern).toContain('{day}');
     expect(W.cursorPattern).toContain('{month}');
     expect(W.days).not.toBeNull();
@@ -341,8 +344,8 @@ describe.each(NON_ENGLISH)('the almanac’s words in %s', (locale: NonEnglish) =
     // What is the same in any language: a number, a file name, an address, a name the site keeps.
     const shared = /^[\d\s.,:%]*$|^[A-Z]$|^x\.ics$|^https:|^Zodiacs\.org|^[ab]$|^\{day\}/u;
     const sameEverywhere = new Set(['year-score', 'year-sky', 'good-days', 'Sam', 'Eclipses', 'Venus', 'Leo', 'Virgo', 'Aries', 'Libra', 'Pluto', 'Saturn', 'Jupiter', 'Uranus', 'Mars', 'Sagittarius', 'Capricorn', 'Cancer', 'Gemini', 'Taurus', 'Pisces', 'Scorpio', 'Aquarius', 'April', 'August', 'September', 'November', 'Mai', 'Juni', 'Juli', 'Nov', 'Sep', 'Jan', 'Apr', 'Aug', 'Mar', 'mar', 'Dez', 'X']);
-    // The method note's sentence is cut around its links, so its parts keep the spaces at their edges.
-    const cut = new Set(W.methodIntro.filter((part): part is string => typeof part === 'string'));
+    // A method card's source line is cut around its link, so its parts keep the spaces at their edges.
+    const cut = new Set(W.methodSteps.flatMap((step) => step.from).filter((part): part is string => typeof part === 'string'));
     for (const text of all()) {
       expect(text, text).not.toMatch(DASHES);
       expect(text, text).not.toMatch(/undefined|NaN|\[object|\$\{/u);

@@ -15,6 +15,22 @@ describe('the connector page at /developers/ai/', () => {
     for (const name of EVERY_TOOL_NAME.filter((tool) => !(EVERY_AI_TOOL_NAME as readonly string[]).includes(tool))) expect(source).not.toContain(name);
   });
 
+  it('connects Swift and Apple Intelligence under Connect it and names the server cards as the only Origin exception', async () => {
+    const source = await read('src/pages/developers/ai/index.astro');
+    const connect = source.indexOf('<h2>Connect it</h2>');
+    const http = source.indexOf('<h3 id="connect-http">');
+    const swift = source.indexOf('<h3 id="connect-swift">Swift and Apple Intelligence</h3>');
+    const origin = source.indexOf('<h3 id="origin">');
+    expect(connect).toBeGreaterThanOrEqual(0);
+    expect(http).toBeGreaterThan(connect);
+    expect(swift).toBeGreaterThan(http);
+    expect(origin).toBeGreaterThan(swift);
+    const example = source.slice(swift, origin);
+    for (const id of ['swift-package', 'swift-quickstart']) expect(example).toContain(`<button type="button" data-copy="${id}"`);
+    expect(example).toContain('<code>https://zodiacs.org/mcp/server-card</code>');
+    expect(source.slice(origin)).toContain('The server cards at <code>/mcp/server-card</code> and <code>/mcp/de440/server-card</code> are the only exception to the Origin rule. Any website can read these descriptions of the two endpoints.');
+  });
+
   it('states the limits, has troubleshooting and examples, and no longer denies what the server does', async () => {
     const source = await read('src/pages/developers/ai/index.astro');
     for (const text of ['betting tips', 'sports picks', 'investment timing', 'election forecasts', 'health predictions', 'less than 13 years ago', 'under 18', 'never stored or logged', 'never put in links', 'id="troubleshooting"', 'id="examples"']) expect(source).toContain(text);

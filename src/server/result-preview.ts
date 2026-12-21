@@ -1005,7 +1005,7 @@ function coverSky(sun: string, story: boolean) {
         h('stop', { offset: 0.5, 'stop-color': sun, 'stop-opacity': 0.105 }),
         h('stop', { offset: 1, 'stop-color': sun, 'stop-opacity': 0 }))),
     h('rect', { width, height, fill: 'url(#sky)' }),
-    h('circle', { cx: story ? 540 : 302, cy: story ? 790 : 315, r: story ? 465 : 360, fill: 'url(#sunlight)' }),
+    h('circle', { cx: story ? 540 : 302, cy: story ? COVER_PLATE.top + COVER_PLATE.size / 2 : 315, r: story ? 465 : 360, fill: 'url(#sunlight)' }),
     ...sparks.map(([x, y, r, opacity]) => h('path', {
       d: `M${x} ${y - r}Q${x} ${y} ${x + r * 0.66} ${y}Q${x} ${y} ${x} ${y + r}Q${x} ${y} ${x - r * 0.66} ${y}Q${x} ${y} ${x} ${y - r}`,
       fill: IVORY, opacity,
@@ -1131,8 +1131,8 @@ async function renderCover(share: YearbookCoverShare, marks: PlateSkyMarks, stor
   const basisSize = story ? 26 : 18;
   return h('div', { style: { width, height, display: 'flex', position: 'relative', background: '#060916', color: IVORY, fontFamily: 'Noto' } },
     coverSky(sun, story),
-    heading(model.kicker, lines.kicker, story ? 42 : 28, SOFT, true),
-    heading(model.title, lines.title, story ? 144 : 94, IVORY, false, story ? -3 : -2),
+    heading(model.kicker, lines.kicker, story ? 38 : 28, SOFT, true),
+    heading(model.title, lines.title, story ? 134 : 94, IVORY, false, story ? -3 : -2),
     h('div', { style: { ...row(lines.signs - 32 * scale), alignItems: 'center', gap: 42 * scale } },
       ...model.signs.map(({ label, slug }, i) => h('div', { style: { display: 'flex', alignItems: 'center', gap: 16 * scale } },
         h('img', { src: images[i], width: 64 * scale, height: 64 * scale }),
@@ -2368,8 +2368,8 @@ export async function handleYearScoreLinkRequest(request: Request): Promise<Resp
 
 /** The almanac page's own share card, which the cover's share page shows when a link holds no cover; held to OG_EN.yearbook by its test. */
 export const YEARBOOK_PAGE_CARD = Object.freeze({
-  path: '/assets/og/yearbook/v1/2027.jpg',
-  alt: 'Your 2027 almanac: focus days, turning points and reset weeks, read from your own birth chart, beside the almanac’s mark, a horizon, a meridian and the ecliptic ringed by twelve month marks in the sign colours.',
+  path: '/assets/og/yearbook/v2/2027.jpg',
+  alt: 'Your 2027 almanac: your days to start, your days to rest and the turning points between them, beside a globe of the year’s sky ringed by the twelve zodiac sign discs.',
 });
 
 /** The cover's share page's closing line: what the number is, as the Year Ahead Score's share page says it. The page adds the reading's confidence after it. */

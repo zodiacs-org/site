@@ -63,7 +63,7 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
 
 - `src/components/yearbook/AlmanacPage.astro`: the page in every language
   (`privateSurface`, `clientUi`), the static "twelve chapters" of the shared sky,
-  the method note and the questions, with its switched words from
+  the method cards and the questions, with its switched words from
   `src/lib/yearbook/page.ts`. `src/pages/2027-yearbook/index.astro` and
   `src/pages/{es,pt,fr,it}/2027-yearbook/index.astro` each only name their
   language, and the English one its share card (see "Languages" below).
@@ -100,10 +100,11 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
 - `src/styles/yearbook.css`: the page, the chooser, the almanac's text, the
   offer, the gift card and the print edition; `src/styles/yearbook-plate.css`:
   the instruments and their motion.
-- The share card `public/assets/og/yearbook/v1/2027.jpg` (`OG_EN.yearbook` in
+- The share card `public/assets/og/yearbook/v2/2027.jpg` (`OG_EN.yearbook` in
   `src/strings/seo.en.mjs`, drawn by `npm run data:og -- --only-yearbook-card`,
   checked by `scripts/verify-og-cards.mjs`, `src/lib/og-art-cards.test.ts`
-  and `src/strings/seo.test.ts`).
+  and `src/strings/seo.test.ts`). `v1/2027.jpg` stays published, unchanged,
+  for links already shared.
 - `src/pages/privacy/index.astro` and `src/pages/terms/index.astro`: the
   payment wording, behind the same switch, with `scripts/legal-pages-copy.test.mjs`;
   and on the privacy page, in every build, one paragraph on the almanac's
@@ -114,11 +115,10 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
   (`src/lib/year-sky/copy.ts`) and a short section on `/year-score/`
   (`almanacYearScoreSection`), which names January alone while checkout is off.
 - `src/pages/sitemap.xml.ts` (the page and both pages that link to it,
-  2026-12-08, ZOD-461 on 2026-12-10 and the cover update on 2026-12-17,
-  the terms
-  2026-12-07; the privacy page 2026-12-07 and
-  2026-12-08), `scripts/check-dist.mjs` (sitemap total 1541, and the
-  checkout-off guard on the built page),
+  2026-12-08, ZOD-461 on 2026-12-10, the cover update on 2026-12-17 and the
+  page's redesign on 2026-12-18, the terms 2026-12-07; the privacy page
+  2026-12-07 and 2026-12-08), `scripts/check-dist.mjs` (sitemap total 1541,
+  and the checkout-off guard on the built page),
   `api/_assistant/context.ts` (regenerated from the checkout-off description),
   `docs/claims/ledger.json` (claims `priv.yearbook-2027` and
   `priv.yearbook-2027-payment`, and their sentences).
@@ -196,6 +196,17 @@ discs (17 December) take their labels and sign names from the same words
 (`coverPlacements`, `signName`), and the story card drawn on the device takes
 its two captions from them (`coverEclipses`, `ribbonKey.mercury`). The
 server's preview pictures stay English.
+
+**The redesigned page (21 December).** The Cosmic Void layout of the page is
+the one template's, so every language wears it. Its words are in each
+language's file like the rest: the example January's three groups
+(`specimenFocus`, `specimenReset`, `specimenTurn`), the key under a month's
+strip (`stripKey`), January's card among the chapters (`chapterJanuary`,
+`chapterOpen`), the chapters' short dates (`shortDay`), each crest's season
+(`season`) and the three method cards (`methodLede`, `methodSteps`). A method
+card names the page its calculation comes from, linked while that page is
+live; on a translated page a link to a page that language does not have yet
+goes to the English one and says so.
 
 **The checkout and the code panel are English only.** `ALMANAC_OFFER_LOCALES`
 is `['en']` (`edition.ts`). `almanacPage` ignores the checkout switch for
@@ -278,18 +289,38 @@ twelve sign hues as the only colour. The instruments use canvas and inline
 SVG drawn from the page's own data. The printed plate stays sharp at any scale.
 
 On 17 December 2026 Dias approved a midnight sky gradient on the cover
-folio and the shared images. The on-screen folio keeps "Your 2027" and
-shows the settled signs with their discs. It lights the plate in the Sun
-sign's hue and centres the score under it. The original signs sentence
-stays in the reading order and on paper. The sky and discs stay off paper.
+folio and the shared images. Since 18 December it belongs to the portrait
+cover a reader shares (`cover-card.ts`) and its preview frame alone.
+
+On 18 December 2026 the page was made more consumer friendly and brought
+onto the site's own system: `tokens.css` surfaces, ink and hairlines, the
+kit's buttons and pills, and the twelve sign hues as the only colour. Panels
+sit on `--void-1` behind `--hair-2`, cards on the kit's faint fill, inputs on
+`--void-0`. No starfield, coloured wash, glow or drop shadow lights the page,
+and `yearbook.test.ts` fails on any other colour in either stylesheet's screen
+rules, the preview frame aside. The one place to change a colour is a token.
+
+The on-screen cover keeps "Your 2027", the settled signs with their discs,
+the plate, and the score centred under it. The original signs sentence stays
+in the reading order and on paper; the discs stay off paper.
+
+Instrument Sans sets everything a reader uses, with JetBrains Mono only for
+the strip's and the ribbon's numbers. The hero holds three things in order:
+the words with one button, the turning plate, and an example January that
+names its focus days, reset days and turning point. A month opens on one
+panel that says it at a glance. The twelve chapters are a gallery in which
+January is drawn larger and opens the chooser. The method is three short
+cards. The print edition did not change: its block in both stylesheets
+resets every size and surface the screen gives them, so a change to a screen
+rule needs a look at the printed almanac too.
 
 | Instrument | Where | File |
 | --- | --- | --- |
 | The Meridian Plate: stars, an engraved bezel, the seasons, Jupiter, Saturn and Uranus on their true 2027 paths, Neptune and Pluto still, the five eclipses and Mercury's three retrogrades, and a year cursor that turns once in 90 s, each eclipse glinting as it passes. Pointing at a season or using its twelve month links shows that month's shared dates and goes to its page or chapter | Hero | `src/components/yearbook/MeridianPlate.tsx`, `scenes/meridian-plate.ts` |
-| The example folio: one true January 2027 for an example chart, marked "An example" | Hero | `src/components/yearbook/SpecimenFolio.astro` |
+| The example January: one true January 2027 for an example chart, marked "An example", with its strip and its focus days, reset days and turning point each on a plain line | Hero | `src/components/yearbook/SpecimenFolio.astro` |
 | The cover plate, under the signs on screen and above the title on paper (the horizon leaning with the year, every month's ray grown with its pace, in either edition) | The almanac's first page | `src/components/yearbook/CoverPlate.tsx`, `AlmanacEmblemPrint.tsx` |
 | The cadence ribbon: pace by month for all twelve months as one line over the ordinary month, washed in each season's hue, with the eclipses above, Mercury's retrogrades below and a bar under each month in its character's ink (solid for focus, a hairline for even, dotted for reset, as its key draws them); a two-line readout over it names one month at a time | "Pace by month" | `src/components/yearbook/CadenceRibbon.tsx` |
-| Each month's crest (a ringed season disc and a hairline in its hue to the season's name, nothing behind the name) and rhythm strip (focus days as filled discs, reset days as rings, a planet over each turning point, its numbers set in CSS pixels so they read on a phone), and a track under each turning point for the window it spans | Each month's page; the crest on each chapter | `ChapterCrest.tsx`, `RhythmStrip.tsx`, `TurnTrack` in the island |
+| Each month's crest (its season's sign picture, a plain disc on paper, and a hairline in its hue to the season's name, nothing behind the name), its pace as a short bar with a notch at 5, and its rhythm strip (focus days as filled discs, reset days as rings, a planet over each turning point, its numbers set in CSS pixels so they read on a phone) with a key to the marks; the focus and reset lists wear the same discs and rings, and a track under each turning point shows the window it spans | Each month's page; the crest on each chapter | `ChapterCrest.tsx`, `PaceMeter.tsx`, `RhythmStrip.tsx`, `TurnTrack` in the island |
 
 The shared sky on the instruments comes from `src/lib/yearbook/sky-marks.ts`:
 each eclipse (from `eclipses.json`) and each retrograde loop (from the page's
@@ -417,7 +448,7 @@ the site's `StoryCardShare`) gives every reader a cover to post or send on
   device card drawn on the server, a 1080 × 1920 PNG from the link and the
   same tables. `src/lib/yearbook/cover-layout.ts` gives both renderers
   the baselines, sign placements, plate geometry from `emblem.ts` and
-  cadence. The plate sits at (240, 490), the basis at 1604 px and the
+  cadence. The plate sits at (268, 584) at 544 px, the basis at 1646 px and the
   lockup at 1796 px. Reading words and data stay between 250 and 1700 px,
   with the brand lockup anchored lower at the foot.
   The server uses local sign discs and Noto Sans for data, with vector

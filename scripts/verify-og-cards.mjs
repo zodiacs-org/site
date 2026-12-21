@@ -70,6 +70,7 @@ const terminalOut = resolve(root, 'public/assets/og/v7');
 const keptCards = [
   ['public/assets/og/v6/terminal.png', 'v6/terminal.png'],
   ['public/assets/og/astrofolio/v5/faces.jpg', 'astrofolio/v5/faces.jpg'],
+  ['public/assets/og/yearbook/v1/2027.jpg', 'yearbook/v1/2027.jpg'],
 ];
 const legacyRegistryCardSha256 = 'f7b9e9e801e390f2ef3671755d1f3754a7e45bb9db026699f5381764aab5a08a';
 // The v2 homepage card stays published for links already shared; the

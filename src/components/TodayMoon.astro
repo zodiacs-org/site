@@ -1,0 +1,365 @@
+---
+/**
+ * Today on a phone opens with the Moon as it is, and under it the days of its
+ * month to turn with a finger: each day's Moon, and the one thing in the sky
+ * worth knowing that day in plain words (src/lib/today/moon-days.ts). Wide
+ * screens keep the sky wheel.
+ *
+ * The page is served with the edition's own day drawn and written, so nothing
+ * waits. The browser draws the other days itself, with the same code, once a
+ * finger or a key asks for one. Should that code not arrive, a plain Moon of
+ * the day's shape stands in. Days this device has read to the end have
+ * their small Moon lit, from the dates it already keeps (LightMoon.astro
+ * marks them). The reading starts under the opening, one tap on its white
+ * button away.
+ */
+import EditionText from './EditionText.astro';
+import SignIcon from './SignIcon.astro';
+import SmallMoon from './SmallMoon.astro';
+import { SIGNS } from '../lib/signs';
+import { FACE_SIZE } from '../lib/today/moon-face.js';
+import faceUrl from '../lib/today/moon-face.js?url';
+import type { MoonDay } from '../lib/today/moon-days';
+import { longDate } from '../lib/today-sky';
+
+interface Props {
+  days: MoonDay[];
+  /** The edition's place among the days. */
+  today: number;
+  /** The edition's Moon, as a picture (src/pages/today/moon.webp.ts). */
+  picture: string;
+}
+
+const { days, today, picture } = Astro.props;
+const own = days[today];
+const label = (date: string) => longDate(date).replace(/, \d{4}$/u, '');
+const monthDay = (date: string) => label(date).split(', ')[1];
+const weekday = (date: string) => label(date).slice(0, 3);
+
+const next = days.findIndex((day, index) => index > today && day.marked);
+const shortDate = (date: string) => monthDay(date).replace(/^(\w{3})\w*/u, '$1');
+const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name, fact, title, line, sign ?? '']);
+---
+<section class="moon-days" data-today-moon data-today={today} data-moon-face={faceUrl} aria-label="The Moon, day by day">
+  <div class="moon-days__top">
+    <p class="moon-days__date">
+      <span data-moon-own><EditionText current={`Today, ${monthDay(own.date)}`} dated={label(own.date)} editionDate={own.date} /></span>
+      <span data-moon-other data-edition-text></span>
+    </p>
+    {next > 0 && <button type="button" class="moon-days__on" data-moon-turn={next}>Next big day: {shortDate(days[next].date)}</button>}
+    <button type="button" class="moon-days__back" data-moon-turn={today}>Back to <EditionText current="today" dated={shortDate(own.date)} editionDate={own.date} /></button>
+  </div>
+  <div class="moon-days__view">
+    <div class="moon-days__disc">
+      <SmallMoon angle={own.angle} />
+      <picture>
+        <source media="(max-width: 919.5px)" type="image/webp" srcset={picture} />
+        <img alt="" width={FACE_SIZE} height={FACE_SIZE} decoding="async" draggable="false" fetchpriority="high" />
+      </picture>
+      <canvas aria-hidden="true"></canvas>
+      <i aria-hidden="true"></i>
+    </div>
+    <div class="moon-days__say" id="moon-day" role="tabpanel" aria-labelledby={`moon-${own.date}`}>
+      <p class="moon-days__name" data-moon-name>{own.name}</p>
+      <p class="moon-days__fact" data-moon-fact>{own.fact}</p>
+      <p class="moon-days__title">
+        <span data-moon-what data-signed={own.sign ? '' : undefined}>
+          <span data-moon-title>{own.title}</span>
+          <span class="moon-days__signs" aria-hidden="true">
+            {SIGNS.map((sign) => <span data-sign={sign.slug} data-on={sign.slug === own.sign ? '' : undefined}><SignIcon sign={sign.slug} size={24} webpOnly deferred={sign.slug !== own.sign} /></span>)}
+          </span>
+        </span>
+      </p>
+      <p class="moon-days__line" data-moon-line>{own.line}</p>
+    </div>
+    <div class="moon-days__scroll" data-moon-scroll>
+      <div class="moon-days__days" role="tablist" aria-label="Choose a day">
+        {days.map((day, index) => (
+          <button
+            type="button"
+            role="tab"
+            id={`moon-${day.date}`}
+            class:list={['moon-days__day', { 'is-today': index === today, 'is-marked': day.marked }]}
+            data-date={day.date}
+            aria-label={index === today ? undefined : `${label(day.date)}. ${day.name}.`}
+            aria-controls="moon-day"
+            aria-selected={index === today ? 'true' : 'false'}
+            tabindex={index === today ? 0 : -1}
+          >
+            {index === today
+              ? (
+                <span>
+                  <span aria-hidden="true"><EditionText current="Today" dated={weekday(day.date)} editionDate={day.date} /></span>
+                  <span class="sr-only"><EditionText current={`Today, ${monthDay(day.date)}`} dated={label(day.date)} editionDate={day.date} />. {day.name}.</span>
+                </span>
+              )
+              : <span>{weekday(day.date)}</span>}
+            <SmallMoon angle={day.angle} size={24} />
+            <b aria-hidden={index === today ? 'true' : undefined}>{Number(day.date.slice(8))}</b>
+          </button>
+        ))}
+      </div>
+    </div>
+    <span class="moon-days__frame" aria-hidden="true"></span>
+  </div>
+  <script is:inline define:vars={{ today }}>
+    // Before the first paint: the edition's own day in the middle.
+    document.querySelector('[data-moon-scroll]').scrollLeft = 52 * today;
+  </script>
+  <a class="btn btn--primary moon-days__read" href="#signs">
+    <span data-moon-guest>Choose your sign</span>
+    <span data-moon-known><EditionText current="Your reading for today" dated={`Your ${monthDay(own.date)} reading`} editionDate={own.date} /></span>
+  </a>
+  <script type="application/json" is:inline data-moon-days set:html={JSON.stringify(data).replace(/</gu, '\\u003c')}></script>
+</section>
+
+<script>
+  // This script has no shared imports, so Astro writes it into the page. The
+  // Moon's painter is fetched once the page is at rest, or a finger comes down.
+  type Face = typeof import('../lib/today/moon-face.js');
+
+  const STEP = 52;
+  const root = document.querySelector<HTMLElement>('[data-today-moon]')!;
+  const find = <T extends Element = HTMLElement>(name: string) => root.querySelector<T & HTMLElement>(name)!;
+  const days = JSON.parse(find('[data-moon-days]').textContent!) as [angle: number, name: string, fact: string, title: string, line: string, sign: string][];
+  const today = Number(root.dataset.today);
+  const last = days.length - 1;
+  const scroll = find('[data-moon-scroll]');
+  const tabs = [...root.querySelectorAll<HTMLElement>('[role="tab"]')];
+  const signs = [...root.querySelectorAll<HTMLElement>('.moon-days__signs > span')];
+  const still = matchMedia('(prefers-reduced-motion: reduce)');
+
+  let at = today;
+  let shown = today;
+  let frame = 0;
+  let resting = 0;
+
+  // Offline the day's picture may be missing: the plain Moon under it then stands alone, without the browser's mark for a broken picture.
+  const picture = find<HTMLImageElement>('img');
+  const lost = () => { if (picture.currentSrc) picture.parentElement!.remove(); };
+  if (picture.complete && !picture.naturalWidth) lost();
+  picture.addEventListener('error', lost);
+
+  const faceUrl = root.dataset.moonFace!;
+  let moon: ReturnType<Face['moonOn']> | undefined;
+  let loading: Promise<NonNullable<typeof moon>> | undefined;
+  const load = () => loading ??= (import(/* @vite-ignore */ faceUrl) as Promise<Face>)
+    .then(({ moonOn }) => moon = moonOn(find<HTMLCanvasElement>('canvas')));
+  /** The other signs' discs, which the opening does not show. */
+  const loadSigns = () => root.querySelectorAll<HTMLImageElement>('[data-src]').forEach((disc) => {
+    disc.src = disc.dataset.src!;
+    disc.removeAttribute('data-src');
+  });
+  function drawMoon(shrink: 1 | 2) {
+    if (!moon || (!root.hasAttribute('data-live') && at === today)) return;
+    const from = Math.floor(at);
+    if (moon.draw(days[from][0], days[Math.min(last, from + 1)][0], at - from, shrink)) root.dataset.live = '';
+  }
+
+  function show(index: number) {
+    if (index === shown) return;
+    tabs[shown].setAttribute('aria-selected', 'false');
+    tabs[shown].tabIndex = -1;
+    shown = index;
+    tabs[index].setAttribute('aria-selected', 'true');
+    tabs[index].tabIndex = 0;
+    const [, name, fact, title, line, sign] = days[index];
+    find('[data-moon-name]').textContent = name;
+    find('[data-moon-fact]').textContent = fact;
+    find('[data-moon-title]').textContent = title;
+    find('[data-moon-line]').textContent = line;
+    for (const disc of signs) disc.toggleAttribute('data-on', disc.dataset.sign === sign);
+    find('[data-moon-what]').toggleAttribute('data-signed', Boolean(sign));
+    find('.moon-days__disc path').setAttribute('d', tabs[index].querySelector('path')!.getAttribute('d')!);
+    find('#moon-day').setAttribute('aria-labelledby', tabs[index].id);
+    const step = index - today;
+    root.toggleAttribute('data-away', step !== 0);
+    if (!step) return;
+    // EditionFreshnessGuard shows the first of these while the edition is the day's own, and the second from midnight on.
+    const [weekday, date] = tabs[index].getAttribute('aria-label')!.split('.')[0].split(', ');
+    const other = find('[data-moon-other]');
+    other.dataset.editionCurrent = `${step === 1 ? 'Tomorrow' : step === -1 ? 'Yesterday' : weekday}, ${date}`;
+    other.textContent = other.dataset.editionDated = `${weekday}, ${date}`;
+  }
+
+  function paint() {
+    frame = 0;
+    // Wide screens do not draw the Moon; it keeps its place for when they narrow.
+    if (!scroll.clientWidth) return;
+    at = Math.min(last, Math.max(0, scroll.scrollLeft / STEP));
+    const near = Math.round(at);
+    drawMoon(Math.abs(at - near) < 0.02 ? 1 : 2);
+    show(near);
+  }
+
+  function turn(index: number, smooth = false) {
+    const glide = smooth && !still.matches;
+    at = Math.min(last, Math.max(0, index));
+    scroll.scrollTo({ left: at * STEP, behavior: glide ? 'smooth' : 'auto' });
+    if (glide) return;
+    drawMoon(1);
+    show(at);
+  }
+
+  let reading: Promise<void> | undefined;
+  /** Reads the Moon's face, which takes a moment, and draws the day that stands in the middle. */
+  function ready() {
+    loadSigns();
+    reading ??= load().then((own) => own.readFace()).then(() => { if (at !== today) drawMoon(1); }).catch(() => {
+      // The words still turn, and the next finger asks again.
+      reading = undefined;
+      if (!moon) loading = undefined;
+    });
+  }
+  /** Whole again once the strip stands still. A finger that came down before this script has asked for no Moon yet. */
+  function settle() {
+    if (root.hasAttribute('data-live')) drawMoon(1);
+    else if (at !== today) {
+      // Today's picture does not stay over another day: the plain Moon stands in until the real one is drawn.
+      root.dataset.plain = '';
+      ready();
+    }
+  }
+
+  scroll.addEventListener('scroll', () => {
+    frame ||= requestAnimationFrame(paint);
+    clearTimeout(resting);
+    resting = window.setTimeout(settle, 140);
+  }, { passive: true });
+  for (const type of ['pointerdown', 'wheel', 'focusin']) root.addEventListener(type, ready, { passive: true });
+  scroll.addEventListener('click', (event) => {
+    const index = tabs.indexOf((event.target as Element).closest<HTMLElement>('[role="tab"]')!);
+    if (index >= 0) turn(index, true);
+  });
+  scroll.addEventListener('keydown', (event) => {
+    // With Alt, Ctrl or Cmd these keys are the browser's own.
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const to = { ArrowRight: shown + 1, ArrowLeft: shown - 1, PageDown: shown + 7, PageUp: shown - 7, Home: 0, End: last }[event.key];
+    if (to === undefined) return;
+    event.preventDefault();
+    turn(to);
+    tabs[shown].focus({ preventScroll: true });
+  });
+  // To the next marked day, and back. Either button gives way to the other, so the focus goes to the day.
+  for (const button of root.querySelectorAll<HTMLElement>('[data-moon-turn]')) {
+    button.addEventListener('click', () => {
+      const to = Number(button.dataset.moonTurn);
+      turn(to, true);
+      tabs[to].focus({ preventScroll: true });
+    });
+  }
+  find('.moon-days__read').addEventListener('click', (event) => {
+    if (still.matches) return;
+    event.preventDefault();
+    document.getElementById('signs')!.scrollIntoView({ behavior: 'smooth' });
+  });
+  // Start from where the strip stands; a swipe may have come before this
+  // script. A wide window that narrows to it has forgotten its place.
+  if (scroll.clientWidth) at = scroll.scrollLeft / STEP;
+  settle();
+  new ResizeObserver(() => {
+    if (!scroll.clientWidth) return;
+    if (Math.abs(scroll.scrollLeft - at * STEP) > 1) turn(Math.round(at));
+    else if (at !== today) paint();
+  }).observe(scroll);
+
+  const rest = () => {
+    if (!scroll.clientWidth) return;
+    loadSigns();
+    load().then((own) => own.fetchFace()).catch(() => {});
+  };
+  const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(rest, { timeout: 4000 }) : setTimeout(rest, 1200));
+  // Two frames on, so that nothing fetched here comes ahead of the first one.
+  const settled = () => requestAnimationFrame(() => requestAnimationFrame(idle));
+  if (document.readyState === 'complete') settled();
+  else window.addEventListener('load', settled, { once: true });
+</script>
+
+<style>
+  .moon-days { display: none; }
+
+  @media screen and (max-width: 919.5px) {
+    /* On the page itself, which stands before the Moon has arrived on a slow connection. */
+    :global(.today-page) { margin-top: -10px; }
+    .moon-days {
+      /* As large as leaves the button under it clear of the tab bar. */
+      --moon: clamp(140px, 100svh - var(--mobile-dock-space, 58px) - 432px, min(60vw, 340px));
+      --row: 94px;
+      display: block;
+      position: relative;
+      /* Edge to edge, so the days run off both sides of the screen. */
+      overflow: hidden;
+      text-align: center;
+    }
+    .moon-days__top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 12px; min-height: 44px; padding-inline: 20px; }
+    /* One line on the narrowest phone too, whichever face is there to set it; two only where the reader has made the text much larger. */
+    .moon-days__top > * { white-space: nowrap; }
+    .moon-days__date { margin: 0; color: var(--ink-1); font: italic 400 min(1.125rem, 5.2vw) / 1.3 var(--font-serif); }
+    .moon-days [data-moon-other],
+    .moon-days[data-away] [data-moon-own] { display: none; }
+    .moon-days[data-away] [data-moon-other] { display: inline; }
+    .moon-days__top button { min-height: 44px; padding: 0 2px; border: 0; background: none; color: var(--ink-0); font: inherit; font-size: 0.875rem; text-decoration: underline; text-decoration-color: var(--hair-3); text-underline-offset: 4px; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+    .moon-days:not([data-away]) .moon-days__back,
+    .moon-days[data-away] .moon-days__on,
+    :global(:root:not([data-edition-state='current'])) .moon-days__on { display: none; }
+
+    .moon-days__view { position: relative; display: grid; justify-items: center; padding-bottom: var(--row); container-type: inline-size; }
+    .moon-days__disc { position: relative; width: var(--moon); height: var(--moon); overflow: hidden; border-radius: 50%; }
+    /* Under the picture, and a hair smaller so that it never shows round it: the plain Moon's circle is 20 of its 24 units across. */
+    .moon-days__disc > :global(.small-moon) { position: absolute; inset: -9%; width: 118%; max-width: none; height: 118%; }
+    .moon-days__disc > :global(.small-moon circle) { stroke: none; }
+    .moon-days__disc > :global(.small-moon path) { fill: #D8D2C2; }
+    .moon-days__disc :is(picture, canvas) { position: relative; display: block; }
+    .moon-days__disc :is(img, canvas) { display: block; width: 100%; height: 100%; }
+    .moon-days__disc canvas { position: absolute; inset: 0; visibility: hidden; }
+    .moon-days[data-live] .moon-days__disc canvas { visibility: visible; }
+    .moon-days[data-live] .moon-days__disc picture,
+    .moon-days[data-plain][data-away] .moon-days__disc picture { visibility: hidden; }
+    /* Once, as the page opens: the light crosses the Moon. */
+    .moon-days__disc i { position: absolute; inset: 0 -70% 0 0; background: linear-gradient(90deg, var(--void-0) 60%, transparent); transform: translateX(-100%); animation: moon-days-light 1.1s cubic-bezier(0.23, 1, 0.32, 1) both; }
+    @keyframes moon-days-light { from { transform: translateX(0); } }
+
+    .moon-days__say { width: 100%; padding: 12px 20px 0; }
+    .moon-days__say p { margin: 0; }
+    .moon-days__name { font: 500 min(2.5rem, 10.4vw) / 1.08 var(--font-serif); letter-spacing: -0.02em; }
+    .moon-days__say .moon-days__fact { margin-top: 5px; color: var(--ink-1); font-size: 0.9375rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
+    .moon-days__say .moon-days__title { height: 28px; margin-top: 12px; font: 500 min(1.3125rem, 5.7vw) / 28px var(--font-serif); white-space: nowrap; }
+    /* The words come first and keep the disc's place free, so nothing moves if the page is drawn before the disc has come. */
+    [data-moon-what] { position: relative; display: inline-block; }
+    [data-moon-what][data-signed] { padding-left: 33px; }
+    .moon-days__signs > span { position: absolute; inset: 0 auto 0 0; display: none; align-items: center; }
+    .moon-days__signs > [data-on] { display: grid; }
+    .moon-days__say .moon-days__line { min-height: 2lh; max-width: 36ch; margin-inline: auto; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.45; text-wrap: balance; }
+
+    /* The strip's scroller covers the Moon and the words too: a finger anywhere on them turns the days. */
+    .moon-days__scroll { position: absolute; inset: 0; display: flex; align-items: flex-end; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+    .moon-days__scroll::-webkit-scrollbar { display: none; }
+    .moon-days__days { display: flex; flex: none; align-items: flex-end; height: var(--row); padding-bottom: 4px; padding-inline: calc(50vw - 26px); padding-inline: calc(50cqw - 26px); }
+    /* Its three rows have their height before their content, so nothing moves if the page is drawn half way through a day. */
+    .moon-days__day { position: relative; display: grid; flex: none; grid-template-rows: 1.2em 24px 1.2em; align-content: center; justify-items: center; gap: 5px; width: 52px; height: 82px; padding: 0 0 6px; border: 0; background: none; color: var(--ink-2); font: inherit; font-size: 0.75rem; line-height: 1.2; scroll-snap-align: center; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; user-select: none; -webkit-user-select: none; }
+    .moon-days__day b { font-weight: 500; font-variant-numeric: tabular-nums; }
+    .moon-days__day.is-today,
+    .moon-days__day[aria-selected='true'] { color: var(--ink-0); }
+    .moon-days__day.is-marked::after { content: ''; position: absolute; bottom: 8px; width: 3px; height: 3px; border-radius: 50%; background: currentColor; }
+    .moon-days__day:focus-visible { outline: 2px solid var(--ink-0); outline-offset: -3px; border-radius: 16px; }
+    .moon-days__frame { position: absolute; bottom: 4px; left: 50%; width: 52px; height: 82px; margin-left: -26px; border: 1px solid var(--hair-3); border-radius: 16px; pointer-events: none; }
+
+    /* One width for every wording, so nothing moves if the words come in a moment after the button, and clear of the round Guide button. */
+    .moon-days__read { width: min(264px, 100% - 128px); min-height: 48px; margin: 12px auto 18px; padding-inline: 8px; font-size: min(1rem, 4.4vw); line-height: 1.15; }
+    :global(:root:not([data-today-sun-sign], [data-today-saved-chart])) [data-moon-known],
+    :global(:root:is([data-today-sun-sign], [data-today-saved-chart])) [data-moon-guest] { display: none; }
+  }
+  /* On the narrowest phones too every day's sentence takes two lines, so nothing under it moves as the days turn. */
+  @media screen and (max-width: 339.5px) {
+    .moon-days__say .moon-days__line { font-size: 0.875rem; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .moon-days__disc i { animation: none; }
+  }
+  /* Without scripts the days cannot turn: the edition's own stands alone. */
+  @media (scripting: none) {
+    .moon-days__scroll, .moon-days__frame { display: none; }
+    .moon-days__view { padding-bottom: 12px; }
+    .moon-days__on { display: none; }
+  }
+</style>

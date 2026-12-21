@@ -32,7 +32,7 @@
 import type { ScorePoint, SlowPlanet } from '../year-score/core';
 import type { DriverTone } from '../year-score/reading';
 import type { ScoreTier } from '../year-score/tier';
-import { defineAlmanacWords, type AlmanacLead, type AlmanacLinkedText, type AlmanacWords, type MonthCharacter } from './copy';
+import { defineAlmanacWords, type AlmanacLead, type AlmanacWords, type MonthCharacter } from './copy';
 import { dayLanguage, type DayAspect, type DayClock, type DayEclipse, type DayTemplates, type MoonCourse, type MoonWhen } from './day-words';
 
 const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -308,10 +308,10 @@ function reflection(lead: { point: ScorePoint; tone: DriverTone } | null, charac
   return lead ? REFLECTION[lead.point][lead.tone] : REFLECTION.none[CHARACTER_TONE[character]];
 }
 
-/** "die vier Finsternisse", "die eine Finsternis". */
-const eclipsesOf = (count: number) => (count === 1 ? 'die eine Finsternis' : `die ${number(count)} Finsternisse`);
-/** "Merkurs drei Rückläufigkeiten". */
-const loopsOf = (count: number) => (count === 1 ? 'Merkurs eine Rückläufigkeit' : `Merkurs ${number(count)} Rückläufigkeiten`);
+/** "vier Finsternisse", "eine Finsternis". */
+const eclipsesOf = (count: number) => (count === 1 ? 'eine Finsternis' : `${number(count)} Finsternisse`);
+/** "drei Rückläufigkeiten Merkurs". */
+const loopsOf = (count: number) => (count === 1 ? 'eine Rückläufigkeit Merkurs' : `${number(count)} Rückläufigkeiten Merkurs`);
 
 const FORECAST_FAQ = {
   q: 'Ist das eine Vorhersage von Ereignissen?',
@@ -323,17 +323,17 @@ const WORDS: AlmanacWords = {
   pageDescription: 'Dein Almanach 2027, aus deinem Geburtshoroskop: die Fokustage, Wendepunkte und Pausentage im Januar, mit Kalenderdatei und Druckausgabe, berechnet in deinem Browser.',
   kicker: 'Der Almanach 2027',
   heroTitle: 'Dein Almanach 2027',
-  heroLede: 'Ein persönlicher Kalender für den Januar 2027: die Tage, um etwas zu beginnen, die Wendepunkte, die dein Horoskop berühren, und die Tage, um das Tempo herauszunehmen und dich neu zu sortieren. Gelesen aus deinem eigenen Geburtshoroskop und in deinem Browser berechnet, für deine Kalender-App oder für Papier.',
-  heroCta: 'Dein Januar 2027, kostenlos und in deinem Browser berechnet',
+  heroLede: 'Ein persönlicher Kalender für den Januar 2027: deine Tage, um etwas zu beginnen, deine Tage zum Ausruhen und die Wendepunkte dazwischen. Gelesen aus deinem Geburtshoroskop und in deinem Browser berechnet.',
+  heroCta: 'Öffne deinen kostenlosen Januar 2027',
   noscript: 'Der Almanach wird auf der Seite berechnet und braucht JavaScript. Die zwölf Kapitel unten funktionieren auch ohne.',
 
   // ── Whose year ───────────────────────────────────────────────────────
-  chooserTitle: 'Wessen Jahr?',
+  chooserTitle: 'Wessen Jahr öffnen wir?',
   chooserSaved: 'Gespeichertes Horoskop',
   savedLede: (name) => (name ? `Aus deinem gespeicherten Horoskop, ${name}.` : 'Wähle eines deiner gespeicherten Horoskope.'),
   enterOther: 'Andere Geburtsdaten eingeben',
   useSaved: 'Gespeichertes Horoskop verwenden',
-  enterLede: 'Gib ein Geburtsdatum ein und, wenn du beides kennst, Uhrzeit und Ort, um das Jahr für dieses Horoskop zu öffnen.',
+  enterLede: 'Du brauchst ein Geburtsdatum und einen Geburtsort. Gib auch die Geburtszeit an, wenn du sie kennst.',
   enterButton: 'Geburtsdaten eingeben',
   open: 'Januar öffnen',
   openFull: 'Mein 2027 öffnen',
@@ -422,6 +422,7 @@ const WORDS: AlmanacWords = {
   character: { focus: 'Ein Fokusmonat', balanced: 'Ein ausgeglichener Monat', reset: 'Ein Pausenmonat' } as Record<MonthCharacter, string>,
   pace: (score) => `Tempo ${score} von 10`,
   turnsTitle: 'Wendepunkte',
+  stripKey: { focus: 'Fokustag', reset: 'Pausentag', turn: 'Wendepunkt' },
   turnsEmpty: 'Nichts Großes berührt dein Horoskop in diesem Monat. Der gemeinsame Himmel gilt trotzdem.',
   sharedTag: 'Gemeinsamer Himmel',
   focusTitle: 'Fokustage',
@@ -441,19 +442,22 @@ const WORDS: AlmanacWords = {
 
   // ── The Meridian Plate ───────────────────────────────────────────────
   plateMonths: 'Die zwölf Monate des Jahres 2027',
-  plateRest: (eclipses, loops) => `2027 auf einer Scheibe: die zwölf Saisons der Sternzeichen, ${eclipsesOf(eclipses)}, ${loopsOf(loops)} und die langsamen Planeten. Wähle einen Monat.`,
+  plateRest: (eclipses, loops) => `Der Himmel 2027: ${eclipsesOf(eclipses)} und ${loopsOf(loops)}. Wähle einen Monat, um seine Termine zu sehen.`,
 
   // ── The example January in the hero ──────────────────────────────────
   specimenChip: 'Ein Beispiel',
-  specimenKicker: 'Aus dem Almanach',
   specimenLabel: 'Ein Beispiel-Januar 2027 aus dem Almanach',
+  specimenFocus: 'Gut für einen neuen Anfang.',
+  specimenReset: 'Gut zum Ausruhen und Prüfen.',
+  specimenTurn: 'Wendepunkt',
   specimenBasis: (signs, value) => `${signs}. ${confidence(value)}.`,
 
   // ── The rest of the year ─────────────────────────────────────────────
   appendixTitle: 'Das übrige Jahr 2027',
   appendixLede: 'Die Termine, die alle teilen, von Februar bis Dezember, nach deiner eigenen Uhr.',
-  chaptersLede: 'Dein Januar enthält dein Tempo, die Wendepunkte, die dein Horoskop berühren, deine Fokus- und Pausentage und eine Frage für den Monat. Unter jedem Monat stehen die Termine, die alle teilen, nach UTC-Tag; in deinem Almanach wechseln die Termine auf deine eigene Uhr.',
-  chapterOpen: 'Deiner: oben öffnen',
+  chaptersLede: 'Die Termine, die 2027 alle teilen, Monat für Monat und nach UTC-Tag. In deinem Almanach wechseln sie auf deine eigene Uhr.',
+  chapterJanuary: 'In deinem Almanach enthält der Januar außerdem dein Tempo, deine Fokus- und Pausentage, die Wendepunkte, die dein Horoskop berühren, und eine Frage für den Monat.',
+  chapterOpen: 'Öffne deinen Januar',
   chapterQuiet: 'Ein ruhiger Monat am gemeinsamen Himmel.',
 
   // ── The page's questions ─────────────────────────────────────────────
@@ -466,7 +470,7 @@ const WORDS: AlmanacWords = {
       q: 'Verlassen meine Geburtsdaten dieses Gerät?',
       a: 'Nein. Dein Almanach wird auf diesem Gerät berechnet, aus einem in diesem Browser gespeicherten Horoskop oder aus den Angaben, die du eingibst. Deine Geburtsdaten werden nicht gesendet, nicht gespeichert und stehen in keinem Link.',
     },
-    { q: 'Was, wenn ich meine Geburtszeit nicht kenne?', a: `Öffne den Almanach nur mit dem Geburtsdatum. ${UNKNOWN_TIME}` },
+    { q: 'Was, wenn ich meine Geburtszeit nicht kenne?', a: `Lass die Uhrzeit weg: Ein Geburtsdatum und ein Geburtsort genügen. ${UNKNOWN_TIME}` },
     {
       q: 'Kann ich den Almanach drucken oder in meinen Kalender übernehmen?',
       a: 'Ja. Drucke den Almanach oder speichere ihn aus deinem Browser als PDF, gesetzt für weißes Papier: das Titelblatt, dann der Januar auf einer eigenen Seite, dann die gemeinsamen Termine für den Rest des Jahres. Die Kalenderdatei bringt das Tempo im Januar, seine Fokustage, Pausentage und Wendepunkte in deine Kalender-App. Keines von beiden enthält Geburtsdatum, Geburtszeit oder Geburtsort.',
@@ -570,16 +574,24 @@ const WORDS: AlmanacWords = {
   // ── The page around the almanac ──────────────────────────────────────
   chaptersTitle: 'Die zwölf Kapitel',
   methodTitle: 'Wie der Almanach entsteht',
-  methodIntro: [
-    'Der Almanach liest für ein einzelnes Horoskop drei Berechnungen, die die Website bereits veröffentlicht: ',
-    { to: 'year-score', text: 'den Jahreswert für die nächsten zwölf Monate' },
-    ' für das Tempo jedes Monats, ',
-    { to: 'year-sky', text: '„Dein Himmel 2027“' },
-    ' für die Wendepunkte und ',
-    { to: 'good-days', text: 'die Suche nach günstigen Tagen' },
-    ' für die Fokus- und Pausentage.',
-  ] as AlmanacLinkedText,
-  methodTakeaway: 'Jeder Monat beginnt mit einem schlichten Fazit. Die Planeten dahinter stehen einen Tipp weiter, unter „Der Himmel hinter dem Monat“, für alle, die die Rechnung prüfen möchten.',
+  methodLede: 'Drei Berechnungen, die die Website bereits veröffentlicht, gelesen für ein einzelnes Horoskop. Jeder Monat beginnt mit einem schlichten Fazit, und die Planeten dahinter stehen einen Tipp weiter.',
+  methodSteps: [
+    {
+      title: 'Das Tempo jedes Monats',
+      text: 'Von 0 bis 10: wie viel vom Himmel deinem Horoskop in diesem Monat hilft und wie viel auf ihm lastet.',
+      from: ['Aus ', { to: 'year-score', text: 'dem Jahreswert für die nächsten zwölf Monate' }],
+    },
+    {
+      title: 'Deine Wendepunkte',
+      text: 'Die Termine, an denen die langsameren Planeten des Jahres die Stellen in deinem eigenen Geburtshoroskop erreichen.',
+      from: ['Aus ', { to: 'year-sky', text: '„Dein Himmel 2027“' }],
+    },
+    {
+      title: 'Fokus- und Pausentage',
+      text: 'Die Tage, die die Tradition für einen Anfang bevorzugt, und die Tage, die sie fürs Abschließen und Ausruhen freihält.',
+      from: ['Aus ', { to: 'good-days', text: 'der Suche nach günstigen Tagen' }],
+    },
+  ],
   methodMoreTitle: 'Woher die Termine kommen',
   methodMore: [
     'Zeichenwechsel und die Stillstände rückläufiger Planeten am gemeinsamen Himmel tragen dieselben Zeiten, die auch die Ereignisseiten der Website nennen.',
