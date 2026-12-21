@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "generated-sign-pages-eeb651a61573",
-  "baseCommit": "eeb651a615732140472bc26bcd36e4f403b14017",
+  "id": "generated-sign-pages-b4d7ce403d20",
+  "baseCommit": "b4d7ce403d20b7265af2b4706fd54bf91bfc6f09",
   "protectedPaths": [
     "public/registry/aquarius/index.html",
     "public/registry/aries/index.html",
