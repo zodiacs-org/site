@@ -1,0 +1,39 @@
+/**
+ * A chart that arrives from a saved chart or another tool keeps its place from
+ * the first paint, so the page never shows the blank form and the sample wheel
+ * first and then replaces both (ChartOpening.astro and chart-opening.css).
+ *
+ * The page is marked before the form is parsed. With account sync on, nothing
+ * may read the saved charts that early, so the mark says only that the address
+ * asks for a chart. The calculator takes the mark away in the same frame as it
+ * shows the chart, or the form and the reason there is no chart.
+ */
+
+/** A page whose calculator never starts shows its form again after this long. */
+export const CHART_OPENING_LIMIT_MS = 15_000;
+
+/**
+ * Printed into the page by ChartOpening.astro, so it may use nothing from this
+ * module. A session handoff can also carry a date without a place, and the
+ * form is the right page for that one: the entry's first characters say which
+ * it is (stash() in chart-handoff.ts writes the kind first).
+ */
+export function markChartOpening(limit: number): void {
+  const root = document.documentElement;
+  const hash = window.location.hash;
+  let opening = /^#profileChartId=[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?:&practice=1)?$/i.test(hash);
+  const key = /^#h=([0-9a-f]{32})(?:&|$)/.exec(hash);
+  if (key) {
+    try {
+      opening = (sessionStorage.getItem('zodiacs.handoff.' + key[1]) || '').startsWith('{"k":"chart"');
+    } catch { /* A tab that cannot read the entry cannot open its chart either. */ }
+  }
+  if (!opening) return;
+  root.setAttribute('data-chart-opening', '');
+  setTimeout(() => root.removeAttribute('data-chart-opening'), limit);
+}
+
+/** The place is given up: to the chart, or to the form. */
+export function endChartOpening(): void {
+  document.documentElement.removeAttribute('data-chart-opening');
+}

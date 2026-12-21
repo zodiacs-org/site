@@ -5,6 +5,7 @@ import ArtFrame from '../../components/ArtFrame.astro';
 import PlanetGlyph from '../../components/PlanetGlyph';
 import ToolIcon from '../../components/ToolIcon.astro';
 import ChartCalculator from '../../islands/ChartCalculator';
+import ChartOpening from '../../components/ChartOpening.astro';
 import LevelSwitch from '../../components/LevelSwitch.astro';
 import SkyTicker from '../../islands/SkyTicker';
 import { PostChartDailyBrief } from '../../islands/PostChartDailyBrief';
@@ -633,6 +634,7 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
         <p class="bc-lede">Your Sun, Moon and rising sign, every planet and house, and what each one means.</p>
       </div>
 
+      <ChartOpening locale="en" />
       <div class="bc-main" id="bc-form">
         <ChartCalculator mode="full" toggleBelowTime client:painted>
           <div slot="levels" class="bc-level-slot"><LevelSwitch idPrefix="bc-level" /></div>

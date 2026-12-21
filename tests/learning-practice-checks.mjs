@@ -13,6 +13,7 @@ const seedCharts = (context) => context.addInitScript((charts) => {
   if (location.origin === 'null') return;
   if (!localStorage.getItem('zodiacs.profile.v1')) localStorage.setItem('zodiacs.profile.v1', JSON.stringify({ version: 1, settings: { houseSystem: 'whole' }, charts }));
 }, [chart(id, true), chart(unknownId, false)]);
+export { id as savedChartId, seedCharts };
 
 /** The reader's own steps on the Learn page. Nothing is tapped on the chart page they open. */
 async function practiseFromLearn(page, baseURL, chartId) {

@@ -1,0 +1,9 @@
+.chart-opening { display: none; }
+html[data-chart-opening] .chart-opening {
+  display: block;
+  grid-column: 1 / -1;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+html[data-chart-opening] :is(.bc-main, .bc-aside, .bc-hero ~ *, .zfooter) { display: none; }
+.chart-opening p { margin: 0; padding-top: 28px; color: var(--text-2); }

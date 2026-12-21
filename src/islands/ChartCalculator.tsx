@@ -78,6 +78,7 @@ import { useEngine } from '../lib/hooks/useEngine';
 import CalculationReload, { calculationError, calculationLoadMessage } from './CalculationReload';
 import { useProfileAccessGeneration } from '../lib/hooks/useProfileAccessGeneration';
 import { forgetVisit, loadVisit, rememberVisit, resumeChart, visitReading } from '../lib/profile/visit-chart';
+import { endChartOpening } from '../lib/chart-opening';
 import { profileAccessAllowed } from '../lib/account-v2/profile-access-reader';
 import { learningInputIdentity } from '../lib/learning-input-identity';
 import { useAccountSaveModule } from './account-save-loader';
@@ -452,7 +453,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const [profileRevision, setProfileRevision] = useState(0);
   const [card, setCard] = useState<'idle' | 'busy' | 'saved' | 'error'>('idle');
   const [resumed, setResumed] = useState(false);
-  const [fromLink, setFromLink] = useState(false);
+  // How a chart that nobody typed here arrived. Only an old #c= link holds the birth details
+  // itself ('shared_details'), and only then does the result say that they came in the link.
+  const [fromLink, setFromLink] = useState<ChartComputedSource | false>(false);
+  // Why the form is empty although the link asked for a chart.
+  const [arrivalNote, setArrivalNote] = useState('');
   const [linkName, setLinkName] = useState<string | null>(null);
   const [subjectMode, setSubjectMode] = useState<SubjectMode>('self');
   const [mineHandoff, setMineHandoff] = useState<MineHandoff | null>(null);
@@ -662,6 +667,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     // Drop a profile-origin session handoff that is still waiting for a grant,
     // so a later sign-in cannot open the previous visitor's details.
     profileHandoffIdRef.current += 1;
+    endChartOpening();
     savePromptGenerationRef.current += 1;
     setMatchedName(null);
     setSaved('idle');
@@ -1275,6 +1281,25 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     }
   }
 
+  /** No chart will come for this link: the form takes its place and says why it is empty. */
+  function sayChartUnavailable(): void {
+    const handoffId = profileHandoffIdRef.current;
+    const isCurrent = () => handoffId === profileHandoffIdRef.current;
+    void import('./chart-arrival-copy').then(
+      ({ SAVED_CHART_UNAVAILABLE }) => { if (isCurrent()) setArrivalNote(SAVED_CHART_UNAVAILABLE[locale]); },
+      () => { if (isCurrent()) setError(t(locale, 'chartError')); },
+    );
+  }
+
+  /** No event tells a page that its saved charts stay locked, so the decision is asked for. */
+  function sayWhenLocked(isWaiting: () => boolean): void {
+    if (profileAccessAllowed()) return;
+    const say = () => { if (isWaiting()) sayChartUnavailable(); };
+    void import('../lib/account-v2/profile-access-request')
+      .then(({ ensureProfileWriteAccess }) => ensureProfileWriteAccess())
+      .then((access) => { if (access !== 'allowed') say(); }, say);
+  }
+
   // A shared chart arrives in the fragment. A v1 #c token carries birth
   // input and computes as before; a v2 #p token is loaded into a deliberately
   // reduced, read-only view. Never choose between two conflicting formats.
@@ -1342,7 +1367,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       setTimeKnown(decoded.timeKnown);
       setCity(linkCity);
       setHouseSystem(decoded.houseSystem);
-      setFromLink(true);
+      setFromLink(source);
       setLinkName(decoded.name ?? null);
       setSubjectMode(nextSubjectMode);
       setMineHandoff(mine);
@@ -1442,11 +1467,13 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         const onProfileAccess = () => { queueMicrotask(resolveProfileOriginHandoff); };
         window.addEventListener('zodiacs:profile-access', onProfileAccess);
         resolveProfileOriginHandoff();
+        sayWhenLocked(handoffIsCurrent);
         return () => {
           active = false;
           window.removeEventListener('zodiacs:profile-access', onProfileAccess);
         };
       }
+      endChartOpening();
       return;
     }
 
@@ -1500,7 +1527,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         if (!handoffIsCurrent() || resolving || !profileAccessAllowed()) return;
         resolving = true;
         const accessGeneration = profileAccessGeneration.current;
-        void import('../lib/profile/profile-chart-handoff').then(({ loadProfileChartRunInput, loadSelfChartId, visitRunInput, revealEditForm }) => {
+        void import('../lib/profile/profile-chart-handoff').then(({ loadProfileChart, loadProfileChartRunInput, loadSelfChartId, visitRunInput, revealEditForm }) => {
           resolving = false;
           if (!handoffIsCurrent() || !profileAccessAllowed()) return;
           if (accessGeneration !== profileAccessGeneration.current) {
@@ -1514,6 +1541,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           if (!input) {
             active = false;
             window.removeEventListener('zodiacs:profile-access', onProfileAccess);
+            // The Chart tab asks for no chart in particular, so there is nothing to explain.
+            if (selectedId === null) return;
+            const kept = loadProfileChart(selectedId);
+            if (!kept) return sayChartUnavailable();
+            // Saved without a birthplace, so it cannot be drawn yet. Its date and time are filled in.
+            primaryProfileOriginRef.current = true;
+            endChartOpening();
+            openDate({ date: kept.birth.date, time: kept.birth.timeKnown ? kept.birth.time : null });
             return;
           }
           const linkCity = input.city;
@@ -1541,7 +1576,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           setTimeKnown(input.timeKnown);
           setCity(linkCity);
           setHouseSystem(input.houseSystem);
-          setFromLink(true);
+          setFromLink('fresh');
           setLinkName(input.name ?? null);
           setPositionsOnly(null);
           if (resumeSelf && hash === '#edit-details') {
@@ -1559,6 +1594,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       };
       window.addEventListener('zodiacs:profile-access', onProfileAccess);
       resolveCurrentProfileChart();
+      if (!resumeSelf) sayWhenLocked(handoffIsCurrent);
       return () => {
         active = false;
         window.removeEventListener('zodiacs:profile-access', onProfileAccess);
@@ -1628,6 +1664,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     grid?.toggleAttribute('data-chart-result', hasResult);
     return () => grid?.removeAttribute('data-chart-result');
   }, [hasResult]);
+  // The form comes back as soon as it has something to say.
+  useLayoutEffect(() => { if (error || arrivalNote) endChartOpening(); }, [error, arrivalNote]);
 
   useLayoutEffect(() => {
     if (busy || !focusAfterComputeRef.current) return;
@@ -1830,6 +1868,9 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       setTimeUpdate(comparison);
       setMobilePlacement(0);
       setResultCount((count) => count + 1);
+      // Before the result is drawn, so nothing in it is ever measured while it is hidden.
+      endChartOpening();
+      setArrivalNote('');
       setChart(result);
       setOnMeanTime(resolved.localMeanTime !== undefined);
       setResumed(resuming);
@@ -2649,6 +2690,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       : shareActionLabel;
   return (
     <div class="calc" data-subject-mode={subjectMode}>
+      {arrivalNote && <p class="notice" role="alert">{arrivalNote}</p>}
       <form
         ref={formRef}
         class="calc__form shell"
@@ -2849,7 +2891,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
               {moonAmbiguous && ` ${t(locale, moonNoticeKey(chart) ?? 'moonUnverifiedNotice')}`}
             </p>
           )}
-          {fromLink && !resumed && (
+          {fromLink === 'shared_details' && (
             <p class="notice" role="status">
               {t(locale, 'fromLinkNotice')}
             </p>

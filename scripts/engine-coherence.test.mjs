@@ -375,6 +375,14 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'loads the on-device visit handoff only on a personal navigation from the fixed local visit-navigation.js asset',
   }],
+  ["src/components/ChartOpening.astro", {
+    exprs: ["<script is:inline set:html={`(${markChartOpening.toString()})(${CHART_OPENING_LIMIT_MS});`}>"],
+    bindings: [
+      { name: 'markChartOpening', exact: ["import markChartOpening from '../lib/chart-opening'"] },
+      { name: 'CHART_OPENING_LIMIT_MS', exact: ["import CHART_OPENING_LIMIT_MS from '../lib/chart-opening'"] },
+    ],
+    reason: 'injects the reviewed DOM-only marker that keeps the place of a chart opening from a link; it reads the address and one session entry, sets one attribute and loads nothing',
+  }],
   ["src/components/EmailCaptureEnhancement.astro", {
     exprs: ["import(enhancementUrl)"],
     bindings: [

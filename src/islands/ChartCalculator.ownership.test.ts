@@ -4,6 +4,9 @@ import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { hasHandoffOrLegacyDetails, profileChartHandoffFragment, savedChartArrival, stashChartHandoff, takeChartHandoff } from '../lib/chart-handoff';
 import { UNDER_13_SENTENCE, birthDateRefusal, birthDateRefusalText } from '../lib/birth-date-policy';
+import { CATALOG_LOCALES } from '../lib/i18n';
+import { decodeChartLink, encodeChartLink } from '../lib/share';
+import { SAVED_CHART_UNAVAILABLE } from './chart-arrival-copy';
 
 // Execute the actual component's ownership functions with controlled async
 // boundaries. The browser driver separately verifies rendered interactions.
@@ -14,9 +17,10 @@ const names = [
   'clearResult', 'invalidateProfileHandoff', 'practising', 'runChart', 'openShareOptions',
   'shareChartFromAction', 'closeShareDialog', 'closeSavePrompt', 'chartIdentity', 'commitSave',
   'startTour', 'selectLens', 'toggleDepth', 'resetLens', 'exitTour', 'requestChartControls', 'openSavePrompt',
+  'sayChartUnavailable', 'sayWhenLocked',
 ];
 const declarations = new Map<string, string>();
-let cleanupExpression = '', revokeExpression = '', initializeExpression = '';
+let cleanupExpression = '', revokeExpression = '', initializeExpression = '', formReturnsExpression = '', linkLineCondition = '';
 function visit(node: ts.Node): void {
   if (ts.isFunctionDeclaration(node) && node.name && names.includes(node.name.text)) {
     declarations.set(node.name.text, node.getText(ast));
@@ -28,7 +32,10 @@ function visit(node: ts.Node): void {
       && expression.includes('receiptExportRef.current = null')) cleanupExpression = expression;
     if (name === 'useEffect' && expression.includes("params.has('p')")) initializeExpression = expression;
     if (name === 'useProfileAccessGeneration') revokeExpression = expression;
+    if (name === 'useLayoutEffect' && expression.includes('arrivalNote')) formReturnsExpression = expression;
   }
+  if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
+    && node.right.getText(ast).includes("'fromLinkNotice'")) linkLineCondition = node.left.getText(ast);
   ts.forEachChild(node, visit);
 }
 visit(ast);
@@ -47,6 +54,7 @@ function harness() {
     date: '1990-06-15', time: '14:30', city: input().city, timeKnown: true, houseSystem: 'whole',
     tourOpen: false, depthOpen: false, depthMod: null, lens: 'natal', lensMod: null, tourMod: null, selection: null,
     matchedName: null, autoName: 'Synthetic owner', subjectMode: 'self', sunSign: { slug: 'aries' },
+    fromLink: false, resumed: false, arrivalNote: '',
   };
   const calls: string[] = [], frames: (() => void)[] = [], modules = new Map<string, Promise<any>>();
   const context: Record<string, any> = {
@@ -55,7 +63,7 @@ function harness() {
     navigator: { userAgent: 'Synthetic browser' }, localStorage: {},
     document: { activeElement: null, body: {} }, HTMLElement: class {},
     window: { location: { hash: '', pathname: '/birth-chart/', search: '' }, dispatchEvent: () => { calls.push('computed-event'); }, matchMedia: () => ({ matches: false }), removeEventListener() {} },
-    hasHandoffOrLegacyDetails, savedChartArrival, takeChartHandoff, birthDateRefusal, birthDateRefusalText,
+    decodeChartLink, hasHandoffOrLegacyDetails, savedChartArrival, takeChartHandoff, birthDateRefusal, birthDateRefusalText,
     history: { replaceState() {} }, subjectModeFromHash: () => 'other', mineHandoffFromHash: () => ({ kind: 'profile', id: 'synthetic-profile-id' }), profileHandoffOriginsFromHash: () => ({ mine: true }),
     NAME_MAX: 24, linkName: null, isAutoName: () => true,
     CustomEvent: class {}, matchMedia: () => ({ matches: true }),
@@ -67,6 +75,8 @@ function harness() {
     visitReading: () => context.visit ?? null,
     rememberVisit: (reading: unknown) => { context.visit = reading; },
     forgetVisit: () => { context.visit = null; },
+    // The page holds this chart's place until then, and nothing in a result may be drawn while it does.
+    endChartOpening: () => { calls.push(context.chart ? 'place given up late' : 'place given up'); },
     clearPostChartContext: () => { context.postContext = null; },
     publishPostChartContext: (value: unknown) => { context.postContext = value; },
     requestChartControls: () => {}, resetLens: () => {}, exitTour: () => {},
@@ -104,6 +114,8 @@ function harness() {
   context.importModule = (path: string) => modules.get(path) ?? Promise.resolve(
     path === '../lib/chart-signature' ? { chartSignature: () => ({ title: 'Synthetic signature' }) }
       : path === './PositionsShareSurface' ? { preparePrimaryShareArtifact: async () => ({ synthetic: true }), sharePrimaryArtifact: async () => 'saved' }
+      : path === './chart-arrival-copy' ? { SAVED_CHART_UNAVAILABLE }
+      : path === '../lib/account-v2/profile-access-request' ? { ensureProfileWriteAccess: () => context.decision ?? new Promise(() => {}) }
       : path === '../lib/profile/store' ? { saveChart: () => { calls.push('save-write'); return 'saved'; }, findMatchingChart: () => null }
       : { default: () => null },
   );
@@ -112,6 +124,7 @@ function harness() {
   Object.assign(context, new Function('context', `with(context){${output}}`)(context));
   const bind = (expression: string) => new Function('context', `with(context){return (${ts.transpile(expression.replace(/\bimport\(/g, 'importModule('), { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext }).trim().replace(/;$/, '')});}`)(context);
   context.unmount = bind(cleanupExpression)(); context.revoke = bind(revokeExpression); context.initialize = bind(initializeExpression);
+  context.showsForm = () => { bind(formReturnsExpression)(); }; context.linkLineShown = () => Boolean(bind(linkLineCondition));
   return { context, state, calls, modules, frames, engine };
 }
 function expectEmpty(context: Record<string, any>) {
@@ -520,6 +533,134 @@ describe('ChartCalculator result ownership', () => {
       await vi.waitFor(() => expect(saved.context.chart).not.toBeNull());
       expect(saved.calls).toContain('practice-code');
     });
+  });
+
+  describe('a chart that nobody typed on this page', () => {
+    const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
+    const birth = { date: '1990-06-15', time: '14:30', timeKnown: true, lat: 0, lon: 0, tz: 'UTC', place: 'Synthetic place', houseSystem: 'whole' as const };
+    const savedChart = `#${profileChartHandoffFragment(id)}`;
+    type Kept = { date: string; time: string | null; timeKnown: boolean } | null;
+
+    /** Follows a link. `kept` is the birth of a saved chart that has no birthplace, or null for no such chart. */
+    function follow(hash: string, { kept, prepare }: { kept?: Kept; prepare?: (h: ReturnType<typeof harness>) => void } = {}) {
+      const h = harness(), listeners = new Set<() => void>();
+      h.context.date = ''; h.context.time = ''; h.context.city = null;
+      h.context.formRef = { current: { querySelector: (selector: string) => ({ focus: () => { h.calls.push(`focus ${selector}`); } }), querySelectorAll: () => [] } };
+      h.context.window.addEventListener = (type: string, listener: () => void) => { if (type === 'zodiacs:profile-access') listeners.add(listener); };
+      h.context.window.removeEventListener = (_type: string, listener: () => void) => { listeners.delete(listener); };
+      h.context.window.location.hash = hash;
+      h.modules.set('../lib/profile/profile-chart-handoff', Promise.resolve({
+        loadProfileChartRunInput: () => (kept === undefined ? input() : null),
+        loadProfileChart: () => (kept ? { birth: kept } : null),
+        loadSelfChartId: () => null,
+      }));
+      prepare?.(h);
+      h.context.initialize();
+      return { ...h, decide(allowed: boolean) {
+        h.context.allowed = allowed;
+        h.context.profileAccessGeneration.current += 1;
+        if (!allowed) h.context.revoke();
+        for (const listener of [...listeners]) listener();
+      } };
+    }
+    /** A tab's session storage, for links that hold only a key to it. */
+    function withSession(run: () => Promise<void>) {
+      const items = new Map<string, string>();
+      vi.stubGlobal('sessionStorage', {
+        get length() { return items.size; }, key: (index: number) => [...items.keys()][index] ?? null,
+        getItem: (key: string) => items.get(key) ?? null, setItem: (key: string, value: string) => { items.set(key, value); },
+        removeItem: (key: string) => { items.delete(key); },
+      });
+      return run().finally(() => vi.unstubAllGlobals());
+    }
+
+    it('says the birth details came in the link only for a link that holds them, and counts none as completed here', () => withSession(async () => {
+      const links: [string, string, boolean][] = [
+        ['a saved chart', savedChart, false],
+        ['another tool', `#${stashChartHandoff(birth)}`, false],
+        ['an old shared link', `#c=${encodeChartLink(birth)}`, true],
+      ];
+      for (const [from, hash, holdsDetails] of links) {
+        const h = follow(hash);
+        await vi.waitFor(() => expect(h.context.chart, from).not.toBeNull());
+        expect(h.context.linkLineShown(), from).toBe(holdsDetails);
+        expect(h.context.fromLink, from).toBeTruthy();
+        expect(h.context.arrivalNote, from).toBe('');
+        expect(h.calls, from).toContain('place given up'); expect(h.calls, from).not.toContain('place given up late');
+      }
+    }));
+
+    it.each(CATALOG_LOCALES)('says so above the form when the saved chart is not there: %s', async (locale) => {
+      const h = follow(savedChart, { kept: null, prepare: ({ context }) => { context.locale = locale; } });
+      await vi.waitFor(() => expect(h.context.arrivalNote).toBe(SAVED_CHART_UNAVAILABLE[locale]));
+      expect(h.context.arrivalNote).toMatch(/\S{2,}/); expect(h.context.arrivalNote).not.toMatch(/[\u2013\u2014]/);
+      expect(h.context.chart).toBeNull(); expect(h.context.error).toBe(''); expect(h.context.date).toBe('');
+      expect(h.calls).not.toContain('place given up');
+      h.context.showsForm(); expect(h.calls).toContain('place given up');
+      // The line has done its work once the reader has a chart.
+      await h.context.runChart(input(), true); await flush();
+      expect(h.context.chart).not.toBeNull(); expect(h.context.arrivalNote).toBe('');
+    });
+
+    it('says the general error if even that line does not load, and the form is back', async () => {
+      const h = follow(savedChart, { kept: null, prepare: ({ modules }) => { const lost = Promise.reject(Error('Synthetic download failed')); lost.catch(() => {}); modules.set('./chart-arrival-copy', lost); } });
+      await vi.waitFor(() => expect(h.context.error).toBe('Generic error'));
+      h.context.showsForm(); expect(h.calls).toContain('place given up');
+    });
+
+    it.each(['denied', 'unavailable'])('says so when the saved charts stay locked (%s), and still opens the chart once they are not', async (verdict) => {
+      const decision = deferred();
+      const h = follow(savedChart, { prepare: ({ context }) => { context.allowed = false; context.decision = decision.promise; } });
+      await flush();
+      expect(h.context.arrivalNote).toBe(''); expect(h.calls).not.toContain('place given up');
+      decision.resolve(verdict);
+      await vi.waitFor(() => expect(h.context.arrivalNote).toBe(SAVED_CHART_UNAVAILABLE.en));
+      expect(h.context.chart).toBeNull();
+      h.decide(true);
+      await vi.waitFor(() => expect(h.context.chart).not.toBeNull());
+      expect(h.context.arrivalNote).toBe('');
+    });
+
+    it('says so for a chart another tool took from the locked saved charts', () => withSession(async () => {
+      const h = follow(`#${stashChartHandoff(birth, { profileOrigin: true })}`, { prepare: ({ context }) => { context.allowed = false; context.decision = Promise.resolve('denied'); } });
+      await vi.waitFor(() => expect(h.context.arrivalNote).toBe(SAVED_CHART_UNAVAILABLE.en));
+      expect(h.context.date).toBe('');
+    }));
+
+    it('says nothing over details the reader has begun to type', async () => {
+      const decision = deferred();
+      const h = follow(savedChart, { prepare: ({ context }) => { context.allowed = false; context.decision = decision.promise; } });
+      await flush(); h.context.invalidateProfileHandoff();
+      decision.resolve('denied'); await flush();
+      expect(h.context.arrivalNote).toBe('');
+    });
+
+    it('gives the place up at once when access is withdrawn on the way', async () => {
+      const h = follow(savedChart, { prepare: ({ context }) => { context.allowed = false; } });
+      await flush(); expect(h.calls).not.toContain('place given up');
+      h.decide(false); expect(h.calls).toContain('place given up');
+    });
+
+    it.each([
+      [{ date: '1990-06-15', time: '14:30', timeKnown: true }, '14:30'],
+      [{ date: '1990-06-15', time: null, timeKnown: false }, ''],
+    ])('fills in a saved chart that has no birthplace and asks for the place: %o', async (kept, time) => {
+      const h = follow(savedChart, { kept });
+      await vi.waitFor(() => expect(h.calls).toContain('focus #place'));
+      expect(h.calls.indexOf('place given up')).toBeLessThan(h.calls.indexOf('focus #place'));
+      expect(h.context).toMatchObject({ date: '1990-06-15', time, timeKnown: kept.timeKnown, arrivalNote: '', chart: null });
+      h.decide(false);
+      expect(h.context.date).toBe(''); expect(h.context.time).toBe('');
+    });
+
+    it('shows the form without a word when the Chart tab has no chart to bring back, or a key is spent', () => withSession(async () => {
+      const tab = follow('', { kept: null, prepare: ({ context }) => { context.resumes = true; } });
+      await flush(); await flush();
+      expect(tab.context.arrivalNote).toBe(''); expect(tab.context.error).toBe('');
+      const spent = follow(`#h=${'0'.repeat(32)}`);
+      expect(spent.calls).toContain('place given up'); await flush();
+      expect(spent.context.arrivalNote).toBe(''); expect(spent.context.error).toBe('');
+    }));
   });
 
   it('does not apply a profile-origin session handoff until profile access is granted', async () => {
