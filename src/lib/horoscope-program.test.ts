@@ -977,24 +977,35 @@ describe('tomorrow, love and career say something new every day from MOON_LED_LI
     });
   });
 
-  it('writes the new Moon and the full Moon with a capital, and leaves the today reading as it was', () => {
-    for (const phase of ['New', 'Full']) for (const degree of [5, 15, 25]) {
-      const fixture = pinnedInput(MOON_LED_LINES_FROM, MOON_LED_LINES_FROM, QUIET_SKY);
-      for (const daily of fixture.dailySnapshots) {
-        place(daily, 'Moon', 'leo', degree);
-        daily.moon.phase = `${phase} Moon`;
-      }
-      const program = buildHoroscopeProgram(fixture);
-      const name = `the ${phase.toLowerCase()} Moon`;
-      for (const sign of SIGN_SLUGS) {
-        for (const surface of surfaces) {
-          const [first] = readingOf(program, sign, surface).passages;
-          expect(first.text.replace('The ', 'the '), `${sign} ${surface}, ${degree}°`).toContain(name);
-          expect(first.text, `${sign} ${surface}, ${degree}°`).not.toContain(name.replace('Moon', 'moon'));
+  it('writes the new Moon and the full Moon with a capital in every line that turns, today included, and leaves the earlier ones', () => {
+    const from = { today: NEW_DAILY_LINES_FROM, tomorrow: MOON_LED_LINES_FROM, love: MOON_LED_LINES_FROM, career: MOON_LED_LINES_FROM };
+    const limits = { ...HOROSCOPE_DISTINCTNESS_LIMITS };
+    const spare = new Set<string>();
+    try {
+      // The second limit is so low that some signs take the spare wording: "First, ...", or the earlier "Tomorrow, the ...".
+      for (const limit of [limits.today, 0.15]) for (const phase of ['new', 'full']) for (const degree of [5, 15, 25]) {
+        Object.assign(HOROSCOPE_DISTINCTNESS_LIMITS, { today: limit, tomorrow: limit });
+        for (const anchor of ['2026-12-25', NEW_DAILY_LINES_FROM, MOON_LED_LINES_FROM]) {
+          const fixture = pinnedInput(anchor, anchor, QUIET_SKY);
+          for (const daily of fixture.dailySnapshots) {
+            place(daily, 'Moon', 'leo', degree);
+            daily.moon.phase = phase === 'new' ? 'New Moon' : 'Full Moon';
+          }
+          const program = buildHoroscopeProgram(fixture);
+          for (const sign of SIGN_SLUGS) for (const surface of ['today', ...surfaces] as const) {
+            const { text, period } = readingOf(program, sign, surface);
+            const turns = period.from >= from[surface];
+            if (/^First, |[.] Tomorrow, the /u.test(text)) spare.add(`${surface} ${turns}`);
+            // The earlier love and career lines do not name the phase.
+            const written = turns ? [`${phase} Moon`] : surface === 'today' || surface === 'tomorrow' ? [`${phase} moon`] : [];
+            expect([...new Set(text.match(/\b(?:new|full) moon\b/giu))], `${period.from} ${sign} ${surface}, ${degree}°`).toEqual(written);
+          }
         }
-        expect(readingOf(program, sign, 'today').text.replace('The ', 'the '), `${sign} today, ${degree}°`).toContain(name.replace('Moon', 'moon'));
       }
+    } finally {
+      Object.assign(HOROSCOPE_DISTINCTNESS_LIMITS, limits);
     }
+    expect([...spare].sort()).toEqual(['today false', 'today true', 'tomorrow false', 'tomorrow true']);
   });
 
   it('passes the validator and the independent verifier every day, without filler or a long dash', () => {

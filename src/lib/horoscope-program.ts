@@ -1580,7 +1580,10 @@ function moonPhaseLabel(phase: string): string {
   return lower.endsWith(' moon') ? lower : `${lower} Moon`;
 }
 
-/** The same with the Moon's capital, "new Moon" and "full Moon", for the lines that start with MOON_LED_LINES_FROM. */
+/**
+ * The same with the Moon's capital, "new Moon" and "full Moon", for the lines that start with
+ * NEW_DAILY_LINES_FROM and MOON_LED_LINES_FROM.
+ */
 function moonPhaseName(phase: string): string {
   return moonPhaseLabel(phase).replace(/ moon$/u, ' Moon');
 }
@@ -1747,7 +1750,6 @@ function dailyLines(
   houses: { moon: number; secondary: number; exact?: number },
 ): DailyLines {
   const theme = HOUSE_THEME[houses.moon];
-  const phase = moonPhaseLabel(daily.moon.phase);
   const stepHouse = houses.exact ?? houses.moon;
   const checkpoint = DAILY_CHECKPOINT[stepHouse][surface];
   // Both paragraphs on one house: the third says what comes after the decision.
@@ -1757,7 +1759,7 @@ function dailyLines(
     turning: false,
     opening: surface === 'today' ? HOUSE_ACTION[houses.moon] : TOMORROW_MOON_ACTION[houses.moon],
     signLine: SIGN_REGISTER[sign].daily,
-    agenda: turns.agenda[1](phase, theme),
+    agenda: turns.agenda[1](moonPhaseLabel(daily.moon.phase), theme),
     decision: surface === 'today' ? HOUSE_DECISION[houses.secondary].replace(/[.]$/u, '') : TOMORROW_DECISION[houses.secondary],
     step: followsUp ? DAILY_SAME_HOUSE_FOLLOW_UP[stepHouse] : checkpoint,
   };
@@ -1767,7 +1769,7 @@ function dailyLines(
     turning: true,
     opening: turns.opening[houses.moon][third],
     signLine: signDailyLine(surface, sign, daily.date),
-    agenda: turns.agenda[third](surface === 'tomorrow' ? moonPhaseName(daily.moon.phase) : phase, theme),
+    agenda: turns.agenda[third](moonPhaseName(daily.moon.phase), theme),
   };
   if (third === 0) {
     return {
@@ -1893,7 +1895,7 @@ function alternateDailyPassages(
 ): HoroscopePassage[] {
   const { moon, secondary, moonHouse, secondaryHouse, exact, lines } = facts;
   const profile = SIGN_REGISTER[sign];
-  const phase = moonPhaseLabel(daily.moon.phase);
+  const phase = (lines.turning ? moonPhaseName : moonPhaseLabel)(daily.moon.phase);
   const placement = `${secondary.body}${secondary.retrograde ? ' retrograde' : ''} in ${cap(secondary.sign)}`;
   const once = namesThemesOnce(daily);
   const sameArea = secondaryHouse === moonHouse;
@@ -1918,7 +1920,7 @@ function alternateDailyPassages(
     : [
         passage(
           lines.turning
-            ? `First, ${uncap(lines.opening)}. ${signSentence} Under the ${moonPhaseName(daily.moon.phase)}, the agenda for tomorrow starts with ${HOUSE_THEME[moonHouse]}.`
+            ? `First, ${uncap(lines.opening)}. ${signSentence} Under the ${phase}, the agenda for tomorrow starts with ${HOUSE_THEME[moonHouse]}.`
             : `${tomorrowOpening} Tomorrow, the ${phase} brings ${HOUSE_THEME[moonHouse]} to the front of the day.`,
           catalog.position(daily, moon, sign),
         ),
