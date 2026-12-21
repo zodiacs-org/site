@@ -182,8 +182,8 @@ const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
     ],
     career: 'durable progress begins with the resource already in hand',
     careerTurns: [
-      'a steady pace counts as ambition when you keep it up',
       'a new tool deserves a week before you decide against it',
+      'a steady pace counts as ambition when you keep it up',
     ],
     year: 'change becomes usable when it has a stable place to land',
     test: 'keep what is sound and alter only the part that has stopped working',
@@ -237,13 +237,13 @@ const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
     weekly: 'give the week a center without making every moment orbit it',
     love: 'warmth lands best when admiration travels in both directions',
     loveTurns: [
-      'being admired is pleasant, and being known is better',
       'a small kindness in private says more than a grand one in public',
+      'being admired is pleasant, and being known is better',
     ],
     career: 'visibility helps when the work underneath it is ready',
     careerTurns: [
-      'praise lands better when you pass some of it on',
       'the part nobody sees is worth doing well too',
+      'praise lands better when you pass some of it on',
     ],
     year: 'creative authority deepens when attention serves a real purpose',
     test: 'choose the contribution you would still value without applause',
@@ -322,8 +322,8 @@ const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
     ],
     career: 'a promising direction still needs a defined next checkpoint',
     careerTurns: [
-      'the small print is part of the plan too',
       'a big idea travels better with one example attached',
+      'the small print is part of the plan too',
     ],
     year: 'freedom expands through commitments chosen with open eyes',
     test: 'pin the large idea to one appointment, draft, or measurable step',
@@ -337,13 +337,13 @@ const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
     weekly: 'build around the obligation that still matters, not every old expectation',
     love: 'commitment feels warmer when effort and affection are both visible',
     loveTurns: [
-      'a day off together is worth as much as anything you could provide',
       'you can say you are worried without having the answer ready',
+      'a day off together is worth as much as anything you could provide',
     ],
     career: 'authority grows through a standard you can maintain',
     careerTurns: [
-      'leaving on time can set the example people need',
       'asking for advice does not make you less in charge',
+      'leaving on time can set the example people need',
     ],
     year: 'ambition becomes sustainable when the structure includes recovery',
     test: 'define the minimum sound structure before adding another duty',
@@ -362,8 +362,8 @@ const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
     ],
     career: 'innovation is credible when someone else can understand and use it',
     careerTurns: [
-      'the people who use it will tell you more than the plan will',
       'doing it the usual way once will show you what to change',
+      'the people who use it will tell you more than the plan will',
     ],
     year: 'the future gets practical through alliances, prototypes, and revision',
     test: 'explain the experiment in terms another person could repeat',
@@ -664,8 +664,8 @@ const TOMORROW_OPENING: Record<number, readonly [string, string, string]> = {
   ],
   5: [
     TOMORROW_MOON_ACTION[5],
-    'Put one thing you will enjoy into tomorrow before the rest fills up',
     'Set out tonight what you need to make something tomorrow',
+    'Put one thing you will enjoy into tomorrow before the rest fills up',
   ],
   6: [
     TOMORROW_MOON_ACTION[6],
@@ -846,9 +846,9 @@ const LOVE_OPENING: Record<number, readonly [string, string, string]> = {
     'ask about the home they grew up in, and tell them about yours',
   ],
   5: [
-    'make the first move on something fun, and keep it small',
-    LOVE_ACTION[5],
     'let yourself be silly in front of someone you like',
+    LOVE_ACTION[5],
+    'make the first move on something fun, and keep it small',
   ],
   6: [
     'make someone’s morning easier before they have to ask',
@@ -856,9 +856,9 @@ const LOVE_OPENING: Record<number, readonly [string, string, string]> = {
     'let an errand or a chore count as time together',
   ],
   7: [
-    'ask how they are, and wait for more than the word fine',
-    LOVE_ACTION[7],
     'let them be right about something, and say so out loud',
+    LOVE_ACTION[7],
+    'ask how they are, and wait for more than the word fine',
   ],
   8: [
     'let someone know you a little better than they did yesterday',
@@ -968,9 +968,9 @@ const CAREER_OPENING: Record<number, readonly [string, string, string]> = {
     'make the place where you work a little more comfortable',
   ],
   5: [
-    'start with the idea you would work on if nobody had asked',
-    CAREER_ACTION[5],
     'make the dull part shorter, or turn it into a game',
+    CAREER_ACTION[5],
+    'start with the idea you would work on if nobody had asked',
   ],
   6: [
     'look for the step everyone repeats, and ask whether it is needed',
