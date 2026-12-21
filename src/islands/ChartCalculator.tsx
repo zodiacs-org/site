@@ -460,6 +460,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   // Why the form is empty although the link asked for a chart. One reason, said once.
   const [arrivalNote, setArrivalNote] = useState('');
   const arrivalSaidRef = useRef(false);
+  // The link asked for one of the saved charts, by its id or through a tool that had opened it.
+  const savedArrivalRef = useRef(false);
   const [linkName, setLinkName] = useState<string | null>(null);
   const [subjectMode, setSubjectMode] = useState<SubjectMode>('self');
   const [mineHandoff, setMineHandoff] = useState<MineHandoff | null>(null);
@@ -670,7 +672,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     // so a later sign-in cannot open the previous visitor's details.
     profileHandoffIdRef.current += 1;
     // A chart on its way from the saved charts will not come now. An unsaved one from another tool still does.
-    if (chartIsOpening() && (primaryProfileOriginRef.current || !busy)) sayNoChart();
+    if (chartIsOpening() && savedArrivalRef.current) sayNoChart();
     savePromptGenerationRef.current += 1;
     setMatchedName(null);
     setSaved('idle');
@@ -1435,6 +1437,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       const taken = takeChartHandoff(hash);
       if (taken?.kind === 'date') openDate(taken);
       else if (taken?.kind === 'chart') {
+        savedArrivalRef.current = taken.profileOrigin === true;
         const mine: MineHandoff | null = taken.mine ? { kind: 'input', input: taken.mine } : nextMineHandoff;
         const savedCalendar = taken.fromSavedChart || typeof taken.savedCalendarUnknown === 'boolean'
           ? {
@@ -1507,6 +1510,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         setError(t(locale, 'chartError'));
         return;
       }
+      savedArrivalRef.current = true;
       practiceArrivalRef.current = arrival.practice;
       return openProfileChart(arrival.id);
     }
@@ -1894,10 +1898,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       // Before the result is drawn, so nothing in it is ever measured while it is hidden.
       endChartOpening();
       setArrivalNote('');
-      if (names) setMatchedName(names.findMatchingChart({
-        birth: { date: input.date, time: input.timeKnown ? input.time : null, timeKnown: input.timeKnown, place: input.city },
-        summary: { houseSystem: result.houses?.system ?? input.houseSystem },
-      })?.name ?? null);
+      try {
+        if (names) setMatchedName(names.findMatchingChart({
+          birth: { date: input.date, time: input.timeKnown ? input.time : null, timeKnown: input.timeKnown, place: input.city },
+          summary: { houseSystem: result.houses?.system ?? input.houseSystem },
+        })?.name ?? null);
+      } catch { /* A damaged entry among the saved charts costs the name, not the chart. */ }
       setChart(result);
       setOnMeanTime(resolved.localMeanTime !== undefined);
       setResumed(resuming);

@@ -13,8 +13,12 @@
  * How long a saved chart's place waits for the account's own check. That check
  * can outlast the twelve seconds a save gives it, and until it ends nothing
  * true can be said about the chart: one that comes in time opens in its place.
+ *
+ * When a request fails, the account library's seventh try comes 12.6 s after its
+ * first and the eighth not before 25.4 s. Fifteen seconds give the answer to the
+ * seventh two seconds to arrive; more would only keep the reader from the form.
  */
-export const CHART_CHECK_WAIT_MS = 20_000;
+export const CHART_CHECK_WAIT_MS = 15_000;
 
 /**
  * A page whose calculator never starts shows its form again after this long. On

@@ -1,4 +1,5 @@
 import { readFileSync } from 'node:fs';
+import { createClient } from '@supabase/supabase-js';
 import postcss from 'postcss';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { profileChartHandoffFragment, stashChartHandoff, stashDateHandoff } from './chart-handoff';
@@ -8,6 +9,24 @@ import { CHART_CHECK_WAIT_MS, CHART_OPENING_LIMIT_MS, chartIsOpening, endChartOp
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 const birth = { date: '1990-06-15', time: '14:30', timeKnown: true, lat: 0, lon: 0, tz: 'UTC', place: 'Synthetic place', houseSystem: 'whole' as const };
+
+it('waits for the account library’s seventh try, and no longer than that helps', async () => {
+  vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout', 'Date'] });
+  const log = vi.spyOn(console, 'error').mockImplementation(() => {}); // the library reports every lost request
+  try {
+    const started = Date.now(), tries: number[] = [];
+    const { auth } = createClient('https://synthetic.invalid', 'synthetic-key', {
+      auth: { autoRefreshToken: false, persistSession: false, detectSessionInUrl: false },
+      global: { fetch: () => { tries.push(Date.now() - started); return Promise.reject(new TypeError('Synthetic lost connection')); } },
+    });
+    void auth.refreshSession({ refresh_token: 'synthetic' });
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(tries).toEqual([0, 200, 600, 1_400, 3_000, 6_200, 12_600, 25_400]);
+    // The answer to the last try before the end still needs time to arrive: about two seconds on a slow phone.
+    const answers = CHART_CHECK_WAIT_MS - tries.findLast((at) => at < CHART_CHECK_WAIT_MS)!;
+    expect(answers).toBeGreaterThanOrEqual(2_000); expect(answers).toBeLessThan(3_000);
+  } finally { log.mockRestore(); vi.useRealTimers(); }
+});
 
 describe('the place of a chart on its way', () => {
   const marks = new Set<string>();

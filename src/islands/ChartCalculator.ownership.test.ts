@@ -7,6 +7,9 @@ import { UNDER_13_SENTENCE, birthDateRefusal, birthDateRefusalText } from '../li
 import { CATALOG_LOCALES, type CatalogLocale } from '../lib/i18n';
 import { decodeChartLink, encodeChartLink } from '../lib/share';
 import { CHART_CHECK_WAIT_MS } from '../lib/chart-opening';
+import { gregorianToJulian } from '../lib/time/calendar';
+import { CALENDAR_CHOICE_BEFORE } from '../lib/time/calendar-choice';
+import { findMatchingChart } from '../lib/profile/store';
 import { SAVED_CHART_UNAVAILABLE, SAVED_CHART_UNCHECKED } from './chart-arrival-copy';
 
 // Execute the actual component's ownership functions with controlled async
@@ -92,7 +95,7 @@ function harness() {
     moonIsUncertain: (chart: any) => chart.moonSignCandidates?.length !== 1,
   };
   for (const name of ['inputRevision', 'runChartId', 'chartContextId', 'profileAccessGeneration', 'profileHandoffId', 'savePromptGeneration']) context[name + (name === 'profileAccessGeneration' ? '' : 'Ref')] = { current: 0 };
-  for (const name of ['primaryProfileOrigin', 'mineProfileOrigin', 'focusAfterCompute', 'practiceArrival', 'arrivalSaid']) context[name + 'Ref'] = { current: false };
+  for (const name of ['primaryProfileOrigin', 'mineProfileOrigin', 'focusAfterCompute', 'practiceArrival', 'arrivalSaid', 'savedArrival']) context[name + 'Ref'] = { current: false };
   for (const name of ['resultOwner', 'receiptExport', 'primaryProfileChartId', 'result', 'shareReturn', 'saveReturn', 'wheelbox']) context[name + 'Ref'] = { current: null };
   context.shareRuntimeRef = { current: {} }; context.saveOriginRef = { current: 'free' };
   const setterNames = [...source.matchAll(/\b(set(?!Timeout\b)[A-Z]\w*)\b/g)].map((match) => match[1]);
@@ -746,6 +749,17 @@ describe('ChartCalculator result ownership', () => {
       expect(h.context.matchedName).toBeNull(); expect(h.context.error).toBe('');
     }));
 
+    it.each([
+      ['nothing where a chart was', null],
+      ['a chart without its birth details', { id, name: 'Synthetic damaged chart' }],
+    ])('opens without a name when an entry among the saved charts is damaged: %s', (_damage, entry) => withSession(async () => {
+      vi.stubGlobal('localStorage', { getItem: () => JSON.stringify({ version: 1, settings: { houseSystem: 'whole' }, charts: [entry] }) });
+      const h = follow(`#${stashChartHandoff(birth)}`, { prepare: ({ modules }) => { modules.set('../lib/profile/store', Promise.resolve({ findMatchingChart })); } });
+      await vi.waitFor(() => expect(h.context.busy).toBe(true)); await vi.waitFor(() => expect(h.context.busy).toBe(false));
+      expect(h.context.chart).not.toBeNull(); expect(h.story()).toEqual(['place given up']);
+      expect(h.context).toMatchObject({ matchedName: null, error: '' });
+    }));
+
     describe('when access is withdrawn on the way', () => {
       it.each(ways)('says why the form is empty while the chart waits for access: %s', (_way, hash) => withSession(async () => {
         const decision = deferred();
@@ -774,6 +788,23 @@ describe('ChartCalculator result ownership', () => {
         engine.resolve(h.engine);
         await vi.waitFor(() => expect(h.context.chart).not.toBeNull());
         expect(h.story()).toEqual(['place given up']);
+      }));
+
+      // A date from before 1924 waits for the calendar's own file, and no calculation is under way until it is here.
+      it.each([
+        ['still opens the one that was never saved', {}, ['place given up']],
+        ['says why the form is empty for a saved one', { profileOrigin: true }, [`said ${notHere}`, 'place given up']],
+      ])('while the old calendar loads for another tool’s chart, %s', (_what, origin, story) => withSession(async () => {
+        const calendar = deferred();
+        const h = follow(`#${stashChartHandoff({ ...birth, date: '1900-06-15' }, { oldStyle: true, ...origin })}`, { prepare: ({ context }) => {
+          Object.assign(context, { gregorianToJulian, CALENDAR_CHOICE_BEFORE, loadBirthCalendar: () => calendar.promise });
+        } });
+        expect(h.context).toMatchObject({ date: '1900-06-02', busy: false });
+        h.decide(false); await settle();
+        calendar.resolve({ oldStyleLine: () => 'Synthetic old style' });
+        await vi.waitFor(() => expect(h.context.placeHeld).toBe(false)); await settle();
+        expect(h.story()).toEqual(story);
+        expect(h.context.chart === null).toBe('profileOrigin' in origin);
       }));
     });
 
