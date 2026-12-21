@@ -402,7 +402,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     if (!media) return;
     const load = () => {
       setPhoneWidth(media.matches);
-      if (!reveal) void loadChartReveal().then(setReveal, () => {});
+      // A wide result that is already drawn without it stays as it is: the invitation would push the big three down.
+      if (media.matches && !reveal) void loadChartReveal().then(setReveal, () => {});
     };
     load();
     media.addEventListener('change', load);
@@ -3537,8 +3538,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           )}
           {mode === 'full'
             && saved !== 'saved'
-            && firstReading.status !== 'not_started'
-            && firstReading.status !== 'in_progress'
+            && ((readerOffered && !phoneWidth) || (firstReading.status !== 'not_started' && firstReading.status !== 'in_progress'))
             && <p class="calc__saved">{t(locale, 'saveYearAheadNote')}</p>}
           {mode !== 'full' && saveError && <p class="calc__error" role="alert">{saveError}</p>}
           {saved === 'saved' && (subjectMode === 'self' && locale === 'en'

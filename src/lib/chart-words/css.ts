@@ -14,6 +14,10 @@
  * centre and radius (--x, --y, --r) and the card (--cl, --ct, --cw, --ch).
  */
 export const CHART_WORDS_CSS = `
+@property --cw-from { syntax:"<angle>"; inherits:true; initial-value:-15deg; }
+@property --cw-wide { syntax:"<angle>"; inherits:true; initial-value:30deg; }
+@property --cw-home { syntax:"<angle>"; inherits:true; initial-value:-15deg; }
+@property --cw-span { syntax:"<angle>"; inherits:true; initial-value:30deg; }
 .chart-words { position:fixed; inset:0; width:100%; height:100vh; height:100dvh; max-width:none; max-height:none; margin:0; padding:0; border:0; color:var(--ink-1); background:var(--void-0); overflow:hidden auto; overscroll-behavior:contain; scrollbar-width:none; }
 .chart-words::-webkit-scrollbar { display:none; }
 .chart-words::backdrop { background:var(--void-0); }
@@ -115,6 +119,8 @@ export const CHART_WORDS_CSS = `
 /* The cards: one for each symbol, with two sides. The test deals two instead, and the true one turns over. */
 .cw-rounds { position:absolute; z-index:2; inset:0; display:flex; overflow:auto hidden; scroll-snap-type:x mandatory; overscroll-behavior-x:contain; scrollbar-width:none; }
 .cw.is-keys .cw-rounds:focus-visible { outline-offset:-4px; }
+.cw.is-keys.is-wide .cw-rounds:focus-visible { outline:none; }
+.cw.is-keys.is-wide .cw-rounds:focus-visible .cw-round:not([inert]) .cw-pane { border-radius:20px; outline:2px solid var(--ink-0); outline-offset:4px; }
 .cw-rounds::-webkit-scrollbar { display:none; }
 .cw-round { flex:none; width:100%; height:100%; padding:calc(var(--ct) * 1px) 20px calc(var(--cb) * 1px); scroll-snap-align:center; scroll-snap-stop:always; }
 .cw-pane { position:relative; height:100%; }
@@ -179,16 +185,22 @@ export const CHART_WORDS_CSS = `
 .is-wide .cw-seg { height:40px; border-radius:20px; }
 .is-wide .cw-seg::before { border-radius:17px; }
 .is-wide .cw-seg button { padding:0 16px; font-size:14px; }
-.is-wide .cw-line, .is-wide .cw-here { display:none; }
+.cw-lamp i, .is-wide .cw-line, .is-wide .cw-here { display:none; }
+.is-wide .cw-lamp i { display:block; }
+/* A place too narrow on the wheel for its word: the word in the middle, under the question. */
+.is-wide[data-mode=simple] .cw-here.is-unwritten { display:block; inset:auto; left:calc(var(--x) * 1px); top:calc((var(--y) + var(--r) * .1) * 1px); translate:-50% 0; font-size:max(16px,calc(var(--r) * .058px)); line-height:1.4; }
 .is-wide .cw-word.is-near, .is-wide .cw-inner { opacity:0 !important; }
 .is-wide[data-mode=simple][data-view] .cw-plain.is-far, .is-wide[data-mode=advanced][data-view] .cw-name.is-far { opacity:var(--o,1); }
 .is-wide[data-mode=advanced][data-view] .cw-number { opacity:1; }
 .is-wide[data-view] .cw-cusps, .is-wide[data-mode=advanced][data-view] .cw-exact { opacity:1; }
 .is-wide .cw-lamp { inset:auto; left:calc((var(--x) - var(--r)) * 1px); top:calc((var(--y) - var(--r)) * 1px); width:calc(var(--r) * 2px); height:calc(var(--r) * 2px); background:none; }
-/* The outer rings light exactly one sign; where the symbols stand, the light takes in all of the one being read. */
+/* The outer rings light exactly one sign; where the symbols stand, the light takes in all of the one being read. A chart
+   with cusps of its own has a third light between them: on the place the symbol is in, which can be in two signs. */
 .is-wide .cw-lamp::before, .is-wide .cw-lamp::after { content:""; position:absolute; inset:0; border-radius:50%; background:conic-gradient(from 165deg,transparent .3deg 29.7deg,rgba(6,7,9,.62) 30.1deg 359.9deg,transparent); -webkit-mask-image:radial-gradient(closest-side,transparent 60%,#000 60.2%); mask-image:radial-gradient(closest-side,transparent 60%,#000 60.2%); }
-.is-wide .cw-lamp::after { inset:19.95%; background:conic-gradient(from calc(180deg + var(--from,-15deg)),transparent .3deg calc(var(--wide,30deg) - .3deg),rgba(6,7,9,.62) calc(var(--wide,30deg) + .1deg) 359.9deg,transparent); -webkit-mask-image:none; mask-image:none; }
-.is-wide .cw-lamp { transition:opacity .44s var(--cw-ease),transform .62s var(--cw-ease); }
+.is-wide .cw-lamp::after { inset:19.95%; background:conic-gradient(from calc(180deg + var(--cw-from)),transparent .3deg calc(var(--cw-wide) - .3deg),rgba(6,7,9,.62) calc(var(--cw-wide) + .1deg) 359.9deg,transparent); -webkit-mask-image:none; mask-image:none; }
+.is-wide[data-places=placidus] .cw-lamp::before { -webkit-mask-image:radial-gradient(closest-side,transparent 70.1%,#000 70.3%); mask-image:radial-gradient(closest-side,transparent 70.1%,#000 70.3%); }
+.is-wide .cw-lamp i { position:absolute; inset:0; border-radius:50%; background:conic-gradient(from calc(180deg + var(--cw-home)),transparent .3deg calc(var(--cw-span) - .3deg),rgba(6,7,9,.62) calc(var(--cw-span) + .1deg) 359.9deg,transparent); -webkit-mask-image:radial-gradient(closest-side,transparent 60%,#000 60.2% 70.1%,transparent 70.3%); mask-image:radial-gradient(closest-side,transparent 60%,#000 60.2% 70.1%,transparent 70.3%); }
+.is-wide .cw-lamp { transition:opacity .44s var(--cw-ease),transform .62s var(--cw-ease),--cw-from .62s var(--cw-ease),--cw-wide .62s var(--cw-ease),--cw-home .62s var(--cw-ease),--cw-span .62s var(--cw-ease); }
 .is-wide .cw-wire { position:absolute; inset:0; display:block; width:100%; height:100%; overflow:visible; pointer-events:none; }
 .cw-wire path { fill:none; stroke:var(--ink-1); stroke-width:1; stroke-linecap:round; stroke-dasharray:1; }
 .cw-wire path + path { stroke:var(--c); stroke-width:1.4; }
@@ -223,7 +235,7 @@ export const CHART_WORDS_CSS = `
 .cw-step svg { width:8px; height:14px; margin-right:2px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .cw-step + .cw-step svg { margin:0 0 0 2px; transform:scaleX(-1); }
 .is-wide .cw-step:active { transform:scale(.95); }
-.cw.is-wide .cw-step:disabled { color:var(--ink-3); border-color:var(--hair-1); cursor:default; }
+.cw.is-wide .cw-step[aria-disabled=true] { color:var(--ink-3); border-color:var(--hair-1); cursor:default; }
 @container (width < 350px) {
   .cw .cw-seg button { padding:0 8px; }
 }
@@ -239,7 +251,7 @@ export const CHART_WORDS_CSS = `
   .cw .cw-fit button:not([aria-pressed=true]):hover { background:rgba(198,204,218,.27); }
   .cw-answer { cursor:pointer; }
   .is-wide .cw-symbol:not(.is-reading):hover { border-color:var(--ink-0); }
-  .cw.is-wide .cw-step:not(:disabled):hover { border-color:var(--ink-1); }
+  .cw.is-wide .cw-step:not([aria-disabled=true]):hover { border-color:var(--ink-1); }
 }
 @media (prefers-reduced-motion:reduce) {
   .cw *, .cw *::before, .cw *::after { transition:none !important; }

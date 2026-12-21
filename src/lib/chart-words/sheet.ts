@@ -65,10 +65,13 @@ export function createChartWords({ chart, subject, young, onProgress, onAddTime 
   dialog.addEventListener('cancel', (event) => { if (reader.back()) event.preventDefault(); });
   // The browser hands the focus back as the dialog closes. Safari gives a
   // tapped button none to hand back and leaves it in the closed dialog, so
-  // there it goes to the button here.
+  // there it goes to the button here. In a window that has been narrowed or
+  // widened meanwhile the way in is the page's other button.
   dialog.addEventListener('close', () => {
     const focused = document.activeElement;
-    if (!focused || focused === document.body || dialog.contains(focused)) trigger?.focus({ preventScroll: true });
+    if (focused && focused !== document.body && !dialog.contains(focused)) return;
+    const ways = trigger?.closest('[data-chart-reveal]')?.querySelectorAll<HTMLElement>('[aria-haspopup="dialog"]') ?? [];
+    [trigger, ...ways].find((button) => button?.getClientRects().length)?.focus({ preventScroll: true });
   });
   const watch = new ResizeObserver(() => { if (dialog.open) reader.resized(); });
   watch.observe(dialog);
