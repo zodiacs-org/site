@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { DueWindow } from '../lib/occasions/due-window';
 import { BRAND_ICON_PATHS } from '../lib/brand-icons.mjs';
 import { birthDateRefusalLang, birthDateRefusalText } from '../lib/birth-date-policy';
+import { keepEarlyEntry } from '../lib/module-load';
 import { dueDateRefusal, readDueLink } from '../lib/occasions/links';
 
 const loadWindow = () => import('../lib/occasions/due-window');
@@ -138,12 +139,12 @@ export default function BabyShowerSky() {
           <div class="calc__fields">
             <div class="field">
               <label class="field__label" for="bs-due">Due date</label>
-              <input id="bs-due" class="field__input" type="date" required min="1800-01-01" max="2199-12-31" value={due}
+              <input ref={keepEarlyEntry} id="bs-due" class="field__input" type="date" required min="1800-01-01" max="2199-12-31" value={due}
                 onInput={(event) => setDue((event.target as HTMLInputElement).value)} />
             </div>
             <div class="field">
               <label class="field__label" for="bs-names">Whose shower <span class="field__optional">optional</span></label>
-              <input id="bs-names" class="field__input" type="text" maxLength={NAMES_MAX} value={names} placeholder="Sam & Alex"
+              <input ref={keepEarlyEntry} id="bs-names" class="field__input" type="text" maxLength={NAMES_MAX} value={names} placeholder="Sam & Alex"
                 onInput={(event) => setNames((event.target as HTMLInputElement).value)} />
             </div>
           </div>

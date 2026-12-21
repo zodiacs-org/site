@@ -38,14 +38,14 @@ type RingModule = typeof import('./transit/TransitRing');
 type SearchModule = typeof import('./transit/TransitSearch');
 type ItineraryModule = typeof import('./transit/TransitItinerary');
 
-const EVENT_COPY = {
-  en: { invalid: 'This event link has an invalid date. Your chart will open at the current time.', unknownTime: 'Birth time is unknown. The Moon shown is a midday estimate; precise Moon contacts, houses, angles and exact-date calendar links are unavailable.' },
-  es: { invalid: 'Este enlace tiene una fecha no válida. Tu carta se abrirá en el momento actual.', unknownTime: 'La hora de nacimiento es desconocida. La Luna es una estimación al mediodía; los contactos lunares precisos, las casas, los ángulos y la exportación al calendario no están disponibles.' },
-  pt: { invalid: 'Este link tem uma data inválida. Seu mapa abrirá no momento atual.', unknownTime: 'A hora de nascimento é desconhecida. A Lua é uma estimativa para o meio-dia; contatos lunares precisos, casas, ângulos e exportação de calendário não estão disponíveis.' },
-  fr: { invalid: 'Ce lien contient une date invalide. Ton thème s’ouvrira à l’heure actuelle.', unknownTime: 'L’heure de naissance est inconnue. La Lune est estimée à midi ; les contacts lunaires précis, les maisons, les angles et l’export de calendrier ne sont pas disponibles.' },
-  it: { invalid: 'Questo link contiene una data non valida. Il tema si aprirà all’ora attuale.', unknownTime: 'L’ora di nascita è sconosciuta. La Luna è stimata a mezzogiorno; i contatti lunari precisi, le case, gli angoli e l’esportazione del calendario non sono disponibili.' },
-  ru: { invalid: 'В этой ссылке указана неверная дата. Карта откроется на текущее время.', unknownTime: 'Время рождения неизвестно. Луна показана приблизительно на полдень; точные лунные аспекты, дома, углы и экспорт календаря недоступны.' },
-} satisfies Record<Locale, { invalid: string; unknownTime: string }>;
+const INVALID_EVENT_LINK = {
+  en: 'This event link has an invalid date. Your chart will open at the current time.',
+  es: 'Este enlace tiene una fecha no válida. Tu carta se abrirá en el momento actual.',
+  pt: 'Este link tem uma data inválida. Seu mapa abrirá no momento atual.',
+  fr: 'Ce lien contient une date invalide. Ton thème s’ouvrira à l’heure actuelle.',
+  it: 'Questo link contiene una data non valida. Il tema si aprirà all’ora attuale.',
+  ru: 'В этой ссылке указана неверная дата. Карта откроется на текущее время.',
+} satisfies Record<Locale, string>;
 
 // The transiting bodies drawn on the outer ring (planets + the Moon; the Moon
 // circles fast and is left out of the aspect list, but shown so you can watch it).
@@ -492,7 +492,7 @@ export default function TransitTracker({ locale: rawLocale = 'en' }: { locale?: 
                   <time dateTime={new Date(eventContext.at).toISOString()}>{new Date(eventContext.at).toISOString()}</time>
                 </p>
               )}
-              {eventContext.invalid && <p class="notice" role="status">{EVENT_COPY[locale].invalid}</p>}
+              {eventContext.invalid && <p class="notice" role="status">{INVALID_EVENT_LINK[locale]}</p>}
             </div>
           </div>
 
@@ -518,7 +518,7 @@ export default function TransitTracker({ locale: rawLocale = 'en' }: { locale?: 
           <ResultOpening locale={locale} />
           <CheckOurMath locale={locale} utc={result.natal.computedUtc} basis={result.natal.timeKnown ? 'birth' : 'reference'} />
           {!result.natal.timeKnown && (
-            <p class="notice" role="status">{EVENT_COPY[locale].unknownTime}</p>
+            <p class="notice" role="status">{ringMod?.UNKNOWN_TIME_NOTICE[locale]}</p>
           )}
           {result.engine2Notices.map(({ key, text }) => (
             <p

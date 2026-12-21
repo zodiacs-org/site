@@ -41,6 +41,16 @@ import EvidenceDisclosure from '../EvidenceDisclosure';
 import CalculationReload, { calculationLoadMessage } from '../CalculationReload';
 import { startSlowTransitScan, type SlowTransitScan } from './slow-transit-scan';
 
+/** Shown above the ring for a chart without a birth time. Kept here so /transits/ loads it only once there is a chart. */
+export const UNKNOWN_TIME_NOTICE = {
+  en: 'Birth time is unknown. The Moon shown is a midday estimate; precise Moon contacts, houses, angles and exact-date calendar links are unavailable.',
+  es: 'La hora de nacimiento es desconocida. La Luna es una estimación al mediodía; los contactos lunares precisos, las casas, los ángulos y la exportación al calendario no están disponibles.',
+  pt: 'A hora de nascimento é desconhecida. A Lua é uma estimativa para o meio-dia; contatos lunares precisos, casas, ângulos e exportação de calendário não estão disponíveis.',
+  fr: 'L’heure de naissance est inconnue. La Lune est estimée à midi ; les contacts lunaires précis, les maisons, les angles et l’export de calendrier ne sont pas disponibles.',
+  it: 'L’ora di nascita è sconosciuta. La Luna è stimata a mezzogiorno; i contatti lunari precisi, le case, gli angoli e l’esportazione del calendario non sono disponibili.',
+  ru: 'Время рождения неизвестно. Луна показана приблизительно на полдень; точные лунные аспекты, дома, углы и экспорт календаря недоступны.',
+} satisfies Record<Locale, string>;
+
 export interface TransitSky {
   body: string;
   lon: number;

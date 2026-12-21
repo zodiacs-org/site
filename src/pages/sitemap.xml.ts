@@ -1021,6 +1021,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // to the public tz@iana.org archive thread, on the day of the daily edition it was built with, last so it wins.
   ...['/developers/docs/', '/developers/docs/historical-time-zones-france-us-1870-1919/', '/developers/time-atlas/']
     .map((loc) => [loc, '2026-12-18'] as const),
+  // The homes' opening holds still while the page comes in: an unseen copy of its words is now first in the frame.
+  ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-21'] as const),
 ]);
 
 function getLastmod(loc: string): string {
@@ -1393,6 +1395,13 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   const LOCALIZED_TODAY_LINK_PAGES = new Set(['/fr/', '/fr/birth-chart/', '/it/', '/it/birth-chart/']);
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_TODAY_LINK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-03');
+  }
+  // The French and Italian Tools pages' Today card follows (2026-12-21, the daily edition it was built with): it goes
+  // to the translated page with a plain label and says what that page is, the day's sky read for the twelve Sun
+  // signs, as the Spanish and Portuguese cards do.
+  const LOCALIZED_TOOLS_TODAY_PAGES = new Set(['/fr/tools/', '/it/tools/']);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (LOCALIZED_TOOLS_TODAY_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-21');
   }
   // French and Italian daily horoscopes were released (ZOD-419, 2026-12-03): the season pages' and the released
   // full Moon pages' horoscope links now go to the translated pages, without the English-only cue. French dates

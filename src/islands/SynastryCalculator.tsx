@@ -29,7 +29,7 @@ import type { City } from '../lib/geo/search';
 import { LOCALE_META, localizePath, normalizeCatalogLocale, t, type CatalogLocale as Locale } from '../lib/i18n';
 import { useEngine, type EngineLoader } from '../lib/hooks/useEngine';
 import CalculationReload, { calculationError } from './CalculationReload';
-import { loadModule } from '../lib/module-load';
+import { keepEarlyEntry, loadModule } from '../lib/module-load';
 import { RECIPIENT_CONSENT_LABEL, RECIPIENT_CONSENT_VERSION } from '../lib/invite/consent';
 import { useProfile } from '../lib/hooks/useProfile';
 import { useProfileAccessGeneration } from '../lib/hooks/useProfileAccessGeneration';
@@ -479,7 +479,7 @@ function SlotForm({
           <div class="field">
             <label class="field__label" for={`${idPrefix}-name`}>{t(locale, 'name')} <span class="field__optional">{t(locale, 'optional')}</span></label>
             <input
-              id={`${idPrefix}-name`} class="field__input" type="text" maxLength={24}
+              ref={keepEarlyEntry} id={`${idPrefix}-name`} class="field__input" type="text" maxLength={24}
               placeholder={fallbackLabel} value={slot.name}
               onInput={(e) => { const v = (e.target as HTMLInputElement).value; setSlot((s) => ({ ...s, name: v })); }}
             />
@@ -1623,7 +1623,7 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
             <div class="field">
               <label class="field__label" for="syn-relationship">How you know each other</label>
               <select
-                id="syn-relationship" class="field__input" value={shown}
+                ref={keepEarlyEntry} id="syn-relationship" class="field__input" value={shown}
                 onChange={(e) => setRelationship((e.target as HTMLSelectElement).value as Relationship)}
               >
                 <option value="partners" disabled={result?.minor}>Partners</option>

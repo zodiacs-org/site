@@ -18,6 +18,7 @@ import { birthDateRefusal, birthDateRefusalText } from '../lib/birth-date-policy
 import { useProfile } from '../lib/hooks/useProfile';
 import { useProfileAccessGeneration } from '../lib/hooks/useProfileAccessGeneration';
 import { bigThree } from '../lib/interpretations';
+import { keepEarlyEntry } from '../lib/module-load';
 import { SIGNS, SIGN_SLUGS, signBySlug, signForLongitude, signName } from '../lib/signs';
 import { signIcon } from '../lib/sign-icon';
 import '../styles/someone-else.css';
@@ -263,7 +264,9 @@ export default function SomeoneElseChart() {
   const permission = (
     <label class="other-chart__permission">
       <input
+        ref={keepEarlyEntry}
         type="checkbox"
+        autocomplete="off"
         checked={consent}
         onChange={(event) => {
           const checked = (event.currentTarget as HTMLInputElement).checked;
@@ -397,6 +400,7 @@ export default function SomeoneElseChart() {
           <div class="other-chart__identity">
             <label for="other-chart-name">Their name <span>(optional)</span></label>
             <input
+              ref={keepEarlyEntry}
               id="other-chart-name"
               type="text"
               maxlength={NAME_MAX}
@@ -469,6 +473,7 @@ export default function SomeoneElseChart() {
               <div class="field other-chart__house-system">
                 <label class="field__label" for="other-house-system">House system</label>
                 <select
+                  ref={keepEarlyEntry}
                   id="other-house-system"
                   class="field__input"
                   value={houseSystem}
