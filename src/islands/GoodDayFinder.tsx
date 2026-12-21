@@ -39,6 +39,7 @@ import { followUpLink, type PickedDay } from '../lib/good-days/outcomes';
 import { deviceStorage, duePicks, finishPick, rememberPick } from '../lib/good-days/outcome-memory';
 import { pickCalendar } from '../lib/good-days/calendar';
 import { birthDateRefusal, birthDateRefusalLang, birthDateRefusalText, earliestToday } from '../lib/birth-date-policy';
+import { keepEarlyEntry } from '../lib/module-load';
 import { occasionCardForDay } from '../lib/occasions/good-day-goals';
 import { ALMANAC_LINK } from '../lib/yearbook/link';
 
@@ -150,7 +151,8 @@ export default function GoodDayFinder({ outcomes = false }: { outcomes?: boolean
   const [from, setFrom] = useState(today);
   const [to, setTo] = useState(addDays(today, 89));
   // Until the person sets a date (or a shared link does), the window starts on the picked zone's today.
-  const [datesSet, setDatesSet] = useState(false);
+  // A ref, so the effect that moves the window knows of a date entered before this script had loaded.
+  const datesSet = useRef(false);
   const [personal, setPersonal] = useState(false);
   const [birthDate, setBirthDate] = useState('');
   const [busy, setBusy] = useState(false);
@@ -195,7 +197,7 @@ export default function GoodDayFinder({ outcomes = false }: { outcomes?: boolean
 
   // A new zone moves the default window to that zone's today; a date the person set stays.
   useEffect(() => {
-    if (datesSet) return;
+    if (datesSet.current) return;
     setFrom(today);
     setTo(addDays(today, 89));
   }, [today]);
@@ -226,7 +228,7 @@ export default function GoodDayFinder({ outcomes = false }: { outcomes?: boolean
     const shared = readGoodDaysLink(window.location.hash);
     if (!shared) return;
     setGoal(shared.goal);
-    setDatesSet(true);
+    datesSet.current = true;
     setFrom(shared.from);
     setTo(shared.to);
     const sharedZone = shared.zone ?? deviceZone;
@@ -267,7 +269,7 @@ export default function GoodDayFinder({ outcomes = false }: { outcomes?: boolean
           <div class="calc__fields">
             <div class="field">
               <label class="field__label" for="gd-goal">What the day is for</label>
-              <select id="gd-goal" class="field__input" value={goal} onChange={(event) => setGoal((event.target as HTMLSelectElement).value as GoodDayGoal)}>
+              <select ref={keepEarlyEntry} id="gd-goal" class="field__input" value={goal} onChange={(event) => setGoal((event.target as HTMLSelectElement).value as GoodDayGoal)}>
                 {GOOD_DAY_GOALS.map((key) => <option value={key} key={key}>{GOAL_RULES[key].label}</option>)}
               </select>
             </div>
@@ -281,19 +283,19 @@ export default function GoodDayFinder({ outcomes = false }: { outcomes?: boolean
             <div class="good-days__dates">
               <div class="field">
                 <label class="field__label" for="gd-from">From</label>
-                <input id="gd-from" class="field__input" type="date" required min="2026-01-01" max="2030-12-31" value={from}
-                  onInput={(event) => { setDatesSet(true); setFrom((event.target as HTMLInputElement).value); }} />
+                <input ref={keepEarlyEntry} id="gd-from" class="field__input" type="date" required min="2026-01-01" max="2030-12-31" value={from}
+                  onInput={(event) => { datesSet.current = true; setFrom((event.target as HTMLInputElement).value); }} />
               </div>
               <div class="field">
                 <label class="field__label" for="gd-to">To</label>
-                <input id="gd-to" class="field__input" type="date" required min="2026-01-01" max="2030-12-31" value={to}
-                  onInput={(event) => { setDatesSet(true); setTo((event.target as HTMLInputElement).value); }} />
+                <input ref={keepEarlyEntry} id="gd-to" class="field__input" type="date" required min="2026-01-01" max="2030-12-31" value={to}
+                  onInput={(event) => { datesSet.current = true; setTo((event.target as HTMLInputElement).value); }} />
               </div>
               <p class="field__help">Up to twelve months, from 2026 to 2030. A whole year takes a few seconds to work out.</p>
             </div>
             <div class="field good-days__personal">
               <label class="field__label good-days__check">
-                <input type="checkbox" checked={personal} onChange={(event) => ((event.target as HTMLInputElement).checked ? setPersonal(true) : clearBirth())} />
+                <input ref={keepEarlyEntry} type="checkbox" checked={personal} onChange={(event) => ((event.target as HTMLInputElement).checked ? setPersonal(true) : clearBirth())} />
                 Include my own chart <span class="field__optional">optional</span>
               </label>
               {personal && (

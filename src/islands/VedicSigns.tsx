@@ -10,7 +10,7 @@ import { AYANAMSA_NAME, VEDIC_AYANAMSAS, type VedicAyanamsa } from '../lib/vedic
 import { VEDIC_SIGNS_SHARE_PATH, vedicSignsShareQuery } from '../lib/vedic-signs/share';
 import { SIGNS } from '../lib/signs';
 import { signIcon } from '../lib/sign-icon';
-import { loadModule } from '../lib/module-load';
+import { keepEarlyEntry, loadModule } from '../lib/module-load';
 import CalculationReload, { calculationError } from './CalculationReload';
 
 const signName = (slug: string) => SIGNS.find((sign) => sign.slug === slug)?.name ?? slug;
@@ -196,7 +196,7 @@ export default function VedicSigns() {
             />
             <div class="field">
               <label class="field__label" for="vedic-ayanamsa">Ayanamsa (sidereal zodiac)</label>
-              <select id="vedic-ayanamsa" class="field__input" value={ayanamsa} onChange={(event) => { reset(); setAyanamsa((event.target as HTMLSelectElement).value as VedicAyanamsa); }}>
+              <select ref={keepEarlyEntry} id="vedic-ayanamsa" class="field__input" value={ayanamsa} onChange={(event) => { reset(); setAyanamsa((event.target as HTMLSelectElement).value as VedicAyanamsa); }}>
                 {VEDIC_AYANAMSAS.map((name) => <option key={name} value={name}>{AYANAMSA_NAME[name]}</option>)}
               </select>
               <p class="field__help">{AYANAMSA_HELP[ayanamsa]}</p>

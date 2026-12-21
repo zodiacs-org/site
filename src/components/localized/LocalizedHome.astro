@@ -16,6 +16,7 @@ import PillarArt from '../art/PillarArt.astro';
 import SignIcon from '../SignIcon.astro';
 import ToolIcon from '../ToolIcon.astro';
 import RuHomeHero from './RuHomeHero.astro';
+import HeroMeasure from '../../home/HeroMeasure.astro';
 import SkyTicker from '../../islands/SkyTicker';
 import DemoChart from '../../islands/DemoChart';
 import WelcomeBack from '../../islands/WelcomeBack';
@@ -115,6 +116,14 @@ const signTiles = SIGNS.map((sign) => ({
     {/* No reveal on the hero frame: the poster is the LCP and must paint
         before any script runs. */}
     <div class="lhero__frame">
+      <HeroMeasure
+        block="lhero"
+        title={c.hero.title}
+        sub={c.hero.sub}
+        primary={c.hero.cta}
+        secondary={horoscopes.english ? `${c.hero.horoscope}${cue.suffix}` : c.hero.horoscope}
+        trust={c.hero.trust}
+      />
       <picture>
         <source
           media="(max-width: 479px)"

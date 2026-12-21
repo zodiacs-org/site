@@ -63,7 +63,7 @@ const heroState = (page) => page.evaluate(() => {
   return {
     known: document.documentElement.hasAttribute('data-home-known'),
     start: shown('.hero__start'),
-    buttons: shown('.hero__ctas') && shown('.hero__sub') && shown('.hero__ghost'),
+    buttons: shown('.hero__content .hero__ctas') && shown('.hero__content .hero__sub') && shown('.hero__ghost'),
     heroBottom: document.querySelector('.hero').getBoundingClientRect().bottom + scrollY,
     ghost: document.querySelector('.hero__ghost')?.getAttribute('href'),
     dockTop: dock && dock.getClientRects().length ? dock.getBoundingClientRect().top : innerHeight,
@@ -82,7 +82,7 @@ const heroState = (page) => page.evaluate(() => {
       };
     }),
     chartLink: (() => {
-      const link = document.querySelector('.hero__ctas .btn--primary');
+      const link = document.querySelector('.hero__content .btn--primary');
       const box = link.getBoundingClientRect();
       return { href: link.getAttribute('href'), height: box.height, bottom: box.bottom + scrollY };
     })(),
@@ -334,7 +334,7 @@ await withPreview({ port: 0 }, async (base) => {
       const wide = await page.evaluate(() => ({
         ask: document.querySelector('.hero__ask').innerText,
         tops: new Set([...document.querySelectorAll('.hero__signs a')].map((link) => Math.round(link.getBoundingClientRect().top))).size,
-        buttons: Boolean(document.querySelector('.hero__ctas').getClientRects().length),
+        buttons: Boolean(document.querySelector('.hero__content .hero__ctas').getClientRects().length),
       }));
       const shift = await cls(page);
       await page.screenshot({ path: `${OUT_DIR}/home-first-visit-1280x800.png` });
