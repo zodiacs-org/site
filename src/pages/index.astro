@@ -12,6 +12,7 @@ import SkyTicker from '../islands/SkyTicker';
 import DemoChart from '../islands/DemoChart';
 import MoonComparison from '../islands/MoonComparison';
 import WelcomeBack from '../islands/WelcomeBack';
+import HeroMeasure from '../home/HeroMeasure.astro';
 import HomeReturningPrepaint from '../home/HomeReturningPrepaint.astro';
 import glassMaps from '../data/glass-maps.json';
 import daily from '../data/daily.json';
@@ -191,6 +192,14 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     {/* No reveal on the hero frame: the poster is the LCP and must paint
         before any script runs — the RU release set this pattern. */}
     <div class="hero__frame">
+      <HeroMeasure
+        block="hero"
+        title="See yourself through your birth chart."
+        sub="Explore how you come across to other people and what feels familiar to you. Your chart starts with the positions of the planets on the day you were born."
+        primary="Get your free birth chart"
+        secondary="See your horoscope"
+        trust="Free · No signup · Calculated in your browser"
+      />
       <picture>
         <source
           media="(max-width: 479px)"
@@ -902,16 +911,20 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     /* Cancel main's nav clearance so the frame rises behind the fixed
        nav pill — the liquid-glass capsule then refracts the footage from
        the first paint instead of empty void. The headline keeps clear of
-       the nav via the content padding below. */
+       the nav via the frame's padding below. */
     margin-top: calc(-1 * var(--nav-space, 96px));
     width: min(100% - 32px, 1440px);
     padding-block: 0 clamp(14px, 2vw, 22px);
   }
   .hero__frame {
     position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: end;
     overflow: hidden;
     border-radius: clamp(18px, 2.6vw, 30px);
     min-height: clamp(600px, calc(100svh - 40px), 900px);
+    padding: calc(clamp(100px, 13svh, 132px) + env(safe-area-inset-top)) clamp(28px, 5vw, 72px) clamp(36px, 6vw, 72px);
     background: var(--void-1);
     /* A hairline ring keeps the frame editorial rather than app-like. */
     box-shadow:
@@ -983,13 +996,11 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   .hero__content {
     position: relative;
     z-index: 2;
-    height: 100%;
-    min-height: inherit;
+    grid-area: 1 / 1;
+    align-self: start;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    justify-content: flex-end;
-    padding: calc(clamp(100px, 13svh, 132px) + env(safe-area-inset-top)) clamp(28px, 5vw, 72px) clamp(36px, 6vw, 72px);
     text-align: left;
   }
   .hero__title {
@@ -1102,13 +1113,12 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
 
   @media (max-width: 760px) {
     .hero { width: min(100% - 16px, 1440px); }
-    .hero__frame { min-height: clamp(540px, calc(100svh - 56px), 760px); border-radius: 24px; }
+    .hero__frame { min-height: clamp(540px, calc(100svh - 56px), 760px); padding: calc(clamp(96px, 15svh, 120px) + env(safe-area-inset-top)) 20px 26px; border-radius: 24px; }
     /* Phones: the earlier framing of the hero art, centred on the sign band. */
     .hero__poster { object-position: center 42%; }
     .hero__scrim {
       background: linear-gradient(180deg, rgba(6, 7, 9, 0.58) 0%, rgba(6, 7, 9, 0.25) 24%, rgba(6, 7, 9, 0.62) 46%, rgba(6, 7, 9, 0.78) 76%, rgba(6, 7, 9, 0.88) 100%);
     }
-    .hero__content { padding: calc(clamp(96px, 15svh, 120px) + env(safe-area-inset-top)) 20px 26px; }
     .hero__title { font-size: clamp(2.6rem, 13vw, 3.3rem); }
     .hero__sub { margin-top: 16px; font-size: 1.02rem; }
     .hero__ctas { flex-direction: column; align-items: stretch; width: 100%; margin-top: 22px; }
