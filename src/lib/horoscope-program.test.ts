@@ -799,6 +799,25 @@ describe('a today reading says something new every day from NEW_DAILY_LINES_FROM
     for (const action of actions) expect(action).not.toMatch(LONG_DASH);
   });
 
+  it('takes the second paragraph from the second planet\'s area, not from the Moon\'s', () => {
+    const secondParagraphs = (moonSign: string, secondSign: string, degree: number) => {
+      const fixture = pinnedInput(NEW_DAILY_LINES_FROM, NEW_DAILY_LINES_FROM, {
+        ...QUIET_SKY, Mercury: [secondSign, 10], Venus: [secondSign, 10], Mars: [secondSign, 10], Saturn: [secondSign, 10],
+      });
+      place(anchorOf(fixture), 'Moon', moonSign, degree);
+      const program = buildHoroscopeProgram(fixture);
+      return SIGN_SLUGS.map((sign) => readingOf(program, sign, 'today').passages[1].text);
+    };
+    for (const degree of [5, 15, 25]) {
+      const paragraphs = secondParagraphs('leo', 'virgo', degree);
+      expect(secondParagraphs('pisces', 'virgo', degree), `the Moon moved, ${degree}°`).toEqual(paragraphs);
+      secondParagraphs('leo', 'libra', degree).forEach((text, index) => {
+        expect(sentencesOf(text)[0], `${SIGN_SLUGS[index]}, the second planet moved, ${degree}°`)
+          .not.toBe(sentencesOf(paragraphs[index])[0]);
+      });
+    }
+  });
+
   it('says where the Moon is in its stay', () => {
     const agendaAt = (degree: number) => {
       const [program] = quietEditions(NEW_DAILY_LINES_FROM, 1, SIGN_SLUGS.indexOf('leo') * 30 + degree, 0);
