@@ -838,8 +838,13 @@ describe('a today reading says something new every day from NEW_DAILY_LINES_FROM
   it('follows up on the second paragraph only when that paragraph opened with the decision', () => {
     // Saturn is in Aries, Cancer's tenth house, and so is the Moon, or the day's exact event.
     const decision = 'Choose the finished work, standard, or responsibility you are prepared to make visible.';
+    const steps = [
+      'Say in one sentence what you want to work on next, to someone who can make it happen.',
+      'Give credit by name for one thing you did not do alone, where others can hear it.',
+    ];
     const followUp = /after closing the visible gap, ask whether the result is ready/iu;
-    for (const [degree, followsUp] of [[5, true], [15, false], [25, false]] as const) {
+    for (const [degree, action] of [[5, decision], [15, steps[0]], [25, steps[1]]] as const) {
+      const followsUp = action === decision;
       const fixtures = ['aries', 'leo'].map((moonSign) => {
         const fixture = pinnedInput(NEW_DAILY_LINES_FROM, NEW_DAILY_LINES_FROM, QUIET_SKY);
         place(anchorOf(fixture), 'Moon', moonSign, degree);
@@ -850,7 +855,7 @@ describe('a today reading says something new every day from NEW_DAILY_LINES_FROM
       }];
       for (const fixture of fixtures) {
         const { passages } = readingOf(buildHoroscopeProgram(fixture), 'cancer', 'today');
-        expect(passages[1].text.startsWith(decision), passages[1].text).toBe(followsUp);
+        expect(sentencesOf(passages[1].text)[0]).toBe(action);
         expect(followUp.test(passages[2].text), passages[2].text).toBe(followsUp);
       }
     }

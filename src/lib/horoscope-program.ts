@@ -496,7 +496,7 @@ const DAILY_STEP: Record<number, readonly [string, string]> = {
     'Make one room easier to live in, and leave the rest of the house alone',
   ],
   5: [
-    'Start with the fun part for once, and let the useful part wait half an hour',
+    'Put the fun part first for once, and let the useful part wait half an hour',
     'Let someone see the unfinished version, and ask what they liked before you ask what is wrong',
   ],
   6: [
@@ -509,7 +509,7 @@ const DAILY_STEP: Record<number, readonly [string, string]> = {
   ],
   8: [
     'Put the shared plan in writing, including who pays for what, by when, and what happens if it changes',
-    'Keep what you were told in confidence to yourself, even around the people you trust most',
+    'Let a friend’s good news stay theirs to tell, even if you were the first to hear it',
   ],
   9: [
     'Ask someone who has made the trip or taken the class what they would change, before you book yours',
