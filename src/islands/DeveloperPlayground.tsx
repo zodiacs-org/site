@@ -398,6 +398,7 @@ export default function DeveloperPlayground() {
             <input
               ref={keepEarlyEntry}
               type="checkbox"
+              autocomplete="off"
               checked={includeRequest}
               onChange={(event) => {
                 setIncludeRequest((event.currentTarget as HTMLInputElement).checked);

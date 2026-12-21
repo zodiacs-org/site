@@ -8,7 +8,7 @@
  * server that is already running, and CONSUMER_TEST_ENGINES=chromium,webkit
  * adds the installed WebKit. With --switched, only the pages behind a launch
  * switch that this build has; with paths, only those pages' forms; with
- * --journeys, only the three journeys that go on to an answer.
+ * --journeys, only the four journeys that go on to an answer.
  */
 import assert from 'node:assert/strict';
 import { chromium, webkit } from 'playwright-core';
@@ -219,6 +219,46 @@ async function babyZodiac(page, baseURL) {
   await page.locator('.baby-block').first().waitFor();
 }
 
+/**
+ * The Russian chart page puts back whatever a visitor entered before its form was ready. Nobody has here, so a chart
+ * without a birth time opens, whichever way it comes: the box that says so is ticked by the chart, not by a visitor.
+ */
+async function chartWithoutTime(page, baseURL) {
+  const [date, lat, lon, tz, name] = ['1990-01-01', 19.35, -99.16, 'America/Mexico_City', 'Coyoacan'];
+  const opens = async (way) => {
+    await page.locator('.calc__result').waitFor();
+    check(`Russian chart, ${way}: the birth time stays unknown`, await page.locator('.calc__form .field__time-switch').isChecked());
+  };
+  const link = Buffer.from(JSON.stringify({ d: date, z: tz, la: lat, lo: lon, p: name })).toString('base64url');
+  await page.goto(`${baseURL}/ru/birth-chart/#c=1.${link}`);
+  await opens('from a link');
+
+  await page.goto(`${baseURL}/ru/moon-sign/`);
+  await page.waitForFunction(() => !document.querySelector('#birth-date').closest('astro-island[ssr]'));
+  await page.locator('#birth-date').fill(date);
+  await page.locator('.field__time-switch').check();
+  await page.locator('#place').fill('Coyo');
+  await choosePlace(page, 'place');
+  await page.locator('.calc__submit').click();
+  await page.locator('[data-birth-chart-handoff]').click();
+  await page.waitForURL((url) => url.pathname === '/ru/birth-chart/');
+  await opens('from the Moon sign page');
+
+  const id = '11111111-2222-4333-8444-555555555555';
+  await page.evaluate((profile) => localStorage.setItem('zodiacs.profile.v1', profile), JSON.stringify({
+    version: 1,
+    charts: [{
+      id, name: 'Madeup', relationship: 'self', createdAt: '2026-12-01T00:00:00.000Z', updatedAt: '2026-12-01T00:00:00.000Z',
+      birth: { date, time: null, timeKnown: false, place: { name, admin1: '', country: 'MX', lat, lon, tz } },
+      summary: { engineVersion: 'test', utcISO: `${date}T18:00:00Z`, houseSystem: 'whole', bodies: [{ body: 'Sun', lon: 280.6, retrograde: false }], flags: [], angles: null },
+    }],
+    settings: { houseSystem: 'whole' },
+  }));
+  await page.goto('about:blank');
+  await page.goto(`${baseURL}/ru/birth-chart/#profileChartId=${id}`);
+  await opens('from a saved chart');
+}
+
 await withPreview({ port: 8785 }, async (baseURL) => {
   for (const engine of engines) {
     assert.ok(['chromium', 'webkit'].includes(engine), `Unsupported engine ${engine}`);
@@ -245,6 +285,7 @@ await withPreview({ port: 8785 }, async (baseURL) => {
         await journey('someone else', (page) => someoneElse(page, baseURL));
         await journey('compatibility, both people', (page) => compatibility(page, baseURL));
         await journey('baby zodiac, its answer', (page) => babyZodiac(page, baseURL));
+        await journey('Russian chart without a birth time', (page) => chartWithoutTime(page, baseURL));
       }
       const queue = [...forms];
       await Promise.all(Array.from({ length: 3 }, async () => {

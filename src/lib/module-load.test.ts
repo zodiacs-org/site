@@ -39,9 +39,9 @@ describe('an entry made before its form has loaded', () => {
     } as unknown as HTMLElement);
     return events;
   };
-  const text = { value: '', defaultValue: '', checked: false, defaultChecked: false };
+  const text = { type: 'text', value: '', defaultValue: '', checked: false, defaultChecked: false };
   // A checkbox without a value of its own answers "on", and its default is empty.
-  const box = { ...text, value: 'on' };
+  const box = { ...text, type: 'checkbox', value: 'on' };
 
   it('passes typed text to the field, and nothing from a field still as the server drew it', () => {
     expect(heard({ ...text, value: 'Juno' })).toEqual(['input']);
@@ -50,14 +50,16 @@ describe('an entry made before its form has loaded', () => {
   });
 
   it('passes on only a box the visitor has changed', () => {
-    expect(heard({ ...box, checked: true })).toContain('change');
-    expect(heard({ ...box, defaultChecked: true })).toContain('change');
-    expect(heard(box)).not.toContain('change');
-    expect(heard({ ...box, checked: true, defaultChecked: true })).not.toContain('change');
+    expect(heard({ ...box, checked: true })).toEqual(['change']);
+    expect(heard({ ...box, defaultChecked: true })).toEqual(['change']);
+    expect(heard(box)).toEqual([]);
+    expect(heard({ ...box, checked: true, defaultChecked: true })).toEqual([]);
   });
 
-  it("passes on a select's choice", () => {
-    expect(heard({ value: 'placidus', options: [{}, {}] })).toContain('change');
+  it("passes on a list's choice, unless it is the one the server drew", () => {
+    const options = [{ defaultSelected: true }, { defaultSelected: false }];
+    expect(heard({ type: 'select-one', value: 'placidus', options, selectedIndex: 1 })).toEqual(['change']);
+    expect(heard({ type: 'select-one', value: 'whole', options, selectedIndex: 0 })).toEqual([]);
   });
 
   it('leaves alone a field mounted after hydration, and one being removed', () => {
