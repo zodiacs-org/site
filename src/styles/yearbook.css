@@ -473,6 +473,13 @@ main > section.yb-page.section--tight.container { width: min(100% - 40px, 1120px
 .yb-chapter__row[data-undated] { grid-template-columns: 22px minmax(0, 1fr); }
 .yb-chapter__row[data-undated] .yb-chapter__title { grid-row: 1; grid-column: 2; color: var(--text); }
 .yb-chapter__row[data-undated] .yb-chapter__when { grid-row: 2; grid-column: 2; color: var(--muted); font-size: 14px; font-weight: 400; text-wrap: wrap; }
+/* A language whose short dates run longer ("15 sept.") widens the date column, for its whole card so the titles stay in
+   line. Where every date fits the 52px, as in English, nothing moves. */
+@supports (grid-template-columns: subgrid) {
+  .yb-chapter__lines { grid-template-columns: 22px minmax(52px, max-content) minmax(0, 1fr); column-gap: 8px; }
+  .yb-chapter__row { grid-column: 1 / -1; }
+  .yb-chapter__row:not([data-undated]) { grid-template-columns: subgrid; }
+}
 .yb-chapter__quiet { margin: 0; padding-top: 14px; border-top: 1px solid var(--hair-1); color: var(--muted); font-size: 15px; }
 .yb-chapter__yours { display: grid; justify-items: start; gap: 18px; }
 .yb-chapter__yours p { margin: 0; color: var(--text); font-size: 17px; line-height: 1.55; text-wrap: pretty; }

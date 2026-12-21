@@ -527,6 +527,20 @@ describe('the almanac as its page draws it', () => {
     }
   });
 
+  it('draws the page’s hero, chapters and method cards from the words, with room for a longer date', () => {
+    const template = readFileSync(resolve('src/components/yearbook/AlmanacPage.astro'), 'utf8');
+    for (const use of ['{W.methodLede}', 'W.methodSteps.map(', '{W.chapterJanuary}', 'season={W.season(MONTH_SEASON_SIGNS[index])}', '<time datetime={line.date}>{W.shortDay(line.date)}</time>']) expect(template, use).toContain(use);
+    const folio = readFileSync(resolve('src/components/yearbook/SpecimenFolio.astro'), 'utf8');
+    for (const use of ['{W.specimenFocus}', '{W.specimenReset}', '{W.specimenTurn}', '{W.dayList(focus)}', '{W.dayList(reset)}', '{W.dayName(lead.date)}']) expect(folio, use).toContain(use);
+    // The crest is handed its season in the page's language; it reads no words of its own.
+    const crest = readFileSync(resolve('src/components/yearbook/ChapterCrest.tsx'), 'utf8');
+    expect(crest).not.toMatch(/ALMANAC_WORDS|lib\/yearbook\/copy/u);
+    // A language whose short dates run longer than English's ("15 sept.") widens the chapters' date column, a card at a time.
+    const css = readFileSync(resolve('src/styles/yearbook.css'), 'utf8');
+    expect(css).toContain('.yb-chapter__lines { grid-template-columns: 22px minmax(52px, max-content) minmax(0, 1fr); column-gap: 8px; }');
+    expect(css).toContain('.yb-chapter__row:not([data-undated]) { grid-template-columns: subgrid; }');
+  });
+
   it('keeps the site’s French typography: a narrow no-break space before : ; ? ! and inside « »', () => {
     // The house rule for French prose (scripts/lib/french-typography.mjs). It keeps a question mark or a colon
     // from starting a line of its own, on a phone and in the print edition's columns.
