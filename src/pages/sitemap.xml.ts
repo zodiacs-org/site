@@ -970,6 +970,10 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/privacy/', '2026-12-10'] as const,
   ...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']
     .map((loc) => [loc, '2026-12-10'] as const),
+  // The translated privacy pages say "no third-party analytics script", as the English page already did: the English
+  // pages that can show a saved chart now send their own page view (docs/ANALYTICS.md). Last so it wins.
+  ...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']
+    .map((loc) => [loc, '2026-12-21'] as const),
   // Above-the-fold birth chart form layout, post-chart full-width level bar, and PersonalSkyEmblem (ZOD-423, ZOD-426).
   ['/birth-chart/', '2026-12-17'] as const,
   // Returning Home SkyHorizonArc and ZOD-449 cold hero (ZOD-424 / ZOD-426 / ZOD-449).

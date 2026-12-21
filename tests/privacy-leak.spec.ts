@@ -2,7 +2,13 @@
  * Network leak proof for the calculators. With funnel counts off, the flows
  * make zero writes to the site's own host. With them on, only the natal form's
  * start and completion POSTs may go there, each one exactly the count the
- * counter sends (tests/privacy-leak-allowlist.ts). Every request is scanned for the
+ * counter sends (tests/privacy-leak-allowlist.ts). One more write is out of this
+ * test's sight: with PUBLIC_VERCEL_WEB_ANALYTICS=1 and account sync v2 on, the
+ * English birth chart page sends its own page view while its head loads, before
+ * there is a form to type in. It skips a browser that says it is automated, and
+ * this one still does by calling itself HeadlessChrome.
+ * scripts/analytics-referrer-privacy.test.mjs holds that request to its exact
+ * bytes. Every request is scanned for the
  * birth date, time, place and coordinates in the written forms listed below. Plain `npm test` runs only the checks of the
  * write allowance below; the flows need Chrome and a server, so it skips them, and
  * no workflow runs them yet: they are run by hand. After `npm run build`:
