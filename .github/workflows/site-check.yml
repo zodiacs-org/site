@@ -1375,6 +1375,12 @@ jobs:
         timeout-minutes: 8
         run: node tests/profile-sign-icon-requests-drive.mjs
 
+      - name: Chart reader pictures are the same requests for every chart in WebKit
+        timeout-minutes: 5
+        env:
+          SIGN_ICON_ENGINE: webkit
+        run: node tests/sign-icon-requests-drive.mjs
+
       - name: Profile photo editing and navigation on desktop and mobile
         timeout-minutes: 8
         env:

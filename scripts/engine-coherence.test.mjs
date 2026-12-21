@@ -548,6 +548,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'on the tap of Send today\'s card, loads the static ?url asset for src/lib/today/send-card.js (no imports; DOM, fetch and the Web Share API only), whose address src/pages/today/index.astro writes into the page\'s cards data',
   }],
+  ["src/components/TodayMoon.astro", {
+    exprs: ['import(/* @vite-ignore */ faceUrl)'],
+    bindings: [
+      { name: 'faceUrl', exact: ["import default from '../lib/today/moon-face.js?url'", 'const faceUrl = root.dataset.moonFace!'] },
+    ],
+    reason: 'once Today is at rest or a finger comes down on its Moon, loads the static ?url asset for src/lib/today/moon-face.js (no imports; draws on a canvas), whose address the component writes into its own markup',
+  }],
   ["src/lib/webmcp/register.ts", {
     exprs: ["import(/* @vite-ignore */ CALCULATOR_RUNTIME_URL)"],
     bindings: [

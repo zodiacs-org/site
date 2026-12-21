@@ -17,10 +17,12 @@
  * relative wording may remain.
  * Chromium holds a text run back until its end arrives, so a separate check
  * appends to a text node after its start was dated, as a parser that paints
- * partial text would. The tab title reads as the server's title dated (in
- * Spanish and Portuguese it loses "hoy"/"hoje"). The same routes on a current
- * clock keep CLS at 0 and the server's wording and title, and without
- * JavaScript /today/ shows EditionText's dated server form.
+ * partial text would. Each text must be read about once as it arrives, not
+ * once for every element around it: on /today/ that kept a phone busy for a
+ * fifth of a second (run 50424511126). The tab title reads as the server's
+ * title dated (in Spanish and Portuguese it loses "hoy"/"hoje"). The same
+ * routes on a current clock keep CLS at 0 and the server's wording and title,
+ * and without JavaScript /today/ shows EditionText's dated server form.
  *
  *   npm run build
  *   node tests/edition-dated-drive.mjs
@@ -201,6 +203,20 @@ await withPreview({ port: 4393 }, async (baseURL) => {
             });
           }
         }).observe({ type: 'layout-shift', buffered: true });
+        // How often each text has been read by the time the page is parsed.
+        const reads = new Map();
+        const nodeValue = Object.getOwnPropertyDescriptor(Node.prototype, 'nodeValue');
+        Object.defineProperty(Node.prototype, 'nodeValue', {
+          ...nodeValue,
+          get() {
+            if (this.nodeType === Node.TEXT_NODE) reads.set(this, (reads.get(this) ?? 0) + 1);
+            return nodeValue.get.call(this);
+          },
+        });
+        document.addEventListener('DOMContentLoaded', () => {
+          Object.defineProperty(Node.prototype, 'nodeValue', nodeValue);
+          globalThis.__textReads = { texts: reads.size, reads: [...reads.values()].reduce((sum, count) => sum + count, 0) };
+        }, { once: true });
       }, { at: now });
       const response = await page.goto(`${origin}${route}`, { waitUntil: 'networkidle' });
       return { context, page, errors, status: response?.status() };
@@ -253,6 +269,9 @@ await withPreview({ port: 4393 }, async (baseURL) => {
           check(`${where}: the edition is dated`, await page.getAttribute('html', 'data-edition-state') === 'dated');
           const shifts = await page.evaluate(() => globalThis.__editionShifts);
           check(`${where}: CLS is exactly 0`, total(shifts) === 0, JSON.stringify(shifts));
+          // A text that gets its date is read a second time, for its own change.
+          const { texts: read, reads } = await page.evaluate(() => globalThis.__textReads);
+          check(`${where}: each text is read about once as it arrives`, read > 100 && reads < 1.5 * read, `${reads} reads of ${read} texts`);
 
           // Outside the islands, each text node must read exactly as the
           // server dates its source, including the one the parser appended
@@ -267,8 +286,9 @@ await withPreview({ port: 4393 }, async (baseURL) => {
             `${texts.live.length}/${texts.server.length} nodes; ${JSON.stringify(wrong.slice(0, 2))}`,
           );
 
+          // A label filled in later, as the Moon's for another day is, has no forms yet and shows nothing.
           const spans = await page.$$eval('[data-edition-text]', (elements) => elements.map((element) => (
-            element.textContent === element.getAttribute('data-edition-dated')
+            element.textContent === (element.getAttribute('data-edition-dated') ?? '')
           )));
           check(`${where}: EditionText shows its dated form`, spans.every(Boolean), `${spans.filter(Boolean).length}/${spans.length}`);
           const scopeText = (await page.locator('[data-edition-content]').allInnerTexts()).join('\n');
@@ -323,7 +343,7 @@ await withPreview({ port: 4393 }, async (baseURL) => {
         const shifts = await page.evaluate(() => globalThis.__editionShifts);
         check(`${where}: CLS is exactly 0`, total(shifts) === 0, JSON.stringify(shifts));
         const spans = await page.$$eval('[data-edition-text]', (elements) => elements.map((element) => (
-          element.textContent === element.getAttribute('data-edition-current')
+          element.textContent === (element.getAttribute('data-edition-current') ?? '')
         )));
         check(`${where}: EditionText shows its current form`, spans.every(Boolean), `${spans.filter(Boolean).length}/${spans.length}`);
         const texts = await scopeTexts(page, route);

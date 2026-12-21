@@ -621,6 +621,22 @@
       "destination": "/api/compatibility?__zodiacs_ai=health"
     },
     {
+      "source": "/mcp/server-card",
+      "destination": "/api/compatibility?__zodiacs_ai=server-card"
+    },
+    {
+      "source": "/mcp/server-card/",
+      "destination": "/api/compatibility?__zodiacs_ai=server-card"
+    },
+    {
+      "source": "/mcp/de440/server-card",
+      "destination": "/api/compatibility?__zodiacs_ai=de440-server-card"
+    },
+    {
+      "source": "/mcp/de440/server-card/",
+      "destination": "/api/compatibility?__zodiacs_ai=de440-server-card"
+    },
+    {
       "source": "/.well-known/oauth-protected-resource",
       "destination": "/api/compatibility?__zodiacs_ai=resource"
     },

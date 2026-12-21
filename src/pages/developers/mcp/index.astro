@@ -228,6 +228,11 @@ const jsonLd = [
         <code>Origin</code> header skip this check and connect as usual.
       </p>
       <p>
+        The server cards at <code>/mcp/server-card</code> and{' '}
+        <code>/mcp/de440/server-card</code> are the only exception to the Origin rule.
+        Any website can read these descriptions of the two endpoints.
+      </p>
+      <p>
         The <code>Host</code> header is a separate check: the hosted server
         answers only requests addressed to <code>zodiacs.org</code> or{' '}
         <code>www.zodiacs.org</code>, plus one exact preview hostname when an

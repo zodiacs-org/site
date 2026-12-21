@@ -650,6 +650,8 @@ export function bootTodayCards(doc, win) {
       // Storage refused: this visit still shows its ring.
     }
     paint();
+    // The Moons at the top of the page light too (src/components/LightMoon.astro).
+    win.dispatchEvent?.(new win.Event('today-read'));
   };
   // The same moment shows the line under the row that offers the exact chart
   // (ZOD-470): its room is kept, so showing it moves nothing.
