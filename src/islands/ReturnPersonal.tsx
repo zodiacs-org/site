@@ -14,7 +14,7 @@ import type { TransitContact } from '../lib/engine/transit-scan-core';
 import type { PreparedChartCard } from '../lib/share-card';
 import type * as Trust from './ChartTrust';
 import SharingBirthForm from './SharingBirthForm';
-import { createModuleLoader } from '../lib/module-load';
+import { createModuleLoader, keepEarlyEntry } from '../lib/module-load';
 import CalculationReload, { calculationError } from './CalculationReload';
 const loadTrust = createModuleLoader(() => import('./ChartTrust'));
 const loadCards = createModuleLoader(() => import('../lib/share-card'));
@@ -101,7 +101,7 @@ export default function ReturnPersonal({ kind, locale }: { kind: 'kit' | 'wrappe
         </div>}
         {!selected && <SharingBirthForm locale={locale} entry={entry} warm={engine} onChange={(patch) => { clear(); setEntry((current) => ({ ...current, ...patch })); }} />}
         {!saved.length && <p class="sharing-note">{s(locale, 'wrappedSaveHint')} <a href={localizePath(locale, '/birth-chart/')}>{s(locale, 'saveChart')} →</a></p>}
-        <div class="field"><label class="field__label" for="wrapped-year">{s(locale, 'year')}</label><select id="wrapped-year" class="field__input" value={year} onChange={(event) => { clear(); setYear(Number(event.currentTarget.value)); }}>{Array.from({ length: 5 }, (_, i) => currentYear - i).filter((year) => year >= 1800 && year <= 2199).map((year) => <option value={year}>{year}</option>)}</select></div>
+        <div class="field"><label class="field__label" for="wrapped-year">{s(locale, 'year')}</label><select ref={keepEarlyEntry} id="wrapped-year" class="field__input" value={year} onChange={(event) => { clear(); setYear(Number(event.currentTarget.value)); }}>{Array.from({ length: 5 }, (_, i) => currentYear - i).filter((year) => year >= 1800 && year <= 2199).map((year) => <option value={year}>{year}</option>)}</select></div>
       </>}
       <button class="btn btn--primary" disabled={busy} data-return-submit><span>{s(locale, busy ? 'generating' : kind === 'kit' ? 'makePdf' : 'makeWrapped')}</span><span class="orb">↗</span></button>
       {busy && <button class="btn btn--ghost" type="button" onClick={clear}>{s(locale, 'cancel')}</button>}

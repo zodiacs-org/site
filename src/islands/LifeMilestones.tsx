@@ -10,6 +10,7 @@ import type { Milestone } from '../lib/occasions/milestones';
 import { BRAND_ICON_PATHS } from '../lib/brand-icons.mjs';
 import PlaceSearch from './PlaceSearch';
 import { birthDateRefusal, birthDateRefusalLang, birthDateRefusalText } from '../lib/birth-date-policy';
+import { keepEarlyEntry } from '../lib/module-load';
 
 const loadCard = () => Promise.all([import('../lib/occasions/milestone-card'), import('../lib/occasions/site-clock')]);
 const MILESTONE_NAMES: Record<Milestone['kind'], string> = {
@@ -100,12 +101,12 @@ export default function LifeMilestones() {
           <div class="calc__fields">
             <div class="field">
               <label class="field__label" for="lm-birth">Birth date</label>
-              <input id="lm-birth" class="field__input" type="date" required min="1800-01-01" max="2199-12-31" value={birth}
+              <input ref={keepEarlyEntry} id="lm-birth" class="field__input" type="date" required min="1800-01-01" max="2199-12-31" value={birth}
                 onInput={(event) => setBirth((event.target as HTMLInputElement).value)} />
             </div>
             <div class="field">
               <label class="field__label" for="lm-time">Birth time <span class="field__optional">optional</span></label>
-              <input id="lm-time" class="field__input" type="time" value={time}
+              <input ref={keepEarlyEntry} id="lm-time" class="field__input" type="time" value={time}
                 onInput={(event) => setTime((event.target as HTMLInputElement).value)} />
             </div>
             <div class="field">

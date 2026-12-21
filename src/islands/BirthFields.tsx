@@ -3,7 +3,7 @@ import { useEffect, useState } from 'preact/hooks';
 import type { City } from '../lib/geo/search';
 import type { CatalogLocale as Locale } from '../lib/i18n';
 import { t } from '../lib/i18n';
-import { createModuleLoader } from '../lib/module-load';
+import { createModuleLoader, keepEarlyEntry } from '../lib/module-load';
 import type { CalendarChoice } from '../lib/time/birth-calendar';
 import { CALENDAR_CHOICE_BEFORE } from '../lib/time/calendar-choice';
 import PlaceSearch from './PlaceSearch';
@@ -67,7 +67,7 @@ export function BirthDateField({
     <div class="field">
       <label class="field__label" for={id}>{t(locale, 'birthDate')}</label>
       <input
-        id={id} class="field__input" type={textFormat ? 'text' : 'date'} required
+        ref={keepEarlyEntry} id={id} class="field__input" type={textFormat ? 'text' : 'date'} required
         min="1800-01-01" max="2199-12-31" value={date}
         placeholder={textFormat ?? undefined}
         aria-invalid={error ? 'true' : undefined}
@@ -145,7 +145,7 @@ export function BirthFields({
 }: BirthFieldsProps) {
   const unknownTimeToggle = showUnknownTime && (
     <label class="field__toggle">
-      <input class="field__time-switch" type="checkbox" checked={!timeKnown}
+      <input ref={keepEarlyEntry} class="field__time-switch" type="checkbox" checked={!timeKnown}
         onChange={(e) => onTimeKnownChange(!(e.target as HTMLInputElement).checked)} />
       {t(locale, 'noBirthTime')}
     </label>
@@ -164,7 +164,7 @@ export function BirthFields({
         {!toggleBelowTime && unknownTimeToggle}
       </div>
       <input
-        id={timeId} class="field__input" type="time"
+        ref={keepEarlyEntry} id={timeId} class="field__input" type="time"
         disabled={!timeKnown} required={requireKnownTime && timeKnown} value={time}
         aria-invalid={timeError ? 'true' : undefined}
         aria-describedby={[
