@@ -131,11 +131,12 @@ had with the v1 client: canonical path only, no referrer, no query, no account
 or chart data. The privacy policy describes the same split.
 
 With `PUBLIC_VERCEL_WEB_ANALYTICS=1`, an English `accountSurface` page is still
-counted (owner-approved, 2026-12-19). The layout sends Vercel's counter one page
-view itself, with the page path and any external referring origin, and loads no
-script to do it, so no third-party code shares a document with a chart
-(`docs/ANALYTICS.md`, "Vercel Web Analytics"). `privateSurface` pages and the
-translated pages send nothing.
+counted (owner-approved: the home page, Today, the birth chart and Horoscopes on
+2026-12-19, all 116 of these pages on 2026-12-21, "Count all 116"). The layout
+sends Vercel's counter one page view itself, with the page path and any external
+referring origin, and loads no script to do it, so no third-party code shares a
+document with a chart (`docs/ANALYTICS.md`, "Vercel Web Analytics").
+`privateSurface` pages and the translated versions of these pages send nothing.
 
 ## Data planes
 

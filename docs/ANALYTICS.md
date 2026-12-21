@@ -95,8 +95,10 @@ Boundary, in the same terms as the Plausible decision above:
   counted, because their privacy pages promise no analytics script of any kind
   there. Private surfaces and private Guide tabs send nothing.
   `scripts/check-dist.mjs` fails a flag-on build in which Home, Today, the
-  birth chart or Horoscopes has no page view. Approved by the owner on
-  2026-12-19: it is the narrower exclusion of option (c) of Proposal A in
+  birth chart or Horoscopes has no page view. Approved by the owner: Home,
+  Today, the birth chart and Horoscopes on 2026-12-19, and the whole group, 116
+  pages that day, on 2026-12-21 ("Count all 116"). It is the narrower exclusion
+  of option (c) of Proposal A in
   `docs/growth/records/2026/GROWTH-2026-11-16-eight-tests.md`;
 - Vercel identifies a visitor for same-day deduplication with a hash derived
   from the request (IP address and User-Agent) that is discarded after the
