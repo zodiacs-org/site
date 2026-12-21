@@ -43,6 +43,8 @@ export interface ChartRevealProps {
   chart: Chart;
   read: (kind: PlacementKind, slug: string) => string;
   subject: 'self' | 'other';
+  /** The reader came for something in the full reading (practice from Learn), so it starts open. */
+  fullReading?: boolean;
   /** The Gregorian civil date the chart was computed from (birth-date-policy.ts). */
   birthDate?: string;
   saveError?: string | null;
@@ -137,7 +139,7 @@ export default function ChartReveal(props: ChartRevealProps) {
     chart, read, subject, onPlacement, wheelSelection, saveError, saved, onSave, shareLabel, shareDisabled, onShare, onAddTime,
   } = props;
   const placements = placementCards(chart, read);
-  const [expanded, setExpanded] = useState(false);
+  const [expanded, setExpanded] = useState(props.fullReading ?? false);
   const [picked, select] = useState(0);
   const selected = wheelSelection?.placement ?? picked;
   const current = placements[selected];
