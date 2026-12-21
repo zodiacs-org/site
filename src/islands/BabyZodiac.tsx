@@ -16,6 +16,7 @@ import { localizePath, normalizeCatalogLocale, t, type CatalogLocale as Locale }
 import { intlLocale } from '../lib/i18n/dates';
 import { planetLabel } from '../lib/i18n/astrology';
 import { useEngine } from '../lib/hooks/useEngine';
+import { keepEarlyEntry } from '../lib/module-load';
 import CalculationReload, { calculationError } from './CalculationReload';
 import sky from '../data/sky.json';
 
@@ -139,6 +140,7 @@ export default function BabyZodiac({ locale: rawLocale = 'en' }: Props) {
           <label class="field">
             <span class="field__label">{t(locale, 'babyDueDate')}</span>
             <input
+              ref={keepEarlyEntry}
               class="field__input"
               type="date"
               value={due}
