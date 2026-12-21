@@ -6,28 +6,28 @@
     "script": "tests/phase1-acceptance-drive.mjs",
     "contractVersion": 4
   },
-  "capturedAt": "2026-12-19T08:05:34.133Z",
+  "capturedAt": "2026-12-21T13:00:44.478Z",
   "browser": "Chromium 158.0.8127.88",
-  "dailyDate": "2026-12-19",
-  "publicationCanonicalSha256": "15a8b5b875bbc7f526d48d0d9097a24d70a94cc3e723cea04f3b5e01e0307e97",
-  "templateSourceSha256": "de9e679e513c1090cc395c82adaa8b49a81734715bf1da4e8457eeb713dc2619",
+  "dailyDate": "2026-12-21",
+  "publicationCanonicalSha256": "3824a361ed7ca76029a5bddc71bdadd1b74f5fd8483ef89046fd8c55438259c0",
+  "templateSourceSha256": "2e8dd8fb007e91df9eaa7595a5b17c648fb10f65e330c1ad4cdfc73cadb4583e",
   "renderPayloadSha256": {
-    "daily": "f0c8d90243b8a99a4715dbe4162d2df1e949fd75a891f441d59ff66ef3a93d08",
-    "dailyPublication": "9514488e571949ae03f57cdd1eb84235292a58821fcb54f942e30aedea79cdcd",
-    "dailyPublicationManifest": "07be84d3ff67614209efd889f8d7f4ef2005adccca855d48e3bab59219290f32",
-    "horoscopeProgram": "cfb3b36dd58257001dfe98b40fee0c538c26692492e8d12749046339d5f24540"
+    "daily": "ef0355745a07554e2cb41f8ce413af5ec9deaafc592aec881f2d4885376f9fdf",
+    "dailyPublication": "106a499ff95cdc8012de681a299c34a11a63f95c71ad4a69b1f7e9c0b830be1d",
+    "dailyPublicationManifest": "807dc5411ab59656c22a772825e875ab17428f619680a061803ede1391ef389d",
+    "horoscopeProgram": "7b657afe3f8f7889f36a7a551d3701772e226e94a52e0c15a6661f8490e95719"
   },
   "buildReceipt": {
     "schema": "zodiacs.phase1-build-receipt.v1",
-    "builtAt": "2026-12-19T08:04:38.802Z",
-    "templateSourceSha256": "de9e679e513c1090cc395c82adaa8b49a81734715bf1da4e8457eeb713dc2619",
-    "dailyDate": "2026-12-19",
-    "publicationCanonicalSha256": "15a8b5b875bbc7f526d48d0d9097a24d70a94cc3e723cea04f3b5e01e0307e97",
+    "builtAt": "2026-12-21T12:59:47.399Z",
+    "templateSourceSha256": "2e8dd8fb007e91df9eaa7595a5b17c648fb10f65e330c1ad4cdfc73cadb4583e",
+    "dailyDate": "2026-12-21",
+    "publicationCanonicalSha256": "3824a361ed7ca76029a5bddc71bdadd1b74f5fd8483ef89046fd8c55438259c0",
     "renderPayloadSha256": {
-      "daily": "f0c8d90243b8a99a4715dbe4162d2df1e949fd75a891f441d59ff66ef3a93d08",
-      "dailyPublication": "9514488e571949ae03f57cdd1eb84235292a58821fcb54f942e30aedea79cdcd",
-      "dailyPublicationManifest": "07be84d3ff67614209efd889f8d7f4ef2005adccca855d48e3bab59219290f32",
-      "horoscopeProgram": "cfb3b36dd58257001dfe98b40fee0c538c26692492e8d12749046339d5f24540"
+      "daily": "ef0355745a07554e2cb41f8ce413af5ec9deaafc592aec881f2d4885376f9fdf",
+      "dailyPublication": "106a499ff95cdc8012de681a299c34a11a63f95c71ad4a69b1f7e9c0b830be1d",
+      "dailyPublicationManifest": "807dc5411ab59656c22a772825e875ab17428f619680a061803ede1391ef389d",
+      "horoscopeProgram": "7b657afe3f8f7889f36a7a551d3701772e226e94a52e0c15a6661f8490e95719"
     }
   },
   "captures": [
@@ -41,14 +41,14 @@
       "screenshot": {
         "file": "today-360.png",
         "width": 360,
-        "height": 10194,
-        "sha256": "22c07db11315001eac3656767860442639e28b62fe6c352539b3181e6b502c32"
+        "height": 10268,
+        "sha256": "4807aa6c48211304dacb9dc90841348e505248b79239512c31a8fd10f1304d2c"
       },
       "layout": {
         "clientWidth": 360,
         "scrollWidth": 360,
-        "scrollHeight": 10194,
-        "contentLength": 8241,
+        "scrollHeight": 10268,
+        "contentLength": 8344,
         "overlay": false,
         "guideLauncher": true
       },
@@ -65,14 +65,14 @@
       "screenshot": {
         "file": "today-1280.png",
         "width": 1280,
-        "height": 7491,
-        "sha256": "690989f50bae7844e413d49dc017b14b0ae74b255159f041a7f1ba52a4779ed7"
+        "height": 7546,
+        "sha256": "f8eae650e102b9e76341658cca1a144d5b4475f3b44e3d69b76ce18c6fcfe7e5"
       },
       "layout": {
         "clientWidth": 1280,
         "scrollWidth": 1280,
-        "scrollHeight": 7491,
-        "contentLength": 8856,
+        "scrollHeight": 7546,
+        "contentLength": 8945,
         "overlay": false,
         "guideLauncher": true
       },
@@ -90,13 +90,13 @@
         "file": "horoscopes-hub-360.png",
         "width": 360,
         "height": 3356,
-        "sha256": "8eb9a25339528fcc7907b8ec642a85911a07e972d9a4bdfe28b0a1097ba4c245"
+        "sha256": "0615471de575966937fdd189e856a6c4f4eefc11fe6965c612f9c55effe7df2d"
       },
       "layout": {
         "clientWidth": 360,
         "scrollWidth": 360,
         "scrollHeight": 3356,
-        "contentLength": 1894,
+        "contentLength": 1895,
         "overlay": false,
         "guideLauncher": true
       },
@@ -114,13 +114,13 @@
         "file": "horoscopes-hub-1280.png",
         "width": 1280,
         "height": 3274,
-        "sha256": "548aa6b109e1ffe227d9f72cb192045926553fbd397b4bf6e0fe15d8a2e99011"
+        "sha256": "23a1956b52bd928eacebb54c52f9b2afdf3dd1ebf70f51a7ff313e41846eaea3"
       },
       "layout": {
         "clientWidth": 1280,
         "scrollWidth": 1280,
         "scrollHeight": 3274,
-        "contentLength": 4651,
+        "contentLength": 4664,
         "overlay": false,
         "guideLauncher": true
       },
@@ -137,14 +137,14 @@
       "screenshot": {
         "file": "daily-360.png",
         "width": 360,
-        "height": 8961,
-        "sha256": "f2dd001f8cd711a5a232f2e0751b3639850b9822c33ec79e59d314784cb12f61"
+        "height": 9112,
+        "sha256": "60a915f2de1f3007f5e5976d9700817c37ed1e364bbe61d66853acbbed36a75e"
       },
       "layout": {
         "clientWidth": 360,
         "scrollWidth": 360,
-        "scrollHeight": 8961,
-        "contentLength": 5498,
+        "scrollHeight": 9112,
+        "contentLength": 5637,
         "overlay": false,
         "guideLauncher": true
       },
@@ -161,14 +161,14 @@
       "screenshot": {
         "file": "daily-1280.png",
         "width": 1280,
-        "height": 6020,
-        "sha256": "589e761ca945a879580832c06f4cf9ef0f4e98705b29802a5ae05210c7768aeb"
+        "height": 6055,
+        "sha256": "fb5a0cda311af433d9d9bd76a7969a24918ed80cc2a0d18aefaf0e94af06c1df"
       },
       "layout": {
         "clientWidth": 1280,
         "scrollWidth": 1280,
-        "scrollHeight": 6020,
-        "contentLength": 6178,
+        "scrollHeight": 6055,
+        "contentLength": 6317,
         "overlay": false,
         "guideLauncher": true
       },
@@ -185,14 +185,14 @@
       "screenshot": {
         "file": "tomorrow-360.png",
         "width": 360,
-        "height": 8741,
-        "sha256": "0e648e624ecbac9c875e9e74841573a7c832e16b254ba9cb498d4ced7a92990f"
+        "height": 8689,
+        "sha256": "2d42ef3e96b8d59e633708beace44d1093294edef6012f6c887bcae8f66aae94"
       },
       "layout": {
         "clientWidth": 360,
         "scrollWidth": 360,
-        "scrollHeight": 8741,
-        "contentLength": 5321,
+        "scrollHeight": 8689,
+        "contentLength": 5347,
         "overlay": false,
         "guideLauncher": true
       },
@@ -210,13 +210,13 @@
         "file": "tomorrow-1280.png",
         "width": 1280,
         "height": 6011,
-        "sha256": "c9751e83c2fd01c9abd3aeff13dbdc3695bee6fa0c73b05fe6fed7ca2d40b7e7"
+        "sha256": "06a26bfdc6d0a98ed22f69d2cac4b495d86da727cc8e894c1c3e6ee1e327f0fc"
       },
       "layout": {
         "clientWidth": 1280,
         "scrollWidth": 1280,
         "scrollHeight": 6011,
-        "contentLength": 5985,
+        "contentLength": 6011,
         "overlay": false,
         "guideLauncher": true
       },
@@ -233,14 +233,14 @@
       "screenshot": {
         "file": "weekly-360.png",
         "width": 360,
-        "height": 9530,
-        "sha256": "f6ce23d45fc8287f602b6b0c5cd9c2922ed650c3099c2f3465273e14d85dd32f"
+        "height": 9536,
+        "sha256": "8df6466a1a15059ee80cb1b82f99810925743219ec1c4f09379f65fc7b3be54c"
       },
       "layout": {
         "clientWidth": 360,
         "scrollWidth": 360,
-        "scrollHeight": 9530,
-        "contentLength": 6244,
+        "scrollHeight": 9536,
+        "contentLength": 6245,
         "overlay": false,
         "guideLauncher": true
       },
@@ -257,14 +257,14 @@
       "screenshot": {
         "file": "weekly-1280.png",
         "width": 1280,
-        "height": 6518,
-        "sha256": "3519e4a2708c5552bac115c8fb173e911cb5a3ee989519db25e767112dbe8290"
+        "height": 6464,
+        "sha256": "e8d5eebde059aada83ae0b71f492534e7f29c56e3676e4d5cef16db38562f149"
       },
       "layout": {
         "clientWidth": 1280,
         "scrollWidth": 1280,
-        "scrollHeight": 6518,
-        "contentLength": 6920,
+        "scrollHeight": 6464,
+        "contentLength": 6921,
         "overlay": false,
         "guideLauncher": true
       },
@@ -281,14 +281,14 @@
       "screenshot": {
         "file": "monthly-360.png",
         "width": 360,
-        "height": 9576,
-        "sha256": "3bf92d3b3b63f0d9f6a3f06b83b25100fb0f8ba10ee34ecdeb1e6a513fc55990"
+        "height": 9554,
+        "sha256": "1c0bea4ec1a0271adcf3b3468c3316ed56350b9ab0b213e3eb729532f4a95bd6"
       },
       "layout": {
         "clientWidth": 360,
         "scrollWidth": 360,
-        "scrollHeight": 9576,
-        "contentLength": 6521,
+        "scrollHeight": 9554,
+        "contentLength": 6527,
         "overlay": false,
         "guideLauncher": true
       },
@@ -306,13 +306,13 @@
         "file": "monthly-1280.png",
         "width": 1280,
         "height": 6345,
-        "sha256": "bdb37fc570b7873e7b2ed170536edeef9d716c24a21705440e682223b41d2bd2"
+        "sha256": "6dbde2d5790413ac01d2c9f5a52ba5d1cf076d38de5b06223d80f38926701d64"
       },
       "layout": {
         "clientWidth": 1280,
         "scrollWidth": 1280,
         "scrollHeight": 6345,
-        "contentLength": 7207,
+        "contentLength": 7213,
         "overlay": false,
         "guideLauncher": true
       },
@@ -329,14 +329,14 @@
       "screenshot": {
         "file": "love-360.png",
         "width": 360,
-        "height": 8492,
-        "sha256": "aef5a1f48f5ef0fb4420c169bd95e782252241a05c5fb841baa5d62976e40124"
+        "height": 8494,
+        "sha256": "5f4586c490c74f9db81b0044a9e38a870679fbb74653dc697fac56a4ee776ba4"
       },
       "layout": {
         "clientWidth": 360,
         "scrollWidth": 360,
-        "scrollHeight": 8492,
-        "contentLength": 5183,
+        "scrollHeight": 8494,
+        "contentLength": 5188,
         "overlay": false,
         "guideLauncher": true
       },
@@ -354,13 +354,13 @@
         "file": "love-1280.png",
         "width": 1280,
         "height": 5773,
-        "sha256": "bb2053e5f09a1886ec4f6e2f5431b622dc49122a42dab688a1c29f9ca1ba78fe"
+        "sha256": "f7d0d1cfae0acb9d02c10037e4089a2358c88a38b46cbf5ceb2651b522c0f477"
       },
       "layout": {
         "clientWidth": 1280,
         "scrollWidth": 1280,
         "scrollHeight": 5773,
-        "contentLength": 5865,
+        "contentLength": 5870,
         "overlay": false,
         "guideLauncher": true
       },
@@ -377,14 +377,14 @@
       "screenshot": {
         "file": "career-360.png",
         "width": 360,
-        "height": 8410,
-        "sha256": "06582b0c42ea43c5bf99a1e00dfeeac1acc514d40140bdfb0ee9e6c149754919"
+        "height": 8388,
+        "sha256": "70f68da702d3b74dff547cb33b56756805b6c16086d9ff9be83179bef8d98efd"
       },
       "layout": {
         "clientWidth": 360,
         "scrollWidth": 360,
-        "scrollHeight": 8410,
-        "contentLength": 5094,
+        "scrollHeight": 8388,
+        "contentLength": 5098,
         "overlay": false,
         "guideLauncher": true
       },
@@ -402,13 +402,13 @@
         "file": "career-1280.png",
         "width": 1280,
         "height": 5746,
-        "sha256": "1bff979326662052e9d9cc2975978fc5149b0b032bc6c1e87c7587e56232f452"
+        "sha256": "50a6d1b739f038998873810197c7ac0d533e7120834542dedb1995ee7b017118"
       },
       "layout": {
         "clientWidth": 1280,
         "scrollWidth": 1280,
         "scrollHeight": 5746,
-        "contentLength": 5770,
+        "contentLength": 5774,
         "overlay": false,
         "guideLauncher": true
       },
@@ -425,14 +425,14 @@
       "screenshot": {
         "file": "yearly-360.png",
         "width": 360,
-        "height": 16761,
-        "sha256": "90b1c2db1d3f2f27f22d2a7f105a32736b260a5aa496b61dc2183109590d245e"
+        "height": 16739,
+        "sha256": "d9b2da5862f5ae756c58120bdecd55963661ce77ec42e91b117433a822413ce4"
       },
       "layout": {
         "clientWidth": 360,
         "scrollWidth": 360,
-        "scrollHeight": 16761,
-        "contentLength": 15670,
+        "scrollHeight": 16739,
+        "contentLength": 15676,
         "overlay": false,
         "guideLauncher": true
       },
@@ -450,13 +450,13 @@
         "file": "yearly-1280.png",
         "width": 1280,
         "height": 10948,
-        "sha256": "0ec0aa3ea0e4df24a8b7cd589ca15c8a5b6c1f119bda7eafca8629ff97bb98f0"
+        "sha256": "382afceb4fed467dc522fdf5a8c085fba1b07d6428fbbb0e5ff987b9e8fb8a01"
       },
       "layout": {
         "clientWidth": 1280,
         "scrollWidth": 1280,
         "scrollHeight": 10948,
-        "contentLength": 16355,
+        "contentLength": 16361,
         "overlay": false,
         "guideLauncher": true
       },
