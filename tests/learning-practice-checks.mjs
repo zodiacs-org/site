@@ -8,38 +8,70 @@ const chart = (chartId, timeKnown) => ({ id: chartId, name: timeKnown ? 'Synthet
   summary: { engineVersion: 'stale-test-cache', utcISO: '1999-08-11T12:00:00Z', houseSystem: 'whole', bodies: [], angles: null, flags: [] },
 });
 
+const seedCharts = (context) => context.addInitScript((charts) => {
+  // Initial about:blank documents have no storage origin; seed real pages only.
+  if (location.origin === 'null') return;
+  if (!localStorage.getItem('zodiacs.profile.v1')) localStorage.setItem('zodiacs.profile.v1', JSON.stringify({ version: 1, settings: { houseSystem: 'whole' }, charts }));
+}, [chart(id, true), chart(unknownId, false)]);
+
+/** The reader's own steps on the Learn page. Nothing is tapped on the chart page they open. */
+async function practiseFromLearn(page, baseURL, chartId) {
+  await page.goto(`${baseURL}/learn/`, { waitUntil: 'networkidle' });
+  // The saved-chart practice entry sits behind a disclosure on the learn page.
+  await page.locator('.learning-path__practice > summary').click();
+  await page.getByRole('button', { name: 'Choose a saved chart', exact: true }).click();
+  await page.locator('.learning-practice--entry select').selectOption(chartId);
+  await page.getByRole('button', { name: 'Practice with this saved chart', exact: true }).click();
+  // A page that never gets there fails the checks that follow, which say what is missing.
+  await page.waitForFunction(() => document.activeElement?.id === 'learning-practice-title', undefined, { timeout: 45_000 }).catch(() => {});
+}
+
+/** True once it is so. A page that never gets there fails the check that asks. */
+const comesTrue = (waiting) => waiting.then(() => true, () => false);
+const shows = (locator) => comesTrue(locator.waitFor({ state: 'visible', timeout: 10_000 }));
+
+/** The whole of it is on screen, with neither the navigation nor a phone's dock over it. */
+const onScreen = async (locator) => await locator.isVisible() && locator.evaluate((node) => {
+  const box = node.getBoundingClientRect();
+  const clear = (y) => node.contains(document.elementFromPoint(box.left + box.width / 2, y));
+  return box.top >= 0 && box.bottom <= innerHeight && clear(box.top + 2) && clear(box.bottom - 2);
+});
+
 export async function runLearningPracticeChecks({ browser, baseURL, check, outDir }) {
   if (outDir) await mkdir(outDir, { recursive: true });
   const receipts = [];
-  for (const width of [390, 1440]) {
-    const context = await browser.newContext({ viewport: { width, height: 1000 }, reducedMotion: 'reduce' });
+  for (const [width, height] of [[360, 780], [390, 844], [412, 915], [1440, 1000]]) {
+    const phone = width < 920;
+    const context = await browser.newContext({ viewport: { width, height }, isMobile: phone, hasTouch: phone, reducedMotion: 'reduce' });
     const errors = [];
     context.on('page', (page) => {
       page.on('pageerror', (error) => errors.push(error.message));
       page.on('console', (message) => { if (message.type() === 'error') errors.push(message.text()); });
-      page.on('requestfailed', (request) => errors.push(request.url()));
+      // A page that is left cancels what it was still loading, such as the font Learn's list of charts has just asked for.
+      page.on('requestfailed', (request) => { if (!['net::ERR_ABORTED', 'cancelled'].includes(request.failure()?.errorText)) errors.push(request.url()); });
     });
     try {
-      await context.addInitScript((charts) => {
-        // Initial about:blank documents have no storage origin; seed real pages only.
-        if (location.origin === 'null') return;
-        if (!localStorage.getItem('zodiacs.profile.v1')) localStorage.setItem('zodiacs.profile.v1', JSON.stringify({ version: 1, settings: { houseSystem: 'whole' }, charts }));
-      }, [chart(id, true), chart(unknownId, false)]);
+      await seedCharts(context);
       const page = await context.newPage();
-      await page.goto(`${baseURL}/learn/`, { waitUntil: 'networkidle' });
-      // The saved-chart practice entry sits behind a disclosure on the learn page.
-      await page.locator('.learning-path__practice > summary').click();
-      await page.getByRole('button', { name: 'Choose a saved chart', exact: true }).click();
-      await page.getByRole('button', { name: 'Practice with this saved chart', exact: true }).waitFor();
-      check(`practice ${width}: ordinary five destinations remain`, await page.locator('[data-learning-step] a').count() === 5);
       const handoffs = [];
       page.on('framenavigated', (frame) => { if (frame === page.mainFrame()) handoffs.push(frame.url()); });
-      await page.getByRole('button', { name: 'Practice with this saved chart', exact: true }).click();
-      await page.waitForURL(`**/birth-chart/#profileChartId=${id}`);
+      await practiseFromLearn(page, baseURL, id);
       const practice = page.getByRole('region', { name: 'Try it with your chart', exact: true });
-      await practice.getByRole('button', { name: 'Begin this exercise', exact: true }).waitFor({ timeout: 45_000 });
-      check(`practice ${width}: opaque-only handoff`, handoffs.some((value) => { const url = new URL(value); return url.pathname === '/birth-chart/' && url.hash === `#profileChartId=${id}` && !url.search; })
+      const title = page.locator('#learning-practice-title');
+      const fullReading = page.locator('.chart-glance__tools [aria-expanded]');
+      const arrived = async () => await title.evaluate((node) => node === document.activeElement) && await onScreen(title)
+        && await onScreen(practice.getByRole('button', { name: 'Begin this exercise', exact: true }));
+      check(`practice ${width}: opens on the exercise, with no other tap`, await arrived());
+      if (phone) check(`practice ${width}: the full reading is open and says how to fold it`,
+        await fullReading.getAttribute('aria-expanded') === 'true' && await fullReading.textContent() === 'Less detail');
+      if (outDir) await page.screenshot({ path: `${outDir}/arrival-${width}.png`, animations: 'disabled' });
+      check(`practice ${width}: opaque-only handoff`, handoffs.some((value) => { const url = new URL(value); return url.pathname === '/birth-chart/' && url.hash === `#profileChartId=${id}&practice=1` && !url.search; })
         && !new URL(page.url()).hash && !new URL(page.url()).search);
+      // The neighbouring phone sizes differ only in where the page opens.
+      if (width === 360 || width === 412) {
+        check(`practice ${width}: no unexpected browser failures`, errors.length === 0, JSON.stringify(errors));
+        continue;
+      }
       const initial = await page.evaluate(() => JSON.parse(localStorage.getItem('zodiacs:learning-path:v2')));
       check(`practice ${width}: entry starts only big three, completes nothing`, JSON.stringify(initial) === JSON.stringify({ version: 2, started: ['big-three'], completed: [] }));
       await practice.getByRole('button', { name: 'Begin this exercise', exact: true }).click();
@@ -66,11 +98,24 @@ export async function runLearningPracticeChecks({ browser, baseURL, check, outDi
       await practice.getByText('This practice no longer matches an available saved chart.', { exact: false }).waitFor();
       check(`practice ${width}: real cross-tab source edit scrubs attempt controls`, await practice.getByRole('button', { name: 'Check my answer', exact: true }).count() === 0);
 
-      // A fragment-only navigation does not remount the calculator. Enter the
-      // second saved chart from another page, as the learning handoff does.
+      // Any other link to a saved chart opens as before: a phone's reading folded, the exercise at its end.
+      // A fragment-only navigation does not remount the calculator, so it is followed from another page.
       await page.goto(`${baseURL}/learn/`, { waitUntil: 'networkidle' });
-      await page.goto(`${baseURL}/birth-chart/#profileChartId=${unknownId}`, { waitUntil: 'networkidle' });
-      await practice.getByRole('button', { name: 'Begin this exercise', exact: true }).waitFor({ timeout: 45_000 });
+      check(`practice ${width}: ordinary five destinations remain`, await page.locator('[data-learning-step] a').count() === 5);
+      await page.goto(`${baseURL}/birth-chart/#profileChartId=${id}`, { waitUntil: 'networkidle' });
+      await title.waitFor({ state: 'attached', timeout: 45_000 });
+      // The page goes to the result one frame after the exercise is in it.
+      const atResult = await comesTrue(page.waitForFunction(() => Math.abs(document.querySelector('.calc__result').getBoundingClientRect().top) < innerHeight / 2, undefined, { timeout: 10_000 }));
+      check(`practice ${width}: a saved chart opened any other way starts at its result`, atResult && !await arrived());
+      if (phone) {
+        check(`practice ${width}: its reading stays folded, with the reader and the wheel shown`, await shows(page.locator('[data-chart-words-open]'))
+          && await shows(page.locator('.wheel--interactive')) && await fullReading.textContent() === 'Full reading' && await title.isHidden());
+        await fullReading.click();
+      }
+      check(`practice ${width}: its full reading ends with the exercise`, await shows(title));
+
+      await practiseFromLearn(page, baseURL, unknownId);
+      check(`practice unknown ${width}: opens on the exercise, with no other tap`, await arrived());
       check(`practice unknown ${width}: fresh saved source has no birth time`, await page.locator('#birth-time').inputValue() === '');
       await practice.getByLabel('Choose a reference point', { exact: true }).selectOption('Rising');
       check(`practice unknown ${width}: no invented rising exercise`, await practice.getByRole('button', { name: 'Begin this exercise', exact: true }).count() === 0);
@@ -81,6 +126,18 @@ export async function runLearningPracticeChecks({ browser, baseURL, check, outDi
       receipts.push({ width, fits, errors });
     } finally { await context.close(); }
   }
+  // The exercise's script is lost on the way: the page still opens there, and says what to do.
+  const lost = await browser.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, reducedMotion: 'reduce', serviceWorkers: 'block' });
+  try {
+    await seedCharts(lost);
+    const page = await lost.newPage();
+    await page.route('**/_astro/LearningPractice.*.js', (route) => (new URL(route.request().frame().url()).pathname === '/learn/' ? route.continue() : route.abort()));
+    await practiseFromLearn(page, baseURL, id);
+    const line = page.getByText('The exercise did not load.', { exact: false });
+    check('practice lost script: the page says so where the exercise would be', await onScreen(line)
+      && await line.getByRole('link', { name: 'open it again from Learn', exact: true }).getAttribute('href') === '/learn/#learning-path-title');
+  } finally { await lost.close(); }
+
   // Exercise the browser's actual lock queue and storage events. Unit mocks
   // establish handler lifetime separately; these are native platform checks.
   const lockContext = await browser.newContext({ viewport: { width: 390, height: 1000 } });

@@ -1,6 +1,6 @@
 /**
- * Five consumer journeys plus a delayed-startup regression, using disposable
- * mobile browser contexts and public
+ * Five consumer journeys, the Learn page's practice with a saved chart and a
+ * delayed-startup regression, using disposable mobile browser contexts and public
  * demonstration data. This checks task completion, not human comprehension,
  * retention, physical phone keyboards, or Safari/Chrome application chrome.
  *
@@ -13,6 +13,7 @@ import { chromium, webkit } from 'playwright-core';
 import { findChromium, STABLE_CHROMIUM_ARGS } from './visual/browser.mjs';
 import { withPreview } from './visual/preview-server.mjs';
 import { runPersonalChartHandoff } from './personal-chart-handoff.mjs';
+import { runLearningPracticeChecks } from './learning-practice-checks.mjs';
 
 const engines = (process.env.CONSUMER_TEST_ENGINES ?? 'chromium').split(',');
 const out = process.env.OUT_DIR;
@@ -461,6 +462,9 @@ try { await withPreview({ port: 8784 }, async baseURL => {
         await runPersonalChartHandoff({ browser, baseURL,
           check: (name, ok, detail) => check(`${engine}: ${name}`, ok, detail), outDir: out ? `${out}/${engine}-friend` : undefined });
       });
+
+      await journey('learn-practice', () => runLearningPracticeChecks({ browser, baseURL,
+        check: (name, ok, detail) => check(`${engine}: ${name}`, ok, detail), outDir: out ? `${out}/${engine}-practice` : undefined }));
     } finally { await browser.close(); }
   }
 }); } finally {
