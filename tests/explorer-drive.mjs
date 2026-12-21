@@ -9,20 +9,23 @@
  *
  *   npm run build
  *   OUT_DIR=/tmp/shots node tests/explorer-drive.mjs
+ *   ONLY=keyboard,moon node tests/explorer-drive.mjs
  *
  * OUT_DIR is optional — screenshots are skipped without it. In the
  * remote container, Chromium lives at /opt/pw-browsers/chromium.
+ * ONLY runs the named sections of the list at the end of this file.
  * The reviewed People identity OG candidates (PRINCIPAL_IDENTITIES) always use
  * the generator's fixed review-artifact directory; production OG files are
  * never updated by this drive.
  */
 import { chromium } from 'playwright-core';
-import { execFile, spawn } from 'node:child_process';
+import { execFile } from 'node:child_process';
 import { promisify } from 'node:util';
 import { setTimeout as wait } from 'node:timers/promises';
 import { mkdir, writeFile } from 'node:fs/promises';
 import { PNG } from 'pngjs';
 import { findChromium, STABLE_CHROMIUM_ARGS } from './visual/browser.mjs';
+import { withPreview } from './visual/preview-server.mjs';
 import { driveLegacyPolarProfile } from './legacy-polar-profile-drive.mjs';
 import { runPersonalChartHandoff } from './personal-chart-handoff.mjs';
 import { runRecoveryBrowserChecks } from './recovery-browser-checks.mjs';
@@ -45,6 +48,7 @@ import { PEOPLE_IDENTITY_REVIEW_SLUGS } from '../scripts/people-identity-og-revi
 import { withFullLevel } from './level-fixture.mjs';
 
 const OUT = process.env.OUT_DIR ?? null;
+const only = (process.env.ONLY ?? '').split(',').filter(Boolean);
 const CHROMIUM = process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH ?? await findChromium();
 const encodeChart = (data) => `#c=1.${Buffer.from(JSON.stringify(data)).toString('base64url')}`;
 const kahlo = encodeChart({
@@ -56,8 +60,6 @@ const kahloNoTime = encodeChart({
   d: '1907-07-06', z: 'America/Mexico_City', la: 19.35, lo: -99.16,
 });
 
-const preview = spawn('npx', ['astro', 'preview', '--port', '4399', '--host', '127.0.0.1'], { stdio: 'ignore', detached: false });
-await wait(2500);
 const results = [];
 const check = (name, ok, detail = '') => {
   results.push({ name, ok, detail });
@@ -66,6 +68,21 @@ const check = (name, ok, detail = '') => {
 };
 const shot = async (target, path, opts = {}) => {
   if (OUT) return await target.screenshot({ path: `${OUT}/${path}`, ...opts });
+};
+// A wait that times out ends its own section and counts as a failure. The
+// sections after it still run, so one stale step never hides the rest.
+const ran = [];
+const section = async (name, run) => {
+  if (only.length && !only.includes(name)) return;
+  ran.push(name);
+  const started = Date.now();
+  try {
+    await run();
+  } catch (error) {
+    check(`${name}: browser drive completed without an unhandled failure`, false,
+      error instanceof Error ? error.stack ?? error.message : String(error));
+  }
+  console.log(`      ${name}: ${((Date.now() - started) / 1000).toFixed(1)} s`);
 };
 const identityFixtures = [
   ['neil-armstrong', 'Neil Armstrong', 'Astronaut and test pilot · United States · 1930–2012'],
@@ -190,59 +207,11 @@ async function checkKahloNatalReading(page, viewport) {
   await page.locator('.xplr__wheelbox').scrollIntoViewIfNeeded();
 }
 
-try {
-  if (OUT) await mkdir(OUT, { recursive: true });
-  const browser = withFullLevel(await chromium.launch({
-    executablePath: CHROMIUM,
-    args: STABLE_CHROMIUM_ARGS,
-  }));
-  await runRecoveryBrowserChecks({
-    browser, baseURL: 'http://127.0.0.1:4399', check, outDir: OUT,
-  });
-
-  await driveLocaleDiscovery({ browser, baseURL: 'http://127.0.0.1:4399', check, outDir: OUT });
-
-  await runExplorerKeyboardChecks({
-    browser, baseURL: 'http://127.0.0.1:4399', check, outDir: OUT,
-    knownFragment: kahlo, unknownFragment: kahloNoTime,
-  });
-  await runExplorerMoonChecks({
-    browser, baseURL: 'http://127.0.0.1:4399', check, outDir: OUT,
-  });
-
-  await runSearchLearningChecks({ browser, baseURL: 'http://127.0.0.1:4399', check, outDir: OUT });
-
-  await runEventTransitChecks({ browser, baseURL: 'http://127.0.0.1:4399', check, outDir: OUT ? `${OUT}/event-transits` : null });
-  await runEditorialMetadataChecks({ browser, baseURL: 'http://127.0.0.1:4399', check, outDir: OUT ? `${OUT}/editorial-metadata` : null });
-
-  // Each feature owns and closes its browser contexts. Collect independent
-  // evidence after a failure, but retain every failure in the final exit code.
-  for (const [name, run] of [
-    ['transit-itinerary', runTransitItineraryChecks],
-    ['solar-return', runSolarReturnChecks],
-    ['lunar-return', runLunarReturnChecks],
-    ['aspect-patterns', runAspectPatternBrowserChecks],
-    ['chart-context', runChartContextChecks],
-    ['learning-practice', runLearningPracticeChecks],
-  ]) {
-    try {
-      await run({ browser, baseURL: 'http://127.0.0.1:4399', check, outDir: OUT ? `${OUT}/${name}` : null });
-    } catch (error) {
-      check(`${name}: browser drive completed without an unhandled failure`, false,
-        error instanceof Error ? error.stack ?? error.message : String(error));
-    }
-  }
-
-  await verifyWidgetBuilder({
-    browser, baseURL: 'http://127.0.0.1:4399', check, outDir: OUT ? `${OUT}/widgets` : null,
-  });
-
-  await runFooterStyleChecks({ browser, baseURL: 'http://127.0.0.1:4399', check, outDir: OUT ? `${OUT}/footer-styles` : null });
-
+async function checkPeopleIndex({ browser, baseURL }) {
   for (const width of [390, 1440]) {
     const peoplePage = await browser.newPage({ viewport: { width, height: 1000 }, reducedMotion: 'reduce' });
     try {
-      const response = await peoplePage.goto('http://127.0.0.1:4399/people/', { waitUntil: 'domcontentloaded' });
+      const response = await peoplePage.goto(`${baseURL}/people/`, { waitUntil: 'domcontentloaded' });
       check(`People index ${width}: HTTP 200 and one plain heading`, response?.status() === 200
         && (await peoplePage.locator('h1').allTextContents()).join('') === 'People'
         && await peoplePage.locator('.people-kicker').count() === 0);
@@ -279,13 +248,15 @@ try {
     }
 
   }
+}
 
+async function checkPeopleProfiles({ browser, baseURL }) {
   const profileGeometry = [];
   for (const width of [360, 390, 1060, 1440]) {
     for (const [slug, name, identity] of profileLayoutFixtures) {
       const personPage = await browser.newPage({ viewport: { width, height: 1000 }, reducedMotion: 'reduce' });
       try {
-        const response = await personPage.goto(`http://127.0.0.1:4399/people/${slug}/`, { waitUntil: 'domcontentloaded' });
+        const response = await personPage.goto(`${baseURL}/people/${slug}/`, { waitUntil: 'domcontentloaded' });
         await readyForPeopleCapture(personPage, '.person-identity');
         check(`People profile ${width}: ${name} has the reviewed header without repeated eyebrows`,
           response?.status() === 200
@@ -315,11 +286,9 @@ try {
   }
 
   if (OUT) await writeFile(`${OUT}/people-heading-geometry.json`, `${JSON.stringify(profileGeometry, null, 2)}\n`);
+}
 
-  await runExplorerCrowdedWheelChecks({
-    browser, baseURL: 'http://127.0.0.1:4399', check, outDir: OUT,
-  });
-
+async function checkNavigationBreakpoints({ browser, baseURL }) {
   // Owner-approved global navigation keeps the same Astrofolio door on
   // editorial and tool pages, including each responsive boundary.
   for (const [surface, route, expectsDoor] of [
@@ -340,7 +309,7 @@ try {
       for (const width of [819, 820, desktopBreakpoint - 1, desktopBreakpoint]) {
         const desktop = width >= desktopBreakpoint;
         const navPage = await browser.newPage({ viewport: { width, height: 844 } });
-        await navPage.goto(`http://127.0.0.1:4399${prefix}${route}`, { waitUntil: 'domcontentloaded' });
+        await navPage.goto(`${baseURL}${prefix}${route}`, { waitUntil: 'domcontentloaded' });
         const state = await navPage.evaluate((desktop) => {
           const nav = document.querySelector('[data-nav]')?.getBoundingClientRect();
           const chip = document.querySelector('.nav__chip');
@@ -394,7 +363,9 @@ try {
       : `navigation: ${surface} pages keep compact bars and desktop shells without any Astrofolio link in all five locales`,
     navBreakpointsPass, navBreakpointsDetail.join(' · '));
   }
+}
 
+async function checkSharedReceivers({ browser, baseURL }) {
   // Shared charts retain the standard navigation while removing collection
   // links from the reading. The header must stay stable through hydration.
   const receiverDetails = [];
@@ -407,7 +378,7 @@ try {
     for (const width of [320, 390, desktopBreakpoint, ...(prefix === '' ? [1440] : [])]) {
       const desktop = width >= desktopBreakpoint;
       const navPage = await browser.newPage({ viewport: { width, height: 844 } });
-      await navPage.goto(`http://127.0.0.1:4399${prefix}/birth-chart/${kahlo}`, { waitUntil: 'domcontentloaded' });
+      await navPage.goto(`${baseURL}${prefix}/birth-chart/${kahlo}`, { waitUntil: 'domcontentloaded' });
       const receiverGeometry = () => navPage.evaluate(() => {
         const nav = document.querySelector('[data-nav]');
         const box = nav?.getBoundingClientRect();
@@ -524,45 +495,47 @@ try {
     }
   }
   check('navigation: shared receivers keep stable centered controls without a blank wing track', receiverPass, receiverDetails.join(' · '));
+}
 
-  // The site sets `scroll-behavior: smooth`, so scrolls animate — poll the
-  // box until it stops moving before clicking.
-  async function settledBox(el) {
-    let prev = await el.boundingBox();
-    for (let i = 0; i < 20; i += 1) {
-      await wait(120);
-      const cur = await el.boundingBox();
-      if (prev && cur && Math.abs(cur.y - prev.y) < 0.5 && Math.abs(cur.x - prev.x) < 0.5) return cur;
-      prev = cur;
-    }
-    return prev;
+// The site sets `scroll-behavior: smooth`, so scrolls animate — poll the
+// box until it stops moving before clicking.
+async function settledBox(el) {
+  let prev = await el.boundingBox();
+  for (let i = 0; i < 20; i += 1) {
+    await wait(120);
+    const cur = await el.boundingBox();
+    if (prev && cur && Math.abs(cur.y - prev.y) < 0.5 && Math.abs(cur.x - prev.x) < 0.5) return cur;
+    prev = cur;
   }
-  // Click helper: center the wheel, then click a mark's visual center —
-  // the svg resolves the entity geometrically.
-  async function clickMark(pg, selector) {
-    const el = pg.locator(selector).first();
-    await el.evaluate((n) => n.closest('svg').scrollIntoView({ block: 'center' }));
-    const box = await settledBox(el);
-    await pg.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  }
-  async function hasBeginnerInspector(pg) {
-    const labels = await pg.locator('.insp__insight h4').allTextContents();
-    return labels.length === 4
-      && /^What/.test(labels[0] ?? '')
-      && /^How/.test(labels[1] ?? '')
-      && /^Where/.test(labels[2] ?? '')
-      && /^Why/.test(labels[3] ?? '');
-  }
-  async function revealFullGuide(pg) {
-    await pg.waitForSelector('[data-first-reading-prompt], [data-tour-start]', { timeout: 5000 });
-    const prompt = pg.locator('[data-first-reading-prompt]');
-    if (await prompt.count()) await pg.locator('[data-first-reading-dismiss]').click();
-    const full = pg.locator('.chart-glance__tools [aria-expanded=false]');
-    if (await full.isVisible()) await full.click();
-    await pg.waitForSelector('[data-tour-start]', { timeout: 5000 });
-  }
+  return prev;
+}
+// Click helper: center the wheel, then click a mark's visual center —
+// the svg resolves the entity geometrically.
+async function clickMark(pg, selector) {
+  const el = pg.locator(selector).first();
+  await el.evaluate((n) => n.closest('svg').scrollIntoView({ block: 'center' }));
+  const box = await settledBox(el);
+  await pg.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+}
+async function hasBeginnerInspector(pg) {
+  const labels = await pg.locator('.insp__insight h4').allTextContents();
+  return labels.length === 4
+    && /^What/.test(labels[0] ?? '')
+    && /^How/.test(labels[1] ?? '')
+    && /^Where/.test(labels[2] ?? '')
+    && /^Why/.test(labels[3] ?? '');
+}
+async function revealFullGuide(pg) {
+  await pg.waitForSelector('[data-first-reading-prompt], [data-tour-start]', { timeout: 5000 });
+  const prompt = pg.locator('[data-first-reading-prompt]');
+  if (await prompt.count()) await pg.locator('[data-first-reading-dismiss]').click();
+  const full = pg.locator('.chart-glance__tools [aria-expanded=false]');
+  if (await full.isVisible()) await full.click();
+  await pg.waitForSelector('[data-tour-start]', { timeout: 5000 });
+}
 
-  // ── Desktop: free exploration ──
+// ── Desktop: free exploration ──
+async function checkDesktopExploration({ browser, baseURL }) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
   await page.addInitScript(() => {
     window.__detailEvents = [];
@@ -570,11 +543,11 @@ try {
       track: (name, props) => window.__detailEvents.push({ name, props }),
     });
   });
-  await page.goto('http://127.0.0.1:4399/birth-chart/', { waitUntil: 'networkidle' });
+  await page.goto(`${baseURL}/birth-chart/`, { waitUntil: 'networkidle' });
   check('communication read: lazy chunk is absent before compute', await page.evaluate(() =>
     !performance.getEntriesByType('resource').some((entry) => /\/CommunicationRead\.[^/]+\.js$/.test(new URL(entry.name).pathname))));
   await page.goto('about:blank');
-  await page.goto(`http://127.0.0.1:4399/birth-chart/${kahlo}`, { waitUntil: 'networkidle' });
+  await page.goto(`${baseURL}/birth-chart/${kahlo}`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.calc__result', { timeout: 15000 });
   await page.waitForSelector('.wheel--interactive', { timeout: 15000 });
   await page.waitForSelector('.calc__approach', { timeout: 15000 });
@@ -694,7 +667,7 @@ try {
     window.__detailEvents.filter((event) => event.name === 'comm_read_view').length === 1));
 
   await page.goto('about:blank');
-  await page.goto(`http://127.0.0.1:4399/birth-chart/${kahlo}`, { waitUntil: 'networkidle' });
+  await page.goto(`${baseURL}/birth-chart/${kahlo}`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.wheel--interactive', { timeout: 15000 });
   await wait(100); // allow any restore-time native toggle task to flush
   check('plain-first: open choice restores across reload', await detail.evaluate((node) => node.open));
@@ -710,7 +683,7 @@ try {
       (event) => event.name === 'detail_toggle' && event.props?.to === 'plain')));
 
   await page.goto('about:blank');
-  await page.goto(`http://127.0.0.1:4399/birth-chart/${kahlo}`, { waitUntil: 'networkidle' });
+  await page.goto(`${baseURL}/birth-chart/${kahlo}`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.wheel--interactive', { timeout: 15000 });
   check('plain-first: closed choice restores across reload', !(await detail.evaluate((node) => node.open)));
   await wait(950); // let the freshly remounted wheel finish its entrance before geometric clicks
@@ -948,14 +921,14 @@ try {
   }
 
   // Invalid sign deep link must not crash the island.
-  await page.goto(`http://127.0.0.1:4399/birth-chart/?sel=sign%3Afoobar${kahlo}`, { waitUntil: 'networkidle' });
+  await page.goto(`${baseURL}/birth-chart/?sel=sign%3Afoobar${kahlo}`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.wheel--interactive', { timeout: 15000 });
   check('invalid ?sel survives (no crash)', (await page.locator('.calc__table').count()) === 1);
 
   // North Node inspector explains the calculated point and its ordinary
   // backward motion without pretending there is a placement page/aspect list.
   await page.goto('about:blank');
-  await page.goto(`http://127.0.0.1:4399/birth-chart/?sel=body%3ANorth%20Node${kahlo}`, { waitUntil: 'networkidle' });
+  await page.goto(`${baseURL}/birth-chart/?sel=body%3ANorth%20Node${kahlo}`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.insp--card', { timeout: 15000 });
   const nodeText = await page.locator('.insp__body').innerText();
   check('North Node card has beginner What / How / Where / Why context', await hasBeginnerInspector(page));
@@ -977,15 +950,17 @@ try {
 
   // Deep link: fresh load with ?sel=body:Venus.
   await page.goto('about:blank');
-  await page.goto(`http://127.0.0.1:4399/birth-chart/?sel=body%3AVenus${kahlo}`, { waitUntil: 'networkidle' });
+  await page.goto(`${baseURL}/birth-chart/?sel=body%3AVenus${kahlo}`, { waitUntil: 'networkidle' });
   await page.waitForSelector('.insp--card', { timeout: 15000 });
   const t6 = await page.locator('.insp__title').textContent();
   check('?sel deep link applies after compute', /Venus/.test(t6 ?? ''), t6 ?? '');
   await page.close();
+}
 
+async function checkSpanishDetail({ browser, baseURL }) {
   // The disclosure copy is host-local; Spanish keeps the exact approved line.
   const es = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
-  await es.goto(`http://127.0.0.1:4399/es/birth-chart/${kahlo}`, { waitUntil: 'networkidle' });
+  await es.goto(`${baseURL}/es/birth-chart/${kahlo}`, { waitUntil: 'networkidle' });
   await es.waitForSelector('.wheel--interactive', { timeout: 15000 });
   const esDetail = es.locator('[data-detail]');
   const esPlacements = await esDetail.locator('.calc__table tbody tr').count();
@@ -999,12 +974,14 @@ try {
     && await es.evaluate(() => !performance.getEntriesByType('resource')
       .some((entry) => /\/CommunicationRead\.[^/]+\.js$/.test(new URL(entry.name).pathname))));
   await es.close();
+}
 
+async function checkAspectSignature({ browser, baseURL }) {
   // A real timed chart with an aspect signature keeps its interpretation in
   // the reading and only the computed orb in the compact wheel dock.
   const aspectSignature = await browser.newPage({ viewport: { width: 1440, height: 1000 } });
   const aspectBirth = encodeChart({ d: '2000-05-01', t: '12:00', z: 'UTC', la: 51.5, lo: 0 });
-  const aspectResponse = await aspectSignature.goto(`http://127.0.0.1:4399/birth-chart/${aspectBirth}`, { waitUntil: 'networkidle' });
+  const aspectResponse = await aspectSignature.goto(`${baseURL}/birth-chart/${aspectBirth}`, { waitUntil: 'networkidle' });
   check('aspect signature: fixture route responds successfully', aspectResponse?.status() === 200);
   await aspectSignature.waitForSelector('.chart-action-dock__signature small', { timeout: 15000 });
   check('aspect signature: dock uses the computed orb without repeating the reading',
@@ -1012,8 +989,10 @@ try {
       && await aspectSignature.locator('.chart-action-dock__signature small').textContent() === '0.3° orb');
   await shot(aspectSignature.locator('[data-chart-action-dock]'), 'desktop-natal-aspect-signature.png', { animations: 'disabled' });
   await aspectSignature.close();
+}
 
-  // ── Desktop: guided tour ──
+// ── Desktop: guided tour ──
+async function checkGuidedTour({ browser, baseURL }) {
   const tp = await browser.newPage({ viewport: { width: 1440, height: 1000 }, deviceScaleFactor: 1 });
   // Replace the no-op analytics shim before the page scripts run so the
   // emitters are observable end-to-end (Base.astro's `||` keeps ours).
@@ -1023,7 +1002,7 @@ try {
       track: (name, props) => window.__tourEvents.push({ name, props }),
     });
   });
-  await tp.goto(`http://127.0.0.1:4399/birth-chart/${kahlo}`, { waitUntil: 'networkidle' });
+  await tp.goto(`${baseURL}/birth-chart/${kahlo}`, { waitUntil: 'networkidle' });
   await tp.waitForSelector('.wheel--interactive', { timeout: 15000 });
   await revealFullGuide(tp);
 
@@ -1116,7 +1095,7 @@ try {
   // (Hop through about:blank — a bare fragment swap on the same path is a
   // same-document navigation and would leave the old chart mounted.)
   await tp.goto('about:blank');
-  await tp.goto(`http://127.0.0.1:4399/birth-chart/${kahloNoTime}`, { waitUntil: 'networkidle' });
+  await tp.goto(`${baseURL}/birth-chart/${kahloNoTime}`, { waitUntil: 'networkidle' });
   await tp.waitForSelector('.wheel--interactive', { timeout: 15000 });
   check('visual story: no-time chart swaps houses for twelve sign groups', await tp.evaluate(() =>
     document.querySelectorAll('[data-reading-house]').length === 0
@@ -1140,10 +1119,12 @@ try {
     `${noTimeDots} dots: ${dotLabels.join(' | ').slice(0, 120)}`);
   await shot(tp, 'tour-no-time.png', { clip: { x: 0, y: 0, width: 1440, height: 1000 } });
   await tp.close();
+}
 
-  // ── Mobile: bottom sheet ──
+// ── Mobile: bottom sheet ──
+async function checkMobileExplorer({ browser, baseURL }) {
   const mob = await browser.newPage({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true });
-  await mob.goto(`http://127.0.0.1:4399/birth-chart/${kahlo}`, { waitUntil: 'networkidle' });
+  await mob.goto(`${baseURL}/birth-chart/${kahlo}`, { waitUntil: 'networkidle' });
   await mob.waitForSelector('.wheel--interactive', { timeout: 15000 });
   await revealFullGuide(mob);
   await checkKahloNatalReading(mob, 'mobile');
@@ -1230,10 +1211,12 @@ try {
     && await mob.locator('[data-chart-action-dock]').isVisible()
     && (await mob.locator('[data-chart-action-dock] .chart-action-dock__actions > .btn').count()) === 4);
   await mob.close();
+}
 
-  // ── Reduced motion: selection and tour transitions are instant ──
+// ── Reduced motion: selection and tour transitions are instant ──
+async function checkReducedMotion({ browser, baseURL }) {
   const rm = await browser.newPage({ viewport: { width: 1440, height: 1000 }, reducedMotion: 'reduce' });
-  await rm.goto(`http://127.0.0.1:4399/birth-chart/${kahlo}`, { waitUntil: 'networkidle' });
+  await rm.goto(`${baseURL}/birth-chart/${kahlo}`, { waitUntil: 'networkidle' });
   await rm.waitForSelector('.wheel--interactive', { timeout: 15000 });
   await revealFullGuide(rm);
   check('reduced motion: story cards, connectors, and bars render in their final state', await rm.evaluate(() => {
@@ -1290,10 +1273,9 @@ try {
     !!rmSunBefore && !!rmSunAfter
     && (Math.abs(rmSunAfter.x - rmSunBefore.x) > 2 || Math.abs(rmSunAfter.y - rmSunBefore.y) > 2));
   await rm.close();
+}
 
-  await driveLegacyPolarProfile({ browser, baseURL: 'http://127.0.0.1:4399', check, outDir: OUT });
-  await runPersonalChartHandoff({ browser, baseURL: 'http://127.0.0.1:4399', check, outDir: OUT });
-  await browser.close();
+async function reviewPeopleCards() {
   // Reuse the owning renderer only after the main browser has closed. Its
   // closed review mode verifies that every production OG file stays identical.
   const ogReview = await promisify(execFile)(process.execPath,
@@ -1311,10 +1293,56 @@ try {
     });
   check('People facts OG: seven source corrections rendered with production files unchanged',
     /Reviewed 7 People facts cards; production OG files unchanged\./u.test(factsReview.stdout), factsReview.stdout.trim());
-} finally {
-  preview.kill();
 }
 
+await withPreview({ port: 4399 }, async (baseURL) => {
+  if (OUT) await mkdir(OUT, { recursive: true });
+  const browser = withFullLevel(await chromium.launch({
+    executablePath: CHROMIUM,
+    args: STABLE_CHROMIUM_ARGS,
+  }));
+  const folder = (name) => (OUT ? `${OUT}/${name}` : null);
+  for (const [name, run, outDir] of [
+    ['recovery', runRecoveryBrowserChecks, OUT],
+    ['locale-discovery', driveLocaleDiscovery, OUT],
+    ['keyboard', (options) => runExplorerKeyboardChecks({
+      ...options, knownFragment: kahlo, unknownFragment: kahloNoTime,
+    }), OUT],
+    ['moon', runExplorerMoonChecks, OUT],
+    ['search-learning', runSearchLearningChecks, OUT],
+    ['event-transits', runEventTransitChecks, folder('event-transits')],
+    ['editorial-metadata', runEditorialMetadataChecks, folder('editorial-metadata')],
+    ['transit-itinerary', runTransitItineraryChecks, folder('transit-itinerary')],
+    ['solar-return', runSolarReturnChecks, folder('solar-return')],
+    ['lunar-return', runLunarReturnChecks, folder('lunar-return')],
+    ['aspect-patterns', runAspectPatternBrowserChecks, folder('aspect-patterns')],
+    ['chart-context', runChartContextChecks, folder('chart-context')],
+    ['learning-practice', runLearningPracticeChecks, folder('learning-practice')],
+    ['widgets', verifyWidgetBuilder, folder('widgets')],
+    ['footer-styles', runFooterStyleChecks, folder('footer-styles')],
+    ['people-index', checkPeopleIndex],
+    ['people-profiles', checkPeopleProfiles],
+    ['crowded-wheel', runExplorerCrowdedWheelChecks, OUT],
+    ['navigation', checkNavigationBreakpoints],
+    ['shared-receivers', checkSharedReceivers],
+    ['desktop-exploration', checkDesktopExploration],
+    ['spanish-detail', checkSpanishDetail],
+    ['aspect-signature', checkAspectSignature],
+    ['guided-tour', checkGuidedTour],
+    ['mobile', checkMobileExplorer],
+    ['reduced-motion', checkReducedMotion],
+    ['legacy-profile', driveLegacyPolarProfile, OUT],
+    ['personal-chart', runPersonalChartHandoff, OUT],
+  ]) {
+    await section(name, () => run({ browser, baseURL, check, outDir }));
+    // A section that stopped early leaves its pages open behind the next one.
+    await Promise.all(browser.contexts().map((context) => context.close().catch(() => {})));
+  }
+  await browser.close();
+  await section('people-cards', reviewPeopleCards);
+});
+
+for (const name of only) if (!ran.includes(name)) check(`ONLY=${name} is a section of this drive`, false);
 const failed = results.filter((result) => !result.ok).length;
-console.log(failed ? `\n${failed} FAILURES` : '\nALL PASS');
+console.log(`\n${failed ? `${failed} FAILURES` : 'ALL PASS'}${only.length ? ` in ${only}` : ''}`);
 process.exit(failed ? 1 : 0);
