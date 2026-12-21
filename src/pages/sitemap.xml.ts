@@ -1021,6 +1021,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // to the public tz@iana.org archive thread, on the day of the daily edition it was built with, last so it wins.
   ...['/developers/docs/', '/developers/docs/historical-time-zones-france-us-1870-1919/', '/developers/time-atlas/']
     .map((loc) => [loc, '2026-12-18'] as const),
+  // The homes' opening holds still while the page comes in: an unseen copy of its words is now first in the frame.
+  ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-21'] as const),
 ]);
 
 function getLastmod(loc: string): string {
