@@ -130,6 +130,20 @@ describe('ReadingPath', () => {
     expect(markup).not.toContain(signEssence(SIGNS[2]));
   });
 
+  it('ends with the exercise only for a saved chart whose practice code is here, and says so when it did not load', () => {
+    const practiceSource = { id: 'saved-id', identity: 'private-input', run: 1, inputRevision: 1, isCurrent: () => true };
+    const Practice = () => h('section', { class: 'learning-practice' }, 'The exercise');
+    const ending = (extra: Record<string, unknown>) => render(h(ReadingPath, { ...baseProps, ...extra })).split('</ol>').at(-1)!;
+    expect(ending({ practiceSource, Practice })).toContain('The exercise');
+    for (const without of [{}, { Practice }, { practiceSource: null, Practice: null }, { practiceSource }]) {
+      expect(ending(without)).toBe('</section>');
+    }
+    const missing = ending({ practiceSource, Practice: null });
+    expect(missing).toContain('id="learning-practice-title" tabindex="-1"');
+    expect(missing).toContain('The exercise did not load.');
+    expect(missing).toContain('href="/learn/#learning-path-title"');
+  });
+
   it('only smooth-scrolls for pointer activation without reduced motion', () => {
     expect(readingScrollBehavior(1, false)).toBe('smooth');
     expect(readingScrollBehavior(0, false)).toBe('instant');
