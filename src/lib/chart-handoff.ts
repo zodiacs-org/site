@@ -76,6 +76,8 @@ type StoredHandoff =
 const SAVED_ID_MAX = 128;
 const PROFILE_SOURCE = 'profile';
 const PROFILE_CHART_ID_PARAM = 'profileChartId';
+/** A fixed mark beside the id, from the Learn page's practice. It says nothing about the chart. */
+const PRACTICE_PARAM = 'practice';
 const MINE_SOURCE_PARAM = 'mineSource';
 const PROFILE_CHART_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
@@ -177,18 +179,30 @@ export function profileHandoffOriginsFromHash(hash: string): {
   };
 }
 
-/** Opaque saved-chart handoff: no birth input is exposed while the next page is locked. */
-export function profileChartHandoffFragment(chartId: string): string | null {
+/**
+ * Opaque saved-chart handoff: no birth input is exposed while the next page is locked.
+ * With `practice`, the birth chart page opens its full reading at the exercise.
+ */
+export function profileChartHandoffFragment(chartId: string, options: { practice?: boolean } = {}): string | null {
   const id = validProfileChartId(chartId);
   if (!id) return null;
   const params = new URLSearchParams();
   params.set(PROFILE_CHART_ID_PARAM, id);
+  if (options.practice) params.set(PRACTICE_PARAM, '1');
   return params.toString();
 }
 
 export function profileChartIdFromHash(hash: string): string | null {
   const values = fragmentParams(hash).getAll(PROFILE_CHART_ID_PARAM);
   return values.length === 1 ? validProfileChartId(values[0]) : null;
+}
+
+/** The saved chart a fragment opens: the id alone, or the id and the practice mark. Null with anything else in it. */
+export function savedChartArrival(hash: string): { id: string; practice: boolean } | null {
+  const params = fragmentParams(hash);
+  const id = profileChartIdFromHash(hash);
+  const practice = params.get(PRACTICE_PARAM) === '1';
+  return id && params.size === (practice ? 2 : 1) ? { id, practice } : null;
 }
 
 /**
