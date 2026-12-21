@@ -10,8 +10,8 @@ import { withPreview } from './visual/preview-server.mjs';
 // between a sign's image and its label. Both controls must have their final
 // geometry before those later children arrive. Centred flex rows used to
 // move the period switch down when the taller sign rail finished parsing.
-// Today's wheel similarly needs its square reserved before the SVG arrives:
-// otherwise the already painted decorative disc changes its position.
+// Today's Moon, its row of days and the list of dates similarly keep their
+// places while the rest of the page is still on its way.
 export async function editionLayoutStreaming(baseURL) {
   const publication = JSON.parse(await readFile(new URL('../src/data/daily-publication.json', import.meta.url), 'utf8'));
   const editionClock = Date.parse(`${publication.date}T00:17:00Z`);
@@ -31,19 +31,20 @@ export async function editionLayoutStreaming(baseURL) {
   const todayResponse = await fetch(new URL('/today/', baseURL));
   assert.equal(todayResponse.status, 200);
   const todayHTML = await todayResponse.text();
-  const wheel = todayHTML.indexOf('<div class="today-wheel"');
-  assert.ok(wheel > 0, 'The real Today wheel must be present');
-  const wheelCut = todayHTML.indexOf('>', wheel) + 1;
-  // Pause after the last motion glyph. Every edition has at least Mercury's
-  // direct or retrograde status, even when no other planet is retrograde.
-  const motionItem = Math.max(
-    todayHTML.lastIndexOf('class="skyticker__item skyticker__item--retro"'),
-    todayHTML.lastIndexOf('class="skyticker__item skyticker__item--direct"'),
-  );
-  const glyphEnd = '</svg></span>';
-  const glyph = todayHTML.indexOf(glyphEnd, motionItem);
-  assert.ok(motionItem > wheel && glyph > motionItem, 'The Today ticker must include a motion glyph');
-  const tickerCut = glyph + glyphEnd.length;
+  const cutAfter = (marker, end, from = 0) => {
+    const start = todayHTML.indexOf(marker, from);
+    const close = todayHTML.indexOf(end, start);
+    assert.ok(start > 0 && close > start, `Today must have ${marker} ... ${end}`);
+    return close + end.length;
+  };
+  // Under the Moon and before its name; half way along the days; in the third of the dates coming up, before its words.
+  const moonCut = cutAfter('class="moon-days__disc"', '</canvas>');
+  const middle = [...todayHTML.matchAll(/data-date="\d{4}-\d\d-\d\d"/gu)][14];
+  assert.ok(middle?.index > moonCut, 'The real days must be present');
+  const daysCut = cutAfter(middle[0], '</svg>', middle.index);
+  const third = [...todayHTML.matchAll(/class="today-next__shows"/gu)][2];
+  assert.ok(third?.index > daysCut, 'The dates coming up must be present');
+  const datesCut = cutAfter('class="today-next__shows"', '</span>', third.index);
 
   function afterTag(source, marker, end) {
     const element = source.indexOf(marker, source.indexOf('<body'));
@@ -55,7 +56,7 @@ export async function editionLayoutStreaming(baseURL) {
   for (const cut of Object.values(cuts)) assert.ok(cut > periods, 'Every control pause must be inside the controls');
   const pages = new Map([
     ['/horoscopes/aries/', { html, cuts: { ...cuts, brand: afterTag(html, 'class="nav__mark"', '</a>') } }],
-    ['/today/', { html: todayHTML, cuts: { wheel: wheelCut, ticker: tickerCut } }],
+    ['/today/', { html: todayHTML, cuts: { moon: moonCut, days: daysCut, dates: datesCut } }],
   ]);
   const appsResponse = await fetch(new URL('/apps/', baseURL));
   assert.equal(appsResponse.status, 200);
@@ -143,8 +144,8 @@ export async function editionLayoutStreaming(baseURL) {
         { path, width: 1280, pause: 'card' },
         { path, width: 900, pause: 'teaser' },
       ]),
-      ...[360, 412, 1280].map(width => ({ path: '/today/', width, pause: 'wheel' })),
-      ...[360, 900].map(width => ({ path: '/today/', width, height: 1400, pause: 'ticker' })),
+      ...['moon', 'days'].flatMap(pause => [[360, 740], [412, 823], [960, 700], [1280, 800]].map(([width, height]) => ({ path: '/today/', width, height, pause }))),
+      ...[360, 900, 1280].map(width => ({ path: '/today/', width, height: 1400, pause: 'dates' })),
     ];
     for (const { path, width, height = 1600, pause } of scenarios) {
       const context = await browser.newContext({ viewport: { width, height } });
@@ -181,7 +182,7 @@ export async function editionLayoutStreaming(baseURL) {
               });
             }
           }).observe({ type: 'layout-shift', buffered: true });
-        }, { now: pause === 'ticker' ? editionClock : datedClock });
+        }, { now: pause === 'dates' ? editionClock : datedClock });
         const url = `http://127.0.0.1:${server.address().port}${path}?pause=${pause}`;
         const target = paintTargets.get(pause);
         const reserved = target && page.locator(target.box);
@@ -202,7 +203,7 @@ export async function editionLayoutStreaming(baseURL) {
         } else {
           await page.goto(url, { waitUntil: 'networkidle' });
         }
-        if (pause === 'ticker') {
+        if (pause === 'dates') {
           await page.waitForSelector('[data-today-state="empty"]');
         }
         await page.evaluate(() => document.fonts.ready);
@@ -233,7 +234,9 @@ export async function editionLayoutStreaming(baseURL) {
           assert.equal(await page.locator('.hhl-picker a').count(), 12);
           assert.equal(await page.locator('.hhl-grid a').count(), 12);
         } else {
-          assert.equal(await page.locator('.today-wheel svg').first().count(), 1);
+          assert.equal(await page.locator('.moon-days__disc').isVisible(), true);
+          assert.ok(await page.locator('.moon-days [role="tab"]').count() >= 15);
+          assert.equal(await page.locator('.today-next li').count(), 6);
         }
       } finally {
         await context.close();

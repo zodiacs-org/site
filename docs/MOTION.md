@@ -20,10 +20,10 @@ bounces, shakes, parallax and infinite loops.
 
 Marks always arrive. Cards, tiles and rows may rise once on pages people
 visit occasionally, and on the horoscope pages. Words, controls, heroes and
-results never wait, and Today never moves, except on a phone by the owner's
-request: the Moon it opens with (see Today's Moon), the sign card's clock face,
-which turns with the scroll (see The dial turn), and its three cards, which the
-reader swipes (see Today's cards).
+results never wait, and Today never moves, except by the owner's request: the
+Moon it opens with (see Today's Moon) and, on a phone, the sign card's clock
+face, which turns with the scroll (see The dial turn), and its three cards,
+which the reader swipes (see Today's cards).
 
 | Thing | Motion |
 | --- | --- |
@@ -71,7 +71,7 @@ and the checks for marked tags, daily pages and result blocks.
 ## Not moving, on purpose
 
 - Home hero, sign page mastheads, pair page heroes, horoscope heroes: the picture or heading is the LCP element.
-- Today: opened daily, a reader comes for a line of text. Nothing on it is marked, not even cards or discs. (On a phone the light crosses the Moon once as the page opens, and the sign card's clock face turns with the scroll; see Today's Moon and The dial turn.)
+- Today: opened daily, a reader comes for a line of text. Nothing on it is marked, not even cards or discs. (The light crosses the Moon once as the page opens, and on a phone the sign card's clock face turns with the scroll; see Today's Moon and The dial turn.)
 - Horoscope readings, heroes and period controls: the reading crossfades in place when the period changes, so it never also rises.
 - Paragraphs, headings, question rows' text, "On this page" lists: words people read.
 - Forms, buttons, place autocomplete, tabs, sign pickers, aspect chips, `details` / `summary`: controls people act on, often many times per visit.
@@ -320,17 +320,20 @@ dialog in the top layer, so nothing on the page moves when it opens. Code:
 ## Today's Moon
 
 By the site owner's request (18 December 2026), Today opens on a phone with
-the Moon as it is, and the days of its month to turn under it. A reader with
-a chart of their own ends the page by holding a press until the light has
-crossed the day's Moon. Apart from the light at the opening, everything here
-moves because the reader moved it.
+the Moon as it is, and the days of its month to turn under it. Since 22
+December 2026 it opens the same way at every width: a wide screen has the
+large Moon beside the words and the whole month in one row. On a phone a
+reader with a chart of their own ends the page by holding a press until the
+light has crossed the day's Moon. Apart from the light at the opening,
+everything here moves because the reader moved it.
 
 | Part | Rule |
 | --- | --- |
-| Where | The top of `/today/`, English, below 920px, and the section "Light today's Moon" after the reading, for a reader with a chart. Nowhere else. |
-| The opening | Once, as the page loads, the light crosses the Moon from left to right in 1.1 s (`cubic-bezier(.23, 1, .32, 1)`). The words, the days and the button are there from the first frame. |
-| Turning the days | A finger anywhere on the Moon, the words or the row of days scrolls the row natively, and it snaps day by day. The Moon's light moves with that scroll, so it is never ahead of the finger or behind it. The day's words change at once, at the halfway point, in the same places: nothing below moves. |
-| A tap on a day, "Next big day" and "Back to today" | The browser's own smooth scroll. |
+| Where | The top of `/today/`, English, and, below 920px, the section "Light today's Moon" after the reading, for a reader with a chart. Nowhere else. |
+| The opening | Once, as the page loads, the light crosses the Moon from left to right in 1.1 s, or 1.4 s for the large one (`cubic-bezier(.23, 1, .32, 1)`). The words, the days and the button are there from the first frame. |
+| Turning the days on a phone | A finger anywhere on the Moon, the words or the row of days scrolls the row natively, and it snaps day by day. The Moon's light moves with that scroll, so it is never ahead of the finger or behind it. The day's words change at once, at the halfway point, in the same places: nothing below moves. |
+| On a wide screen, from 920px | The row of days stands still. As the pointer runs along it, the light on the Moon and the frame round the day run after it, closing the distance by the same share in the same time (about 80 ms), and go back to the chosen day when it leaves. The day's words change at once, in the same places. A click or a key chooses a day. |
+| A tap on a day, the link to the next Moon, eclipse or season, and "Back to today" | On a phone the browser's own smooth scroll; on a wide screen the same run as after the pointer. |
 | The white button | Scrolls smoothly to the signs, or to the reading. |
 | "Light today's Moon" | While the press is held, the light crosses the Moon and a ring grows out to its line, evenly, over 900 ms. Letting go early takes both back in 200 ms. Lit, the Moon stands still. |
 | What changes | `transform` and `opacity`, and the Moon's own picture, drawn again for each place between two days. No loop, glow, bounce or sound. As the press lights the day, a phone that can gives the one short tick that the sign cards give as they come to rest; never with reduced motion. |
@@ -363,19 +366,22 @@ opening aside, and the page under it never moves.
 By the site owner's request (18 December 2026), the Signs tab opens on a
 phone with the twelve sign paintings on one dial: a swipe or a tap turns the
 row of discs, and the painting, the sign's name and the day's reading turn
-with it. Everything in it moves because the reader moved it.
+with it. Since 22 December 2026 a wide screen opens on the same dial, with
+one large painting and all twelve discs in a row. Everything in it moves
+because the reader moved it.
 
 | Part | Rule |
 | --- | --- |
-| Where | The top of `/horoscopes/`, English, below 920px. Nowhere else. |
-| The discs | A row that scrolls natively and snaps sign by sign. Each disc rides a shallow curve, full size in the middle, smaller and fainter outwards. |
-| The painting | The next sign's painting comes up over the one before it as far as the dial has turned, so it is never ahead of the finger or behind it and never dips to black. The pictures do not move. |
+| Where | The top of `/horoscopes/`, English. Nowhere else. |
+| On a wide screen, from 920px | The row stands still. The disc in use stands up out of it, larger, with its neighbours leaning after it, and that rise travels along the row to the disc that was clicked, dragged to or reached by a key, closing the distance by the same share in the same time (about 95 ms). The new painting comes up over the last one in 640 ms, once it is there to be drawn. The sign's words come in once, 9px up in 440 ms, in the same places. |
+| The discs on a phone | A row that scrolls natively and snaps sign by sign. Each disc rides a shallow curve, full size in the middle, smaller and fainter outwards. |
+| The painting on a phone | The next sign's painting comes up over the one before it as far as the dial has turned, so it is never ahead of the finger or behind it and never dips to black. The pictures do not move. |
 | The day's topic | Rolls by one line for each sign, tied to the same turn. The sign's name, its sentence and its links change at once, at the halfway point, in the same places: the button never moves. |
-| A tap, or "Back to" a sign | The browser's own smooth scroll. |
+| A tap, or "Back to" a sign | On a phone the browser's own smooth scroll. |
 | What changes | `transform` and `opacity`. No entrance, loop, glow, bounce, sound or vibration. The first paint already stands where the script will put it. |
-| Reduced motion | A tap jumps. The discs, painting and topic follow the reader's own swipe, as the page follows a scroll. |
+| Reduced motion | A tap or a click jumps. On a phone the discs, painting and topic follow the reader's own swipe, as the page follows a scroll. |
 | Read aloud | The discs are tabs: the arrow keys, Home and End move between the signs, and only the chosen sign's reading is there to read. |
-| Code | `src/components/HoroscopeDial.astro`, `src/lib/horoscope-dial.ts` (the curve, the order of the paintings and the words, held by `horoscope-dial.test.ts`). |
+| Code | `src/components/HoroscopeDial.astro`, `src/lib/horoscope-dial.ts` (the curve and the row, the order of the paintings and the words, held by `horoscope-dial.test.ts`). |
 
 ## Files
 

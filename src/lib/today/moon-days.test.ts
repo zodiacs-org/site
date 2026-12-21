@@ -7,7 +7,7 @@ import { refineRetrogradeWindows, refineTransitMonth } from '../nasa-instants';
 import { signBySlug } from '../signs';
 import type { TransitCatalog } from '../today-sky';
 import { addDays, daysBetween } from './cards.mjs';
-import { moonDay, moonDays, type MoonDaysInput } from './moon-days';
+import { comingDays, moonDay, moonDays, type MoonDaysInput } from './moon-days';
 import { litFraction } from './what-changed';
 
 const catalogs = Object.values(import.meta.glob<{ default: TransitCatalog }>('../../data/transits-*.json', { eager: true }))
@@ -96,6 +96,41 @@ describe('the days of Today’s Moon', () => {
     }
     const { days, today } = moonDays(input);
     expect([days[0].name, days.at(-1)!.name, days.length, today]).toEqual(['New Moon', 'New Moon', 30, 9]);
+  });
+
+  it('names the days everyone knows, and always has one ahead for the opening to point to', () => {
+    for (const day of year) {
+      if (/^(New|Full) Moon$/u.test(day.name)) expect(['Eclipse', day.name], day.date).toContain(day.big);
+      else if (day.big) expect(day.title, day.date).toMatch(day.big === 'New season' ? / season begins$/u : /^Eclipse of the /u);
+      if (day.big) expect(day.marked, day.date).toBe(true);
+    }
+    for (let index = 0; index < 400; index += 1) {
+      const { days, today } = moonDays({ ...input, date: addDays('2026-11-20', index) });
+      expect(days.findIndex((day, place) => place > today && day.big), days[today].date).toBeGreaterThan(today);
+    }
+  });
+
+  it('lists the next dates in the same words, and leaves the angles between planets to the exact sky', () => {
+    expect(comingDays({ ...input, date: '2026-12-21' }, 6).map(({ date, title, shows }) => `${date} ${title} (${shows})`)).toEqual([
+      '2026-12-24 Full Moon in Cancer (moon)',
+      '2026-12-25 Mercury moves into Capricorn (sign)',
+      '2027-01-07 New Moon in Capricorn (moon)',
+      '2027-01-10 Mars turns retrograde (planet)',
+      '2027-01-13 Mercury moves into Aquarius (sign)',
+      '2027-01-20 Aquarius season begins (sign)',
+    ]);
+    for (let index = 0; index < 400; index += 7) {
+      const from = addDays('2026-11-20', index);
+      const list = comingDays({ ...input, date: from }, 6);
+      expect(list, from).toHaveLength(6);
+      expect(list.map((day) => day.date)).toEqual([...new Set(list.map((day) => day.date))].sort());
+      for (const { date, title, line, shows, sign, planet } of list) {
+        expect(date > from).toBe(true);
+        expect(`${title} ${line}`, date).not.toMatch(/undefined|[—–]| (?:meet|team up|clash|get along|pull apart)\b/u);
+        if (shows === 'sign') expect(title).toContain(signBySlug(sign!).name);
+        if (shows === 'planet') expect(title.startsWith(`${planet} turns `)).toBe(true);
+      }
+    }
   });
 
   it('still describes the Moon when the event tables do not reach a day', () => {

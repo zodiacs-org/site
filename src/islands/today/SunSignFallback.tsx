@@ -14,8 +14,8 @@ interface Props {
   selfChartUnselected?: boolean;
   comparisonUnavailable?: boolean;
   sunSignLines: Record<string, string>;
-  /** The house the edition's Moon falls in, counted from each Sun sign. */
-  sunSignHouses?: Record<string, number>;
+  /** The part of life the edition's Moon falls in, counted from each Sun sign, the way a person would say it. */
+  sunSignTopics?: Record<string, string | undefined>;
   editionDate: string;
   /** How the notes are made, with the reading confidence: the page's static HTML, placed after the picker. */
   about?: ComponentChildren;
@@ -24,8 +24,8 @@ interface Props {
    * `cards` slot). First in the brief's source order: on a phone with a
    * remembered sign the page's stylesheet shows that sign's cards in place of
    * its note, so nothing above them can arrive later and move them. A sign
-   * picked here shows its own cards, below the picker; wider screens keep the
-   * notes and never show the cards.
+   * picked here shows its own cards, below the picker. A wide screen lays the
+   * same passages out as one spread (today-sign-spread.css).
    */
   cards?: ComponentChildren;
 }
@@ -60,14 +60,6 @@ function PastelSignIcon({ sign, size, className, tier = 48 }: PastelSignIconProp
       />
     </picture>
   );
-}
-
-const ORDINAL_SUFFIX: Record<number, string> = { 1: 'st', 2: 'nd', 3: 'rd' };
-
-function houseLabel(house: number | undefined): string | null {
-  if (!house) return null;
-  const suffix = house >= 11 && house <= 13 ? 'th' : ORDINAL_SUFFIX[house % 10] ?? 'th';
-  return `${house}${suffix} house${house === 1 ? ' · Moon in your sign' : ''}`;
 }
 
 function trackNextAction(state: 'no-chart' | 'sun-sign', action: NextAction): void {
@@ -125,7 +117,7 @@ export default function SunSignFallback({
   selfChartUnselected = false,
   comparisonUnavailable = false,
   sunSignLines,
-  sunSignHouses = {},
+  sunSignTopics = {},
   editionDate,
   about,
   cards,
@@ -167,9 +159,10 @@ export default function SunSignFallback({
     return () => nav.removeEventListener('today-dial', onDial);
   }, []);
 
-  // A sign just picked on a phone opens its cards; the hash jump goes to its
-  // note, which the cards replace there, so bring the cards up instead. On
-  // wider screens the cards are not drawn and the native jump stands.
+  // A sign just picked opens its cards; the hash jump goes to its note, which
+  // the cards replace, so bring the cards up instead. The spread of a wide
+  // screen scrolls only as far as it is out of view, and takes the focus: it
+  // stands before the picker in the page's own order.
   useEffect(() => {
     if (!selected || !hasInteracted) return;
     const row = document.querySelector<HTMLElement>(`.today-cards__row[data-sign="${selected}"]`);
@@ -179,7 +172,12 @@ export default function SunSignFallback({
       turned.current = false;
       return;
     }
-    row.scrollIntoView({ block: 'start' });
+    const spread = getComputedStyle(row).display === 'grid';
+    row.scrollIntoView({ block: spread ? 'nearest' : 'start' });
+    if (spread) {
+      row.tabIndex = -1;
+      row.focus({ preventScroll: true });
+    }
   }, [selected, hasInteracted]);
 
   const active = useMemo<Sign | null>(
@@ -258,10 +256,6 @@ export default function SunSignFallback({
         </div>
       </nav>
 
-      {/* The answer leads on a phone (the page's stylesheet lays the stored
-          sign's note first); the reason and its confidence follow here. */}
-      {about}
-
       <div
         id="today-sun-sign-reading"
         class="today-fallback__result"
@@ -278,7 +272,7 @@ export default function SunSignFallback({
             <p class="kicker">Your quick read</p>
             <h3 class="today-sign-reading__title">
               <span>{active.name}</span>
-              {houseLabel(sunSignHouses[active.slug]) && <small>{houseLabel(sunSignHouses[active.slug])}</small>}
+              {sunSignTopics[active.slug] && <small>{sunSignTopics[active.slug]}</small>}
             </h3>
             <p class="today-sign-reading__line">{dailyLine}</p>
             <a
@@ -303,7 +297,7 @@ export default function SunSignFallback({
                 <PastelSignIcon sign={sign} size={38} tier={128} className="today-sign-reading__icon" />
                 <h3 class="today-sign-reading__title">
                   <span>{sign.name}</span>
-                  {houseLabel(sunSignHouses[sign.slug]) && <small>{houseLabel(sunSignHouses[sign.slug])}</small>}
+                  {sunSignTopics[sign.slug] && <small>{sunSignTopics[sign.slug]}</small>}
                 </h3>
                 <p class="today-sign-reading__line">{line}</p>
                 <a
@@ -319,6 +313,10 @@ export default function SunSignFallback({
           </div>
         )}
       </div>
+
+      {/* The answer leads (on a phone the page's stylesheet lays a stored sign's
+          note first of all); the reason and its confidence follow it. */}
+      {about}
 
       <div class="today-fallback__personalize">
         <div>
