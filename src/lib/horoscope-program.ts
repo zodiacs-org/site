@@ -59,6 +59,14 @@ export const HOROSCOPE_PROGRAM_RENDERER = 'zodiacs.horoscope-program-renderer.v9
 export const HOUSE_THEME_ONCE_FROM = '2026-12-10';
 const namesThemesOnce = (daily: Daily): boolean => daily.date >= HOUSE_THEME_ONCE_FROM;
 
+/**
+ * From this reading date (UTC) on, a sign's today reading never repeats the day before's. Its
+ * opening line, its Moon sentence and its practical steps each have one version for every third
+ * of the sign the noon Moon is in (moonThird), and the sign's own line turns with the calendar.
+ * Readings dated earlier keep the words they were published with, as with HOUSE_THEME_ONCE_FROM.
+ */
+export const NEW_DAILY_LINES_FROM = '2026-12-26';
+
 export const HOROSCOPE_WORD_BOUNDS: Record<HoroscopeSurface, { min: number; max: number }> = {
   today: { min: 90, max: 140 },
   tomorrow: { min: 90, max: 140 },
@@ -118,6 +126,8 @@ const MONTHS = [
 
 interface SignRegister {
   daily: string;
+  /** Two more lines for the today reading, which takes turns with them and `daily` (signDailyLine). */
+  dailyTurns: readonly [string, string];
   weekly: string;
   love: string;
   career: string;
@@ -128,6 +138,10 @@ interface SignRegister {
 const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
   aries: {
     daily: 'a clean first move matters more than a dramatic sprint',
+    dailyTurns: [
+      'finishing one thing does more for you than starting three',
+      'going first works better when you look back once',
+    ],
     weekly: 'sequence the week before charging at its loudest moment',
     love: 'directness works when it also leaves room for an answer',
     career: 'initiative is useful once the target is specific',
@@ -136,6 +150,10 @@ const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
   },
   taurus: {
     daily: 'steady attention can reveal which pressure is real and which can wait',
+    dailyTurns: [
+      'slow is fine, as long as it is moving',
+      'sometimes the comfortable choice is also the right one',
+    ],
     weekly: 'protect the useful rhythm while making one deliberate adjustment',
     love: 'reliability says more than a perfectly staged reassurance',
     career: 'durable progress begins with the resource already in hand',
@@ -144,6 +162,10 @@ const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
   },
   gemini: {
     daily: 'the sharp question is more valuable than another quick answer',
+    dailyTurns: [
+      'one conversation followed to the end is worth five begun',
+      'changing your mind is allowed once you can say why',
+    ],
     weekly: 'sort the useful signal from the week’s competing messages',
     love: 'curiosity helps when the conversation is allowed to finish',
     career: 'a precise brief will carry farther than scattered cleverness',
@@ -152,6 +174,10 @@ const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
   },
   cancer: {
     daily: 'care works best when it includes a boundary around your own time',
+    dailyTurns: [
+      'asking for help is also a way of caring for people',
+      'a small kindness on time is worth more than a perfect one late',
+    ],
     weekly: 'let private priorities set the pace before outside demands arrive',
     love: 'tenderness is clearer when the need beneath it is named',
     career: 'quiet preparation can support a more public decision',
@@ -160,6 +186,10 @@ const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
   },
   leo: {
     daily: 'presence is strongest when the point is clearer than the performance',
+    dailyTurns: [
+      'the warmest thing in the room can be a good question',
+      'generosity still counts on the days when nobody is watching',
+    ],
     weekly: 'give the week a center without making every moment orbit it',
     love: 'warmth lands best when admiration travels in both directions',
     career: 'visibility helps when the work underneath it is ready',
@@ -168,6 +198,10 @@ const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
   },
   virgo: {
     daily: 'one useful correction is enough; the whole system does not need rebuilding',
+    dailyTurns: [
+      'finished and good enough is better than perfect and pending',
+      'the detail you noticed is worth mentioning, once and kindly',
+    ],
     weekly: 'edit the process where friction repeats, then let the revision run',
     love: 'care is easier to feel when it is not disguised as a critique',
     career: 'a small operational fix may matter more than a larger announcement',
@@ -176,6 +210,10 @@ const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
   },
   libra: {
     daily: 'balance comes from a clear choice, not from extending every negotiation',
+    dailyTurns: [
+      'your own preference belongs on the list of things to weigh',
+      'a kind no does more for the peace than a reluctant yes',
+    ],
     weekly: 'notice where agreement is useful and where it only postpones the decision',
     love: 'fairness includes saying what you want before reading the room',
     career: 'good collaboration needs terms that everyone can actually see',
@@ -184,6 +222,10 @@ const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
   },
   scorpio: {
     daily: 'depth is useful when it produces a fact, a boundary, or a decision',
+    dailyTurns: [
+      'the simplest explanation deserves to be heard before the clever one',
+      'keeping a secret does not have to mean keeping your distance',
+    ],
     weekly: 'follow the consequential thread without turning every silence into evidence',
     love: 'trust grows through measured disclosure rather than a hidden test',
     career: 'concentrated effort works better than trying to control every variable',
@@ -192,6 +234,10 @@ const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
   },
   sagittarius: {
     daily: 'the wider view helps once today’s practical detail has a place in it',
+    dailyTurns: [
+      'the next adventure may begin with one small, boring booking',
+      'an honest answer travels further when it is also kind',
+    ],
     weekly: 'keep the horizon visible while checking the route beneath your feet',
     love: 'honesty is kindest when timing and tone are part of the truth',
     career: 'a promising direction still needs a defined next checkpoint',
@@ -200,6 +246,10 @@ const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
   },
   capricorn: {
     daily: 'responsibility is clearer when you distinguish the essential from the inherited',
+    dailyTurns: [
+      'rest is part of the work and can go in the calendar too',
+      'handing one task over well is a kind of leadership too',
+    ],
     weekly: 'build around the obligation that still matters, not every old expectation',
     love: 'commitment feels warmer when effort and affection are both visible',
     career: 'authority grows through a standard you can maintain',
@@ -208,6 +258,10 @@ const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
   },
   aquarius: {
     daily: 'the original move is the one that improves the system, not merely surprises it',
+    dailyTurns: [
+      'a strange idea is easier to accept once people can try it',
+      'belonging to the group and disagreeing with it can go together',
+    ],
     weekly: 'test the new idea against the people and conditions it is meant to serve',
     love: 'independence and closeness can coexist when expectations are explicit',
     career: 'innovation is credible when someone else can understand and use it',
@@ -216,6 +270,10 @@ const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
   },
   pisces: {
     daily: 'intuition becomes useful after it is given a boundary and a concrete question',
+    dailyTurns: [
+      'a hunch is worth writing down before the day argues with it',
+      'caring about a problem does not make it yours to solve',
+    ],
     weekly: 'make enough quiet to hear the signal, then give it a practical form',
     love: 'empathy needs a clear edge so that closeness does not become guesswork',
     career: 'imagination carries farther when the handoff and deadline are visible',
@@ -237,6 +295,130 @@ const HOUSE_ACTION: Record<number, string> = {
   10: 'choose what should be visible in your work and public role',
   11: 'ask which friendship, group, or future plan still has momentum',
   12: 'leave time for rest and finishing something privately',
+};
+
+/**
+ * The today reading's opening line, by solar house and by the third of the sign the noon Moon is
+ * in: as it arrives, midway, and on its last day there.
+ */
+const DAILY_OPENING: Record<number, readonly [string, string, string]> = {
+  1: [
+    'ask yourself what you want before anyone asks something of you',
+    HOUSE_ACTION[1],
+    'let one small choice be entirely your own',
+  ],
+  2: [
+    HOUSE_ACTION[2],
+    'let one purchase wait a day and see whether you still want it',
+    'mend, clean, or put away something you already own',
+  ],
+  3: [
+    HOUSE_ACTION[3],
+    'send the message you have been writing in your head',
+    'run the errand you keep putting off',
+  ],
+  4: [
+    'do the small job at home that everyone walks past',
+    HOUSE_ACTION[4],
+    'call or sit down with someone who feels like home',
+  ],
+  5: [
+    HOUSE_ACTION[5],
+    'make something small without deciding what it is for',
+    'share something you enjoyed with someone who would enjoy it too',
+  ],
+  6: [
+    'start with the task you would most like to have behind you',
+    HOUSE_ACTION[6],
+    'finish the small jobs that are quietly taking up room',
+  ],
+  7: [
+    'ask what the other person wants before you offer an answer',
+    HOUSE_ACTION[7],
+    'thank someone for one specific thing they did',
+  ],
+  8: [
+    HOUSE_ACTION[8],
+    'settle one small thing you owe, or ask for one you are owed',
+    'say the part you usually leave out, to one person you trust',
+  ],
+  9: [
+    'read about something you know almost nothing about',
+    HOUSE_ACTION[9],
+    'take one real step toward the trip or class you keep mentioning',
+  ],
+  10: [
+    HOUSE_ACTION[10],
+    'do one piece of work you would be glad to put your name on',
+    'tell the people waiting on you when they will hear from you',
+  ],
+  11: [
+    'write to a friend you have not heard from in a while',
+    HOUSE_ACTION[11],
+    'bring together two people who should know each other',
+  ],
+  12: [
+    'say no to one thing and keep the hour for yourself',
+    HOUSE_ACTION[12],
+    'leave the evening empty, or at least the last hour of it',
+  ],
+};
+
+/**
+ * Two more practical steps per house for the today reading. The second paragraph takes turns with
+ * HOUSE_DECISION and these, the close of a quiet day with these and DAILY_CHECKPOINT, so the two
+ * never draw the same line on one day (dailyLines). Each opens with a verb by which the independent
+ * verifier knows an action (PROGRAM_ACTION_CLAUSE_OPENING), so it refuses one said twice in a reading.
+ */
+const DAILY_STEP: Record<number, readonly [string, string]> = {
+  1: [
+    'Say how you would like the day to go, once and early, so people can plan around it',
+    'Leave out one thing you only do because people expect it of you, and see who notices',
+  ],
+  2: [
+    'Look through the payments that renew on their own, and end one for something you no longer use',
+    'Decide what your time is worth, and turn down the request that asks for more',
+  ],
+  3: [
+    'Let the other person finish before you answer, and repeat back the part that matters',
+    'Ask one neighbor, sibling, or colleague how they are, and stay for the real answer',
+  ],
+  4: [
+    'Keep one hour of the evening for the people, or the quiet, you come home to',
+    'Make one room easier to live in, and leave the rest of the house alone',
+  ],
+  5: [
+    'Put the fun part first for once, and let the useful part wait half an hour',
+    'Let someone see the unfinished version, and ask what they liked before you ask what is wrong',
+  ],
+  6: [
+    'Write the whole list down, then cross out the two things that can wait until next week',
+    'Pick one job and stay with it to the end before you open anything else, messages included',
+  ],
+  7: [
+    'Say what you can do and what you cannot, so nobody has to guess later',
+    'Make good on the last small promise you made before you make a new one',
+  ],
+  8: [
+    'Put the shared plan in writing, including who pays for what, by when, and what happens if it changes',
+    'Let a friend’s good news stay theirs to tell, even if you were the first to hear it',
+  ],
+  9: [
+    'Ask someone who has made the trip or taken the class what they would change, before you book yours',
+    'Look at the plan as if a year had passed, and keep the part that still matters',
+  ],
+  10: [
+    'Say in one sentence what you want to work on next, to someone who can make it happen',
+    'Give credit by name for one thing you did not do alone, where others can hear it',
+  ],
+  11: [
+    'Turn one loose plan into a day, a place, and a time before the group chat forgets it',
+    'Say yes to one invitation you would usually let pass, and stay for the good part',
+  ],
+  12: [
+    'Write down what is still on your mind, and let the page hold it overnight',
+    'Put the phone in another room for an hour, and do nothing useful with the time',
+  ],
 };
 
 const LOVE_ACTION: Record<number, string> = {
@@ -1045,6 +1227,80 @@ function padReading(
   return passages;
 }
 
+type MoonThird = 0 | 1 | 2;
+
+/**
+ * Which third of its sign the noon Moon is in: 0 under 10 degrees, 1 under 20, then 2. From one
+ * noon to the next the Moon covers 11.7 to 15.4 degrees, always into the next third or the one
+ * after it, so two days running never share one, whether or not it changes sign in between. At 0
+ * it has arrived since the noon before; at 2 it leaves before the next.
+ */
+function moonThird(moon: DailyBody): MoonThird {
+  return Math.floor(moon.degree / 10) as MoonThird;
+}
+
+/** The sign's own line for a date: three lines in turn, so each comes back every third day. */
+function signDailyLine(sign: HoroscopeSign, date: string): string {
+  const { daily, dailyTurns } = SIGN_REGISTER[sign];
+  const day = Math.round(Date.parse(`${date}T00:00:00.000Z`) / 86_400_000);
+  return [daily, ...dailyTurns][day % 3];
+}
+
+interface DailyLines {
+  opening: string;
+  signLine: string;
+  agenda: string;
+  /** Opens the second paragraph, on the second body's house. */
+  decision: string;
+  /** Opens the third: on the event's house, or the Moon's on a quiet day. */
+  step: string;
+}
+
+/**
+ * The lines a today or tomorrow reading is built from. A today reading dated NEW_DAILY_LINES_FROM
+ * or later gets the ones for its own day; every other reading keeps the lines that never turn.
+ */
+function dailyLines(
+  surface: 'today' | 'tomorrow',
+  sign: HoroscopeSign,
+  daily: Daily,
+  houses: { moon: number; secondary: number; exact?: number },
+): DailyLines {
+  const theme = HOUSE_THEME[houses.moon];
+  const phase = moonPhaseLabel(daily.moon.phase);
+  const stepHouse = houses.exact ?? houses.moon;
+  const checkpoint = DAILY_CHECKPOINT[stepHouse][surface];
+  // Both paragraphs on one house: the third says what comes after HOUSE_DECISION.
+  const followsUp = stepHouse === houses.secondary;
+  const fixed: DailyLines = {
+    opening: HOUSE_ACTION[houses.moon],
+    signLine: SIGN_REGISTER[sign].daily,
+    agenda: `The ${phase} puts ${theme} on the day’s agenda.`,
+    decision: HOUSE_DECISION[houses.secondary],
+    step: followsUp ? DAILY_SAME_HOUSE_FOLLOW_UP[stepHouse] : checkpoint,
+  };
+  if (surface !== 'today' || daily.date < NEW_DAILY_LINES_FROM) return fixed;
+  const signLine = signDailyLine(sign, daily.date);
+  const third = moonThird(body(daily, 'Moon'));
+  const opening = DAILY_OPENING[houses.moon][third];
+  if (third === 0) {
+    return {
+      ...fixed,
+      opening,
+      signLine,
+      agenda: `The ${phase} has just brought ${theme} onto the day’s agenda.`,
+      step: houses.exact || followsUp ? fixed.step : DAILY_STEP[stepHouse][0],
+    };
+  }
+  return {
+    opening,
+    signLine,
+    agenda: third === 1 ? fixed.agenda : `The ${phase} spends one last day on ${theme}.`,
+    decision: `${DAILY_STEP[houses.secondary][third - 1]}.`,
+    step: houses.exact || third === 2 ? checkpoint : DAILY_STEP[stepHouse][1],
+  };
+}
+
 /**
  * `alternate` frames the same facts, house advice, and evidence in different
  * sentences. buildHoroscopeProgram asks for it only through
@@ -1066,11 +1322,14 @@ function dailySurface(
   const secondaryHouse = solarHouse(secondary.sign, sign);
   const dayWord = surface === 'today' ? 'Today' : 'Tomorrow';
   const exact = daily.events[0] as HoroscopeProgramEvent | undefined;
+  const lines = dailyLines(surface, sign, daily, {
+    moon: moonHouse, secondary: secondaryHouse, exact: exact && eventHouses(exact, sign)[0],
+  });
   const period = { from: daily.date, through: daily.date };
   const title = `${cap(sign)} horoscope for ${surface === 'today' ? dateLabel(daily.date) : `tomorrow, ${dateLabel(daily.date)}`}`;
   if (alternate) {
     return reading(surface, sign, period, title, alternateDailyPassages(
-      surface, sign, daily, catalog, { moon, secondary, moonHouse, secondaryHouse, exact },
+      surface, sign, daily, catalog, { moon, secondary, moonHouse, secondaryHouse, exact, lines },
     ));
   }
   const once = namesThemesOnce(daily);
@@ -1083,13 +1342,13 @@ function dailySurface(
   const passages = surface === 'today'
     ? [
         passage(
-          `${dayWord}, ${HOUSE_ACTION[moonHouse]}. For ${cap(sign)}, ${profile.daily}. The ${moonPhaseLabel(daily.moon.phase)} puts ${HOUSE_THEME[moonHouse]} on the day’s agenda.`,
+          `${dayWord}, ${lines.opening}. For ${cap(sign)}, ${lines.signLine}. ${lines.agenda}`,
           catalog.position(daily, moon, sign),
         ),
         passage(
           once && sameArea
-            ? `${HOUSE_DECISION[secondaryHouse]} In this reading, ${secondaryPlacement} brings attention to the same area, which gives the day one clear center.`
-            : `${HOUSE_DECISION[secondaryHouse]} In this reading, ${secondaryPlacement} brings attention to ${HOUSE_THEME[secondaryHouse]}.`,
+            ? `${lines.decision} In this reading, ${secondaryPlacement} brings attention to the same area, which gives the day one clear center.`
+            : `${lines.decision} In this reading, ${secondaryPlacement} brings attention to ${HOUSE_THEME[secondaryHouse]}.`,
           catalog.position(daily, secondary, sign),
         ),
       ]
@@ -1106,22 +1365,18 @@ function dailySurface(
         ),
       ];
   if (exact) {
-    const exactHouse = eventHouses(exact, sign)[0];
-    const checkpoint = exactHouse === secondaryHouse
-      ? DAILY_SAME_HOUSE_FOLLOW_UP[exactHouse]
-      : DAILY_CHECKPOINT[exactHouse][surface];
     passages.push(passage(
       once
-        ? `${checkpoint}. ${eventSentenceOnce(exact, sign, named, false)}${eventFollowUp(exact, sign, named)}`
-        : `${checkpoint}. ${eventSentence(exact, sign)}`,
+        ? `${lines.step}. ${eventSentenceOnce(exact, sign, named, false)}${eventFollowUp(exact, sign, named)}`
+        : `${lines.step}. ${eventSentence(exact, sign)}`,
       catalog.event(exact, sign, { date: daily.date, sourceId: daily.eventsSource ?? `daily-snapshot:${daily.date}` }),
     ));
   } else if (once) {
     // The quiet close gathers the areas the first two paragraphs named, and adds the Moon's
     // practical step, so the reading keeps its length without restating either theme.
     const quietClose = sameArea
-      ? `Keep that one area at the center of the choice: ${uncap(DAILY_SAME_HOUSE_FOLLOW_UP[moonHouse])}. ${cap(profile.test)}.`
-      : `Keep both areas in one plan, starting with ${HOUSE_SECTION[moonHouse]}: ${uncap(DAILY_CHECKPOINT[moonHouse][surface])}. ${cap(profile.test)}.`;
+      ? `Keep that one area at the center of the choice: ${uncap(lines.step)}. ${cap(profile.test)}.`
+      : `Keep both areas in one plan, starting with ${HOUSE_SECTION[moonHouse]}: ${uncap(lines.step)}. ${cap(profile.test)}.`;
     passages.push(passage(
       quietClose,
       [...catalog.position(daily, moon, sign), ...catalog.position(daily, secondary, sign)],
@@ -1149,9 +1404,10 @@ function alternateDailyPassages(
     moonHouse: number;
     secondaryHouse: number;
     exact: HoroscopeProgramEvent | undefined;
+    lines: DailyLines;
   },
 ): HoroscopePassage[] {
-  const { moon, secondary, moonHouse, secondaryHouse, exact } = facts;
+  const { moon, secondary, moonHouse, secondaryHouse, exact, lines } = facts;
   const profile = SIGN_REGISTER[sign];
   const phase = moonPhaseLabel(daily.moon.phase);
   const placement = `${secondary.body}${secondary.retrograde ? ' retrograde' : ''} in ${cap(secondary.sign)}`;
@@ -1164,13 +1420,13 @@ function alternateDailyPassages(
   const passages = surface === 'today'
     ? [
         passage(
-          `First, ${HOUSE_ACTION[moonHouse]}. For ${cap(sign)}, ${profile.daily}. Under the ${phase}, today’s agenda starts with ${HOUSE_THEME[moonHouse]}.`,
+          `First, ${lines.opening}. For ${cap(sign)}, ${lines.signLine}. Under the ${phase}, today’s agenda starts with ${HOUSE_THEME[moonHouse]}.`,
           catalog.position(daily, moon, sign),
         ),
         passage(
           once && sameArea
-            ? `${HOUSE_DECISION[secondaryHouse]} ${placement} keeps the same area in view, so there is one place to look.`
-            : `${HOUSE_DECISION[secondaryHouse]} ${placement} keeps ${HOUSE_THEME[secondaryHouse]} in view through the day.`,
+            ? `${lines.decision} ${placement} keeps the same area in view, so there is one place to look.`
+            : `${lines.decision} ${placement} keeps ${HOUSE_THEME[secondaryHouse]} in view through the day.`,
           catalog.position(daily, secondary, sign),
         ),
       ]
@@ -1187,21 +1443,17 @@ function alternateDailyPassages(
         ),
       ];
   if (exact) {
-    const exactHouse = eventHouses(exact, sign)[0];
-    const checkpoint = exactHouse === secondaryHouse
-      ? DAILY_SAME_HOUSE_FOLLOW_UP[exactHouse]
-      : DAILY_CHECKPOINT[exactHouse][surface];
     passages.push(passage(
       once
-        ? `${checkpoint}. ${eventSentenceOnce(exact, sign, named, true)}${eventFollowUp(exact, sign, named)}`
-        : `${checkpoint}. ${alternateEventSentence(exact, sign)}`,
+        ? `${lines.step}. ${eventSentenceOnce(exact, sign, named, true)}${eventFollowUp(exact, sign, named)}`
+        : `${lines.step}. ${alternateEventSentence(exact, sign)}`,
       catalog.event(exact, sign, { date: daily.date, sourceId: daily.eventsSource ?? `daily-snapshot:${daily.date}` }),
     ));
   } else if (once) {
     passages.push(passage(
       sameArea
-        ? `Let that one area set the terms of the choice: ${uncap(DAILY_SAME_HOUSE_FOLLOW_UP[moonHouse])}. ${cap(profile.test)}.`
-        : `Hold both areas in the same plan, beginning with ${HOUSE_SECTION[moonHouse]}: ${uncap(DAILY_CHECKPOINT[moonHouse][surface])}. ${cap(profile.test)}.`,
+        ? `Let that one area set the terms of the choice: ${uncap(lines.step)}. ${cap(profile.test)}.`
+        : `Hold both areas in the same plan, beginning with ${HOUSE_SECTION[moonHouse]}: ${uncap(lines.step)}. ${cap(profile.test)}.`,
       [...catalog.position(daily, moon, sign), ...catalog.position(daily, secondary, sign)],
     ));
   } else {
