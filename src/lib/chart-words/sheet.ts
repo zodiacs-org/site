@@ -71,7 +71,7 @@ export function createChartWords({ chart, subject, young, onProgress, onAddTime 
     if (!focused || focused === document.body || dialog.contains(focused)) trigger?.focus({ preventScroll: true });
   });
   const watch = new ResizeObserver(() => { if (dialog.open) reader.resized(); });
-  watch.observe(stage);
+  watch.observe(dialog);
 
   return {
     open(from) {

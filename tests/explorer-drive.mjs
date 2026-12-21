@@ -558,19 +558,14 @@ async function checkDesktopExploration({ browser, baseURL }) {
   const detailSummary = detail.locator('summary');
   const placementCount = await detail.locator('.calc__table tbody tr').count();
   const aspectCount = await detail.locator('.calc__aspects li').count();
-  check('first reading: prompt withholds guide and read-another but keeps save and share available', await page.evaluate(() => {
-    const prompt = document.querySelector('[data-first-reading-prompt]');
-    const dock = document.querySelector('[data-chart-action-dock]');
-    return Boolean(prompt && dock
-      && !dock.querySelector('[data-tour-start]')
-      && !dock.querySelector('[data-read-another-chart]')
-      && dock.querySelectorAll('[data-save-chart]').length === 1
-      && dock.querySelectorAll('[data-share-card]').length === 1
-      && document.querySelectorAll('[data-share-card]').length === 1);
+  check('chart reader: the invitation stands between the title and the big three, with no second guide beside it', await page.evaluate(() => {
+    const top = (selector) => document.querySelector(selector)?.getBoundingClientRect().top ?? NaN;
+    return !document.querySelector('[data-first-reading-prompt]')
+      && document.querySelector('[data-chart-words-invite]').getClientRects().length === 1
+      && top('.bc-mirror-head') < top('.chart-invite') && top('.chart-invite') < top('.calc__three');
   }));
-  await page.locator('[data-first-reading-dismiss]').click();
   await page.waitForSelector('[data-tour-start]', { timeout: 5000 });
-  check('first reading: dismissal reveals Save + Guide + Share + Read another and one white next action', await page.evaluate(() => {
+  check('chart actions: Save + Guide + Share + Read another from the start and one white next action', await page.evaluate(() => {
     const dock = document.querySelector('[data-chart-action-dock]');
     return !document.querySelector('[data-first-reading-prompt]')
       && dock?.querySelectorAll('.chart-action-dock__actions > .btn').length === 4
