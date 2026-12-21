@@ -4,9 +4,10 @@
  * validator with replay, the independent copy verifier, the assistant window
  * around each date, and, on the dated readings (today, tomorrow, love,
  * career), publishable status, the word floor without filler, no dash, and
- * each house theme named at most once from HOUSE_THEME_ONCE_FROM on. From
- * NEW_DAILY_LINES_FROM on, no today reading may be the day before's, nor open
- * with its first sentence; the count of such repeats is printed for all four.
+ * each house theme named at most once from HOUSE_THEME_ONCE_FROM on. No today
+ * reading dated NEW_DAILY_LINES_FROM or later may be the day before's, nor open
+ * with its first sentence, and no tomorrow, love or career reading dated
+ * MOON_LED_LINES_FROM or later; the count of such repeats is printed for all four.
  *
  * Not a CI gate: it is the proof for a renderer change and the tool for the
  * next clash. It never writes the committed program or window. Each dated
@@ -50,8 +51,10 @@ const DASH = /[\u2013\u2014]/u;
 const ALTERNATE_FRAME = /^First, |; preparing ahead keeps the decision|\. As part of that preparation, /u;
 /** The renderer's gate, when it has one; without one every dated reading is held to it. */
 const GATE = (renderer as { HOUSE_THEME_ONCE_FROM?: string }).HOUSE_THEME_ONCE_FROM ?? null;
-/** From this date on a today reading must be new; without one in the renderer, repeats are only counted. */
+/** From these reading dates on a dated reading must be new; without one in the renderer, repeats are only counted. */
 const NEW_LINES = (renderer as { NEW_DAILY_LINES_FROM?: string }).NEW_DAILY_LINES_FROM ?? null;
+const MOON_LED_LINES = (renderer as { MOON_LED_LINES_FROM?: string }).MOON_LED_LINES_FROM ?? null;
+const newFrom = (surface: (typeof DATED_SURFACES)[number]) => (surface === 'today' ? NEW_LINES : MOON_LED_LINES);
 
 function option(name: string): string | undefined {
   const index = process.argv.indexOf(name);
@@ -162,7 +165,8 @@ for (const date of [addDays(from, -1), ...anchors, addDays(through, 1)]) {
         fail(date, 'range:WORDS', `${path} has ${reading.wordCount} words`);
       }
       if (PADDING.test(reading.text)) fail(date, 'range:PADDING', `${path} carries a filler sentence`);
-      const mustBeNew = surface === 'today' && NEW_LINES !== null && date >= NEW_LINES;
+      const since = newFrom(surface);
+      const mustBeNew = since !== null && reading.period.from >= since;
       if (reading.text === before[surface].text) {
         repeats.get(surface)!.whole += 1;
         if (mustBeNew) fail(date, 'range:SAME-READING', `${path} is the day before's`);
@@ -227,12 +231,12 @@ console.log(`\nverify-horoscope-range: ${from} to ${through}, ${anchors.length} 
 console.log(`  house-theme gate: ${GATE ?? 'none in this renderer (every dated reading checked)'}`);
 console.log(`  readings naming a house theme twice: ${repeatedTheme}${GATE ? ` (before the gate, not counted: ${repeatedBeforeGate})` : ''}`);
 console.log(`  alternate-frame today/tomorrow readings: ${alternateFrames}`);
-console.log(`  new today lines from: ${NEW_LINES ?? 'never in this renderer (repeats are only counted)'}`);
+console.log(`  a new reading every day, by its own date: ${DATED_SURFACES.map((surface) => `${surface} ${newFrom(surface) ? `from ${newFrom(surface)}` : 'only counted'}`).join(', ')}`);
 console.log(`  same reading as the day before, of ${anchors.length * 12} each: ${[...repeats].map(([surface, count]) => `${surface} ${count.whole}`).join(', ')}`);
 console.log(`  same first sentence as the day before: ${[...repeats].map(([surface, count]) => `${surface} ${count.opening}`).join(', ')}`);
 console.log(`  minimum words: ${[...minimumWords].map(([surface, count]) => `${surface} ${count}`).join(', ')}`);
 if (!failures.length) {
-  console.log('  OK: no validator, verifier, window, word-floor, filler, dash, sentence-case, follow-up-verb, repeated-theme or repeated-today failure');
+  console.log('  OK: no validator, verifier, window, word-floor, filler, dash, sentence-case, follow-up-verb, repeated-theme or day-before failure');
   process.exit(0);
 }
 const dateList = (dates: string[]) => (dates.length > 12 ? `${dates.slice(0, 12).join(', ')}, ...` : dates.join(', '));

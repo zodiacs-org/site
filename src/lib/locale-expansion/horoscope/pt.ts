@@ -8,7 +8,7 @@
 import { signBySlug, signName } from '../../signs';
 import { aspectLabel, planetLabel } from '../../i18n/astrology';
 import { aspectMeaning, freshVariant } from './fresh';
-import { cap, monthName, monthYear, pick, weekday } from './format';
+import { cap, monthName, monthYear, pick, weekday, workSky } from './format';
 import type {
   EventFact,
   Fact,
@@ -652,7 +652,8 @@ function career(ctx: PeriodContext): LocalizedPassage[] {
   const page = new Page();
   return ctx.passages.map(({ facts, index }) => {
     const h = firstHouse(facts);
-    const sentences = facts.map((fact) => factSentence(fact, page)).join(' ');
+    const sentences = workSky(facts, (fact) => factSentence(fact, page), (sun, other) =>
+      `O Sol e ${subject(other.body)}${other.retrograde ? ` ${retro(other.body)}` : ''} estão em ${sign(sun.sign)}, na sua ${ORDINAL[sun.house]} casa.`);
     if (index === 0) return { text: `${sentences} ${page.mark(WORK[h])} ${KIND_WORK[s]}` };
     // Sem "trabalho" na abertura: o tema da casa 6 já fala de trabalho, e a primeira passagem abre com "No trabalho, …".
     return { text: `${sentences} Na vida profissional, também entram em jogo ${theme(h)}. ${page.take([WORK2[h], WORK[h]])}` };

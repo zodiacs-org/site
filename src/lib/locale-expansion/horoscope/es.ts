@@ -7,7 +7,7 @@
 import { signBySlug, signName } from '../../signs';
 import { aspectLabel, planetLabel } from '../../i18n/astrology';
 import { aspectMeaning, freshVariant } from './fresh';
-import { cap, dayMonth, dayMonthYear, monthName, monthYear, pick, utcClock, weekday } from './format';
+import { cap, dayMonth, dayMonthYear, monthName, monthYear, pick, utcClock, weekday, workSky } from './format';
 import type {
   EventFact,
   Fact,
@@ -598,7 +598,8 @@ function career(ctx: PeriodContext): LocalizedPassage[] {
   const used = new Set<string>();
   return ctx.passages.map(({ facts, index }) => {
     const h = firstHouse(facts);
-    const sentences = facts.map((fact) => factSentence(fact, 'dated', used)).join(' ');
+    const sentences = workSky(facts, (fact) => factSentence(fact, 'dated', used), (sun, other) =>
+      `El Sol y ${subject(other.body)}${other.retrograde ? ` ${rxWord(other.body)}` : ''} están en ${sign(sun.sign)}, en ${houseIn(sun.house)}.`);
     if (index === 0) return { text: `${sentences} ${line(WORK[h], WORK_MORE[h])} ${KIND_WORK[s]}` };
     // Not "El trabajo también mira hacia el trabajo diario": the sixth house's theme already names work.
     return { text: `${sentences} En lo laboral, también entran en juego ${THEME[h]}. ${line(WORK[h], WORK_MORE[h])}` };

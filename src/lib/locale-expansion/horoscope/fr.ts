@@ -10,7 +10,7 @@
 import { SIGNS, signBySlug, signName } from '../../signs';
 import { aspectLabel, planetLabel } from '../../i18n/astrology';
 import { aspectMeaning } from './fresh';
-import { cap, dayMonth, dayMonthYear, monthName, monthYear, pick, utcClock, weekday } from './format';
+import { cap, dayMonth, dayMonthYear, monthName, monthYear, pick, utcClock, weekday, workSky } from './format';
 import type {
   EventFact,
   Fact,
@@ -684,7 +684,8 @@ function career(ctx: PeriodContext): LocalizedPassage[] {
   const used = new Set<string>();
   return ctx.passages.map(({ facts, index }) => {
     const h = firstHouse(facts);
-    const sentences = facts.map((fact) => factSentence(fact, 'dated', used)).join(' ');
+    const sentences = workSky(facts, (fact) => factSentence(fact, 'dated', used), (sun, other) =>
+      `Le Soleil et ${subject(other.body)}${other.retrograde ? ' rétrograde' : ''} sont en ${sign(sun.sign)}, dans ${houseIn(sun.house)}.`);
     if (index === 0) return { text: `${sentences} ${fresh(used, WORK[h], WORK2[h])} ${KIND_WORK[s]}` };
     // « L’autre point d’attention » seulement s’il y en a un autre : dans la même maison que le premier passage, le domaine reste le même (ZOD-492).
     const focus = h === firstHouse(ctx.passages[0]?.facts ?? [])

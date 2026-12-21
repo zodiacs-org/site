@@ -7,7 +7,7 @@
 import { signBySlug, signName } from '../../signs';
 import { aspectLabel, planetLabel } from '../../i18n/astrology';
 import { aspectMeaning } from './fresh';
-import { cap, dayMonth, dayMonthYear, monthName, monthYear, pick, utcClock, weekday } from './format';
+import { cap, dayMonth, dayMonthYear, monthName, monthYear, pick, utcClock, weekday, workSky } from './format';
 import type {
   EventFact,
   Fact,
@@ -638,7 +638,8 @@ function career(ctx: PeriodContext): LocalizedPassage[] {
   const firstWork = firstHouse(ctx.passages[0]?.facts ?? []);
   return ctx.passages.map(({ facts, index }) => {
     const h = firstHouse(facts);
-    const sentences = facts.map((fact) => factSentence(fact, 'dated')).join(' ');
+    const sentences = workSky(facts, (fact) => factSentence(fact, 'dated'), (sun, other) =>
+      `Il Sole e ${subject(other.body)}${other.retrograde ? ` ${retro(other.body)}` : ''} sono in ${sign(sun.sign)}, ${houseIn(sun.house)}.`);
     if (index === 0) return { text: `${sentences} ${WORK[h]} ${KIND_WORK[s]}` };
     const line = h === firstWork ? WORK_MORE[h] : WORK[h];
     // Prima "Anche il lavoro risente di…", che diceva il lavoro due volte e un ambito "secondo" anche quando era lo stesso (ZOD-492).

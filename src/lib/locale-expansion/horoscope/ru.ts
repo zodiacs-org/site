@@ -13,7 +13,7 @@
 import { SIGNS, signBySlug, signName } from '../../signs';
 import { planetLabel } from '../../i18n/astrology';
 import { aspectMeaning } from './fresh';
-import { cap, dayMonth, dayMonthYear, pick, utcClock } from './format';
+import { cap, dayMonth, dayMonthYear, pick, utcClock, workSky } from './format';
 import type {
   EventFact,
   Fact,
@@ -702,7 +702,9 @@ function career(ctx: PeriodContext): LocalizedPassage[] {
   const used = new Set<string>();
   return ctx.passages.map(({ facts, index }) => {
     const h = firstHouse(facts);
-    const sentences = facts.map((fact) => factSentence(fact, false, used)).join(' ');
+    // Рядом с Солнцем бывают Меркурий, Марс и Сатурн, все мужского рода.
+    const sentences = workSky(facts, (fact) => factSentence(fact, false, used), (sun, other) =>
+      `Солнце и ${other.retrograde ? 'ретроградный ' : ''}${planet(other.body)} находятся ${inSign(sun.sign)}, ${inHouse(sun.house)}.`);
     if (index === 0) return { text: `${sentences} ${fresh(used, WORK[h], WORK2[h])} ${KIND_WORK[s]}` };
     return { text: `${sentences} Ещё одна сфера, которая требует внимания: ${THEME[h]}. ${fresh(used, WORK2[h], WORK[h])} ${pick(WORK_CLOSE, idx(s))}` };
   });

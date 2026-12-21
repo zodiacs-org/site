@@ -104,6 +104,12 @@ const SECTION_HEADS: Record<Exclude<HoroscopePageSurface, 'monthly' | 'year' | '
   career: ['Where to focus', 'What supports progress'],
 };
 
+/**
+ * The love page's second heading when that passage is about Venus. Since MOON_LED_LINES_FROM the
+ * Moon leads the love reading and Venus, the slower story, follows; before, it was the other way.
+ */
+const LOVE_VENUS_HEAD = 'What helps over time';
+
 const SKY_STRIP_LABEL: Record<Exclude<HoroscopePageSurface, 'monthly'>, string> = {
   today: 'Today’s sky',
   tomorrow: 'Tomorrow’s sky',
@@ -333,6 +339,15 @@ function passagePlanet(
   };
 }
 
+/** The second position a passage cites, if any: a career reading's work planet, beside the Sun since MOON_LED_LINES_FROM. */
+function secondPosition(
+  refs: readonly string[],
+  receipts: ReadonlyMap<string, HoroscopeEvidenceReceipt>,
+): HoroscopeSkyPlanet | undefined {
+  const second = refs.filter((ref) => receipts.get(ref)?.kind === 'body-position')[1];
+  return second === undefined ? undefined : passagePlanet(refs.slice(refs.indexOf(second)), receipts);
+}
+
 function yearHeading(
   refs: readonly string[],
   receipts: ReadonlyMap<string, HoroscopeEvidenceReceipt>,
@@ -402,17 +417,22 @@ export function pageReadingFromProgram(
   const label = periodLabel(reading, surface);
   const yearPage = YEAR_PAGES[surface];
   const heads = surface === 'year' || surface === 'year2026' ? null : SECTION_HEADS[surface];
-  const sections = reading.passages.map((passage, index) => ({
-    heading: passage.heading
-      ?? heads?.[index]
-      ?? yearHeading(passage.evidenceRefs, receipts, index, reading.passages.length),
-    body: passage.text,
-    receipt: receiptLine(passage.evidenceRefs, receipts),
-    planet: passagePlanet(passage.evidenceRefs, receipts),
-  }));
+  const sections = reading.passages.map((passage, index) => {
+    const planet = passagePlanet(passage.evidenceRefs, receipts);
+    return {
+      heading: passage.heading
+        ?? (surface === 'love' && index === 1 && planet?.body === 'Venus' ? LOVE_VENUS_HEAD : heads?.[index])
+        ?? yearHeading(passage.evidenceRefs, receipts, index, reading.passages.length),
+      body: passage.text,
+      receipt: receiptLine(passage.evidenceRefs, receipts),
+      planet,
+    };
+  });
   const sky = [...new Map(
-    sections
-      .map((section) => section.planet)
+    [
+      ...sections.map((section) => section.planet),
+      ...(surface === 'career' ? reading.passages.map((passage) => secondPosition(passage.evidenceRefs, receipts)) : []),
+    ]
       .filter((planet): planet is HoroscopeSkyPlanet => Boolean(planet))
       .map((planet) => [planet.id, planet] as const),
   ).values()].slice(0, SKY_ROWS_MAX);
