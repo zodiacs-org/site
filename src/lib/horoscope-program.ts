@@ -257,7 +257,7 @@ const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
     weekly: 'edit the process where friction repeats, then let the revision run',
     love: 'care is easier to feel when it is not disguised as a critique',
     loveTurns: [
-      'people like to be enjoyed more than they like to be improved',
+      'a compliment can be as useful as a good suggestion',
       'you are allowed to be looked after without earning it first',
     ],
     career: 'a small operational fix may matter more than a larger announcement',
@@ -283,7 +283,7 @@ const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
     career: 'good collaboration needs terms that everyone can actually see',
     careerTurns: [
       'a decision made today can still be a fair one',
-      'agreeing in the meeting and objecting afterwards helps nobody',
+      'an objection helps most while the meeting is still going',
     ],
     year: 'reciprocity becomes real through decisions, limits, and follow-through',
     test: 'make the fair offer once, then allow the response to carry information',
@@ -695,12 +695,12 @@ const TOMORROW_OPENING: Record<number, readonly [string, string, string]> = {
   11: [
     'Ask a friend tonight whether they are free tomorrow',
     TOMORROW_MOON_ACTION[11],
-    'Offer a friend a lift, a seat, or an hour of your time tomorrow',
+    'Offer a friend a ride, a seat, or an hour of your time tomorrow',
   ],
   12: [
     TOMORROW_MOON_ACTION[12],
     'Set an earlier bedtime than usual, and keep to it',
-    'Keep a gap in tomorrow, and tell nobody what it is for',
+    'Keep one gap in tomorrow, and plan nothing for it',
   ],
 };
 
@@ -736,7 +736,7 @@ const TOMORROW_STEP: Record<number, readonly [string, string]> = {
   ],
   7: [
     'Put the thing you both keep postponing at the top of the next conversation',
-    'Let the other person pick the place, the film, or the pace, and go along with it gladly',
+    'Let the other person pick the place, the movie, or the pace, and go along with it gladly',
   ],
   8: [
     'Look over the shared bill, booking, or account, and raise anything odd while it is still small',
@@ -878,7 +878,7 @@ const LOVE_OPENING: Record<number, readonly [string, string, string]> = {
   11: [
     'ask them along to something your friends are doing',
     LOVE_ACTION[11],
-    'put something you will both enjoy in the diary, weeks from now',
+    'put something you will both enjoy on the calendar, weeks from now',
   ],
   12: [
     'leave the question for tomorrow if either of you is tired',
@@ -938,7 +938,7 @@ const LOVE_STEP: Record<number, readonly [string, string]> = {
     'give them the same patience and good humor you keep for an old friend',
   ],
   12: [
-    'leave some of your day unshared, and let them do the same without explaining it',
+    'keep an hour of the day for yourself, and let them have one of their own',
     'let an old argument stay finished, and say so if it comes up again',
   ],
 };
@@ -1022,7 +1022,7 @@ const CAREER_STEP: Record<number, string> = {
   5: 'keep a place for ideas that have no use yet, and look through it once a week',
   6: 'write the steps down the next time you do it, so someone else could do it too',
   7: 'choose who you work with as carefully as what you work on',
-  8: 'ask who is responsible before something goes wrong, and write the name down',
+  8: 'ask who is responsible for what before anything goes wrong, and write it down',
   9: 'give an hour a week to learning something your job does not need yet',
   10: 'decide what you want to be asked to do more of, and do that where people can see',
   11: 'keep in touch with people you used to work with, even when you need nothing from them',
