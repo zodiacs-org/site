@@ -13,7 +13,7 @@
 import { SIGNS, signBySlug, signName } from '../../signs';
 import { planetLabel } from '../../i18n/astrology';
 import { aspectMeaning } from './fresh';
-import { cap, dayMonth, dayMonthYear, pick, utcClock, workSky } from './format';
+import { cap, dayMonth, dayMonthYear, loveByPlanet, pick, utcClock, workSky } from './format';
 import type {
   EventFact,
   Fact,
@@ -683,10 +683,10 @@ const LOVE_CLOSE = [
 function love(ctx: PeriodContext): LocalizedPassage[] {
   const s = ctx.sign;
   const used = new Set<string>();
-  return ctx.passages.map(({ facts, index }) => {
+  return loveByPlanet(ctx.passages, (facts, venus) => {
     const h = firstHouse(facts);
     const sentences = facts.map((fact) => factSentence(fact, false, used)).join(' ');
-    if (index === 0) return { text: `${sentences} ${fresh(used, LOVE[h])} ${KIND_LOVE[s]}` };
+    if (venus) return { text: `${sentences} ${fresh(used, LOVE[h])} ${KIND_LOVE[s]}` };
     return { text: `${sentences} Чувства сейчас тянутся к темам ${THEME_GEN[h]}. ${fresh(used, pick(LOVE_CLOSE, idx(s)), LOVE[h])}` };
   });
 }

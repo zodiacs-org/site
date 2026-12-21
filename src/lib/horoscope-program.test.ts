@@ -962,6 +962,41 @@ describe('tomorrow, love and career say something new every day from MOON_LED_LI
     }
   });
 
+  it('gives tomorrow another line for the sign than the today page beside it and the one the next morning', () => {
+    const signLine = (program: HoroscopeProgram, sign: string, surface: HoroscopeSurface) => (
+      sentencesOf(readingOf(program, sign, surface).text).find((sentence) => /^For [A-Z][a-z]+, /u.test(sentence))
+    );
+    month.slice(1).forEach((nextMorning, index) => {
+      for (const sign of SIGN_SLUGS) {
+        const tomorrow = signLine(month[index], sign, 'tomorrow');
+        expect(readingOf(nextMorning, sign, 'today').period.from).toBe(readingOf(month[index], sign, 'tomorrow').period.from);
+        expect(tomorrow, `${month[index].anchorDate} ${sign}`).toBeTruthy();
+        expect(signLine(month[index], sign, 'today'), `${month[index].anchorDate} ${sign}, the same morning`).not.toBe(tomorrow);
+        expect(signLine(nextMorning, sign, 'today'), `${nextMorning.anchorDate} ${sign}, the next morning`).not.toBe(tomorrow);
+      }
+    });
+  });
+
+  it('writes the new Moon and the full Moon with a capital, and leaves the today reading as it was', () => {
+    for (const phase of ['New', 'Full']) for (const degree of [5, 15, 25]) {
+      const fixture = pinnedInput(MOON_LED_LINES_FROM, MOON_LED_LINES_FROM, QUIET_SKY);
+      for (const daily of fixture.dailySnapshots) {
+        place(daily, 'Moon', 'leo', degree);
+        daily.moon.phase = `${phase} Moon`;
+      }
+      const program = buildHoroscopeProgram(fixture);
+      const name = `the ${phase.toLowerCase()} Moon`;
+      for (const sign of SIGN_SLUGS) {
+        for (const surface of surfaces) {
+          const [first] = readingOf(program, sign, surface).passages;
+          expect(first.text.replace('The ', 'the '), `${sign} ${surface}, ${degree}°`).toContain(name);
+          expect(first.text, `${sign} ${surface}, ${degree}°`).not.toContain(name.replace('Moon', 'moon'));
+        }
+        expect(readingOf(program, sign, 'today').text.replace('The ', 'the '), `${sign} today, ${degree}°`).toContain(name.replace('Moon', 'moon'));
+      }
+    }
+  });
+
   it('passes the validator and the independent verifier every day, without filler or a long dash', () => {
     for (const program of month) {
       expect(validateHoroscopeProgram(program), program.anchorDate).toEqual([]);

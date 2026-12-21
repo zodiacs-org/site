@@ -1,4 +1,4 @@
-import type { ExpansionLocale, Fact, PositionFact } from './types';
+import type { ExpansionLocale, Fact, LocalizedPassage, PassageFacts, PositionFact } from './types';
 
 const INTL: Record<ExpansionLocale, string> = { es: 'es-ES', pt: 'pt-BR', fr: 'fr-FR', it: 'it-IT', ru: 'ru-RU' };
 
@@ -49,6 +49,20 @@ export function workSky(facts: Fact[], one: (fact: Fact) => string, both: (sun: 
   const [sun, planet] = facts;
   if (facts.length !== 2 || sun.kind !== 'position' || planet.kind !== 'position') return facts.map(one).join(' ');
   return sun.sign === planet.sign ? both(sun, planet) : `${one(planet)} ${one(sun)}`;
+}
+
+/**
+ * A love reading's two passages, in the English reading's order: Venus opened it before
+ * MOON_LED_LINES_FROM, and the Moon does since. What each says goes with the planet and not with
+ * the place, because the emotional climate leans where the Moon is. Venus is written first either
+ * way, so the Moon's passage is the one that gives way when both are in one house.
+ */
+export function loveByPlanet(passages: PassageFacts[], write: (facts: Fact[], venus: boolean) => LocalizedPassage): LocalizedPassage[] {
+  const isVenus = ({ facts }: PassageFacts) => facts.some((fact) => fact.kind === 'position' && fact.body === 'Venus');
+  const written = new Map([...passages]
+    .sort((left, right) => Number(isVenus(right)) - Number(isVenus(left)))
+    .map((passage) => [passage, write(passage.facts, isVenus(passage))]));
+  return passages.map((passage) => written.get(passage)!);
 }
 
 /** Pick a variant deterministically, so a sign's copy is stable from build to build. */

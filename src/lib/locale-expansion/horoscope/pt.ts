@@ -8,7 +8,7 @@
 import { signBySlug, signName } from '../../signs';
 import { aspectLabel, planetLabel } from '../../i18n/astrology';
 import { aspectMeaning, freshVariant } from './fresh';
-import { cap, monthName, monthYear, pick, weekday, workSky } from './format';
+import { cap, loveByPlanet, monthName, monthYear, pick, weekday, workSky } from './format';
 import type {
   EventFact,
   Fact,
@@ -635,10 +635,10 @@ const LOVE_CLOSE = [
 function love(ctx: PeriodContext): LocalizedPassage[] {
   const s = ctx.sign;
   const page = new Page();
-  return ctx.passages.map(({ facts, index }) => {
+  return loveByPlanet(ctx.passages, (facts, venus) => {
     const h = firstHouse(facts);
     const sentences = facts.map((fact) => factSentence(fact, page)).join(' ');
-    if (index === 0) return { text: `${sentences} ${page.mark(LOVE[h])} ${KIND_LOVE[s]}` };
+    if (venus) return { text: `${sentences} ${page.mark(LOVE[h])} ${KIND_LOVE[s]}` };
     // As frases de fecho giram com o signo e o dia, não com a casa: a casa da Lua somada ao signo dá o mesmo número
     // para os doze signos, e quando Vênus e a Lua dividem um signo os doze fechavam igual (ZOD-448).
     const day = Number(ctx.from.slice(8, 10));

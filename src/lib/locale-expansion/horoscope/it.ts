@@ -7,7 +7,7 @@
 import { signBySlug, signName } from '../../signs';
 import { aspectLabel, planetLabel } from '../../i18n/astrology';
 import { aspectMeaning } from './fresh';
-import { cap, dayMonth, dayMonthYear, monthName, monthYear, pick, utcClock, weekday, workSky } from './format';
+import { cap, dayMonth, dayMonthYear, loveByPlanet, monthName, monthYear, pick, utcClock, weekday, workSky } from './format';
 import type {
   EventFact,
   Fact,
@@ -625,10 +625,10 @@ const LOVE_CLOSE = [
 
 function love(ctx: PeriodContext): LocalizedPassage[] {
   const s = ctx.sign;
-  return ctx.passages.map(({ facts, index }) => {
+  return loveByPlanet(ctx.passages, (facts, venus) => {
     const h = firstHouse(facts);
     const sentences = facts.map((fact) => factSentence(fact, 'dated')).join(' ');
-    if (index === 0) return { text: `${sentences} ${LOVE[h]} ${KIND_LOVE[s]}` };
+    if (venus) return { text: `${sentences} ${LOVE[h]} ${KIND_LOVE[s]}` };
     return { text: `${sentences} Il clima affettivo si sposta verso ${THEME[h]}. ${pick(LOVE_CLOSE, idx(s))}` };
   });
 }

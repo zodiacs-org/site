@@ -236,9 +236,10 @@ const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
     ],
     weekly: 'give the week a center without making every moment orbit it',
     love: 'warmth lands best when admiration travels in both directions',
+    // In this order on purpose: on 14 February 2027 the first line is "Let other people see that you are proud of them".
     loveTurns: [
-      'a small kindness in private says more than a grand one in public',
       'being admired is pleasant, and being known is better',
+      'a small kindness in private says more than a grand one in public',
     ],
     career: 'visibility helps when the work underneath it is ready',
     careerTurns: [
@@ -1579,6 +1580,11 @@ function moonPhaseLabel(phase: string): string {
   return lower.endsWith(' moon') ? lower : `${lower} Moon`;
 }
 
+/** The same with the Moon's capital, "new Moon" and "full Moon", for the lines that start with MOON_LED_LINES_FROM. */
+function moonPhaseName(phase: string): string {
+  return moonPhaseLabel(phase).replace(/ moon$/u, ' Moon');
+}
+
 function passage(text: string, evidenceRefs: string[], heading?: string): HoroscopePassage {
   return {
     ...(heading ? { heading } : {}),
@@ -1761,7 +1767,7 @@ function dailyLines(
     turning: true,
     opening: turns.opening[houses.moon][third],
     signLine: signDailyLine(surface, sign, daily.date),
-    agenda: turns.agenda[third](phase, theme),
+    agenda: turns.agenda[third](surface === 'tomorrow' ? moonPhaseName(daily.moon.phase) : phase, theme),
   };
   if (third === 0) {
     return {
@@ -1912,7 +1918,7 @@ function alternateDailyPassages(
     : [
         passage(
           lines.turning
-            ? `First, ${uncap(lines.opening)}. ${signSentence} Under the ${phase}, the agenda for tomorrow starts with ${HOUSE_THEME[moonHouse]}.`
+            ? `First, ${uncap(lines.opening)}. ${signSentence} Under the ${moonPhaseName(daily.moon.phase)}, the agenda for tomorrow starts with ${HOUSE_THEME[moonHouse]}.`
             : `${tomorrowOpening} Tomorrow, the ${phase} brings ${HOUSE_THEME[moonHouse]} to the front of the day.`,
           catalog.position(daily, moon, sign),
         ),
@@ -2015,7 +2021,7 @@ function moonLedLove(sign: HoroscopeSign, daily: Daily, catalog: EvidenceCatalog
   ][third];
   return [
     passage(
-      `${cap(LOVE_OPENING[moonHouse][third])}. For ${cap(sign)}, ${signDailyLine('love', sign, daily.date)}. ${LOVE_MOON[third](moonPhaseLabel(daily.moon.phase), HOUSE_THEME[moonHouse])}`,
+      `${cap(LOVE_OPENING[moonHouse][third])}. For ${cap(sign)}, ${signDailyLine('love', sign, daily.date)}. ${LOVE_MOON[third](moonPhaseName(daily.moon.phase), HOUSE_THEME[moonHouse])}`,
       catalog.position(daily, moon, sign),
     ),
     passage(
@@ -2123,7 +2129,7 @@ function moonLedCareer(sign: HoroscopeSign, daily: Daily, catalog: EvidenceCatal
   ][third];
   return [
     passage(
-      `${cap(CAREER_OPENING[houses.moon][third])}. For ${cap(sign)}, ${signDailyLine('career', sign, daily.date)}. ${CAREER_MOON[third](moonPhaseLabel(daily.moon.phase), HOUSE_THEME[houses.moon])}`,
+      `${cap(CAREER_OPENING[houses.moon][third])}. For ${cap(sign)}, ${signDailyLine('career', sign, daily.date)}. ${CAREER_MOON[third](moonPhaseName(daily.moon.phase), HOUSE_THEME[houses.moon])}`,
       catalog.position(daily, moon, sign),
     ),
     passage(
