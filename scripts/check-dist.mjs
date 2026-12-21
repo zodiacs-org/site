@@ -2180,6 +2180,15 @@ for (const path of Object.keys(LEGAL_PAGE_RULES)) {
         if (privateHtml.includes('/_vercel/insights/')) fail(`vercel web analytics: ${privatePath} must omit insights loader and page view`);
       }
     }
+    // No page may be counted twice, and only an indexed English page may send a
+    // page view of its own. The built scripts are minified, so any quote counts.
+    for (const [file, path] of builtPageByFile) {
+      const html = idCache.get(file) ?? (await readFile(file, 'utf8'));
+      const ownViews = html.match(/\bfetch\(["'`]\/_vercel\/insights\/view["'`]/gu)?.length ?? 0;
+      const loaders = html.match(/["'`]\/_vercel\/insights\/script\.js["'`]/gu)?.length ?? 0;
+      if (ownViews + loaders > 1) fail(`vercel web analytics: ${path} would be counted more than once`);
+      if (ownViews && (hasNoindex(html) || !/<html\b[^>]*\slang="en"/u.test(html))) fail(`vercel web analytics: ${path} must not send a page view of its own`);
+    }
     // A page that can show a saved chart runs no insights script while account
     // sync v2 is on, so it has to send its own page view to be counted at all.
     for (const countedPath of ['/', '/today/', '/birth-chart/', '/horoscopes/']) {

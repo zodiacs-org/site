@@ -241,14 +241,17 @@ describe('the page view a page with a saved chart sends without a script', () =>
     return base.slice(bodyStart, base.indexOf('</script>', bodyStart));
   }
 
-  async function open({ href = 'https://zodiacs.org/today/', referrer = '', webdriver = false, userAgent = 'Mozilla/5.0 (iPhone) Safari', session = null, fetch = () => Promise.resolve({ ok: true }) } = {}) {
+  async function open({
+    href = 'https://zodiacs.org/today/', referrer = '', webdriver = false, userAgent = 'Mozilla/5.0 (iPhone) Safari',
+    stored = {}, storage = { getItem: (key) => stored[key] ?? null }, fetch = () => Promise.resolve({ ok: true }),
+  } = {}) {
     const calls = [];
     const url = new URL(href);
     const run = new Function('window', 'document', 'sessionStorage', 'location', 'navigator', 'guidePrivateSessionKey', await inlineScript('scriptlessPageViewEnabled'));
     run(
       { fetch: (input, init) => { calls.push({ input, init }); return fetch(); } },
       { referrer }, // no createElement and no head: adding a script would throw
-      { getItem: () => session },
+      storage,
       { origin: url.origin, host: url.host, pathname: url.pathname, search: url.search, hash: url.hash, href },
       { webdriver, userAgent },
       'zodiacs:guide-private',
@@ -301,9 +304,22 @@ describe('the page view a page with a saved chart sends without a script', () =>
   });
 
   it('sends nothing in a private Guide tab or an automated browser', async () => {
-    expect(await open({ session: '1' })).toEqual([]);
+    expect(await open({ stored: { 'zodiacs:guide-private': '1' } })).toEqual([]);
     expect(await open({ webdriver: true })).toEqual([]);
     expect(await open({ userAgent: 'Mozilla/5.0 HeadlessChrome/140.0.0.0' })).toEqual([]);
+  });
+
+  it("looks for that private tab under Guide's own key, and no other", async () => {
+    const base = await readFile(resolve(root, 'src/layouts/Base.astro'), 'utf8');
+    const block = base.slice(base.indexOf('{scriptlessPageViewEnabled && ('));
+    expect(block.slice(block.indexOf('<script'), block.indexOf('>') + 1))
+      .toBe('<script is:inline define:vars={{ guidePrivateSessionKey: GUIDE_PRIVATE_SESSION_KEY }}>');
+    expect(await open({ stored: { 'zodiacs:another-mark': '1' } })).toHaveLength(1);
+  });
+
+  it('still sends the view, and throws nothing, when the browser blocks storage', async () => {
+    const storage = { getItem: () => { throw new DOMException('Storage is blocked', 'SecurityError'); } };
+    expect(await open({ storage })).toHaveLength(1);
   });
 
   it('stays silent when the request fails', async () => {

@@ -136,7 +136,8 @@ counted (owner-approved: the home page, Today, the birth chart and Horoscopes on
 sends Vercel's counter one page view itself, with the page path and any external
 referring origin, and loads no script to do it, so no third-party code shares a
 document with a chart (`docs/ANALYTICS.md`, "Vercel Web Analytics").
-`privateSurface` pages and the translated versions of these pages send nothing.
+`privateSurface` pages send nothing, and neither do translated `accountSurface`
+pages.
 
 ## Data planes
 

@@ -217,8 +217,12 @@ describe('remote analytics on pages that read saved charts or the account', () =
     expect(page({ privateSurface: true }), 'a private surface').toEqual(nothing);
     expect(page({ accountSurface: true, privateSurface: true }), 'both').toEqual(nothing);
     expect(page({ accountSurface: true, noindex: true }), 'noindex').toEqual(nothing);
+    expect(page({ accountSurface: true, noindex: true, analyticsOnNoindex: true }), 'noindex with analytics allowed').toEqual(nothing);
     expect(page({ accountSurface: true }, { flag: false }), 'the counter off').toEqual(nothing);
     expect(page({}, { flag: false }), 'the counter off on an ordinary page').toEqual(nothing);
+    // One script sends the view, printed once.
+    expect(layout.split('{scriptlessPageViewEnabled && (')).toHaveLength(2);
+    expect(layout.split("fetch('/_vercel/insights/view'")).toHaveLength(2);
   });
 
   it('closes both analytics loaders in the layout for accountSurface only while v2 is on', () => {
