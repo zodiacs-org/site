@@ -174,7 +174,7 @@ describe('the time zone picker', () => {
     const island = code(SOURCES.island);
     expect(island).toContain('const today = localToday(zone);');
     // The default window moves with the zone until the person sets a date.
-    expect(island).toContain('if (datesSet) return;');
+    expect(island).toContain('if (datesSet.current) return;');
   });
 
   it('checks age against UTC-12 (the earliest date anywhere) and refuses via birthDateRefusal before computing', () => {
