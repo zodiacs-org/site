@@ -7,7 +7,7 @@ import { GatedBirthFields, birthDateOpen, checkedBirthDate, useBirthDateCheck } 
 import CalculationReload, { calculationError } from './CalculationReload';
 import { CopyLinkButton, type CopyLinkState } from './CopyLinkButton';
 import type { City } from '../lib/geo/search';
-import { loadModule } from '../lib/module-load';
+import { keepEarlyEntry, loadModule } from '../lib/module-load';
 import { dateOn, dayLabel, daysBetween, shiftDate } from '../lib/personal-day/clock';
 import { BODY_SIGN } from '../lib/personal-day/score';
 import { yourDayShareUrl } from '../lib/personal-day/share';
@@ -192,7 +192,7 @@ export default function YourDay() {
             />
             <div class="field">
               <label class="field__label" for="yd-day">Day to read</label>
-              <input id="yd-day" class="field__input" type="date" required value={day} min={minDay} max={maxDay}
+              <input ref={keepEarlyEntry} id="yd-day" class="field__input" type="date" required value={day} min={minDay} max={maxDay}
                 onInput={(event) => { clear(); setDay((event.target as HTMLInputElement).value); }} />
               {/* One text node: the zone is filled in after load, and nothing already drawn may move when it is (zero CLS). */}
               <p class="field__help yd__clock">{`Times are on this device’s clock${clock ? ` (${clock.zone.replaceAll('_', ' ')})` : ''}.`}</p>

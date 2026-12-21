@@ -236,6 +236,37 @@ function skyStripFor(
 
 const SKY_ROWS_MAX = 4;
 
+/**
+ * The Moon's phase as a day reading's opening line prints it ("Today for
+ * Leo · New Moon"), by the phase name the daily snapshot gives the Moon
+ * (`daily.moon.phase`), which a Moon position row holds in `detail`. "New
+ * Moon" and "Full Moon" already end in the word; the other six take it.
+ */
+const MOON_PHASE_NOTE: ReadonlyMap<string, string> = new Map([
+  ['New Moon', 'New Moon'],
+  ['Waxing Crescent', 'Waxing Crescent Moon'],
+  ['First Quarter', 'First Quarter Moon'],
+  ['Waxing Gibbous', 'Waxing Gibbous Moon'],
+  ['Full Moon', 'Full Moon'],
+  ['Waning Gibbous', 'Waning Gibbous Moon'],
+  ['Last Quarter', 'Last Quarter Moon'],
+  ['Waning Crescent', 'Waning Crescent Moon'],
+]);
+
+/**
+ * The phase of the first Moon position a reading draws on, said once. A Moon
+ * row that stands for a dated event (the exact new or full Moon, an eclipse,
+ * an aspect) holds a sentence in `detail`, not a phase name, and is passed
+ * over, so the line never prints one.
+ */
+export function moonPhaseNote(sky: readonly HoroscopeSkyPlanet[] | undefined): string | undefined {
+  for (const row of sky ?? []) {
+    const note = row.body === 'Moon' ? MOON_PHASE_NOTE.get(row.detail) : undefined;
+    if (note) return note;
+  }
+  return undefined;
+}
+
 function utcShortDate(at: string): string {
   return new Intl.DateTimeFormat('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' }).format(new Date(at));
 }

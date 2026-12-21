@@ -135,6 +135,64 @@ describe('homepage first-paint assets', () => {
     expect(page).not.toContain('class="hero__method"');
   });
 
+  // A late line of the hero used to push the lines above it up. Measured as the page comes in by
+  // tests/home-opening-stream-drive.mjs.
+  it.each([
+    ['src/pages/index.astro', 'hero', 'src/home/home-first-paint.css'],
+    ['src/components/localized/LocalizedHome.astro', 'lhero', 'src/components/localized/localized-home.css'],
+    ['src/components/localized/RuHomeHero.astro', 'lhero', 'src/components/localized/localized-home.css'],
+  ])('holds the places of the hero’s words before they arrive in %s', async (path, block, stylesheet) => {
+    const [source, css] = await Promise.all([path, stylesheet].map((file) => readFile(resolve(repositoryRoot, file), 'utf8')));
+    const start = source.indexOf(`<div class="${block}__frame">`);
+    const frame = source.slice(start, source.indexOf('</section>', start));
+    // The unseen copy is the first thing in the frame, ahead of the picture.
+    const copy = frame.match(new RegExp(`^<div class="${block}__frame">\\s*<HeroMeasure\\b([\\s\\S]*?)/>\\s*<picture>`, 'u'));
+    expect(copy).not.toBeNull();
+    expect(copy[1]).toContain(`block="${block}"`);
+    // It says what the hero says, word for word.
+    const said = (name) => {
+      const [, text, expression] = copy[1].match(new RegExp(`\\b${name}=(?:"([^"]*)"|\\{(.*?)\\}(?=\\s))`, 'u'));
+      return text ?? (expression.startsWith('`') ? expression.slice(1, -1).replaceAll('${', '{') : `{${expression}}`);
+    };
+    const words = frame.slice(copy[0].length);
+    expect(words).toContain(`<h1 class="${block}__title">${said('title')}</h1>`);
+    expect(words).toContain(`<p class="${block}__sub">${said('sub')}</p>`);
+    expect(words).toContain(`<span>${said('primary')}</span>`);
+    expect(words).toContain(`<p class="${block}__trust">${said('trust')}</p>`);
+    const buttons = [...words.matchAll(new RegExp(`${block}__ghost"[^>]*><span>(.*?)</span></a>`, 'gu'))].map(([, label]) => label);
+    if (path.endsWith('LocalizedHome.astro')) {
+      expect(copy[1]).toContain('secondary={horoscopes.english ? `${c.hero.horoscope}${cue.suffix}` : c.hero.horoscope}');
+      expect(buttons).toEqual(['{c.hero.horoscope}{cue.suffix}', '{c.hero.horoscope}']);
+    } else expect(buttons).toEqual([said('secondary')]);
+    // The rules wait for the credit after the words. Without it the last line would never be drawn.
+    expect(css).toContain(`.${block}__frame:has(> .${block}__credit) > .${block}__measure { display: none; }`);
+    expect(css).toContain(`.${block}__frame:not(:has(> .${block}__credit)) > .${block}__content > :not(:has(+ *))`);
+    expect(words).toMatch(new RegExp(`<p class="${block}__trust">[^<]*</p>\\s*</div>\\s*<span class="${block}__credit"`, 'u'));
+  });
+
+  it('lays the hero out by the same rules in the first paint and in the page', async () => {
+    const [critical, page] = await Promise.all(['src/home/home-first-paint.css', 'src/pages/index.astro']
+      .map((file) => readFile(resolve(repositoryRoot, file), 'utf8')));
+    const layout = (css, selector) => {
+      const byMedia = {};
+      postcss.parse(css).walkRules((rule) => {
+        if (!rule.selectors.includes(selector)) return;
+        const media = rule.parent.type === 'atrule' ? rule.parent.params : '';
+        for (const node of rule.nodes) if (node.type === 'decl') (byMedia[media] ??= {})[node.prop] = node.value.replace(/\s+/gu, ' ');
+      });
+      return byMedia;
+    };
+    const canonical = page.match(/<style>([\s\S]*?)<\/style>/u)[1];
+    for (const selector of ['.hero__frame', '.hero__content']) {
+      expect(layout(critical, selector), selector).toEqual(layout(canonical, selector));
+    }
+    // The words fill their places from the top of the frame's one cell. The bottom edge is the frame's to hold.
+    expect(layout(critical, '.hero__content')['']).toMatchObject({ 'grid-area': '1 / 1', 'align-self': 'start' });
+    expect(layout(critical, '.hero__measure')['']).toMatchObject({ 'grid-area': '1 / 1', visibility: 'hidden' });
+    expect(layout(critical, '.hero__frame')['']).toMatchObject({ display: 'grid', 'align-content': 'end' });
+    expect(critical).not.toContain('justify-content: flex-end');
+  });
+
   it('keeps the full hero above the first visit’s twelve signs (ZOD-470)', async () => {
     const [css, page] = await Promise.all([
       readFile(resolve(repositoryRoot, 'src/home/home-first-paint.css'), 'utf8'),

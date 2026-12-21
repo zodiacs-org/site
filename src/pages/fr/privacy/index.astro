@@ -10,8 +10,8 @@ const accountSyncV2Enabled = isAccountSyncV2Enabled({
 });
 const weeklyDigestEnabled = weeklyDigestSignupEnabled();
 const webPushEnabled = import.meta.env.PUBLIC_WEB_PUSH_ENABLED === '1';
-const updated = '10 décembre 2026';
-const modifiedAt = '2026-12-10T00:00:00.000Z';
+const updated = '21 décembre 2026';
+const modifiedAt = '2026-12-21T00:00:00.000Z';
 
 const jsonLd = [
   {
@@ -78,7 +78,7 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
       {accountSyncV2Enabled ? (
         <p>
           Les pages du calculateur de thème natal et du calculateur de
-          compatibilité ne chargent aucun script d’analyse d’audience et
+          compatibilité ne chargent aucun script d’analyse d’audience tiers et
           n’envoient rien de ce que tu tapes à un autre service, sauf une adresse e-mail si tu choisis de t’inscrire. D’autres
           pages, comme la <a href="/fr/methodology/">page de méthodologie</a>,
           chargent Plausible, l’outil d’analyse d’audience du site, décrit dans
@@ -417,7 +417,7 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
         intersite. Les événements Aura ne contiennent que des catégories
         autorisées, comme un résultat et une tranche approximative du nombre de
         signes détenus ; de même, les autres événements enregistrent « un thème
-        a été enregistré », jamais à qui il appartient.{accountSyncV2Enabled ? ' Aucun script d’analyse ne s’exécute sur ta page de profil, sur la page de connexion, ni sur aucune page qui peut afficher un thème enregistré dans ton navigateur ou synchronisé avec ton compte, comme la page d’accueil, le thème natal ou les transits.' : ''}
+        a été enregistré », jamais à qui il appartient.{accountSyncV2Enabled ? ' Aucun script d’analyse tiers ne s’exécute sur ta page de profil, sur la page de connexion, ni sur aucune page qui peut afficher un thème enregistré dans ton navigateur ou synchronisé avec ton compte, comme la page d’accueil, le thème natal ou les transits.' : ''}
       </p>
       {webAnalyticsEnabled && (
         <p>
