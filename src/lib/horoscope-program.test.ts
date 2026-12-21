@@ -7,6 +7,7 @@ import {
   HOROSCOPE_WORD_BOUNDS,
   HOUSE_THEME_ONCE_FROM,
   HoroscopeProgramInputError,
+  NEW_DAILY_LINES_FROM,
   buildHoroscopeProgram,
   horoscopeShingleJaccard,
   validateHoroscopeProgram,
@@ -701,5 +702,202 @@ describe('dated readings name each house theme once from HOUSE_THEME_ONCE_FROM',
     // The same sky before the gate keeps the published words, and with them the collision.
     const july = buildHoroscopeProgram(pinnedInput('2026-07-13', '2026-07-19', MAY_SKY));
     expect(verifyHoroscopeProgramCopy(july).map((failure) => failure.ruleId)).toContain('COPY-DIST-SENTENCE-REUSE');
+  });
+});
+
+const QUIET_SKY: Sky = {
+  Sun: ['capricorn', 5],
+  Mercury: ['capricorn', 12],
+  Venus: ['sagittarius', 20],
+  Mars: ['virgo', 10],
+  Saturn: ['aries', 8],
+};
+
+/** Quiet editions on consecutive days: the Moon moves at one speed and nothing else in the sky does. */
+function quietEditions(firstDate: string, count: number, moonStart: number, speed: number): HoroscopeProgram[] {
+  return daysFrom(firstDate, count).map((anchorDate, index) => {
+    const daily = pinnedDay(anchorDate, 0, QUIET_SKY);
+    const lon = (moonStart + index * speed) % 360;
+    place(daily, 'Moon', SIGN_SLUGS[Math.floor(lon / 30)], lon % 30);
+    return buildHoroscopeProgram({ anchorDate, dailySnapshots: [daily] });
+  });
+}
+
+const sentencesOf = (text: string): string[] => text.split(/(?<=[.!?])\s+/u);
+const LONG_DASH = /[\u2013\u2014]/u;
+/** A reading's first sentence as the phone dial shows it: without "Today, " or the alternate frame's "First, ". */
+const openingLine = (text: string): string => sentencesOf(text)[0].replace(/^(?:Today|First), /u, '');
+
+describe('a today reading says something new every day from NEW_DAILY_LINES_FROM', () => {
+  // From one noon to the next the Moon covers 11.7 to 15.4 degrees. These starts and speeds meet
+  // every kind of stay in a sign: three days, or two that skip the first, middle or last third.
+  const runs = [11.7, 13.2, 15.4].flatMap((speed) => [0, 9.9, 14.9, 19.9].map((start) => ({
+    label: `Moon from ${start}° Aries at ${speed}° a day`,
+    programs: quietEditions(NEW_DAILY_LINES_FROM, 7, start, speed),
+  })));
+
+  it('changes every paragraph from the day before, even when only the Moon has moved', () => {
+    for (const { label, programs } of runs) {
+      programs.slice(1).forEach((program, index) => {
+        for (const sign of SIGN_SLUGS) {
+          const now = readingOf(program, sign, 'today');
+          const before = readingOf(programs[index], sign, 'today');
+          const where = `${program.anchorDate} ${sign}, ${label}`;
+          expect(openingLine(now.text), where).not.toBe(openingLine(before.text));
+          now.passages.forEach((passage, part) => {
+            expect(passage.text, `${where}, paragraph ${part + 1}`).not.toBe(before.passages[part].text);
+          });
+          // The sign's own line and the Moon's turn too: nothing in the first paragraph stays.
+          const earlier = new Set(sentencesOf(before.passages[0].text));
+          expect(sentencesOf(now.passages[0].text).filter((sentence) => earlier.has(sentence)), where).toEqual([]);
+        }
+      });
+    }
+  });
+
+  it('has three openings for each house and three lines for each sign, the openings short enough for two lines on a phone', () => {
+    const readings = runs.flatMap(({ programs }) => programs.flatMap((program) => (
+      SIGN_SLUGS.map((sign) => readingOf(program, sign, 'today').text)
+    )));
+    const openings = new Set(readings.map(openingLine));
+    const signLines = new Set(readings.map((text) => sentencesOf(text)[1].replace(/^For \w+, /u, '')));
+    expect(openings.size).toBe(36);
+    expect(signLines.size).toBe(36);
+    for (const opening of openings) expect(opening.length, opening).toBeLessThanOrEqual(70);
+    for (const line of [...openings, ...signLines]) expect(line).not.toMatch(LONG_DASH);
+  });
+
+  it('passes the validator and the independent verifier every day, without filler', () => {
+    // One speed is enough here: scripts/verify-horoscope-range.ts holds real skies to the same rules.
+    for (const { label, programs } of runs.slice(4, 8)) for (const program of programs) {
+      const where = `${program.anchorDate}, ${label}`;
+      expect(validateHoroscopeProgram(program), where).toEqual([]);
+      expect(verifyHoroscopeProgramCopy(program), where).toEqual([]);
+      for (const sign of SIGN_SLUGS) expect(readingOf(program, sign, 'today').text, where).not.toMatch(FILLER);
+    }
+  }, 30_000);
+
+  it('opens the second paragraph with an action the independent verifier would refuse to read twice', () => {
+    // With every second body in one sign, the twelve signs read it in all twelve houses.
+    const sky: Sky = { ...QUIET_SKY, Mercury: ['virgo', 10], Venus: ['virgo', 10], Mars: ['virgo', 10], Saturn: ['virgo', 10] };
+    const actions = new Set<string>();
+    for (const degree of [15, 25]) {
+      const fixture = pinnedInput(NEW_DAILY_LINES_FROM, NEW_DAILY_LINES_FROM, sky);
+      place(anchorOf(fixture), 'Moon', 'leo', degree);
+      const tampered = buildHoroscopeProgram(fixture);
+      for (const sign of SIGN_SLUGS) {
+        const reading = readingOf(tampered, sign, 'today');
+        const [action] = sentencesOf(reading.passages[1].text);
+        actions.add(action);
+        reading.passages[2].text = `${action} ${reading.passages[2].text}`;
+        reading.text = reading.passages.map(({ text }) => text).join('\n\n');
+      }
+      const refused = verifyHoroscopeProgramCopy(tampered).filter(({ ruleId }) => ruleId === 'COPY-DIST-INTRA-ACTION');
+      expect(new Set(refused.map(({ path }) => path)).size, refused.map(({ path }) => path).join(' ')).toBe(12);
+    }
+    expect(actions.size).toBe(24);
+    for (const action of actions) expect(action).not.toMatch(LONG_DASH);
+  });
+
+  it('takes the second paragraph from the second planet\'s area, not from the Moon\'s', () => {
+    const secondParagraphs = (moonSign: string, secondSign: string, degree: number) => {
+      const fixture = pinnedInput(NEW_DAILY_LINES_FROM, NEW_DAILY_LINES_FROM, {
+        ...QUIET_SKY, Mercury: [secondSign, 10], Venus: [secondSign, 10], Mars: [secondSign, 10], Saturn: [secondSign, 10],
+      });
+      place(anchorOf(fixture), 'Moon', moonSign, degree);
+      const program = buildHoroscopeProgram(fixture);
+      return SIGN_SLUGS.map((sign) => readingOf(program, sign, 'today').passages[1].text);
+    };
+    for (const degree of [5, 15, 25]) {
+      const paragraphs = secondParagraphs('leo', 'virgo', degree);
+      expect(secondParagraphs('pisces', 'virgo', degree), `the Moon moved, ${degree}°`).toEqual(paragraphs);
+      secondParagraphs('leo', 'libra', degree).forEach((text, index) => {
+        expect(sentencesOf(text)[0], `${SIGN_SLUGS[index]}, the second planet moved, ${degree}°`)
+          .not.toBe(sentencesOf(paragraphs[index])[0]);
+      });
+    }
+  });
+
+  it('says where the Moon is in its stay', () => {
+    const agendaAt = (degree: number) => {
+      const [program] = quietEditions(NEW_DAILY_LINES_FROM, 1, SIGN_SLUGS.indexOf('leo') * 30 + degree, 0);
+      return sentencesOf(readingOf(program, 'aries', 'today').passages[0].text)[2];
+    };
+    const theme = HOUSE_THEME[solarHouse('leo', 'aries')];
+    for (const degree of [0, 9.99]) expect(agendaAt(degree)).toBe(`The waxing gibbous Moon has just brought ${theme} onto the day’s agenda.`);
+    for (const degree of [10, 19.99]) expect(agendaAt(degree)).toBe(`The waxing gibbous Moon puts ${theme} on the day’s agenda.`);
+    for (const degree of [20, 29.99]) expect(agendaAt(degree)).toBe(`The waxing gibbous Moon spends one last day on ${theme}.`);
+  });
+
+  it('follows up on the second paragraph only when that paragraph opened with the decision', () => {
+    // Saturn is in Aries, Cancer's tenth house, and so is the Moon, or the day's exact event.
+    const decision = 'Choose the finished work, standard, or responsibility you are prepared to make visible.';
+    const steps = [
+      'Say in one sentence what you want to work on next, to someone who can make it happen.',
+      'Give credit by name for one thing you did not do alone, where others can hear it.',
+    ];
+    const followUp = /after closing the visible gap, ask whether the result is ready/iu;
+    for (const [degree, action] of [[5, decision], [15, steps[0]], [25, steps[1]]] as const) {
+      const followsUp = action === decision;
+      const fixtures = ['aries', 'leo'].map((moonSign) => {
+        const fixture = pinnedInput(NEW_DAILY_LINES_FROM, NEW_DAILY_LINES_FROM, QUIET_SKY);
+        place(anchorOf(fixture), 'Moon', moonSign, degree);
+        return fixture;
+      });
+      anchorOf(fixtures[1]).events = [{
+        kind: 'ingress', planet: 'Mars', sign: 'aries', retrograde: false, at: `${NEW_DAILY_LINES_FROM}T06:00:00.000Z`,
+      }];
+      for (const fixture of fixtures) {
+        const { passages } = readingOf(buildHoroscopeProgram(fixture), 'cancer', 'today');
+        expect(sentencesOf(passages[1].text)[0]).toBe(action);
+        expect(followUp.test(passages[2].text), passages[2].text).toBe(followsUp);
+      }
+    }
+  });
+
+  it('leaves tomorrow, love and career, and the close of a day with an exact event, wherever the Moon is in its sign', () => {
+    // One sky on two dates a week apart, either side of NEW_DAILY_LINES_FROM. Mars enters Taurus while
+    // the Moon is in Leo, so a close that followed the Moon instead of the event would differ.
+    const weekBefore = new Date(Date.parse(`${NEW_DAILY_LINES_FROM}T00:00:00.000Z`) - 7 * 86_400_000).toISOString().slice(0, 10);
+    for (const degree of [5, 15, 25]) {
+      const [before, after] = [weekBefore, NEW_DAILY_LINES_FROM].map((date) => {
+        const fixture = pinnedInput(date, date, QUIET_SKY);
+        for (const daily of fixture.dailySnapshots) place(daily, 'Moon', 'leo', degree);
+        anchorOf(fixture).events = [{
+          kind: 'ingress', planet: 'Mars', sign: 'taurus', retrograde: false, at: `${date}T06:00:00.000Z`,
+        }];
+        return buildHoroscopeProgram(fixture);
+      });
+      for (const sign of SIGN_SLUGS) {
+        for (const surface of ['tomorrow', 'love', 'career'] as const) {
+          expect(readingOf(after, sign, surface).text, `${surface}, ${sign}, ${degree}°`).toBe(readingOf(before, sign, surface).text);
+        }
+        expect(readingOf(after, sign, 'today').passages[2].text, `${sign}, ${degree}°`)
+          .toBe(readingOf(before, sign, 'today').passages[2].text);
+      }
+    }
+  });
+
+  it('keeps the earlier words for every reading dated before it, and for tomorrow, love and career', () => {
+    const [date] = daysFrom(NEW_DAILY_LINES_FROM, 1);
+    const dayBefore = new Date(Date.parse(`${date}T00:00:00.000Z`) - 86_400_000).toISOString().slice(0, 10);
+    const fixture = pinnedInput(dayBefore, dayBefore, QUIET_SKY);
+    for (const { date: day } of fixture.dailySnapshots) {
+      place(fixture.dailySnapshots.find((daily) => daily.date === day)!, 'Moon', 'aries', day === dayBefore ? 8 : 22);
+    }
+    const earlier = buildHoroscopeProgram(fixture);
+    expect(readingOf(earlier, 'aries', 'today').passages[0].text).toBe(
+      'Today, make your own position visible before reacting to the room. For Aries, a clean first move matters more than a dramatic sprint. '
+      + `The waxing gibbous Moon puts ${HOUSE_THEME[1]} on the day’s agenda.`,
+    );
+    const first = buildHoroscopeProgram({ ...fixture, anchorDate: date });
+    expect(openingLine(readingOf(first, 'aries', 'today').text)).toBe('let one small choice be entirely your own.');
+    // The same day seen from the day before: a tomorrow reading does not turn.
+    const tomorrow = readingOf(earlier, 'aries', 'tomorrow');
+    expect(tomorrow.period.from).toBe(date);
+    expect(tomorrow.passages[2].text).toContain('write down the first move tonight so tomorrow begins with your own position');
+    for (const surface of ['love', 'career'] as const) {
+      expect(readingOf(first, 'aries', surface).text, surface).toBe(readingOf(earlier, 'aries', surface).text);
+    }
   });
 });
