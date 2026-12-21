@@ -1,13 +1,11 @@
 {
   "version": 1,
-  "id": "privacy-third-party-and-tools-4dc9a90deb0d",
-  "baseCommit": "4dc9a90deb0dfafcbeba31723118b302f2f88552",
+  "id": "privacy-third-party-locales-e10b646f987b",
+  "baseCommit": "e10b646f987b412740348a1a8d538797b5329a57",
   "protectedPaths": [
     "src/pages/es/privacy/index.astro",
     "src/pages/fr/privacy/index.astro",
-    "src/pages/fr/tools/index.astro",
     "src/pages/it/privacy/index.astro",
-    "src/pages/it/tools/index.astro",
     "src/pages/pt/privacy/index.astro"
   ]
 }
