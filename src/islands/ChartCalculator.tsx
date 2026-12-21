@@ -78,8 +78,9 @@ import { useEngine } from '../lib/hooks/useEngine';
 import CalculationReload, { calculationError, calculationLoadMessage } from './CalculationReload';
 import { useProfileAccessGeneration } from '../lib/hooks/useProfileAccessGeneration';
 import { forgetVisit, loadVisit, rememberVisit, resumeChart, visitReading } from '../lib/profile/visit-chart';
-import { chartIsOpening, endChartOpening } from '../lib/chart-opening';
+import { CHART_CHECK_WAIT_MS, chartIsOpening, endChartOpening } from '../lib/chart-opening';
 import { profileAccessAllowed } from '../lib/account-v2/profile-access-reader';
+import type { ProfileWriteAccess } from '../lib/account-v2/profile-access-request';
 import { learningInputIdentity } from '../lib/learning-input-identity';
 import { useAccountSaveModule } from './account-save-loader';
 import { ALMANAC_LINK } from '../lib/yearbook/link';
@@ -456,8 +457,9 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   // How a chart that nobody typed here arrived. Only an old #c= link holds the birth details
   // itself ('shared_details'), and only then does the result say that they came in the link.
   const [fromLink, setFromLink] = useState<ChartComputedSource | false>(false);
-  // Why the form is empty although the link asked for a chart.
+  // Why the form is empty although the link asked for a chart. One reason, said once.
   const [arrivalNote, setArrivalNote] = useState('');
+  const arrivalSaidRef = useRef(false);
   const [linkName, setLinkName] = useState<string | null>(null);
   const [subjectMode, setSubjectMode] = useState<SubjectMode>('self');
   const [mineHandoff, setMineHandoff] = useState<MineHandoff | null>(null);
@@ -667,7 +669,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     // Drop a profile-origin session handoff that is still waiting for a grant,
     // so a later sign-in cannot open the previous visitor's details.
     profileHandoffIdRef.current += 1;
-    endChartOpening();
+    // A chart on its way from the saved charts will not come now. An unsaved one from another tool still does.
+    if (chartIsOpening() && (primaryProfileOriginRef.current || !busy)) sayNoChart();
     savePromptGenerationRef.current += 1;
     setMatchedName(null);
     setSaved('idle');
@@ -1281,29 +1284,35 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     }
   }
 
-  /** No chart will come for this link: the form takes its place and says why it is empty. */
-  function sayChartUnavailable(): void {
+  /**
+   * No chart has come for this link: the form takes its place and says why it is empty, once.
+   * `unchecked` when the check failed or has not ended, so that the chart may still come.
+   */
+  function sayNoChart(unchecked = false, stillTrue = () => true): void {
     const handoffId = profileHandoffIdRef.current;
-    const isCurrent = () => handoffId === profileHandoffIdRef.current;
-    void import('./chart-arrival-copy').then(
-      ({ SAVED_CHART_UNAVAILABLE }) => {
-        if (!isCurrent()) return;
-        const { why, next } = SAVED_CHART_UNAVAILABLE[locale];
-        // A line above a form that is already on screen would push it down, so a late one joins its errors.
-        if (chartIsOpening()) setArrivalNote(`${why} ${next}`);
-        else setError(why);
-      },
-      () => { if (isCurrent()) setError(t(locale, 'chartError')); },
-    );
+    const say = (speak: () => void) => {
+      if (arrivalSaidRef.current || handoffId !== profileHandoffIdRef.current || !stillTrue()) return;
+      arrivalSaidRef.current = true;
+      speak();
+    };
+    void import('./chart-arrival-copy').then(({ SAVED_CHART_UNAVAILABLE, SAVED_CHART_UNCHECKED }) => say(() => {
+      const { why, next } = (unchecked ? SAVED_CHART_UNCHECKED : SAVED_CHART_UNAVAILABLE)[locale];
+      // A line above a form that is already on screen would push it down, so a late one joins its errors.
+      if (chartIsOpening()) setArrivalNote(`${why} ${next}`);
+      else setError(why);
+    }), () => say(() => setError(t(locale, 'chartError'))));
   }
 
   /** No event tells a page that its saved charts stay locked, so the decision is asked for. */
   function sayWhenLocked(isWaiting: () => boolean): void {
-    if (profileAccessAllowed()) return;
-    const say = () => { if (isWaiting()) sayChartUnavailable(); };
+    const stillLocked = () => isWaiting() && !profileAccessAllowed();
+    if (!stillLocked()) return;
+    const say = (access: ProfileWriteAccess) => {
+      if (stillLocked()) sayNoChart(access === 'unavailable', stillLocked);
+    };
     void import('../lib/account-v2/profile-access-request')
-      .then(({ ensureProfileWriteAccess }) => ensureProfileWriteAccess())
-      .then((access) => { if (access !== 'allowed') say(); }, say);
+      .then(({ ensureProfileWriteAccess }) => ensureProfileWriteAccess(CHART_CHECK_WAIT_MS))
+      .then(say, () => say('unavailable'));
   }
 
   // A shared chart arrives in the fragment. A v1 #c token carries birth
@@ -1544,22 +1553,26 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           const profileChartId = resumeSelf && !visit ? loadSelfChartId() : selectedId;
           const input: RunInput | null = visit ? visitRunInput(visit)
             : profileChartId ? loadProfileChartRunInput(profileChartId) : null;
+          active = false;
+          window.removeEventListener('zodiacs:profile-access', onProfileAccess);
           if (!input) {
-            active = false;
-            window.removeEventListener('zodiacs:profile-access', onProfileAccess);
             // The Chart tab asks for no chart in particular, so there is nothing to explain.
             if (selectedId === null) return;
             const kept = loadProfileChart(selectedId);
-            if (!kept) return sayChartUnavailable();
-            // Saved without a birthplace, so it cannot be drawn yet. Its date and time are filled in.
+            if (!kept) return sayNoChart();
+            // Saved without a birthplace, so it cannot be drawn yet. Its date and time are filled in,
+            // and the chart that the reader completes stays the same person's.
             primaryProfileOriginRef.current = true;
+            setSubjectMode(kept.relationship === 'self' ? 'self' : 'other');
+            setLinkName(kept.name);
+            setStoredDate(kept.birth.date);
+            setArrivalNote('');
+            setError('');
             endChartOpening();
             openDate({ date: kept.birth.date, time: kept.birth.timeKnown ? kept.birth.time : null });
             return;
           }
           const linkCity = input.city;
-          active = false;
-          window.removeEventListener('zodiacs:profile-access', onProfileAccess);
           primaryProfileOriginRef.current = true;
           primaryProfileChartIdRef.current = profileChartId;
           mineProfileOriginRef.current = false;
@@ -1760,6 +1773,9 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       const revealReady = mode === 'full' && showsEnglishInterpretation && globalThis.matchMedia?.('(width < 920px)').matches
         ? loadChartReveal().catch(() => null)
         : null;
+      // Another tool's chart may be saved here under a name. The line that says whose it is stands
+      // above the result, so the name comes with it. Optional too.
+      const savedNames = chartIsOpening() && !input.name ? import('../lib/profile/store').catch(() => null) : null;
       const practiceReady = showsEnglishInterpretation && primaryProfileChartIdRef.current
         ? loadPractice().then((module) => setPractice(() => module.default), () => setPractice(null))
         : null;
@@ -1768,6 +1784,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       await localTimeReady;
       const wheel = await wheelReady;
       const noticesModule = await noticesReady;
+      const names = await savedNames;
       if (!runIsCurrent()) return;
       if (readingsReady) {
         const read = await readingsReady;
@@ -1877,6 +1894,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       // Before the result is drawn, so nothing in it is ever measured while it is hidden.
       endChartOpening();
       setArrivalNote('');
+      if (names) setMatchedName(names.findMatchingChart({
+        birth: { date: input.date, time: input.timeKnown ? input.time : null, timeKnown: input.timeKnown, place: input.city },
+        summary: { houseSystem: result.houses?.system ?? input.houseSystem },
+      })?.name ?? null);
       setChart(result);
       setOnMeanTime(resolved.localMeanTime !== undefined);
       setResumed(resuming);

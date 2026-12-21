@@ -10,9 +10,16 @@
  */
 
 /**
+ * How long a saved chart's place waits for the account's own check. That check
+ * can outlast the twelve seconds a save gives it, and until it ends nothing
+ * true can be said about the chart: one that comes in time opens in its place.
+ */
+export const CHART_CHECK_WAIT_MS = 20_000;
+
+/**
  * A page whose calculator never starts shows its form again after this long. On
- * a slow connection the calculator takes several seconds to start, and the
- * account's own check can then take twelve: its answer has to come first.
+ * a slow connection the calculator takes several seconds to start, and only
+ * then begins to wait for the check: that answer has to come first.
  */
 export const CHART_OPENING_LIMIT_MS = 30_000;
 

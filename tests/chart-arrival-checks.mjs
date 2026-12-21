@@ -1,8 +1,9 @@
 /**
  * A chart that nobody typed on this page: what a reader sees from the first
  * frame when a link opens a chart they saved, or one that another tool hands
- * over; what the page says when that chart is not there, in time or late; and
- * the old link that does hold the birth details. Synthetic charts only.
+ * over; what the page says when that chart is not there, in time or late;
+ * whose chart it stays when its birthplace is still to be added; and the old
+ * link that does hold the birth details. Synthetic charts only.
  */
 import { mkdir } from 'node:fs/promises';
 import { savedChartId, seedCharts } from './learning-practice-checks.mjs';
@@ -12,7 +13,21 @@ const NOT_HERE = 'We can’t open that saved chart here.';
 const missingChart = '#profileChartId=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 // The whole page used to be replaced, at 0.9. Room only for a late font to nudge a line.
 const STILL = 0.01;
-const oldLink = `#c=1.${Buffer.from(JSON.stringify({ d: '1999-08-11', t: '12:00', z: 'Etc/UTC', la: 51.5, lo: 0, p: 'Synthetic place' })).toString('base64url')}`;
+// The first saved chart's own details, as an old link and another tool write them.
+const details = `1.${Buffer.from(JSON.stringify({ d: '1999-08-11', t: '12:00', z: 'Etc/UTC', la: 51.5, lo: 0, p: 'Synthetic place' })).toString('base64url')}`;
+const oldLink = `#c=${details}`;
+const handoffKey = 'abcdef0123456789abcdef0123456789';
+const friendId = 'b7a0c1de-52f4-4c0b-9d53-0c2f6f0f7a11';
+
+/** Another tool left a chart in this tab, and one of the saved charts is a friend's with no birthplace yet. */
+const keepMore = ([key, chart, friend]) => {
+  if (location.origin === 'null') return;
+  sessionStorage.setItem(`zodiacs.handoff.${key}`, JSON.stringify({ k: 'chart', c: chart }));
+  const profile = JSON.parse(localStorage.getItem('zodiacs.profile.v1'));
+  if (profile.charts.some(({ id }) => id === friend)) return;
+  profile.charts.push({ ...profile.charts[0], id: friend, name: 'Synthetic friend', relationship: 'other', birth: { ...profile.charts[0].birth, place: null } });
+  localStorage.setItem('zodiacs.profile.v1', JSON.stringify(profile));
+};
 
 /** Every frame before the chart: whether its place was held, what else was on screen, and how far the page moved. */
 const record = () => {
@@ -117,6 +132,29 @@ export async function runChartArrivalChecks({ browser, baseURL, check, outDir })
         arrivesInPlace('chart from big three', await chartOpens(page));
         check('chart from big three: no line says that its birth details came in the link', await page.getByText(FROM_THE_LINK).count() === 0);
         await page.close();
+
+        await context.addInitScript(keepMore, [handoffKey, details, friendId]);
+        const named = await follow(`#h=${handoffKey}`);
+        await chartOpens(named);
+        const whose = named.locator('[data-chart-person]').filter({ hasText: 'Synthetic practice chart' });
+        check('another tool’s chart, saved here under a name: the page says whose it is', await whose.waitFor({ timeout: 10_000 }).then(() => true, () => false));
+        // That line used to come a moment after the chart, and pushed it down.
+        await named.waitForTimeout(300);
+        arrivesInPlace('another tool’s chart, saved here under a name', await named.evaluate(() => window.__arrival));
+        await named.close();
+
+        const friend = await follow(`#profileChartId=${friendId}`);
+        const place = friend.locator('#place');
+        const asksForThePlace = await friend.waitForFunction(() => document.activeElement?.id === 'place', undefined, { timeout: 20_000 }).then(() => true, () => false);
+        check('friend’s chart with no birthplace: its date and time are filled in, and the place is asked for', asksForThePlace && await place.isVisible()
+          && await friend.locator('#birth-date').inputValue() === '1999-08-11' && await friend.locator('#birth-time').inputValue() === '12:00');
+        await place.fill('Coyo');
+        await friend.locator('#place-opt-0').click();
+        await friend.locator('.calc__submit').click();
+        await friend.locator('.calc__result').waitFor({ timeout: 45_000 });
+        check('friend’s chart with no birthplace: once the place is added it is still the friend’s',
+          await friend.locator('[data-chart-subject]').filter({ hasText: 'You’re reading Synthetic friend’s chart.' }).isVisible());
+        await friend.close();
       }
       if (width === 390 || width === 1440) {
         const old = await follow(oldLink);

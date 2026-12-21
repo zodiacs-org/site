@@ -3,7 +3,7 @@ import postcss from 'postcss';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { profileChartHandoffFragment, stashChartHandoff, stashDateHandoff } from './chart-handoff';
 import { PROFILE_ACCESS_WAIT_MS } from './account-v2/profile-access-request';
-import { CHART_OPENING_LIMIT_MS, chartIsOpening, endChartOpening, markChartOpening } from './chart-opening';
+import { CHART_CHECK_WAIT_MS, CHART_OPENING_LIMIT_MS, chartIsOpening, endChartOpening, markChartOpening } from './chart-opening';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -60,8 +60,10 @@ describe('the place of a chart on its way', () => {
     expect(opens(profileChartHandoffFragment(id))).toBe(true);
     vi.advanceTimersByTime(CHART_OPENING_LIMIT_MS - 1); expect(marks.size).toBe(1);
     vi.advanceTimersByTime(1); expect(marks.size).toBe(0);
-    // The account's own check has to answer first, also where the calculator takes as long again to start.
-    expect(CHART_OPENING_LIMIT_MS).toBeGreaterThan(2 * PROFILE_ACCESS_WAIT_MS);
+    // A check that outlasts a save's own wait is still waited for, and its answer comes before the
+    // limit also where the calculator needs ten seconds to start.
+    expect(CHART_CHECK_WAIT_MS).toBeGreaterThan(PROFILE_ACCESS_WAIT_MS);
+    expect(CHART_OPENING_LIMIT_MS - CHART_CHECK_WAIT_MS).toBeGreaterThanOrEqual(10_000);
   });
 
   it.each(['../pages/birth-chart/index.astro', '../components/localized/LocalizedBirthChart.astro'])('comes before the form in %s', (path) => {
