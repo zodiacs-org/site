@@ -10,8 +10,8 @@ const accountSyncV2Enabled = isAccountSyncV2Enabled({
 });
 const weeklyDigestEnabled = weeklyDigestSignupEnabled();
 const webPushEnabled = import.meta.env.PUBLIC_WEB_PUSH_ENABLED === '1';
-const updated = '10 dicembre 2026';
-const modifiedAt = '2026-12-10T00:00:00.000Z';
+const updated = '21 dicembre 2026';
+const modifiedAt = '2026-12-21T00:00:00.000Z';
 
 const jsonLd = [
   {
@@ -77,7 +77,7 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
       {accountSyncV2Enabled ? (
         <p>
           Le pagine del calcolatore del tema natale e del calcolatore di
-          compatibilità non caricano alcuno script di analisi e non inviano ad
+          compatibilità non caricano alcuno script di analisi di terze parti e non inviano ad
           altri servizi nulla di ciò che digiti, tranne un indirizzo email se scegli di iscriverti. Altre pagine, come la pagina
           sul <a href="/it/methodology/">metodo di calcolo</a>, caricano
           Plausible, il servizio di analisi del sito, descritto in «Hosting,
@@ -418,7 +418,7 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
         Gli eventi di Aura contengono solo categorie ammesse, come un esito e
         una fascia approssimativa del numero di segni detenuti; allo stesso
         modo, gli altri eventi registrano «è stato salvato un tema», mai di
-        chi.{accountSyncV2Enabled ? ' Nessuno script di analisi viene eseguito sulla tua pagina del profilo, sulla pagina di accesso né su alcuna pagina che può mostrare un tema salvato nel tuo browser o sincronizzato con il tuo account, come la home page, il tema natale o i transiti.' : ''}
+        chi.{accountSyncV2Enabled ? ' Nessuno script di analisi di terze parti viene eseguito sulla tua pagina del profilo, sulla pagina di accesso né su alcuna pagina che può mostrare un tema salvato nel tuo browser o sincronizzato con il tuo account, come la home page, il tema natale o i transiti.' : ''}
       </p>
       {webAnalyticsEnabled && (
         <p>

@@ -256,19 +256,33 @@ describe('the English legal pages approved on 20 November 2026', () => {
 });
 
 describe('the translated privacy pages revised on 20 November 2026', () => {
-  // All five pages are dated 10 December 2026 for their translation of the owner-approved sentence on the two signs
-  // this browser remembers.
+  // All five pages are dated 21 December 2026, the day their two analytics sentences took the English page's
+  // "third-party".
   const LOCALES = [
     // locale, printed date, dateModified, flag-on analytics sentence start, flag-off sentence start
-    ['es', '10 de diciembre de 2026', '2026-12-10', 'Las páginas de la calculadora de carta natal y de la calculadora de compatibilidad no cargan', 'La página de la calculadora de compatibilidad no carga'],
-    ['fr', '10 décembre 2026', '2026-12-10', 'Les pages du calculateur de thème natal et du calculateur de compatibilité ne chargent', 'La page du calculateur de compatibilité ne charge'],
-    ['it', '10 dicembre 2026', '2026-12-10', 'Le pagine del calcolatore del tema natale e del calcolatore di compatibilità non caricano', 'La pagina del calcolatore di compatibilità non carica'],
-    ['pt', '10 de dezembro de 2026', '2026-12-10', 'As páginas da calculadora de mapa astral e da calculadora de compatibilidade não carregam', 'A página da calculadora de compatibilidade não carrega'],
-    ['ru', '10 декабря 2026 года', '2026-12-10', 'Страницы калькулятора натальной карты и калькулятора совместимости не загружают', 'Страница калькулятора совместимости не загружает'],
+    ['es', '21 de diciembre de 2026', '2026-12-21', 'Las páginas de la calculadora de carta natal y de la calculadora de compatibilidad no cargan', 'La página de la calculadora de compatibilidad no carga'],
+    ['fr', '21 décembre 2026', '2026-12-21', 'Les pages du calculateur de thème natal et du calculateur de compatibilité ne chargent', 'La page du calculateur de compatibilité ne charge'],
+    ['it', '21 dicembre 2026', '2026-12-21', 'Le pagine del calcolatore del tema natale e del calcolatore di compatibilità non caricano', 'La pagina del calcolatore di compatibilità non carica'],
+    ['pt', '21 de dezembro de 2026', '2026-12-21', 'As páginas da calculadora de mapa astral e da calculadora de compatibilidade não carregam', 'A página da calculadora de compatibilidade não carrega'],
+    ['ru', '21 декабря 2026 года', '2026-12-21', 'Страницы калькулятора натальной карты и калькулятора совместимости не загружают', 'Страница калькулятора совместимости не загружает'],
   ];
 
   it('covers every translated privacy page', () => {
     expect(LOCALIZED_PRIVACY_PATHS).toEqual(LOCALES.map(([locale]) => `/${locale}/privacy/`));
+  });
+
+  // The English pages that can show a saved chart send their own page view (docs/ANALYTICS.md), so a translation
+  // that promised no analytics script of any kind there would be untrue.
+  it.each([
+    ['es', 'no cargan ningún script de analítica de terceros', 'Ningún script de analítica de terceros se ejecuta'],
+    ['fr', 'ne chargent aucun script d’analyse d’audience tiers', 'Aucun script d’analyse tiers ne s’exécute'],
+    ['it', 'non caricano alcuno script di analisi di terze parti', 'Nessuno script di analisi di terze parti viene eseguito'],
+    ['pt', 'não carregam nenhum script de terceiros para análise de uso', 'Nenhum script de análise de terceiros é executado'],
+    ['ru', 'не загружают сторонний скрипт аналитики', 'Сторонний скрипт аналитики не запускается'],
+  ])('says "third-party" in both analytics sentences, as the English page does (%s)', async (locale, calculators, savedCharts) => {
+    const source = normalizeLegalHtml(analyticsBranch(await read(`src/pages/${locale}/privacy/index.astro`), true));
+    expect(source).toContain(calculators);
+    expect(source).toContain(savedCharts);
   });
 
   for (const [locale, updated, modified, flagOn, flagOff] of LOCALES) {
@@ -326,9 +340,9 @@ describe('the translated privacy pages revised on 20 November 2026', () => {
     // The day all five were approved, 28 November 2026, stays on record before the later block.
     const approved = "...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']\n    .map((loc) => [loc, '2026-11-28'] as const),";
     expect(evergreen).toContain(approved);
-    // The later entries of the evergreen map win, so the day they translated the sentence on the two remembered
-    // signs, 10 December 2026, must be the last entry that names each page.
-    const entry = "...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']\n    .map((loc) => [loc, '2026-12-10'] as const),";
+    // The later entries of the evergreen map win, so the day their analytics sentences took "third-party",
+    // 21 December 2026, must be the last entry that names each page.
+    const entry = "...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']\n    .map((loc) => [loc, '2026-12-21'] as const),";
     expect(evergreen).toContain(entry);
     expect(evergreen.indexOf(entry)).toBeGreaterThan(evergreen.indexOf(approved));
     for (const loc of LOCALIZED_PRIVACY_PATHS) {
