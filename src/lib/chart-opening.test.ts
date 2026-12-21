@@ -2,7 +2,8 @@ import { readFileSync } from 'node:fs';
 import postcss from 'postcss';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { profileChartHandoffFragment, stashChartHandoff, stashDateHandoff } from './chart-handoff';
-import { CHART_OPENING_LIMIT_MS, endChartOpening, markChartOpening } from './chart-opening';
+import { PROFILE_ACCESS_WAIT_MS } from './account-v2/profile-access-request';
+import { CHART_OPENING_LIMIT_MS, chartIsOpening, endChartOpening, markChartOpening } from './chart-opening';
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
 const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
@@ -15,6 +16,7 @@ describe('the place of a chart on its way', () => {
     vi.useFakeTimers({ toFake: ['setTimeout'] });
     vi.stubGlobal('document', { documentElement: {
       setAttribute: (name: string) => { marks.add(name); }, removeAttribute: (name: string) => { marks.delete(name); },
+      hasAttribute: (name: string) => marks.has(name),
     } });
     vi.stubGlobal('sessionStorage', {
       get length() { return kept.size; }, key: (index: number) => [...kept.keys()][index] ?? null,
@@ -53,12 +55,13 @@ describe('the place of a chart on its way', () => {
 
   it('is given up by the calculator, or after the limit when the calculator never starts', () => {
     expect(opens(profileChartHandoffFragment(id))).toBe(true);
-    endChartOpening(); expect(marks.size).toBe(0);
+    expect(chartIsOpening()).toBe(true);
+    endChartOpening(); expect(marks.size).toBe(0); expect(chartIsOpening()).toBe(false);
     expect(opens(profileChartHandoffFragment(id))).toBe(true);
     vi.advanceTimersByTime(CHART_OPENING_LIMIT_MS - 1); expect(marks.size).toBe(1);
     vi.advanceTimersByTime(1); expect(marks.size).toBe(0);
-    // The account's own check gives up after 12 seconds; its answer has to come first.
-    expect(CHART_OPENING_LIMIT_MS).toBeGreaterThan(12_000);
+    // The account's own check has to answer first, also where the calculator takes as long again to start.
+    expect(CHART_OPENING_LIMIT_MS).toBeGreaterThan(2 * PROFILE_ACCESS_WAIT_MS);
   });
 
   it.each(['../pages/birth-chart/index.astro', '../components/localized/LocalizedBirthChart.astro'])('comes before the form in %s', (path) => {

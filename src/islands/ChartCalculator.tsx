@@ -78,7 +78,7 @@ import { useEngine } from '../lib/hooks/useEngine';
 import CalculationReload, { calculationError, calculationLoadMessage } from './CalculationReload';
 import { useProfileAccessGeneration } from '../lib/hooks/useProfileAccessGeneration';
 import { forgetVisit, loadVisit, rememberVisit, resumeChart, visitReading } from '../lib/profile/visit-chart';
-import { endChartOpening } from '../lib/chart-opening';
+import { chartIsOpening, endChartOpening } from '../lib/chart-opening';
 import { profileAccessAllowed } from '../lib/account-v2/profile-access-reader';
 import { learningInputIdentity } from '../lib/learning-input-identity';
 import { useAccountSaveModule } from './account-save-loader';
@@ -1286,7 +1286,13 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     const handoffId = profileHandoffIdRef.current;
     const isCurrent = () => handoffId === profileHandoffIdRef.current;
     void import('./chart-arrival-copy').then(
-      ({ SAVED_CHART_UNAVAILABLE }) => { if (isCurrent()) setArrivalNote(SAVED_CHART_UNAVAILABLE[locale]); },
+      ({ SAVED_CHART_UNAVAILABLE }) => {
+        if (!isCurrent()) return;
+        const { why, next } = SAVED_CHART_UNAVAILABLE[locale];
+        // A line above a form that is already on screen would push it down, so a late one joins its errors.
+        if (chartIsOpening()) setArrivalNote(`${why} ${next}`);
+        else setError(why);
+      },
       () => { if (isCurrent()) setError(t(locale, 'chartError')); },
     );
   }

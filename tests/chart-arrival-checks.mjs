@@ -1,14 +1,15 @@
 /**
  * A chart that nobody typed on this page: what a reader sees from the first
  * frame when a link opens a chart they saved, or one that another tool hands
- * over; what the page says when that chart is not there; and the old link that
- * does hold the birth details. Synthetic charts only.
+ * over; what the page says when that chart is not there, in time or late; and
+ * the old link that does hold the birth details. Synthetic charts only.
  */
 import { mkdir } from 'node:fs/promises';
 import { savedChartId, seedCharts } from './learning-practice-checks.mjs';
 
 const FROM_THE_LINK = 'The birth details came in the link itself';
 const NOT_HERE = 'We can’t open that saved chart here.';
+const missingChart = '#profileChartId=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
 // The whole page used to be replaced, at 0.9. Room only for a late font to nudge a line.
 const STILL = 0.01;
 const oldLink = `#c=1.${Buffer.from(JSON.stringify({ d: '1999-08-11', t: '12:00', z: 'Etc/UTC', la: 51.5, lo: 0, p: 'Synthetic place' })).toString('base64url')}`;
@@ -37,6 +38,12 @@ const record = () => {
   }).observe({ type: 'layout-shift', buffered: true });
 };
 
+/** The page gave the place up before the calculator could answer, so the form is on screen first. */
+const giveUpEarly = () => document.addEventListener('DOMContentLoaded', () => {
+  document.documentElement.removeAttribute('data-chart-opening');
+  window.__formTop = document.querySelector('.calc__form')?.getBoundingClientRect().top;
+});
+
 export async function runChartArrivalChecks({ browser, baseURL, check, outDir }) {
   if (outDir) await mkdir(outDir, { recursive: true });
   // Both kinds of motion, each on a phone and on a wide screen.
@@ -49,8 +56,9 @@ export async function runChartArrivalChecks({ browser, baseURL, check, outDir })
       await seedCharts(context);
       await context.addInitScript(record);
       /** Follows a link in a page of its own, as from another page: a new fragment alone does not open anything. */
-      const follow = async (hash) => {
+      const follow = async (hash, first) => {
         const page = await context.newPage();
+        if (first) await page.addInitScript(first);
         await page.goto(`${baseURL}/birth-chart/${hash}`, { waitUntil: 'domcontentloaded' });
         return page;
       };
@@ -71,7 +79,7 @@ export async function runChartArrivalChecks({ browser, baseURL, check, outDir })
       if (outDir) await saved.screenshot({ path: `${outDir}/saved-${width}.png`, animations: 'disabled' });
       await saved.close();
 
-      const missing = await follow('#profileChartId=aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa');
+      const missing = await follow(missingChart);
       const line = missing.getByRole('alert').filter({ hasText: NOT_HERE });
       const said = await line.waitFor({ timeout: 20_000 }).then(() => true, () => false);
       const date = missing.locator('#birth-date');
@@ -87,6 +95,14 @@ export async function runChartArrivalChecks({ browser, baseURL, check, outDir })
       await missing.close();
 
       if (width === 390) {
+        const late = await follow(missingChart, giveUpEarly);
+        const lateLine = late.getByRole('alert').filter({ hasText: NOT_HERE });
+        const saidLate = await lateLine.waitFor({ timeout: 20_000 }).then(() => true, () => false);
+        const [from, to] = await late.evaluate(() => [window.__formTop, document.querySelector('.calc__form').getBoundingClientRect().top]);
+        // The line is over 100 px tall here. A late font may still nudge the form.
+        check('missing chart, answered late: the page says so, and the form on screen stays where it is', saidLate && Math.abs(to - from) < 20, JSON.stringify({ saidLate, from, to }));
+        await late.close();
+
         // Another tool's link holds only a key to this tab, so the reader's own steps lead here.
         const page = await context.newPage();
         await page.goto(`${baseURL}/big-three/`, { waitUntil: 'domcontentloaded' });

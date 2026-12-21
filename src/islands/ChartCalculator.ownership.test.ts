@@ -4,7 +4,7 @@ import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { hasHandoffOrLegacyDetails, profileChartHandoffFragment, savedChartArrival, stashChartHandoff, takeChartHandoff } from '../lib/chart-handoff';
 import { UNDER_13_SENTENCE, birthDateRefusal, birthDateRefusalText } from '../lib/birth-date-policy';
-import { CATALOG_LOCALES } from '../lib/i18n';
+import { CATALOG_LOCALES, type CatalogLocale } from '../lib/i18n';
 import { decodeChartLink, encodeChartLink } from '../lib/share';
 import { SAVED_CHART_UNAVAILABLE } from './chart-arrival-copy';
 
@@ -77,6 +77,7 @@ function harness() {
     forgetVisit: () => { context.visit = null; },
     // The page holds this chart's place until then, and nothing in a result may be drawn while it does.
     endChartOpening: () => { calls.push(context.chart ? 'place given up late' : 'place given up'); },
+    chartIsOpening: () => context.formOnScreen !== true,
     clearPostChartContext: () => { context.postContext = null; },
     publishPostChartContext: (value: unknown) => { context.postContext = value; },
     requestChartControls: () => {}, resetLens: () => {}, exitTour: () => {},
@@ -539,6 +540,7 @@ describe('ChartCalculator result ownership', () => {
     const id = 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
     const birth = { date: '1990-06-15', time: '14:30', timeKnown: true, lat: 0, lon: 0, tz: 'UTC', place: 'Synthetic place', houseSystem: 'whole' as const };
     const savedChart = `#${profileChartHandoffFragment(id)}`;
+    const aboveTheForm = (locale: CatalogLocale) => `${SAVED_CHART_UNAVAILABLE[locale].why} ${SAVED_CHART_UNAVAILABLE[locale].next}`;
     type Kept = { date: string; time: string | null; timeKnown: boolean } | null;
 
     /** Follows a link. `kept` is the birth of a saved chart that has no birthplace, or null for no such chart. */
@@ -592,7 +594,7 @@ describe('ChartCalculator result ownership', () => {
 
     it.each(CATALOG_LOCALES)('says so above the form when the saved chart is not there: %s', async (locale) => {
       const h = follow(savedChart, { kept: null, prepare: ({ context }) => { context.locale = locale; } });
-      await vi.waitFor(() => expect(h.context.arrivalNote).toBe(SAVED_CHART_UNAVAILABLE[locale]));
+      await vi.waitFor(() => expect(h.context.arrivalNote).toBe(aboveTheForm(locale)));
       expect(h.context.arrivalNote).toMatch(/\S{2,}/); expect(h.context.arrivalNote).not.toMatch(/[\u2013\u2014]/);
       expect(h.context.chart).toBeNull(); expect(h.context.error).toBe(''); expect(h.context.date).toBe('');
       expect(h.calls).not.toContain('place given up');
@@ -600,6 +602,17 @@ describe('ChartCalculator result ownership', () => {
       // The line has done its work once the reader has a chart.
       await h.context.runChart(input(), true); await flush();
       expect(h.context.chart).not.toBeNull(); expect(h.context.arrivalNote).toBe('');
+    });
+
+    it.each(CATALOG_LOCALES)('says so among the form\'s errors when the form is already on screen, so that no field moves: %s', async (locale) => {
+      const decision = deferred();
+      const h = follow(savedChart, { prepare: ({ context }) => { context.locale = locale; context.allowed = false; context.decision = decision.promise; context.formOnScreen = true; } });
+      decision.resolve('unavailable');
+      await vi.waitFor(() => expect(h.context.error).toBe(SAVED_CHART_UNAVAILABLE[locale].why));
+      expect(h.context.arrivalNote).toBe('');
+      h.decide(true);
+      await vi.waitFor(() => expect(h.context.chart).not.toBeNull());
+      expect(h.context.error).toBe('');
     });
 
     it('says the general error if even that line does not load, and the form is back', async () => {
@@ -614,7 +627,7 @@ describe('ChartCalculator result ownership', () => {
       await flush();
       expect(h.context.arrivalNote).toBe(''); expect(h.calls).not.toContain('place given up');
       decision.resolve(verdict);
-      await vi.waitFor(() => expect(h.context.arrivalNote).toBe(SAVED_CHART_UNAVAILABLE.en));
+      await vi.waitFor(() => expect(h.context.arrivalNote).toBe(aboveTheForm('en')));
       expect(h.context.chart).toBeNull();
       h.decide(true);
       await vi.waitFor(() => expect(h.context.chart).not.toBeNull());
@@ -623,7 +636,7 @@ describe('ChartCalculator result ownership', () => {
 
     it('says so for a chart another tool took from the locked saved charts', () => withSession(async () => {
       const h = follow(`#${stashChartHandoff(birth, { profileOrigin: true })}`, { prepare: ({ context }) => { context.allowed = false; context.decision = Promise.resolve('denied'); } });
-      await vi.waitFor(() => expect(h.context.arrivalNote).toBe(SAVED_CHART_UNAVAILABLE.en));
+      await vi.waitFor(() => expect(h.context.arrivalNote).toBe(aboveTheForm('en')));
       expect(h.context.date).toBe('');
     }));
 

@@ -9,8 +9,12 @@
  * shows the chart, or the form and the reason there is no chart.
  */
 
-/** A page whose calculator never starts shows its form again after this long. */
-export const CHART_OPENING_LIMIT_MS = 15_000;
+/**
+ * A page whose calculator never starts shows its form again after this long. On
+ * a slow connection the calculator takes several seconds to start, and the
+ * account's own check can then take twelve: its answer has to come first.
+ */
+export const CHART_OPENING_LIMIT_MS = 30_000;
 
 /**
  * Printed into the page by ChartOpening.astro, so it may use nothing from this
@@ -31,6 +35,11 @@ export function markChartOpening(limit: number): void {
   if (!opening) return;
   root.setAttribute('data-chart-opening', '');
   setTimeout(() => root.removeAttribute('data-chart-opening'), limit);
+}
+
+/** Whether the chart's place is still held, so the form is not on screen yet. */
+export function chartIsOpening(): boolean {
+  return document.documentElement.hasAttribute('data-chart-opening');
 }
 
 /** The place is given up: to the chart, or to the form. */
