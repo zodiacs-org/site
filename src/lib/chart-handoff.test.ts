@@ -12,6 +12,7 @@ import {
   profileChartHandoffFragment,
   profileChartIdFromHash,
   profileHandoffOriginsFromHash,
+  savedChartArrival,
   sessionHandoffAvailable,
   someoneElseHandoffPath,
   someoneElseProfileHandoffPath,
@@ -239,6 +240,22 @@ describe('saved charts and legacy links', () => {
     expect(profileChartIdFromHash(fragment)).toBe(PROFILE_CHART_ID);
     expect(profileHandoffOriginsFromHash(fragment)).toEqual({ chart: true, mine: false });
     expect(profileChartHandoffFragment('birth details instead of an opaque id')).toBeNull();
+  });
+
+  it('marks a chart opened to practise with, and says nothing else about it', () => {
+    const plain = profileChartHandoffFragment(PROFILE_CHART_ID)!;
+    const practice = profileChartHandoffFragment(PROFILE_CHART_ID, { practice: true })!;
+    expect(plain).toBe(`profileChartId=${PROFILE_CHART_ID}`);
+    expect(practice).toBe(`profileChartId=${PROFILE_CHART_ID}&practice=1`);
+    expect(profileChartHandoffFragment('1999-08-11', { practice: true })).toBeNull();
+    expect(savedChartArrival(`#${plain}`)).toEqual({ id: PROFILE_CHART_ID, practice: false });
+    expect(savedChartArrival(`#${practice}`)).toEqual({ id: PROFILE_CHART_ID, practice: true });
+  });
+
+  it.each(['practice=0', 'practice=', 'practice=1&practice=1', 'practice=1&practice=2', 'practice=1&date=1999-08-11',
+    'date=1999-08-11', 'mineSource=saved'])('opens no saved chart with anything else in the link: %s', (extra) => {
+    expect(savedChartArrival(`#profileChartId=${PROFILE_CHART_ID}&${extra}`)).toBeNull();
+    expect(savedChartArrival(`#${extra}`)).toBeNull();
   });
 
   it('fails closed to public provenance for duplicate or malformed origin markers', () => {
