@@ -281,7 +281,7 @@ async function inspectHubFocusRing(browser, baseURL) {
   }
 }
 
-/** The English hub on a phone: twelve paintings, discs and readings on one dial (src/components/HoroscopeDial.astro). */
+/** The English hub: twelve paintings, discs and readings on one dial (src/components/HoroscopeDial.astro). */
 const SIGN_SLUGS = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
 const DIAL_STATE = () => {
   const dial = document.querySelector('[data-horo-dial]');
@@ -350,7 +350,7 @@ async function inspectEarlySwipe(browser, baseURL) {
   }
 }
 
-async function openDial(browser, baseURL, { storage = {}, reducedMotion = 'no-preference', javaScriptEnabled = true, width = 390, isMobile = width < 920, block } = {}) {
+async function openDial(browser, baseURL, { storage = {}, reducedMotion = 'no-preference', javaScriptEnabled = true, width = 390, isMobile = width < 920, block, before } = {}) {
   const context = await browser.newContext({
     baseURL, reducedMotion, javaScriptEnabled, viewport: { width, height: 844 }, deviceScaleFactor: 2, hasTouch: width < 920, isMobile,
   });
@@ -373,6 +373,7 @@ async function openDial(browser, baseURL, { storage = {}, reducedMotion = 'no-pr
     if (pathOf(request).startsWith('/assets/sign-art/')) come.push(pathOf(request).split('/').at(-1).split('-')[0]);
   });
   if (block) await page.route(block, (route) => route.abort());
+  await before?.(page);
   if (javaScriptEnabled) {
     await installLayoutShiftObserver(page);
     await page.addInitScript((entries) => {
@@ -546,23 +547,197 @@ async function inspectDial(browser, baseURL) {
     await context.close();
   }
   {
-    const { context, page } = await openDial(browser, baseURL);
+    const { context, page, paintings } = await openDial(browser, baseURL);
     await page.emulateMedia({ media: 'print' });
     check('dial: on paper the page is its list of twelve', !await page.locator('.horo-dial').isVisible()
       && await page.locator('.horo-grid .horo-card:visible').count() === 12);
+    check('dial: a phone fetches no picture for the cards it does not show', paintings.every((name) => !/-1200\.webp$/u.test(name))
+      && !await page.locator('.horo-card img').evaluateAll((nodes) => nodes.some((node) => node.currentSrc)), paintings.join(' '));
     await context.close();
   }
-  {
-    const { context, page, paintings } = await openDial(browser, baseURL, { width: 920 });
-    const asked = await page.locator('.horo-dial__disc img[src]').count();
-    check('dial: a wide screen keeps the list and fetches neither painting nor discs for the dial', !await page.locator('.horo-dial').isVisible()
-      && await page.locator('.horo-grid .horo-card:visible').count() === 12 && paintings.length === 0 && asked === 0, `${paintings.join(' ')} ${asked}`);
-    await context.close();
-  }
+  await inspectWideDial(browser, baseURL);
   {
     const { context, page, discs } = await openDial(browser, baseURL, { block: '**/assets/sign-art/**' });
     check('dial: without its painting the discs still come', discs.map(({ sign }) => sign).join() === SIGN_SLUGS.join()
       && await page.locator('.horo-dial__disc img').evaluateAll((nodes) => nodes.every((node) => node.naturalWidth > 0)), JSON.stringify(discs));
+    await context.close();
+  }
+}
+
+/** On a wide screen all twelve discs stand in one row under one large painting. */
+async function inspectWideDial(browser, baseURL) {
+  for (const [width, height] of [[1440, 900], [1280, 720], [920, 700]]) {
+    const name = `dial ${width}px`;
+    const { context, page, paintings, discs } = await openDial(browser, baseURL, { width });
+    await page.setViewportSize({ width, height });
+    await page.locator('[data-horo-dial][data-live]').waitFor();
+    const wide = () => page.evaluate(() => {
+      const box = (node) => node.getBoundingClientRect();
+      const dial = document.querySelector('[data-horo-dial]');
+      const reading = dial.querySelector('.horo-dial__sign[data-on]');
+      const tabs = [...dial.querySelectorAll('[role="tab"]')].map(box);
+      const shown = [...reading.children].filter((node) => !node.matches('.sr-only') && node.checkVisibility());
+      // In a low window the last line, how much birth detail was used, stands beside "Today is about" instead.
+      const parts = shown.filter((node) => innerHeight > 760 || !node.matches('.horo-dial__why')).map(box);
+      const name = document.createRange();
+      name.selectNodeContents(reading.querySelector('h2'));
+      return {
+        inWindow: box(dial).bottom <= innerHeight && tabs[0].left >= 0 && tabs[11].right <= innerWidth && document.documentElement.scrollWidth <= innerWidth,
+        inOrder: parts.every((part, index) => index === 0 || part.top >= parts[index - 1].top) && Math.max(...shown.map((node) => box(node).bottom)) <= Math.min(...tabs.map((tab) => tab.top)),
+        named: [...dial.querySelectorAll('[role="tab"]')].every((tab) => getComputedStyle(tab, '::after').content.includes(tab.dataset.name)),
+        clear: name.getBoundingClientRect().right <= innerWidth * 0.58,
+      };
+    });
+    const opened = { ...await page.evaluate(DIAL_STATE), ...await wide() };
+    // The page's own painting comes first and alone; the discs after it; the twelve in the list as they come near.
+    check(`${name}: opens on the season's sign, its painting drawn, all twelve signs named in a row inside the window`,
+      opened.sign === opened.season && opened.painted === opened.season && opened.seen === opened.season && opened.largest === `dial-${opened.season}` && opened.about
+        && opened.inWindow && opened.inOrder && opened.named && opened.clear && opened.note === ''
+        && new RegExp(`^${opened.season}-\\d+\\.avif$`, 'u').test(paintings[0]) && discs.map(({ sign }) => sign).slice(0, 12).join() === SIGN_SLUGS.join(), JSON.stringify({ ...opened, paintings }));
+
+    const from = SIGN_SLUGS.indexOf(opened.season);
+    const to = (from + 5) % 12;
+    const settled = (sign) => page.waitForFunction((slug) => {
+      const shown = [...document.querySelectorAll('.horo-dial__wall picture')].filter((node) => getComputedStyle(node).visibility === 'visible');
+      return document.querySelector('.horo-dial__sign[data-on]').dataset.sign === slug && shown.length === 1 && shown[0].dataset.sign === slug;
+    }, sign, { timeout: 8_000 }).then(() => true, () => false);
+    await page.locator('[role="tab"]').nth(to).click();
+    const came = await settled(SIGN_SLUGS[to]);
+    const clicked = { ...await page.evaluate(DIAL_STATE), ...await wide() };
+    check(`${name}: a click brings up the sign, its painting over the last one, and the button stays put`,
+      came && clicked.seen === SIGN_SLUGS[to] && clicked.painted === SIGN_SLUGS[to] && clicked.chosen === `dial-${SIGN_SLUGS[to]}` && clicked.about && clicked.inOrder
+        && Math.abs(clicked.button - opened.button) < 0.6, JSON.stringify(clicked));
+    await page.keyboard.press('ArrowRight');
+    const next = SIGN_SLUGS[Math.min(11, to + 1)];
+    const keyed = await settled(next);
+    await page.keyboard.press('End');
+    check(`${name}: the arrow keys and End go along the row, the focus with them`, keyed && await settled('pisces')
+      && (await page.evaluate(DIAL_STATE)).focus === 'dial-pisces', next);
+    const [first, last] = await Promise.all([1, 6].map((index) => page.locator('[role="tab"]').nth(index).boundingBox()));
+    await page.mouse.move(first.x + first.width / 2, first.y + first.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(last.x + last.width / 2, last.y + last.height / 2, { steps: 24 });
+    await page.mouse.up();
+    check(`${name}: with the button held the row follows the pointer`, await settled('libra') && (await page.evaluate(DIAL_STATE)).largest === 'dial-libra');
+    await context.close();
+  }
+  {
+    // One words-and-paintings card for each sign further down, and nothing said twice about how to choose.
+    const { context, page } = await openDial(browser, baseURL, { width: 1440 });
+    const cards = page.locator('.horo-grid .horo-card');
+    await cards.last().scrollIntoViewIfNeeded();
+    await page.waitForLoadState('networkidle');
+    check('dial 1440px: under it, a card with its painting for each of the twelve', await cards.count() === 12
+      && await cards.evaluateAll((nodes) => nodes.every((node) => node.innerText.trim().split('\n').length >= 4 && node.querySelector('img').getBoundingClientRect().width > 200))
+      && !await page.locator('.horo-picker').isVisible());
+    await context.close();
+  }
+  {
+    const { context, page } = await openDial(browser, baseURL, { width: 1440, storage: { 'zodiacs:today-sun-sign:v1': 'leo' } });
+    await page.locator('[data-horo-dial][data-note="own"]').waitFor();
+    const own = await page.evaluate(DIAL_STATE);
+    await page.locator('[role="tab"]').nth(0).click();
+    await page.locator('[data-horo-dial][data-note="back"]').waitFor();
+    const away = await page.evaluate(DIAL_STATE);
+    await page.locator('[data-dial-back]').click();
+    await page.locator('[data-horo-dial][data-note="own"]').waitFor();
+    check('dial 1440px: a remembered sign opens it, and is one click away from any other', own.sign === 'leo' && own.note === 'Your sign'
+      && away.sign === 'aries' && away.note === 'Back to Leo' && (await page.evaluate(DIAL_STATE)).focus === 'dial-leo', JSON.stringify({ own, away }));
+    // Narrowed to a phone's width and back, it keeps its sign.
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.waitForFunction(() => document.querySelector('[data-dial-scroll]').scrollLeft === 4 * 64);
+    const narrow = await page.evaluate(DIAL_STATE);
+    await page.setViewportSize({ width: 1440, height: 844 });
+    await page.waitForFunction(() => document.querySelector('.horo-dial__disc[aria-selected="true"] .sign-icon').getBoundingClientRect().width > 70);
+    check('dial: it keeps its sign as the window narrows and widens', narrow.sign === 'leo' && narrow.seen === 'leo' && (await page.evaluate(DIAL_STATE)).painted === 'leo', JSON.stringify(narrow));
+    await context.close();
+  }
+  {
+    const { context, page } = await openDial(browser, baseURL, { width: 1440, reducedMotion: 'reduce' });
+    await page.locator('[role="tab"]').nth(2).click();
+    const still = await page.evaluate(DIAL_STATE);
+    check('dial 1440px reduced motion: the sign changes at once', still.sign === 'gemini' && still.largest === 'dial-gemini', JSON.stringify(still));
+    // In a low window too no disc, however far it is raised, stands on a word of its sign's reading.
+    const covered = [];
+    for (const [width, height] of [[1366, 768], [1366, 650], [1280, 720], [1280, 620], [1024, 700], [920, 600]]) {
+      await page.setViewportSize({ width, height });
+      for (const index of [0, 1, 2, 3]) {
+        await page.locator('[role="tab"]').nth(index).click();
+        covered.push(...await page.evaluate(() => {
+          const reading = document.querySelector('.horo-dial__sign[data-on]');
+          const words = [...reading.querySelectorAll('h2, header p, .horo-dial__line, .btn, nav a, .horo-dial__why span')].filter((node) => node.checkVisibility()).map((node) => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return [node, node.matches('a') ? node.getBoundingClientRect() : range.getBoundingClientRect()];
+          });
+          return [...document.querySelectorAll('.horo-dial__disc .sign-icon')].flatMap((disc) => {
+            const one = disc.getBoundingClientRect();
+            return words.filter(([, two]) => one.left < two.right && one.right > two.left && one.top < two.bottom && one.bottom > two.top)
+              .map(([node]) => `${innerWidth}x${innerHeight} ${reading.dataset.sign}: ${node.textContent.trim().slice(0, 30)}`);
+          });
+        }));
+      }
+    }
+    check('dial: in a low window too no raised disc stands on the reading', covered.length === 0, covered.slice(0, 4).join(' | '));
+    await context.close();
+  }
+  {
+    // From midnight UTC until the day's own edition is out the page names the edition's date. In a low window the label stands beside that line.
+    const { context, page } = await openDial(browser, baseURL, {
+      width: 1280, reducedMotion: 'reduce', storage: { 'zodiacs:today-sun-sign:v1': 'taurus' },
+      before: (target) => target.clock.install({ time: new Date(Date.parse(`${PROGRAM.anchorDate}T06:00:00Z`) + 86_400_000) }),
+    });
+    const crossed = [];
+    for (const [width, height] of [[1280, 720], [1440, 760], [920, 700], [1280, 900]]) {
+      await page.setViewportSize({ width, height });
+      crossed.push(...await page.evaluate(() => {
+        const lines = ['.horo-hero h1', '.horo-hero .dateline', '.horo-dial__about > :first-child', '.horo-dial__drum', '.horo-dial__own', ...['h2', 'header p', '.horo-dial__line', '.btn', 'nav', '.horo-dial__why'].map((part) => `.horo-dial__sign[data-on] ${part}`)]
+          .map((selector) => document.querySelector(selector)).filter((node) => node.checkVisibility({ visibilityProperty: true })).map((node) => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return [node.textContent.trim().slice(0, 30), node.matches('.horo-dial__drum') ? node.getBoundingClientRect() : range.getBoundingClientRect()];
+          });
+        return lines.flatMap(([one, a], index) => lines.slice(index + 1)
+          .filter(([, b]) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4)
+          .map(([two]) => `${innerWidth}x${innerHeight} ${one} / ${two}`));
+      }));
+    }
+    const about = (await page.locator('.horo-dial__about > :first-child').textContent()).trim();
+    check('dial: a day later no line stands on another, the label in a low window included', /^\w+ \d{1,2} is about$/u.test(about) && crossed.length === 0, `${about} | ${crossed.join(' | ')}`);
+    await context.close();
+  }
+  {
+    // A saved chart alone names the reader's sign a moment after the page: its painting is the first on the wall all the same.
+    const { context, page } = await openDial(browser, baseURL, {
+      width: 1440,
+      storage: { 'zodiacs.profile.v1': JSON.stringify({ ...RETURNING_PROFILE, charts: [{ ...RETURNING_PROFILE.charts[0], relationship: 'self' }] }) },
+      before: async (target) => {
+        await target.route('**/assets/sign-art/aries-*', async (route) => { await new Promise((resolve) => setTimeout(resolve, 700)); await route.continue(); });
+        await target.addInitScript(() => {
+          globalThis.__wall = [];
+          const look = () => {
+            const seen = [...document.querySelectorAll('.horo-dial__wall picture')].filter((node) => node.checkVisibility({ visibilityProperty: true, opacityProperty: true }));
+            for (const node of seen) if (globalThis.__wall.at(-1) !== node.dataset.sign) globalThis.__wall.push(node.dataset.sign);
+            requestAnimationFrame(look);
+          };
+          requestAnimationFrame(look);
+        });
+      },
+    });
+    await page.locator('[data-horo-dial][data-note="own"]').waitFor();
+    await page.waitForTimeout(900);
+    const wall = await page.evaluate(() => globalThis.__wall);
+    check('dial 1440px: a saved chart alone opens it on its own painting, with no other sign\'s before it', wall.join() === 'aries' && (await page.evaluate(DIAL_STATE)).sign === 'aries', wall.join(' '));
+    await context.close();
+  }
+  {
+    // The painting of a sign that failed while the pointer stood on its disc still gives way when the sign is chosen.
+    const { context, page } = await openDial(browser, baseURL, { width: 1440, block: '**/assets/sign-art/cancer-*' });
+    await page.locator('#dial-cancer').hover();
+    await page.waitForLoadState('networkidle');
+    await page.locator('#dial-cancer').click();
+    const gone = await page.waitForFunction(() => [...document.querySelectorAll('.horo-dial__wall picture')].filter((node) => getComputedStyle(node).visibility === 'visible').map((node) => node.dataset.sign).join() === 'cancer', null, { timeout: 5_000 }).then(() => true, () => false);
+    check('dial 1440px: a painting that never comes does not leave another sign\'s in its place', gone);
     await context.close();
   }
 }
@@ -903,10 +1078,17 @@ async function inspectRenderedPage(page, route, viewportKey) {
       && periodLinks.find(({ current }) => current === 'page')?.href === route.path,
     JSON.stringify(periodLinks.filter(({ current }) => current === 'page')),
   );
-  const signRail = await page.locator('nav[aria-label="Switch sign"] a').evaluateAll((links) => links.map((link) => ({
+  // A phone has the twelve signs once, after the reading; a wide screen has them beside the periods as well.
+  const phone = page.viewportSize().width < 920;
+  const signLinks = page.locator(phone ? '.program__signs a' : 'nav[aria-label="Switch sign"] a');
+  const signRail = await signLinks.evaluateAll((links) => links.filter((link) => link.checkVisibility()).map((link) => ({
     href: link.getAttribute('href'),
     current: link.getAttribute('aria-current'),
   })));
+  if (phone) {
+    const title = await page.locator('h1').evaluate((node) => node.getBoundingClientRect().height / parseFloat(getComputedStyle(node).lineHeight));
+    check(`${route.key} ${viewportKey}: the title stands on one line, so the date over it stays off the figure`, Math.round(title) === 1, String(title));
+  }
   check(
     `${route.key} ${viewportKey}: the sign switch keeps the period for all twelve signs`,
     signRail.length === 12

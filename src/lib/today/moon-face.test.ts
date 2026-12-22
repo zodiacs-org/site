@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { FACE_SIZE, FACE_URL, litShare, moonPainter, turnTo } from './moon-face.js';
+import { FACE_SIZE, FACE_URL, FINE_SIZE, FINE_URL, litShare, moonPainter, turnTo } from './moon-face.js';
 
 const HALF = FACE_SIZE / 2;
 let face: Uint8Array;
@@ -67,6 +67,37 @@ describe('the face of the Moon', () => {
     const alpha = (x: number, y: number) => full[(y * FACE_SIZE + x) * 4 + 3];
     expect([alpha(0, 0), alpha(FACE_SIZE - 1, 0), alpha(0, FACE_SIZE - 1), alpha(FACE_SIZE - 1, FACE_SIZE - 1)]).toEqual([0, 0, 0, 0]);
     expect([alpha(HALF, HALF), alpha(HALF, 4), alpha(4, HALF), alpha(FACE_SIZE - 5, HALF)]).toEqual([255, 255, 255, 255]);
+  });
+
+  it('is the same Moon in its fine face, whole and drawn smaller while it turns', async () => {
+    const { data, info } = await sharp(readFileSync(`public${FINE_URL}`)).greyscale().raw().toBuffer({ resolveWithObject: true });
+    expect([info.width, info.height, info.channels]).toEqual([FINE_SIZE, FINE_SIZE * 3, 1]);
+    const whole = draw(130);
+    for (const shrink of [1, 2, 4] as const) {
+      const size = FINE_SIZE / shrink;
+      const rgba = new Uint8ClampedArray(size ** 2 * 4);
+      moonPainter(data, 1, shrink, FINE_SIZE)(rgba, 130);
+      for (const [right, up] of [[0, 0], [0.5, 0.3], [-0.4, 0.3], [0.2, -0.6], [0.7, 0]]) {
+        expect(Math.abs(patch(whole, right, up) - patch(rgba, right, up, size)), `${size}px at ${right}, ${up}`).toBeLessThan(6);
+      }
+    }
+  });
+
+  it('has fine ground on both sides, and is burnt out on neither', async () => {
+    // How much neighbouring points differ, and how much of the ground is all white, in a square to the left and one to the right.
+    const { data } = await sharp(readFileSync(`public${FINE_URL}`)).greyscale().raw().toBuffer({ resolveWithObject: true });
+    const [left, right] = [-0.45, 0.62].map((across) => {
+      let grain = 0;
+      let white = 0;
+      for (let y = 560; y < 720; y += 1) for (let x = 0; x < 160; x += 1) {
+        const at = y * FINE_SIZE + Math.round((across + 1) * 640) - 80 + x;
+        grain += Math.abs(data[at] - data[at + 3]);
+        white += Number(data[at] > 252);
+      }
+      return { grain: grain / 25_600, white: white / 25_600 };
+    });
+    expect(right.grain).toBeGreaterThan(left.grain * 0.4);
+    expect(Math.max(left.white, right.white)).toBeLessThan(0.05);
   });
 
   it('is the same Moon at half the size, which is drawn while it turns', () => {
