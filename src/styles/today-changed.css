@@ -3,7 +3,8 @@
    taller for it. Open, it takes the room of the passage's second half: what
    was calculated for the two dates' noons first, then, under its own
    heading, which parts of the reading changed. The words come from
-   src/lib/today/what-changed.ts. The cards draw on phones only. */
+   src/lib/today/what-changed.ts. Phones only: on a wide
+   screen the passages stand in one spread, which has no count. */
 .card-since,
 .card-since__new { display: none; }
 @media (max-width: 919.5px) {

@@ -319,8 +319,8 @@ try { await withPreview({ port: 8784 }, async baseURL => {
         check('Tablet picker retains all twelve signs', await page.locator('.horo-picker a:visible').count() === 12);
         await fits(page, 'Tablet horoscopes');
         await page.setViewportSize({ width: 920, height: 890 });
-        await page.locator('.horo-dial').waitFor({ state: 'hidden' });
-        await page.locator('.horo-jump-label').waitFor();
+        await page.locator('.horo-grid').waitFor();
+        check('The dial keeps its sign as the window widens', await sign.getAttribute('data-sign') === 'cancer');
       });
       await journey('quick-horoscope', async page => {
         await page.goto(baseURL);

@@ -257,7 +257,8 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   ← `node scripts/build-page-art.mjs --masters <dir>` (five photographs that
   took the place of five of the retired brass paintings, owner-approved
   2026-11-29, each in the same frame at the same size: the Sun over the Earth
-  behind the heading on /today/, a star over the sea behind /rising-sign/'s next-step
+  behind the heading on the translated /today/ pages (the English page opens with
+  the Moon), a star over the sea behind /rising-sign/'s next-step
   card, the half-lit Moon in /birth-chart/'s "No birth time?" section and on
   /rising-sign/'s moon sign card, the armillary sphere on the /tools/ help
   card, twelve candles on the birthday pages' chart form; the localized pages
@@ -270,6 +271,15 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   (`src/components/ElementMark.astro`) where the four element medallions
   stood. libvips output, so not in
   the drift job)
+- `public/assets/moon/face.webp` and `face-1280.webp` ← `node
+  scripts/build-moon-face.mjs --masters <dir>` (the face of the Moon that
+  /today/ lights for each day, `src/lib/today/moon-face.js`: brightness and
+  slopes as three grey squares, made from two of the site's own photographs,
+  `full-moon` and `moon-phases`. `<dir>` holds their full-size originals from
+  the storage branch `claude/art-masters-20261128`. The 1280px one is for the
+  large Moon on a sharp wide screen, the 640px one for every other. libvips
+  output, so not in the drift job; `src/lib/today/moon-face.test.ts` checks
+  that both are the same Moon)
 - `public/assets/birthday/eb-garamond-birthday-date-400-italic.woff2` ← `node
   scripts/build-birthday-date-font.mjs` (the birthday title's date face: the
   EB Garamond italic in `public/fonts/` cut by `pyftsubset` to the code points
