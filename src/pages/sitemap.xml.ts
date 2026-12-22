@@ -36,7 +36,7 @@ import { pairAngle } from '../lib/pair-angle';
 import birthdayFactsData from '../data/birthdays.json';
 import { BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT, birthdayDegreesChanged, birthdayPaintingDates } from '../lib/birthday-degrees';
 import {
-  BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED, ECLIPSES_2027_UPDATED, FULL_MOON_CALENDAR_2027_UPDATED,
+  BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED, ECLIPSES_2027_UPDATED, EVENT_GUIDE_NOTE_UPDATED, FULL_MOON_CALENDAR_2027_UPDATED,
   MERCURY_RETROGRADE_2027_UPDATED, updatedIso,
 } from '../world-times/updated';
 import { PEOPLE_DEGREES_MODIFIED_AT, peopleDegreesChanged } from '../lib/people-degrees';
@@ -51,6 +51,7 @@ import { EVENT_READINGS_2027_UPDATED, STYLE_GUIDE_READING_IDS } from '../lib/eve
 import { EDITORIAL_METADATA } from '../lib/editorial-metadata.mjs';
 import { isHiddenAlmanacSlug, isHiddenChildPage } from '../data/hidden-child-pages.mjs';
 import { isPastPageHidden } from '../lib/indexing/past-pages-hidden-list';
+import { WATCH_FAMILIES } from '../lib/events/watch';
 import { WINDOW_READING_IDS, WINDOW_READINGS_UPDATED } from '../lib/events/window-readings';
 import { launchFlagOn } from '../lib/launch-flags';
 
@@ -970,6 +971,10 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/privacy/', '2026-12-10'] as const,
   ...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']
     .map((loc) => [loc, '2026-12-10'] as const),
+  // The translated privacy pages say "no third-party analytics script", as the English page already did: the English
+  // pages that can show a saved chart now send their own page view (docs/ANALYTICS.md). Last so it wins.
+  ...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']
+    .map((loc) => [loc, '2026-12-21'] as const),
   // Above-the-fold birth chart form layout, post-chart full-width level bar, and PersonalSkyEmblem (ZOD-423, ZOD-426).
   ['/birth-chart/', '2026-12-17'] as const,
   // Returning Home SkyHorizonArc and ZOD-449 cold hero (ZOD-424 / ZOD-426 / ZOD-449).
@@ -1021,6 +1026,27 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // to the public tz@iana.org archive thread, on the day of the daily edition it was built with, last so it wins.
   ...['/developers/docs/', '/developers/docs/historical-time-zones-france-us-1870-1919/', '/developers/time-atlas/']
     .map((loc) => [loc, '2026-12-18'] as const),
+  // The homes' opening holds still while the page comes in: an unseen copy of its words is now first in the frame.
+  ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-21'] as const),
+  // The birth chart pages hold a chart's place while it opens from a saved chart or another tool. The word that stands
+  // there is in the page's text, unseen on every other visit.
+  ...['/birth-chart/', '/es/birth-chart/', '/fr/birth-chart/', '/it/birth-chart/', '/pt/birth-chart/', '/ru/birth-chart/']
+    .map((loc) => [loc, '2026-12-21'] as const),
+  // These pages said that nothing leaves your device, or that everything stays in your browser. Each now sends its own
+  // page view (docs/ANALYTICS.md), so they say that your details stay, or that everything is calculated there.
+  ...['/es/transits/', '/fr/transits/', '/it/transits/', '/pt/transits/',
+    '/fr/birth-chart/', '/it/birth-chart/', '/fr/rising-sign/', '/it/rising-sign/']
+    .map((loc) => [loc, '2026-12-22'] as const),
+  // What each page counter keeps with a view, on all six privacy pages, and what is not sent on the numerology and
+  // Life Path pages, whose views are counted.
+  ['/privacy/', '2026-12-22'] as const,
+  ...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']
+    .map((loc) => [loc, '2026-12-22'] as const),
+  ['/numerology/', '2026-12-22'] as const,
+  ...LIFE_PATH_NUMBERS.map((n) => [`/numerology/life-path/${n}/`, '2026-12-22'] as const),
+  // The Vedic signs page speaks of your birth details, and the tarot draw of your cards, for the same reason.
+  ...(launchFlagOn('PUBLIC_VEDIC_SIGNS_ENABLED') ? [['/vedic-signs/', '2026-12-22'] as const] : []),
+  ...(launchFlagOn('PUBLIC_TAROT_ENABLED') ? [['/tarot/', '2026-12-22'] as const] : []),
 ]);
 
 function getLastmod(loc: string): string {
@@ -1326,6 +1352,13 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
       url.lastmod = laterDate(url.lastmod, HOROSCOPE_TEMPLATE_LASTMOD);
     }
   }
+  // The line above the Guide questions says that your question is not sent, since these pages' views are counted. Only
+  // the English event pages have it, so this date too comes after the localized copies, which keep their own.
+  const GUIDE_NOTE_EVENTS = new Set(eventsPublication.pages
+    .filter(({ family }) => (WATCH_FAMILIES as readonly string[]).includes(family)).map(({ path }) => path));
+  for (const url of urls) {
+    if (GUIDE_NOTE_EVENTS.has(url.loc)) url.lastmod = laterDate(url.lastmod, EVENT_GUIDE_NOTE_UPDATED);
+  }
   // Inline action arrows on the homes, tools hubs and chart forms, including
   // the rising profiles (the 2026-12-11 edition this change was built with).
   const CHART_ACTION_PAGES = new Set([
@@ -1383,6 +1416,10 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_HERO_ART_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-30');
   }
+  // The season pages' card note says that the card is not sent, since these pages' views are counted.
+  for (const url of [...urls, ...localizedUrls]) {
+    if (/^(\/(es|fr|it|pt))?\/seasons\/[a-z]+\/$/u.test(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-22');
+  }
   // The chart twins pages' two wheels behind the headline (2026-12-03), in every language, in place of the crop of
   // the homepage film halfway down.
   for (const url of [...urls, ...localizedUrls]) {
@@ -1393,6 +1430,13 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   const LOCALIZED_TODAY_LINK_PAGES = new Set(['/fr/', '/fr/birth-chart/', '/it/', '/it/birth-chart/']);
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_TODAY_LINK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-03');
+  }
+  // The French and Italian Tools pages' Today card follows (2026-12-21, the daily edition it was built with): it goes
+  // to the translated page with a plain label and says what that page is, the day's sky read for the twelve Sun
+  // signs, as the Spanish and Portuguese cards do.
+  const LOCALIZED_TOOLS_TODAY_PAGES = new Set(['/fr/tools/', '/it/tools/']);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (LOCALIZED_TOOLS_TODAY_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-21');
   }
   // French and Italian daily horoscopes were released (ZOD-419, 2026-12-03): the season pages' and the released
   // full Moon pages' horoscope links now go to the translated pages, without the English-only cue. French dates

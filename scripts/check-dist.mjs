@@ -1730,7 +1730,8 @@ requireExactSet(
 );
 // The calculator identifies each numerology reading as a separate tradition and gates the optional birth name behind the under-13 birth date check (2026-11-28).
 // Re-dated 2026-11-29: the photograph behind the headline took the number emblem's place (rendered content).
-if (!sitemapBlocksByPath.get('/numerology/')?.includes('<lastmod>2026-11-29</lastmod>')) {
+// Re-dated 2026-12-22: the answer on where a name and birth date go speaks of those details, since the page's views are counted.
+if (!sitemapBlocksByPath.get('/numerology/')?.includes('<lastmod>2026-12-22</lastmod>')) {
   fail('sitemap.xml: numerology modification date must match the reviewed source revision');
 }
 requireExactSet(
@@ -2173,11 +2174,56 @@ for (const path of Object.keys(LEGAL_PAGE_RULES)) {
       if (!loaderScript.includes('/_vercel/insights/view')) fail('vercel web analytics: /about/ missing pageview-only endpoint guard');
       if (!/\.origin\s*\+\s*['"]\/['"]/u.test(loaderScript)) fail('vercel web analytics: /about/ missing external referrer origin sanitizer');
     }
-    for (const privatePath of ['/profile/', '/auth/callback/', '/developers/precision-preview/']) {
+    for (const privatePath of ['/profile/', '/compatibility/', '/ask/', '/auth/callback/', '/developers/precision-preview/']) {
       const privateFile = resolve(root, privatePath.slice(1), 'index.html');
       if (await stat(privateFile).catch(() => null)) {
         const privateHtml = await readFile(privateFile, 'utf8');
-        if (privateHtml.includes('/_vercel/insights/script.js')) fail(`vercel web analytics: ${privatePath} must omit insights loader`);
+        if (privateHtml.includes('/_vercel/insights/')) fail(`vercel web analytics: ${privatePath} must omit insights loader and page view`);
+      }
+    }
+    // No page may be counted twice, and no noindex page may send a page view of
+    // its own, by whatever call its script makes. The loader names the view
+    // address too, in the filter it gives Vercel's script: it counts once.
+    const syncOn = (html) => /<html\b[^>]*\sdata-account-sync-v2\b/u.test(html);
+    // "Nothing leaves your device", "everything stays in your browser": a page that
+    // sends a view cannot say so. That the reader's details stay there is true,
+    // and so is that everything is calculated there.
+    const saysNothingLeaves = new RegExp(`(?:${[
+      '(?:nothing|no data) leaves|everything stays',
+      '(?:nada|ningún dato) sale|todo (?:se )?(?:queda|permanece)',
+      '(?:rien|aucune donnée) ne quitte|tout reste',
+      '(?:nulla|niente|nessun dato) (?:lascia|esce)|tutto (?:resta|rimane)',
+      '(?:nada|nenhum dado) sai|tudo (?:fica|permanece)',
+      '(?:ничего|ничто) не покидает|никакие данные не покидают|вс[её] оста[её]тся',
+      'nichts verlässt|keine daten verlassen|alles bleibt',
+    ].join('|')})[^.!?<]{0,24}(?:device|browser|phone|dispositivo|navegador|tel[eé]fon|móvil|celular|cellulare|appareil|navigateur|устройств|браузер|телефон|gerät|handy)`, 'iu');
+    const countedPages = new Map();
+    for (const [file, path] of builtPageByFile) {
+      const html = idCache.get(file) ?? (await readFile(file, 'utf8'));
+      const counters = [...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/giu)]
+        .map(([script]) => script).filter((script) => script.includes('/_vercel/insights/'));
+      const own = counters.filter((script) => !script.includes('/_vercel/insights/script.js'));
+      const views = own.reduce((total, script) => total + script.split('/_vercel/insights/').length - 1, 0);
+      if (counters.length - own.length + views > 1) fail(`vercel web analytics: ${path} would be counted more than once`);
+      if (own.length && hasNoindex(html)) fail(`vercel web analytics: ${path} must not send a page view of its own`);
+      if (own.length && saysNothingLeaves.test(html)) fail(`vercel web analytics: ${path} sends a page view and says that nothing leaves the device`);
+      if (!hasNoindex(html) && syncOn(html)) countedPages.set(path, counters.length > 0);
+    }
+    // While account sync v2 is on, a translation is counted when its English page
+    // is, and only then: left out, its visits would go missing unseen; let in, a
+    // private page would send one. With sync off a profile holds no synced chart,
+    // and the English one can be private while its translations are not.
+    for (const [path, counted] of countedPages) {
+      const english = countedPages.get(path.replace(/^\/[a-z]{2}(?:-[a-z]+)?\//u, '/'));
+      if (english !== undefined && english !== counted) fail(`vercel web analytics: ${path} is ${counted ? 'counted and its English page is not' : 'not counted and its English page is'}`);
+    }
+    // A page that can show a saved chart runs no insights script while account
+    // sync v2 is on, so it has to send its own page view to be counted at all.
+    for (const countedPath of ['/', '/today/', '/birth-chart/', '/horoscopes/']) {
+      const countedHtml = await readFile(resolve(root, countedPath.slice(1), 'index.html'), 'utf8');
+      if (!countedHtml.includes('/_vercel/insights/view')) fail(`vercel web analytics: ${countedPath} is not counted`);
+      if (syncOn(countedHtml) && countedHtml.includes('/_vercel/insights/script.js')) {
+        fail(`vercel web analytics: ${countedPath} must omit insights loader while account sync v2 is on`);
       }
     }
   }

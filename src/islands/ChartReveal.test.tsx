@@ -40,10 +40,26 @@ describe('ChartReveal', () => {
     expect(markup.indexOf('data-chart-words-open')).toBeLessThan(markup.indexOf('data-chart-reveal-save'));
     expect(markup.indexOf('data-chart-reveal-save')).toBeLessThan(markup.indexOf('chart-glance__choices'));
     expect(markup).toContain('Save on this device');
-    // The only inline SVG is the share control. The calculator owns the wheel.
-    expect(markup.match(/<svg/g)).toHaveLength(1);
+    // Inline SVGs: the share control, and the invitation's picture of no chart in particular. The calculator owns the wheel.
+    expect(markup.match(/<svg/g)).toHaveLength(2);
     expect(markup).toMatch(/aria-label="Share your chart"><svg width="20" height="20"/);
     expect(markup).toContain('Full reading');
+  });
+
+  it('invites a wide screen into the same reader, once, with a picture that says nothing about the chart', () => {
+    const invitation = (markup: string) => markup.match(/<div class="chart-invite">[\s\S]*?<\/svg><\/div>/u)![0];
+    const own = invitation(html(timed));
+    expect(text(own)).toBe('Your chart in plain words One short card for each symbol. You say which ones sound like you. Start reading home + warm = ?');
+    expect(own.match(/<button/gu)).toHaveLength(1);
+    expect(own).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*data-chart-words-invite/u);
+    expect(text(invitation(html(timed, { subject: 'other' })))).toContain('This chart in plain words One short card for each symbol. You say which ones sound like them');
+    expect(own).toMatch(/<svg class="chart-invite__preview"[^>]*aria-hidden="true"/u);
+    expect(invitation(html(untimed))).toBe(own);
+    // One of the two ways in is drawn at a time, and the short guide to the wheel is not offered beside either.
+    expect(css).toMatch(/^\.chart-invite \{ display: none; \}$/mu);
+    expect(css.slice(css.indexOf('@media screen and (width >= 920px)'), css.indexOf('@media (width < 920px)'))).toContain('.chart-glance, .chart-glance__tools { display: none; }');
+    expect(calculator).toContain('const readerOffered = Boolean(reveal && readBigThree);');
+    expect(calculator).toContain('placement={phoneWidth && readerOffered ? mobilePlacement : undefined}');
   });
 
   it('starts with the full reading open only for a reader who came for something in it', () => {
@@ -124,9 +140,9 @@ describe('ChartReveal', () => {
     expect(css).not.toMatch(/(^|[\s;{])scroll-behavior\s*:/mu);
   });
 
-  it('is fetched at dock widths only, for the English full chart, and waited for with the result', () => {
+  it('is fetched for the English full chart only, and waited for with the result', () => {
     expect(calculator).toContain("const loadChartReveal = createModuleLoader(() => import('./ChartReveal'));");
-    expect(calculator).toContain("mode === 'full' && showsEnglishInterpretation && globalThis.matchMedia?.('(width < 920px)').matches");
+    expect(calculator).toMatch(/const revealReady = mode === 'full' && showsEnglishInterpretation\s*\? loadChartReveal\(\)\.catch\(\(\) => null\)/u);
     expect(css).toMatch(/^\.chart-reveal \{ display: none; \}$/mu);
     // Its sheet comes with the island, so no other calculator page fetches it,
     // and no import suffix stops the esbuild drives from reading their inputs.

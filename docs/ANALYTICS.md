@@ -45,6 +45,21 @@ and deletes the salt every 24 hours, and cannot link the identifier across
 days or sites. Zodiacs.org and Growth OS must never receive that identifier or
 use analytics to construct visitor journeys.
 
+With each view or event Plausible keeps the page address, the date and time, the
+country, region and city it works out from the IP address, and the device type,
+operating system and browser, with versions, that it reads from the User-Agent,
+for as long as the subscription is active. Its script also sends, with the
+canonical page address, how far down the page was scrolled and the time spent on
+it. Its own counts of forms sent, outside links opened and files downloaded are
+switched off in the loader, because they are not in the event list below.
+Keeping these details widens the boundary accepted on 2026-08-01, which named
+only the daily identifier. The six Privacy pages say what is kept
+(owner-approved on 2026-12-22: "yes, use the recommended Privacy wording").
+Five older sentences, on the event pages, `/vedic-signs/` and the tarot draw,
+said that nothing is sent, uploaded or saved, on pages that count their views.
+They now name what is not: your question, your birth details and your cards
+(owner-approved on 2026-12-22: "Yes, reword all three").
+
 This is a disclosed exception for ephemeral aggregate counting, not a claim
 that analytics involves no IP processing. It remains acceptable only while:
 
@@ -83,9 +98,41 @@ Boundary, in the same terms as the Plausible decision above:
   referring site URL (`r`) to its origin only (`https://example.com/`, removing
   external paths, query strings, and fragments; same-origin referrers and
   uninspectable payloads are dropped);
+- a page that can show a saved chart (`accountSurface`: the home page, Today,
+  the birth chart, the Horoscopes hub and daily sign pages, transits, Moon and
+  rising sign, the pair pages, solar and lunar return and the others
+  `tests/analytics-account-surfaces.test.ts` finds) runs no analytics script
+  while account sync v2 is on. In any language the layout sends one page view
+  itself to `/_vercel/insights/view`: the path, any external referring origin
+  and the version of Vercel's script whose format it follows, exactly what the
+  loader above lets that script send. No code from Vercel runs there, and
+  Plausible and its events stay off. Private surfaces send nothing. A page that
+  cannot show a saved chart, such as `/es/today/`, keeps the loader above. A
+  tab that Guide marked private sends nothing either;
+  Guide marks a tab when it opens on a page that runs an analytics script, so
+  opening it on one of these pages does not.
+  `scripts/check-dist.mjs` fails a flag-on build in which Home, Today, the
+  birth chart or Horoscopes has no page view, any page would be counted twice,
+  a noindex page sends a view of its own, or, while account sync v2 is on, a
+  translation is counted and its English page is not, or the other way round.
+  It also fails when a page that sends its own view says that nothing leaves the
+  device or that everything stays in the browser: say that the reader's details
+  stay there, or that everything is calculated there. Approved by the owner:
+  Home, Today, the birth chart and Horoscopes on 2026-12-19, and the whole
+  English group, 116 pages that day, on 2026-12-21 ("Count all 116"), and on
+  2026-12-22 the translations, 390 pages in Spanish, French, Italian,
+  Portuguese and Russian that day, and later languages from their release
+  ("Yes, and fix Privacy").
+  Proposal A in `docs/growth/records/2026/GROWTH-2026-11-16-eight-tests.md`
+  listed a narrower exclusion as its option (c), for a privacy review;
 - Vercel identifies a visitor for same-day deduplication with a hash derived
   from the request (IP address and User-Agent) that is discarded after the
   day; no cookie, no persistent identifier, no cross-site identifier;
+- with each view Vercel may store the date and time, the country, region and
+  city, the device type, and the operating system and browser with their
+  versions (https://vercel.com/docs/analytics/privacy-policy, read
+  2026-12-22); the six Privacy pages say so (owner-approved on 2026-12-22:
+  "yes, use the recommended Privacy wording");
 - the embeds stay analytics-free (`scripts/verify-widgets.mjs` rejects a
   Vercel insights loader as it rejects Plausible).
 

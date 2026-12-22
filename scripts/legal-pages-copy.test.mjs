@@ -211,13 +211,13 @@ describe('the English legal pages approved on 20 November 2026', () => {
     expect(lede).not.toMatch(/[–—]/u);
   });
 
-  it('dates the sales pause disclosures and both sitemap entries together', async () => {
+  it('dates both pages and their sitemap entries together', async () => {
     const termsSource = await read('src/pages/terms/index.astro');
     expect(termsSource, 'src/pages/terms/index.astro').toContain("const updated = '16 December 2026'");
     expect(termsSource, 'src/pages/terms/index.astro').toContain("const modifiedAt = '2026-12-16T00:00:00.000Z'");
     const privacySource = await read('src/pages/privacy/index.astro');
-    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const updated = '16 December 2026'");
-    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const modifiedAt = '2026-12-16T00:00:00.000Z'");
+    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const updated = '22 December 2026'");
+    expect(privacySource, 'src/pages/privacy/index.astro').toContain("const modifiedAt = '2026-12-22T00:00:00.000Z'");
     // The sitemap's later entries win: each page's last entry is its date, and the earlier ones stay.
     const sitemap = await read('src/pages/sitemap.xml.ts');
     expect(sitemap, '/terms/').toContain("['/terms/', '2026-11-20'] as const,");
@@ -227,7 +227,7 @@ describe('the English legal pages approved on 20 November 2026', () => {
     expect(sitemap, '/privacy/').toContain("['/privacy/', '2026-11-28'] as const,");
     expect(sitemap, '/privacy/').toContain("['/privacy/', '2026-12-07'] as const,");
     expect(sitemap, '/privacy/').toContain("['/privacy/', '2026-12-08'] as const,");
-    const privacy = "['/privacy/', '2026-12-16'] as const,";
+    const privacy = "['/privacy/', '2026-12-22'] as const,";
     expect(sitemap, '/privacy/').toContain(privacy);
     expect(sitemap.lastIndexOf("['/privacy/', '"), '/privacy/').toBe(sitemap.indexOf(privacy));
   });
@@ -256,19 +256,32 @@ describe('the English legal pages approved on 20 November 2026', () => {
 });
 
 describe('the translated privacy pages revised on 20 November 2026', () => {
-  // All five pages are dated 10 December 2026 for their translation of the owner-approved sentence on the two signs
-  // this browser remembers.
+  // All five pages are dated 22 December 2026, the day they named what each page counter keeps with a view.
   const LOCALES = [
     // locale, printed date, dateModified, flag-on analytics sentence start, flag-off sentence start
-    ['es', '10 de diciembre de 2026', '2026-12-10', 'Las páginas de la calculadora de carta natal y de la calculadora de compatibilidad no cargan', 'La página de la calculadora de compatibilidad no carga'],
-    ['fr', '10 décembre 2026', '2026-12-10', 'Les pages du calculateur de thème natal et du calculateur de compatibilité ne chargent', 'La page du calculateur de compatibilité ne charge'],
-    ['it', '10 dicembre 2026', '2026-12-10', 'Le pagine del calcolatore del tema natale e del calcolatore di compatibilità non caricano', 'La pagina del calcolatore di compatibilità non carica'],
-    ['pt', '10 de dezembro de 2026', '2026-12-10', 'As páginas da calculadora de mapa astral e da calculadora de compatibilidade não carregam', 'A página da calculadora de compatibilidade não carrega'],
-    ['ru', '10 декабря 2026 года', '2026-12-10', 'Страницы калькулятора натальной карты и калькулятора совместимости не загружают', 'Страница калькулятора совместимости не загружает'],
+    ['es', '22 de diciembre de 2026', '2026-12-22', 'Las páginas de la calculadora de carta natal y de la calculadora de compatibilidad no cargan', 'La página de la calculadora de compatibilidad no carga'],
+    ['fr', '22 décembre 2026', '2026-12-22', 'Les pages du calculateur de thème natal et du calculateur de compatibilité ne chargent', 'La page du calculateur de compatibilité ne charge'],
+    ['it', '22 dicembre 2026', '2026-12-22', 'Le pagine del calcolatore del tema natale e del calcolatore di compatibilità non caricano', 'La pagina del calcolatore di compatibilità non carica'],
+    ['pt', '22 de dezembro de 2026', '2026-12-22', 'As páginas da calculadora de mapa astral e da calculadora de compatibilidade não carregam', 'A página da calculadora de compatibilidade não carrega'],
+    ['ru', '22 декабря 2026 года', '2026-12-22', 'Страницы калькулятора натальной карты и калькулятора совместимости не загружают', 'Страница калькулятора совместимости не загружает'],
   ];
 
   it('covers every translated privacy page', () => {
     expect(LOCALIZED_PRIVACY_PATHS).toEqual(LOCALES.map(([locale]) => `/${locale}/privacy/`));
+  });
+
+  // In every language the pages that can show a saved chart send their own page view (docs/ANALYTICS.md), so a
+  // translation that promised no analytics script of any kind there would be untrue.
+  it.each([
+    ['es', 'no cargan ningún script de analítica de terceros', 'Ningún script de analítica de terceros se ejecuta'],
+    ['fr', 'ne chargent aucun script d’analyse d’audience tiers', 'Aucun script d’analyse tiers ne s’exécute'],
+    ['it', 'non caricano alcuno script di analisi di terze parti', 'Nessuno script di analisi di terze parti viene eseguito'],
+    ['pt', 'não carregam nenhum script de terceiros para análise de uso', 'Nenhum script de análise de terceiros é executado'],
+    ['ru', 'не загружают сторонний скрипт аналитики', 'Сторонний скрипт аналитики не запускается'],
+  ])('says "third-party" in both analytics sentences, as the English page does (%s)', async (locale, calculators, savedCharts) => {
+    const source = normalizeLegalHtml(analyticsBranch(await read(`src/pages/${locale}/privacy/index.astro`), true));
+    expect(source).toContain(calculators);
+    expect(source).toContain(savedCharts);
   });
 
   for (const [locale, updated, modified, flagOn, flagOff] of LOCALES) {
@@ -326,13 +339,45 @@ describe('the translated privacy pages revised on 20 November 2026', () => {
     // The day all five were approved, 28 November 2026, stays on record before the later block.
     const approved = "...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']\n    .map((loc) => [loc, '2026-11-28'] as const),";
     expect(evergreen).toContain(approved);
-    // The later entries of the evergreen map win, so the day they translated the sentence on the two remembered
-    // signs, 10 December 2026, must be the last entry that names each page.
-    const entry = "...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']\n    .map((loc) => [loc, '2026-12-10'] as const),";
+    // The later entries of the evergreen map win, so the day their analytics sentences took "third-party",
+    // 21 December 2026, stays on record too. The day they named what each page counter keeps with a view must be
+    // the last entry that names each page.
+    expect(evergreen).toContain(approved.replace('2026-11-28', '2026-12-21'));
+    const entry = "...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']\n    .map((loc) => [loc, '2026-12-22'] as const),";
     expect(evergreen).toContain(entry);
     expect(evergreen.indexOf(entry)).toBeGreaterThan(evergreen.indexOf(approved));
     for (const loc of LOCALIZED_PRIVACY_PATHS) {
       expect(evergreen.lastIndexOf(`'${loc}'`), loc).toBe(evergreen.indexOf(entry) + entry.indexOf(`'${loc}'`));
+    }
+  });
+
+  // The owner approved these words on 2026-12-22 ("yes, use the recommended Privacy wording"). Sources, read on 2026-12-22:
+  // https://plausible.io/data-policy and https://vercel.com/docs/analytics/privacy-policy.
+  it('names what each page counter keeps with a view on all six privacy pages', async () => {
+    for (const [file, plausible, vercel] of [
+      ['src/pages/privacy/index.astro',
+        "With each view or event, Plausible keeps the page it happened on, the date and time, an approximate location worked out from the IP address (country, region and city), the device type, the operating system and the browser, with version numbers. It also keeps how far down the page you scroll and how long you spend on it. It groups the pages of one visit together and keeps these records for as long as we use the service.",
+        "With each view it can also keep the date and time, an approximate location (country, region and city), the device type, the operating system and the browser, with version numbers."],
+      ['src/pages/es/privacy/index.astro',
+        "Con cada visita a una página y cada evento, Plausible guarda la ruta de la página, la fecha y la hora, una ubicación aproximada deducida de la dirección IP (país, región y ciudad), el tipo de dispositivo, el sistema operativo y el navegador, con sus versiones. También guarda hasta dónde bajas en la página y cuánto tiempo pasas en ella. Agrupa las páginas de una misma visita y conserva estos registros mientras usemos el servicio.",
+        "Con cada visita a una página también puede guardar la fecha y la hora, una ubicación aproximada (país, región y ciudad), el tipo de dispositivo, el sistema operativo y el navegador, con sus versiones."],
+      ['src/pages/fr/privacy/index.astro',
+        "À chaque page vue et à chaque événement, Plausible conserve la page concernée, la date et l’heure, une localisation approximative déduite de l’adresse IP (pays, région et ville), le type d’appareil, le système d’exploitation et le navigateur, avec leurs versions. Il enregistre aussi jusqu’où tu fais défiler la page et combien de temps tu y passes. Il regroupe les pages d’une même visite et conserve ces données tant que nous utilisons le service.",
+        "À chaque page vue, il peut aussi conserver la date et l’heure, une localisation approximative (pays, région et ville), le type d’appareil, le système d’exploitation et le navigateur, avec leurs versions."],
+      ['src/pages/it/privacy/index.astro',
+        "Per ogni visualizzazione di pagina e per ogni evento, Plausible conserva la pagina interessata, la data e l’ora, una posizione approssimativa ricavata dall’indirizzo IP (Paese, regione e città), il tipo di dispositivo, il sistema operativo e il browser, con le relative versioni. Registra anche fino a che punto scorri la pagina e quanto tempo ci passi. Raggruppa le pagine di una stessa visita e conserva questi dati finché usiamo il servizio.",
+        "Per ogni visualizzazione può conservare anche la data e l’ora, una posizione approssimativa (Paese, regione e città), il tipo di dispositivo, il sistema operativo e il browser, con le relative versioni."],
+      ['src/pages/pt/privacy/index.astro',
+        "A cada visualização de página e a cada evento, o Plausible guarda o caminho da página, a data e a hora, uma localização aproximada obtida a partir do endereço IP (país, região e cidade), o tipo de dispositivo, o sistema operacional e o navegador, com suas versões. Também guarda até onde você rola a página e quanto tempo passa nela. Agrupa as páginas de uma mesma visita e mantém esses registros enquanto usarmos o serviço.",
+        "A cada visualização, ele também pode guardar a data e a hora, uma localização aproximada (país, região e cidade), o tipo de dispositivo, o sistema operacional e o navegador, com suas versões."],
+      ['src/pages/ru/privacy/index.astro',
+        "Для каждого просмотра и каждого события Plausible сохраняет путь страницы, дату и время, примерное местоположение по IP-адресу (страну, регион и город), тип устройства, операционную систему и браузер с номерами версий. Он также записывает, до какого места вы прокручиваете страницу и сколько времени на ней проводите. Он группирует просмотры одного посещения и хранит эти записи, пока мы пользуемся этим сервисом.",
+        "Для каждого просмотра он также может сохранять дату и время, примерное местоположение (страну, регион и город), тип устройства, операционную систему и браузер с номерами версий."],
+    ]) {
+      const source = await read(file);
+      const flagged = source.indexOf('{webAnalyticsEnabled && (');
+      expect(normalizeLegalHtml(source.slice(0, flagged)), file).toContain(normalizeLegalHtml(plausible));
+      expect(normalizeLegalHtml(source.slice(flagged, source.indexOf(')}', source.indexOf('</p>', flagged)))), file).toContain(normalizeLegalHtml(vercel));
     }
   });
 

@@ -73,7 +73,7 @@ const deferredStyleLoader = `<script data-zdx-deferred-style-loader>
       var schedule = function () { fallback = setTimeout(activate, 200); };
       if (document.readyState === 'complete') schedule();
       else window.addEventListener('load', schedule, { once: true });
-      if (/(?:^|[&#])(?:p|c|practice)=/.test(window.location.hash)) activate();
+      if (/(?:^|[&#])(?:p|c|h|profileChartId)=/.test(window.location.hash)) activate();
     })();
   </script>`;
 const signs = [

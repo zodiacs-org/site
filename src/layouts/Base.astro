@@ -55,8 +55,13 @@ interface Props {
   inlineCriticalCss?: boolean;
   /** Use optional font aliases so a cold font can never shift this page. */
   stableTypography?: boolean;
-  /** Use metric-matched local faces for route content. */
-  localTypography?: boolean;
+  /**
+   * Use metric-matched local faces for route content. With 'phones', only for
+   * a first visit on a phone, where the site's own faces would hold up the
+   * picture the page opens with: a wide screen has them in time, and on a
+   * later visit they are already in the browser.
+   */
+  localTypography?: boolean | 'phones';
   /** Keep shared chrome faces optional when nonessential font preloads are omitted. */
   stableChromeTypography?: boolean;
   /** Keep shared chrome on the local tier and omit font preloads for a cold-load gate. */
@@ -149,6 +154,14 @@ const plausibleEnabled = Boolean(
 const webAnalyticsEnabled = Boolean(
   vercelWebAnalyticsFlag(import.meta.env) && (!props.noindex || props.analyticsOnNoindex) && !analyticsExcluded,
 );
+// An accountSurface page runs no analytics script (above), so nothing there
+// counts it. The page sends one view itself to the same Vercel counter, in any
+// language: its path and any outside referring site, with no Vercel code on the
+// page (docs/ANALYTICS.md). Private surfaces and noindex pages send nothing.
+const scriptlessPageViewEnabled = Boolean(
+  vercelWebAnalyticsFlag(import.meta.env) && accountSyncV2Enabled && props.accountSurface
+  && !props.privateSurface && !props.noindex,
+);
 // With account sync v2, only the profile pages and the two main calculators
 // hydrate the access bootstrap at load. Every other page carries the small
 // presence loader, which imports the same bootstrap only for a visitor who
@@ -194,6 +207,18 @@ const rtlDocumentDirection = (direction: 'ltr' | 'rtl') => direction === 'rtl' ?
         }
       } catch (e) {}
     </script>
+    {props.localTypography === 'phones' && (
+      <script is:inline>
+        // A wide screen always gets the site's own faces, a moment late if need be: its opening is set from the left in
+        // boxes that keep their size, so nothing moves. On a phone they are used once the worker that keeps them has
+        // taken the page over, from the second visit on, and otherwise the local ones stay.
+        (function (root) {
+          var wide = matchMedia('(min-width: 919.51px)').matches;
+          if (wide) root.removeAttribute('data-stable-typography');
+          if (wide || (navigator.serviceWorker && navigator.serviceWorker.controller)) root.removeAttribute('data-local-typography');
+        })(document.documentElement);
+      </script>
+    )}
     {props.editionDate && <EditionFreshnessGuard editionDate={props.editionDate} locale={locale} />}
     <script is:inline>
       // The footer's stylesheet loads late (see the loader after the footer).
@@ -267,7 +292,7 @@ const rtlDocumentDirection = (direction: 'ltr' | 'rtl') => direction === 'rtl' ?
             as="font"
             type="font/woff2"
             crossorigin
-            media={props.minimalNavFontPreloads ? '(min-width: 782px)' : undefined}
+            media={props.minimalNavFontPreloads || props.localTypography === 'phones' ? '(min-width: 782px)' : undefined}
           />
         )}
         <link
@@ -284,24 +309,33 @@ const rtlDocumentDirection = (direction: 'ltr' | 'rtl') => direction === 'rtl' ?
             as="font"
             type="font/woff2"
             crossorigin
-            media={props.minimalNavFontPreloads ? '(min-width: 782px)' : undefined}
+            media={props.minimalNavFontPreloads || props.localTypography === 'phones' ? '(min-width: 782px)' : undefined}
           />
         )}
-        {(props.preloadMonoFont || (props.minimalNavFontPreloads && props.stableChromeTypography)) && (
+        {props.localTypography === 'phones' && (
+          <link
+            rel="preload"
+            href="/fonts/eb-garamond-latin-400-italic.woff2"
+            as="font"
+            type="font/woff2"
+            crossorigin
+            media="(min-width: 919.51px)"
+          />
+        )}
+        {props.preloadMonoFont && (
           <link
             rel="preload"
             href="/fonts/jetbrains-mono-latin-wght-normal.woff2"
             as="font"
             type="font/woff2"
             crossorigin
-            media={props.preloadMonoFont ? undefined : '(min-width: 782px)'}
           />
         )}
       </>
     )}
-    <!-- Most routes let CSS discover the mono metadata face. Today keeps its
-         preload desktop-only; People profiles opt in at every width because
-         late font discovery extends their measured first-render path. -->
+    <!-- Most routes let CSS discover the mono metadata face. People profiles
+         opt in because late font discovery extends their measured
+         first-render path. -->
     <SEO {...props} />
     {(webMcpSearch || webMcpCalculator) && !props.noAssistant && (
       <script is:inline define:vars={{ webMcpSearch }}>
@@ -372,6 +406,10 @@ const rtlDocumentDirection = (direction: 'ltr' | 'rtl') => direction === 'rtl' ?
             };
             var options = {
               hashBasedRouting: false,
+              // Not in the approved event list (docs/ANALYTICS.md).
+              formSubmissions: false,
+              outboundLinks: false,
+              fileDownloads: false,
               transformRequest: function (payload) {
                 var canonical = document.querySelector('link[rel="canonical"]');
                 payload.u = canonical ? canonical.href : location.origin + location.pathname;
@@ -517,6 +555,35 @@ const rtlDocumentDirection = (direction: 'ltr' | 'rtl') => direction === 'rtl' ?
         })();
       </script>
     )}
+    {scriptlessPageViewEnabled && (
+      <script is:inline define:vars={{ guidePrivateSessionKey: GUIDE_PRIVATE_SESSION_KEY }}>
+        (function () {
+          try {
+            if (sessionStorage.getItem(guidePrivateSessionKey) === '1') return;
+          } catch (error) {}
+          // Vercel's own script skips automated browsers the same way.
+          if (navigator.webdriver || navigator.userAgent.indexOf('Headless') !== -1) return;
+          // The body its script (0.1.3) sends once the loader above has cleaned it.
+          var view = { o: location.origin + location.pathname, sv: '0.1.3' };
+          try {
+            var from = new URL(document.referrer);
+            // Its rule too: a referrer that names this host is left out.
+            if ((from.protocol === 'http:' || from.protocol === 'https:') && document.referrer.indexOf(location.host) === -1) view.r = from.origin + '/';
+          } catch (error) {}
+          try {
+            window.fetch('/_vercel/insights/view', {
+              method: 'POST',
+              keepalive: true,
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(view),
+              credentials: 'omit',
+              referrerPolicy: 'no-referrer',
+              redirect: 'error',
+            }).catch(function () {});
+          } catch (error) {}
+        })();
+      </script>
+    )}
     <slot name="head" />
   </head>
   <body>
@@ -629,6 +696,7 @@ const rtlDocumentDirection = (direction: 'ltr' | 'rtl') => direction === 'rtl' ?
            visible text never changes face and nothing a reader sees shifts. */
         (function upgradeBodyFace() {
           if (!('FontFace' in window) || !document.fonts || !('IntersectionObserver' in window)) return;
+          if (!document.documentElement.hasAttribute('data-local-typography')) return;
           var family = "'Instrument Sans Body', 'Instrument Sans Fallback', 'Instrument Sans Fallback Android', system-ui, -apple-system, sans-serif";
           // The home page's display serif is its own preloaded subset; other
           // pages on this tier fall back to Georgia and take EB Garamond too.

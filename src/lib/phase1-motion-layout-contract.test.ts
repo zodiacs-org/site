@@ -142,9 +142,8 @@ describe('Phase 1 layout and motion contract', () => {
     expect(fallback).toMatch(
       /active && dailyLine && hasInteracted \? \([\s\S]*?\) : \(\s*<div class="today-sign-readings" data-today-all-signs>/u,
     );
-    expect(page).toMatch(
-      /:root\[data-today-sun-sign\]\s*\{\s*scrollbar-gutter:\s*stable both-edges;\s*\}/u,
-    );
+    // A scrollbar from the first paint, for every visitor, so none arrives with a later part of the page.
+    expect(page).toContain('body { min-height: calc(100dvh + 1px); }');
     expect(page).toContain("document.documentElement.setAttribute('data-today-stream-pending', '');");
     expect(page).toMatch(
       /DOMContentLoaded[\s\S]*?requestAnimationFrame[\s\S]*?requestAnimationFrame[\s\S]*?removeAttribute\('data-today-stream-pending'\)/u,
@@ -162,12 +161,10 @@ describe('Phase 1 layout and motion contract', () => {
       source('pages/today/index.astro'),
       source('components/HoroscopeProgramPage.astro'),
     ]);
-    expect(today).toMatch(/\.today-reading__body\s*\{[^}]*display:\s*grid;[^}]*min-height:\s*326px;/u);
-    expect(today).toMatch(/@media \(max-width: 480px\)\s*\{\s*\.today-reading__body\s*\{\s*min-height:\s*488px;\s*\}/u);
+    // On a wide screen the picture's panel holds the reading's place from the first paint, whatever comes of it:
+    // the pending panel and the resolved one are the same box.
+    expect(today).toMatch(/\.focus-deck,\s*:root\[data-today-saved-chart\] \.focus-pending\s*\{[^}]*display:\s*grid;[^}]*min-height:\s*500px;/u);
     expect(today).toContain("data-living-chart-enabled={livingChartEnabled ? '' : undefined}");
-    expect(today).toMatch(
-      /\.today-page\[data-living-chart-enabled\] \.today-reading__body\s*\{\s*min-height:\s*570px;\s*\}/u,
-    );
     expect(today).toMatch(
       /\.today-page\[data-living-chart-enabled\] \.today-returning-chart-placeholder \.today-reading__head h3\s*\{[^}]*overflow:\s*hidden;[^}]*text-overflow:\s*ellipsis;[^}]*white-space:\s*nowrap;/u,
     );
@@ -271,13 +268,25 @@ describe('Phase 1 layout and motion contract', () => {
     expect(today).toMatch(/<Base\s+[\s\S]*?minimalNavFontPreloads/u);
     // After the first contentful paint (src/client-directives/painted.ts), so it cannot hold that up either.
     expect(today).toMatch(/<TodayBrief\s+[\s\S]*?client:painted/u);
-    const todayPageRule = today.match(/\.today-page\s*\{([^}]*)\}/u)?.[1] ?? '';
-    expect(todayPageRule).toContain(
-      "font-family: Arial, 'Liberation Sans', system-ui, -apple-system, sans-serif;",
+    const todayPageRule = today.match(/^ {2}\.today-page\s*\{([^}]*)\}/mu)?.[1] ?? '';
+    expect(todayPageRule).toContain('font-family: var(--today-face, var(--font-sans));');
+    expect(today).toContain(
+      ":root[data-local-typography] .today-page { --today-face: Arial, 'Liberation Sans', system-ui, -apple-system, sans-serif; }",
     );
-    expect(today).toMatch(/\.today-skyline \.skyticker \{ font-family: var\(--today-face\); \}/u);
-    expect(today).toMatch(/\.today-skyline \.skyticker__label \{[^}]*font-family: Georgia, 'Liberation Serif', 'Times New Roman', serif;/u);
     expect(todayPageRule).not.toContain('Fallback');
+    // The local faces are for a first visit on a phone. A wide screen, and every later visit, has the site's own.
+    for (const daily of [today, hub]) expect(daily).toMatch(/<Base\s+[\s\S]*?localTypography="phones"/u);
+    const tier = base.match(/props\.localTypography === 'phones' && \(\s*<script is:inline>([\s\S]*?)<\/script>/u)?.[1] ?? '';
+    const faces = (wide: boolean, kept: boolean) => {
+      const left = new Set(['data-stable-typography', 'data-local-typography']);
+      new Function('matchMedia', 'navigator', 'document', tier)(
+        () => ({ matches: wide }),
+        { serviceWorker: { controller: kept ? {} : null } },
+        { documentElement: { removeAttribute: (name: string) => left.delete(name) } },
+      );
+      return left.has('data-local-typography') ? 'local' : left.has('data-stable-typography') ? 'own, if there in time' : 'own';
+    };
+    expect([faces(false, false), faces(false, true), faces(true, false)]).toEqual(['local', 'own, if there in time', 'own']);
     for (const phase1Surface of [today, hub, program]) {
       expect(phase1Surface).toMatch(/<Base\s+[\s\S]*?stableTypography/u);
     }
@@ -301,9 +310,8 @@ describe('Phase 1 layout and motion contract', () => {
     expect(base).toContain('href="/fonts/eb-garamond-latin-400-normal.woff2"');
     expect(base).toContain('href="/fonts/eb-garamond-latin-500-normal.woff2"');
     expect(base).toContain('href="/fonts/jetbrains-mono-latin-wght-normal.woff2"');
-    expect(base).toContain("media={props.minimalNavFontPreloads ? '(min-width: 782px)' : undefined}");
-    expect(base).toContain('props.preloadMonoFont || (props.minimalNavFontPreloads && props.stableChromeTypography)');
-    expect(base).toContain("media={props.preloadMonoFont ? undefined : '(min-width: 782px)'}");
+    expect(base.match(/media=\{props\.minimalNavFontPreloads \|\| props\.localTypography === 'phones' \? '\(min-width: 782px\)' : undefined\}/gu)).toHaveLength(2);
+    expect(base).toMatch(/\{props\.preloadMonoFont && \(\s*<link\s+rel="preload"\s+href="\/fonts\/jetbrains-mono-latin-wght-normal\.woff2"/u);
     expect(routeTypography).not.toContain('--font-nav-');
     expect(nav).toMatch(/\.nav-wrap\s*\{[^}]*font-family:\s*var\(--font-nav-sans\);/u);
     expect(nav).toMatch(/\.mobile-menu\s*\{[^}]*font-family:\s*var\(--font-nav-sans\);/u);

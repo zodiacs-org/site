@@ -1,7 +1,7 @@
 /**
- * Lights the face of the Moon (public/assets/moon/face.webp, made by
+ * Lights the face of the Moon (public/assets/moon/, made by
  * scripts/build-moon-face.mjs) for any day of the month. The page is built
- * with its own day's Moon already lit by this code (src/pages/today/moon.webp.ts),
+ * with its own day's Moon already lit by this code (./moon-picture.ts),
  * and the browser runs the same code as a finger turns the days, so the first
  * picture and the moving one are the same Moon.
  *
@@ -14,6 +14,10 @@
 /** Three grey squares of this many pixels, one above the other: brightness, lean to the right, lean up. */
 export const FACE_SIZE = 640;
 export const FACE_URL = '/assets/moon/face.webp';
+/** The same Moon twice as fine, for the large one on the sharp screen of a computer. */
+export const FINE_SIZE = 1280;
+export const FINE_URL = '/assets/moon/face-1280.webp';
+export const FINE_MOON_MEDIA = 'screen and (min-width: 919.51px) and (min-resolution: 1.1dppx)';
 
 /** The light comes a little from above, as it does on a northern evening. */
 const TILT = -0.24;
@@ -41,15 +45,17 @@ export const litShare = (elongation) => (1 - Math.cos(elongation * RAD)) / 2;
 export const turnTo = (from, to) => ((to - from + 540) % 360) - 180;
 
 /**
- * The painter for a square picture, the face's own size or, with `shrink` 2,
- * half of it: it writes the Moon at an elongation into an RGBA buffer.
+ * The painter for a square picture, the face's own size or, with `shrink` 2
+ * or 4, a half or a quarter of it: it writes the Moon at an elongation into
+ * an RGBA buffer.
  * @param {ArrayLike<number>} grey the face's values, 0 to 255
  * @param {number} stride how far apart they are
- * @param {1 | 2} shrink
+ * @param {1 | 2 | 4} shrink
+ * @param {number} whole the face's own size
  * @returns {(into: Uint8ClampedArray, elongation: number) => void}
  */
-export function moonPainter(grey, stride, shrink = 1) {
-  const size = FACE_SIZE / shrink;
+export function moonPainter(grey, stride, shrink = 1, whole = FACE_SIZE) {
+  const size = whole / shrink;
   const unit = 2 / size;
 
   // Each ground's colour in full light, and by the light the Earth sends to the dark side.
@@ -79,9 +85,11 @@ export function moonPainter(grey, stride, shrink = 1) {
       const lean = step(0.12, 0.46, z) / 127.5;
       const sums = [0, 0, 0];
       for (let square = 0; square < 3; square += 1) {
-        const from = ((square * FACE_SIZE + y * shrink) * FACE_SIZE + x * shrink) * stride;
+        const from = ((square * whole + y * shrink) * whole + x * shrink) * stride;
+        // Of a smaller picture each point is the mean of four, spread over the ground it stands for.
+        const step = shrink / 2;
         sums[square] = shrink === 1 ? grey[from]
-          : (grey[from] + grey[from + stride] + grey[from + FACE_SIZE * stride] + grey[from + (FACE_SIZE + 1) * stride]) / 4;
+          : (grey[from] + grey[from + step * stride] + grey[from + step * whole * stride] + grey[from + step * (whole + 1) * stride]) / 4;
       }
       at[count] = (y * size + x) * 4;
       ink[count] = Math.round(sums[0]) * 6;
@@ -129,10 +137,14 @@ export function moonPainter(grey, stride, shrink = 1) {
 /**
  * The Moon on a canvas of the page. The face is fetched when the page is at
  * rest and read when a first finger asks, since reading it takes a moment.
- * Drawn at half size while it turns, whole at rest.
+ * Drawn smaller while it turns, whole at rest.
  * @param {HTMLCanvasElement} canvas
+ * @param {boolean} fine from the face twice as fine
  */
-export function moonOn(canvas) {
+export function moonOn(canvas, fine = false) {
+  const whole = fine ? FINE_SIZE : FACE_SIZE;
+  /** How long the last picture drawn on the move took, in milliseconds. */
+  let took = 0;
   /** @type {Promise<HTMLImageElement> | undefined} */
   let face;
   /** @type {Uint8ClampedArray | undefined} */
@@ -143,7 +155,7 @@ export function moonOn(canvas) {
     const image = new Image();
     image.onload = () => done(image);
     image.onerror = () => { face = undefined; fail(new Error('moon-face: the face was not fetched')); };
-    image.src = FACE_URL;
+    image.src = fine ? FINE_URL : FACE_URL;
   }));
   return {
     fetchFace,
@@ -151,8 +163,8 @@ export function moonOn(canvas) {
       if (grey) return;
       const image = await fetchFace();
       const sheet = document.createElement('canvas');
-      sheet.width = FACE_SIZE;
-      sheet.height = FACE_SIZE * 3;
+      sheet.width = whole;
+      sheet.height = whole * 3;
       const context = /** @type {CanvasRenderingContext2D} */ (sheet.getContext('2d', { willReadFrequently: true }));
       context.drawImage(image, 0, 0);
       grey ??= context.getImageData(0, 0, sheet.width, sheet.height).data;
@@ -162,13 +174,17 @@ export function moonOn(canvas) {
      * @param {number} from the elongation of the day before
      * @param {number} to the elongation of the day after
      * @param {number} part how far between them, 0 to 1
-     * @param {1 | 2} shrink
+     * @param {boolean} still whether it stands still, and is drawn whole
      */
-    draw(from, to, part, shrink) {
+    draw(from, to, part, still) {
       if (!grey) return false;
-      const size = FACE_SIZE / shrink;
-      const painter = painters[shrink] ??= { paint: moonPainter(grey, 4, shrink), image: new ImageData(size, size) };
+      // On the move the fine one is as large as the other whole, where the machine draws that well within a frame.
+      const shrink = still ? 1 : fine && took > 6 ? 4 : 2;
+      const size = whole / shrink;
+      const painter = painters[shrink] ??= { paint: moonPainter(grey, 4, shrink, whole), image: new ImageData(size, size) };
+      const started = performance.now();
       painter.paint(painter.image.data, from + turnTo(from, to) * part);
+      if (shrink === 2) took = took ? took * 0.7 + (performance.now() - started) * 0.3 : performance.now() - started;
       if (canvas.width !== size) canvas.width = canvas.height = size;
       /** @type {CanvasRenderingContext2D} */ (canvas.getContext('2d')).putImageData(painter.image, 0, 0);
       return true;

@@ -1,0 +1,36 @@
+---
+/**
+ * The hero's words once more, unseen, as the first thing in its frame.
+ *
+ * The hero stands its words on the bottom edge of the frame, and a browser
+ * draws the page while it is still coming in. So each line that came in late
+ * used to push the lines above it up: 37px on a slow phone. This copy gives
+ * the frame and the words their full height before the picture and the words
+ * themselves are there, so the words can fill their places from the top.
+ * Once the whole hero is in, the copy is gone from the page's layout.
+ *
+ * Its rules are in home-first-paint.css, and in localized-home.css for the
+ * translated homes. Each page hands the same words to this copy and to the
+ * hero. No links here: nothing in it is for a reader, a keyboard or a script.
+ */
+interface Props {
+  /** The hero's class prefix: the English home's, or the translated homes'. */
+  block: 'hero' | 'lhero';
+  title: string;
+  sub: string;
+  primary: string;
+  secondary: string;
+  trust: string;
+}
+
+const { block, title, sub, primary, secondary, trust } = Astro.props;
+---
+<div class={`${block}__measure`} aria-hidden="true">
+  <span class={`${block}__title`} data-label={title}></span>
+  <span class={`${block}__sub`} data-label={sub}></span>
+  <span class={`${block}__ctas`}>
+    <span class="btn btn--primary"><span data-label={primary}></span><span class="orb"></span></span>
+    <span class="btn btn--ghost"><span data-label={secondary}></span></span>
+  </span>
+  <span class={`${block}__trust`} data-label={trust}></span>
+</div>

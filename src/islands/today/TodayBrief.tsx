@@ -16,7 +16,7 @@ import { countFunnel } from '../../lib/funnel/count';
 
 type PushOptInModule = typeof import('../PushOptIn');
 type TransitsModule = typeof import('../../lib/transits') & typeof import('../../lib/today/contacts') & typeof import('./FocusDeck');
-type WeatherModule = typeof import('./TodayWeather');
+type WeatherModule = typeof import('./day-calendar');
 type LivingMomentCaptureModule = typeof import('../living-chart/LivingMomentCapture');
 type LivingSelfChartChooserModule = typeof import('../living-chart/LivingSelfChartChooser');
 type ForecastSnapshotFactory = typeof import('../../lib/living-chart/forecast-snapshot')['createLivingForecastSnapshot'];
@@ -85,7 +85,7 @@ interface Props {
   priorDays?: UpcomingSkyDay[];
   upcomingDays?: UpcomingSkyDay[];
   weatherSamples?: SkyWeatherSamples;
-  sunSignReadings: Record<string, { text: string; receipt: string; house?: number }>;
+  sunSignReadings: Record<string, { text: string; receipt: string; topic?: string }>;
   livingChartEnabled?: boolean;
   livingChartSyncEnabled?: boolean;
   generatorVersion: string;
@@ -180,8 +180,8 @@ export default function TodayBrief({
       import('../../lib/transits'),
       import('../../lib/today/contacts'),
       import('./FocusDeck'),
-      // The outlook is optional: if its chunk alone fails, the reading still resolves around its reserved box.
-      hasWeatherWindow ? import('./TodayWeather').catch(() => null) : null,
+      // The calendar reminder is optional: if its chunk alone fails, the reading still resolves without it.
+      hasWeatherWindow ? import('./day-calendar').catch(() => null) : null,
       refreshed,
     ])
       .then(([transits, contacts, deck, weather]) => {
@@ -284,10 +284,8 @@ export default function TodayBrief({
     () => Object.fromEntries(Object.entries(sunSignReadings).map(([sign, reading]) => [sign, reading.text])),
     [sunSignReadings],
   );
-  const sunSignHouses = useMemo(
-    () => Object.fromEntries(Object.entries(sunSignReadings).flatMap(([sign, reading]) => (
-      typeof reading.house === 'number' ? [[sign, reading.house]] : []
-    ))),
+  const sunSignTopics = useMemo(
+    () => Object.fromEntries(Object.entries(sunSignReadings).map(([sign, reading]) => [sign, reading.topic])),
     [sunSignReadings],
   );
   const snapshotCapturedAt = useMemo(
@@ -335,10 +333,6 @@ export default function TodayBrief({
     : null;
   const LivingMomentCapture = captureModule?.default;
   const LivingSelfChartChooser = chooserModule?.default;
-  const TodayWeather = weatherModule?.TodayWeather;
-  // The outlook keeps one fixed height from the first paint: an empty twin
-  // holds its place until the comparison resolves, and stays if it cannot.
-  const weatherPlaceholder = <div class="today-weather today-weather--placeholder" aria-hidden="true" />;
 
   return (
     <section
@@ -409,7 +403,6 @@ export default function TodayBrief({
                   </nav>
                 </div>
               </div>
-              {hasWeatherWindow && weatherPlaceholder}
               {livingChartEnabled && <LivingReflection />}
               {livingChartEnabled && (
                 <div class="living-moment-slot" aria-hidden="true">
@@ -451,7 +444,7 @@ export default function TodayBrief({
               selfChartUnselected={ready && !chart && profile.charts.length > 0}
               comparisonUnavailable={comparisonUnavailable}
               sunSignLines={publishedSunSignLines}
-              sunSignHouses={sunSignHouses}
+              sunSignTopics={sunSignTopics}
               editionDate={editionDate}
               about={about}
               cards={cards}
@@ -483,15 +476,6 @@ export default function TodayBrief({
               saveCalendar={weatherModule?.saveCalendarFile}
               notice={personalized.chart.birth?.timeKnown ? undefined : REFERENCE_NOTICE}
               />
-            <personalized.transits.ContactReading contacts={personalized.reading.contacts}
-              transitLine={personalized.transits.transitLine} chartSunSign={chartSunSign}
-              editionLabel={editionLabel} editionSunSignLines={editionSunSignLines}
-              visit={Boolean(visit)} livingChartEnabled={livingChartEnabled} />
-
-            {hasWeatherWindow && (TodayWeather && personalized.reading.weather?.days.length
-              ? <TodayWeather key={personalized.chart.id} weather={personalized.reading.weather} />
-              : weatherPlaceholder)}
-
             {!visit && livingChartEnabled && (
               <LivingReflection prompt={reflectionPrompt} />
             )}

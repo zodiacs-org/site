@@ -375,6 +375,14 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'loads the on-device visit handoff only on a personal navigation from the fixed local visit-navigation.js asset',
   }],
+  ["src/components/ChartOpening.astro", {
+    exprs: ["<script is:inline set:html={`(${markChartOpening.toString()})(${CHART_OPENING_LIMIT_MS});`}>"],
+    bindings: [
+      { name: 'markChartOpening', exact: ["import markChartOpening from '../lib/chart-opening'"] },
+      { name: 'CHART_OPENING_LIMIT_MS', exact: ["import CHART_OPENING_LIMIT_MS from '../lib/chart-opening'"] },
+    ],
+    reason: 'injects the reviewed DOM-only marker that keeps the place of a chart opening from a link; it reads the address and one session entry, sets one attribute and loads nothing',
+  }],
   ["src/components/EmailCaptureEnhancement.astro", {
     exprs: ["import(enhancementUrl)"],
     bindings: [
@@ -475,6 +483,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: [
       "<script is:inline set:html={PROFILE_ACCESS_HEAD_SCRIPT} />",
       "<script is:inline data-profile-access-loader set:html={accountAccessLoader} />",
+      "navigator.serviceWorker",
       "import('/assets/webmcp-register.js?v=calculators-1')",
       "document.createElement('script')",
       "document.createElement('script')",
@@ -484,7 +493,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'PROFILE_ACCESS_HEAD_SCRIPT', exact: ["import PROFILE_ACCESS_HEAD_SCRIPT from '../lib/account-v2/profile-access-page'"] },
       { name: 'accountAccessLoader', exact: ["const accountAccessLoader = accountSyncV2Enabled && !accountAccessEager\n  ? pageProfileAccessLoader(import.meta.env.DEV, import.meta.env.PUBLIC_SUPABASE_URL, props.path === '/')\n  : null"] },
     ],
-    reason: 'loads built /assets/webmcp-register.js (from src/lib/webmcp/register.ts), reviewed Plausible analytics, hardened /_vercel/insights/script.js web analytics, account-sync presence loader, and /sw.js service worker',
+    reason: 'loads built /assets/webmcp-register.js (from src/lib/webmcp/register.ts), reviewed Plausible analytics, hardened /_vercel/insights/script.js web analytics, account-sync presence loader, and /sw.js service worker, whose presence decides the typeface of a phone’s later visits',
   }],
   ["src/lib/assistant/guide-bootstrap.ts", {
     exprs: ["import(DRAWER_MODULE_HREF)"],

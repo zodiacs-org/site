@@ -21,8 +21,14 @@
  * what was calculated for the two dates' noons, apart from which parts of
  * the reading changed. It lies over the picture while closed, so it costs
  * the card no height.
+ *
+ * On a wide screen the same three passages are one spread beside the sign's
+ * painting, for a remembered sign and for one just picked
+ * (today-sign-spread.css): nothing to swipe, so no ticks, count, Next, ending
+ * or comparison, and a link to the sign's full horoscope.
  */
 import '../styles/today-exact-chart.css';
+import '../styles/today-sign-spread.css';
 import { signCardDialUrl, signCardFigureUrl } from '../lib/sign-card-glide.mjs';
 import { readingReason } from '../lib/today/reading-reason';
 import daily from '../data/daily.json';
@@ -111,10 +117,13 @@ const ringClass = (index: number) => [
                 : <span class="today-cards__planet today-cards__planet--glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={PLANET_GLYPH[section.planet.body] ?? ''} />{section.planet.title}</span>)}
               <span class="today-cards__confidence">{confidence}</span>
             </p>
-            {why ? (
-              <button class="today-cards__lead" type="button" data-why-lead aria-controls={`${id}-why`} aria-expanded="false">{lead}</button>
-            ) : <p class="today-cards__lead">{lead}</p>}
-            {rest && <p class="today-cards__rest">{rest}</p>}
+            {/* One room for the first sentence and the rest on a wide screen (today-sign-spread.css); a phone lays them out in the card. */}
+            <div class="today-cards__text">
+              {why ? (
+                <button class="today-cards__lead" type="button" data-why-lead aria-controls={`${id}-why`} aria-expanded="false">{lead}</button>
+              ) : <p class="today-cards__lead">{lead}</p>}
+              {rest && <p class="today-cards__rest">{rest}</p>}
+            </div>
             {changed && (
               <details class="card-since" name={`${id}-explanation`}>
                 <summary><span class="sr-only">What changed, </span><EditionText current={changed.since} dated={changed.span} editionDate={editionDate} /></summary>
@@ -152,6 +161,7 @@ const ringClass = (index: number) => [
               <button type="button" class="today-cards__go" data-today-cards-go aria-label={next ? `Next: ${next}` : 'Done'}>
                 {next ? 'Next' : 'Done'}<span class="today-cards__orb" aria-hidden="true">→</span>
               </button>
+              {!next && <a class="today-cards__full" href={`/horoscopes/${row.slug}/`}>Read the full {row.name} horoscope</a>}
             </p>
           </article>
         );

@@ -10,8 +10,8 @@ const accountSyncV2Enabled = isAccountSyncV2Enabled({
 });
 const weeklyDigestEnabled = weeklyDigestSignupEnabled();
 const webPushEnabled = import.meta.env.PUBLIC_WEB_PUSH_ENABLED === '1';
-const updated = '10 décembre 2026';
-const modifiedAt = '2026-12-10T00:00:00.000Z';
+const updated = '22 décembre 2026';
+const modifiedAt = '2026-12-22T00:00:00.000Z';
 
 const jsonLd = [
   {
@@ -78,7 +78,7 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
       {accountSyncV2Enabled ? (
         <p>
           Les pages du calculateur de thème natal et du calculateur de
-          compatibilité ne chargent aucun script d’analyse d’audience et
+          compatibilité ne chargent aucun script d’analyse d’audience tiers et
           n’envoient rien de ce que tu tapes à un autre service, sauf une adresse e-mail si tu choisis de t’inscrire. D’autres
           pages, comme la <a href="/fr/methodology/">page de méthodologie</a>,
           chargent Plausible, l’outil d’analyse d’audience du site, décrit dans
@@ -411,13 +411,21 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
         dériver un identifiant limité à ce site, cet appareil et ce jour.
         L’adresse IP et l’agent utilisateur bruts ne sont pas conservés ; le sel
         utilisé pour cet identifiant change et est supprimé toutes les
-        24 heures. Plausible ne reçoit ni données de naissance, ni adresse
+        24 heures.
+        À chaque page vue et à chaque événement, Plausible conserve la page
+        concernée, la date et l’heure, une localisation approximative déduite de
+        l’adresse IP (pays, région et ville), le type d’appareil, le système
+        d’exploitation et le navigateur, avec leurs versions. Il enregistre
+        aussi jusqu’où tu fais défiler la page et combien de temps tu y passes.
+        Il regroupe les pages d’une même visite et conserve ces données tant que
+        nous utilisons le service. Plausible ne reçoit ni données de naissance,
+        ni adresse
         publique, ni identifiant de thème, ni identifiant de compte connecté, ni
         liste exacte des signes détenus. Il ne reçoit pas non plus d’identifiant
         intersite. Les événements Aura ne contiennent que des catégories
         autorisées, comme un résultat et une tranche approximative du nombre de
         signes détenus ; de même, les autres événements enregistrent « un thème
-        a été enregistré », jamais à qui il appartient.{accountSyncV2Enabled ? ' Aucun script d’analyse ne s’exécute sur ta page de profil, sur la page de connexion, ni sur aucune page qui peut afficher un thème enregistré dans ton navigateur ou synchronisé avec ton compte, comme la page d’accueil, le thème natal ou les transits.' : ''}
+        a été enregistré », jamais à qui il appartient.{accountSyncV2Enabled ? ' Aucun script d’analyse tiers ne s’exécute sur ta page de profil, sur la page de connexion, ni sur aucune page qui peut afficher un thème enregistré dans ton navigateur ou synchronisé avec ton compte, comme la page d’accueil, le thème natal ou les transits.' : ''}
       </p>
       {webAnalyticsEnabled && (
         <p>
@@ -429,6 +437,10 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
           sein d’une même journée grâce à un hachage dérivé de la requête et
           supprimé après cette journée, et ne reçoit aucune des données
           d’événements décrites ci-dessus.
+          À chaque page vue, il peut aussi conserver la date et l’heure, une
+          localisation approximative (pays, région et ville), le type
+          d’appareil, le système d’exploitation et le navigateur, avec leurs
+          versions.
         </p>
       )}
 

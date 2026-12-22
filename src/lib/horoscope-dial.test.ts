@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import programData from '../data/horoscope-program.json';
-import { DIAL_STEP, DIAL_TOPICS, dialReading, dialStartCss, discAt, paintingAt } from './horoscope-dial';
+import { DIAL_STEP, DIAL_TOPICS, dialReading, dialStartCss, discAt, paintingAt, rowAt } from './horoscope-dial';
 import type { HoroscopeProgram } from './horoscope-program';
 import { SIGNS } from './signs';
 
@@ -46,8 +46,8 @@ describe('where the dial stands', () => {
       expect(css).toContain(`:root[data-your-sign="${sign.slug}"] .horo-dial:not([data-live]) [data-sign="${sign.slug}"]`);
     });
     expect(css).toContain(':root:not([data-your-sign]) .horo-dial:not([data-live]) [data-sign="cancer"]');
-    // Printed from a computer, the page keeps its list of all twelve.
-    expect(css.startsWith('@media screen and (max-width:919.5px){')).toBe(true);
+    // At every width of a screen; on paper the page keeps its list of all twelve.
+    expect(css.startsWith('@media screen{')).toBe(true);
   });
 
   it('puts each disc where the first paint has put it', () => {
@@ -63,6 +63,20 @@ describe('where the dial stands', () => {
     expect(component).toContain(`--x: calc((var(--i) - var(--at)) * ${DIAL_STEP});`);
     expect(component).toContain(`scrollLeft = ${DIAL_STEP} * slugs.indexOf(own || season)`);
     expect(component).toMatch(new RegExp(`\\.horo-dial__disc \\{[^}]*width: ${DIAL_STEP}px;`, 'u'));
+  });
+
+  it('raises the disc in use out of a wide screen’s row, where the first paint has raised it', () => {
+    expect(rowAt(0)).toEqual({ y: -15, scale: 1.52, opacity: 1 });
+    for (const away of [2.2, 3, 11]) expect(rowAt(away)).toEqual({ y: -0, scale: 1, opacity: 0.84 });
+    for (const away of [0.4, 1, 1.7]) {
+      expect(rowAt(-away)).toEqual(rowAt(away));
+      expect(rowAt(away).scale).toBeLessThan(rowAt(away - 0.3).scale);
+    }
+    // The same rise, written in CSS for the time before the script runs.
+    expect(component).toContain('--near: max(0, 1 - var(--away) / 2.2);');
+    expect(component).toContain('--part: calc(var(--near) * var(--near) * (3 - 2 * var(--near)));');
+    expect(component).toContain('opacity: calc(0.84 + 0.16 * var(--part));');
+    expect(component).toContain('transform: translateY(calc(var(--part) * -15px)) scale(calc(1 + 0.52 * var(--part)));');
   });
 
   it('brings the next painting up over a whole one, so the picture never goes dark between two signs', () => {
