@@ -1032,6 +1032,13 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ...['/es/transits/', '/fr/transits/', '/it/transits/', '/pt/transits/',
     '/fr/birth-chart/', '/it/birth-chart/', '/fr/rising-sign/', '/it/rising-sign/']
     .map((loc) => [loc, '2026-12-22'] as const),
+  // What each page counter keeps with a view, on all six privacy pages, and what is not sent on the numerology and
+  // Life Path pages, whose views are counted.
+  ['/privacy/', '2026-12-22'] as const,
+  ...['/es/privacy/', '/fr/privacy/', '/it/privacy/', '/pt/privacy/', '/ru/privacy/']
+    .map((loc) => [loc, '2026-12-22'] as const),
+  ['/numerology/', '2026-12-22'] as const,
+  ...LIFE_PATH_NUMBERS.map((n) => [`/numerology/life-path/${n}/`, '2026-12-22'] as const),
 ]);
 
 function getLastmod(loc: string): string {
@@ -1393,6 +1400,10 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   ]);
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_HERO_ART_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-11-30');
+  }
+  // The season pages' card note says that the card is not sent, since these pages' views are counted.
+  for (const url of [...urls, ...localizedUrls]) {
+    if (/^(\/(es|fr|it|pt))?\/seasons\/[a-z]+\/$/u.test(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-22');
   }
   // The chart twins pages' two wheels behind the headline (2026-12-03), in every language, in place of the crop of
   // the homepage film halfway down.

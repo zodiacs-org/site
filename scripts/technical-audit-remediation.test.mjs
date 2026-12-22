@@ -185,7 +185,7 @@ describe('technical audit remediation contracts', () => {
     // 2027 almanac's payment processor, each shown only while its switch is on, on 7 December, and the almanac's
     // January edition and its calendar file, shown in every build, on 8 December, and the owner-approved sentence
     // on the two signs this browser remembers on 10 December, then codes during a sales pause on 16 December.
-    expect(privacy).toContain("const modifiedAt = '2026-12-16T00:00:00.000Z'");
+    expect(privacy).toContain("const modifiedAt = '2026-12-22T00:00:00.000Z'");
     expect(sitemap).toContain("['/privacy/', '2026-11-11'] as const,");
     expect(sitemap).toContain("['/privacy/', '2026-11-13'] as const,");
     expect(sitemap).toContain("['/privacy/', '2026-11-22'] as const,");
@@ -194,7 +194,7 @@ describe('technical audit remediation contracts', () => {
     expect(sitemap).toContain("['/privacy/', '2026-12-07'] as const,");
     expect(sitemap).toContain("['/privacy/', '2026-12-08'] as const,");
     expect(sitemap).toContain("['/privacy/', '2026-12-10'] as const,");
-    expect(sitemap.lastIndexOf("['/privacy/', '")).toBe(sitemap.indexOf("['/privacy/', '2026-12-16'] as const,"));
+    expect(sitemap.lastIndexOf("['/privacy/', '")).toBe(sitemap.indexOf("['/privacy/', '2026-12-22'] as const,"));
     expect(sitemap).toContain("const ASSISTANT_REF_LASTMOD = '2026-10-14'");
     expect(sitemap).toContain("const MCP_HOST_LOGS_LASTMOD = '2026-10-09'");
     expect(sitemap).toContain("...MCP_HOST_LOGS_ROUTES.map((loc) => [loc, MCP_HOST_LOGS_LASTMOD] as const)");

@@ -1730,7 +1730,8 @@ requireExactSet(
 );
 // The calculator identifies each numerology reading as a separate tradition and gates the optional birth name behind the under-13 birth date check (2026-11-28).
 // Re-dated 2026-11-29: the photograph behind the headline took the number emblem's place (rendered content).
-if (!sitemapBlocksByPath.get('/numerology/')?.includes('<lastmod>2026-11-29</lastmod>')) {
+// Re-dated 2026-12-22: the answer on where a name and birth date go speaks of those details, since the page's views are counted.
+if (!sitemapBlocksByPath.get('/numerology/')?.includes('<lastmod>2026-12-22</lastmod>')) {
   fail('sitemap.xml: numerology modification date must match the reviewed source revision');
 }
 requireExactSet(

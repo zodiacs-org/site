@@ -104,7 +104,7 @@ export const SEASON_UI_FR: SeasonUi = {
   cardDownload: 'Télécharger',
   cardPreparing: 'Création de l’image…',
   cardError: 'Ce navigateur n’a pas pu dessiner l’image.',
-  cardPrivacy: 'Rien n’est envoyé nulle part tant que tu ne la partages pas.',
+  cardPrivacy: 'La carte n’est envoyée nulle part tant que tu ne la partages pas.',
   datesHeading: 'Année après année',
   datesLede: 'Les instants exacts où le Soleil entre dans le signe et en sort, en UTC. Les dates des signes qu’on cite d’habitude sont des moyennes ; le vrai passage bouge jusqu’à un jour d’une année à l’autre.',
   datesSeason: 'Saison',

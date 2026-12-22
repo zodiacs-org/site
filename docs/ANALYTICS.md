@@ -45,6 +45,17 @@ and deletes the salt every 24 hours, and cannot link the identifier across
 days or sites. Zodiacs.org and Growth OS must never receive that identifier or
 use analytics to construct visitor journeys.
 
+With each view or event Plausible keeps the page address, the date and time, the
+country, region and city it works out from the IP address, and the device type,
+operating system and browser, with versions, that it reads from the User-Agent,
+for as long as the subscription is active. Its script also sends, with the
+canonical page address, how far down the page was scrolled and the time spent on
+it. Its own counts of forms sent, outside links opened and files downloaded are
+switched off in the loader, because they are not in the event list below.
+Keeping these details widens the boundary accepted on 2026-08-01, which named
+only the daily identifier. The six Privacy pages say what is kept
+(owner-approved on 2026-12-22: "yes, use the recommended Privacy wording").
+
 This is a disclosed exception for ephemeral aggregate counting, not a claim
 that analytics involves no IP processing. It remains acceptable only while:
 
@@ -113,6 +124,11 @@ Boundary, in the same terms as the Plausible decision above:
 - Vercel identifies a visitor for same-day deduplication with a hash derived
   from the request (IP address and User-Agent) that is discarded after the
   day; no cookie, no persistent identifier, no cross-site identifier;
+- with each view Vercel may store the date and time, the country, region and
+  city, the device type, and the operating system and browser with their
+  versions (https://vercel.com/docs/analytics/privacy-policy, read
+  2026-12-22); the six Privacy pages say so (owner-approved on 2026-12-22:
+  "yes, use the recommended Privacy wording");
 - the embeds stay analytics-free (`scripts/verify-widgets.mjs` rejects a
   Vercel insights loader as it rejects Plausible).
 

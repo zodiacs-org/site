@@ -1,15 +1,19 @@
 {
   "version": 1,
-  "id": "translated-page-views-wording-68fb975d0646",
+  "id": "translated-page-views-and-privacy-wording-68fb975d0646",
   "baseCommit": "68fb975d0646ca06967f4765d77549356d5074cc",
   "protectedPaths": [
+    "src/pages/es/privacy/index.astro",
     "src/pages/es/transits/index.astro",
     "src/pages/fr/birth-chart/index.astro",
+    "src/pages/fr/privacy/index.astro",
     "src/pages/fr/rising-sign/index.astro",
     "src/pages/fr/transits/index.astro",
     "src/pages/it/birth-chart/index.astro",
+    "src/pages/it/privacy/index.astro",
     "src/pages/it/rising-sign/index.astro",
     "src/pages/it/transits/index.astro",
+    "src/pages/pt/privacy/index.astro",
     "src/pages/pt/transits/index.astro"
   ]
 }
