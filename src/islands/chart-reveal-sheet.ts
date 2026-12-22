@@ -1,6 +1,6 @@
 /**
- * The sheet of what a phone's birth chart opens with
- * (src/islands/ChartReveal.tsx). ChartReveal adds it to the page when it
+ * The sheet of the way into the chart reader: what a phone's birth chart
+ * opens with, and a wide screen's invitation (src/islands/ChartReveal.tsx). ChartReveal adds it to the page when it
  * first runs, which is before the result that holds it is drawn, so it is
  * styled from the frame it first paints in. As a page stylesheet it would be
  * fetched on every page that has the calculator. It is a string rather than
@@ -8,12 +8,25 @@
  * calculator with esbuild read every bundled input by its path, so they take
  * no Vite import suffix such as ?inline.
  *
- * With the bottom dock: from 920px the result is unchanged. Nothing here
- * animates (docs/MOTION.md: results never wait). The chart reader that its
- * first button opens has a sheet of its own (src/lib/chart-words/css.ts).
+ * The phone's part goes with the bottom dock. Nothing here animates
+ * (docs/MOTION.md: results never wait). The chart reader that its button
+ * opens has a sheet of its own (src/lib/chart-words/css.ts).
  */
 export const CHART_REVEAL_CSS = `
 .chart-reveal { display: none; }
+.chart-invite { display: none; }
+@media screen and (width >= 920px) {
+/* After the chart's title and any notices, before its big three. */
+.calc__result:has(.chart-reveal) > .chart-reveal { display: block; order: 1; }
+.calc__result:has(.chart-reveal) > :is(.calc__three, .calc__three ~ *) { order: 2; }
+.chart-glance, .chart-glance__tools { display: none; }
+.chart-invite { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 32px; padding: 28px 34px; border: 1px solid var(--hair-2); border-radius: 24px; background: var(--void-1); }
+.chart-invite h3 { margin: 0; color: var(--ink-0); font: 500 clamp(1.75rem, 2.7vw, 2.375rem)/1.08 var(--font-serif); letter-spacing: -.015em; text-wrap: balance; }
+.chart-invite p { max-width: 44ch; margin: 10px 0 22px; color: var(--ink-1); font-size: 1.0625rem; line-height: 1.5; text-wrap: pretty; }
+.chart-invite .calc__error { display: block; margin-top: 12px; }
+.chart-invite__preview { width: clamp(300px, 31vw, 400px); height: auto; }
+.chart-invite__preview text { fill: var(--ink-0); font: 500 18px var(--font-serif); }
+}
 @media (width < 920px) {
 .chart-reveal { display: block; margin: 0 0 8px; }
 /* The calculator owns the one interactive wheel. Do not draw a preview

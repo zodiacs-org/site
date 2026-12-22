@@ -259,7 +259,8 @@ try {
       check('first ordinary unsaved chart records progress without showing the install card',
         await page.locator('[data-pwa-install]').count() === 0
           && await page.locator('[data-save-chart]').count() === 1
-          && await page.locator('[data-first-reading-prompt]').count() === 1);
+          && await page.locator('[data-chart-words-invite]').isVisible()
+          && await page.locator('[data-first-reading-prompt]').count() === 0);
 
       await computeAgain(page);
       await page.waitForFunction((key) => localStorage.getItem(key) === '2', COMPUTE_COUNT_KEY, { timeout: TIMEOUT });
