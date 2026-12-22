@@ -355,20 +355,23 @@ everything here moves because the reader moved it.
 By the site owner's request (18 December 2026), a phone reads a birth chart
 by turning it: "Read it in plain words" opens the wheel and its cards as one
 full-screen reader. Everything in it moves because the reader moved it, the
-opening aside, and the page under it never moves.
+opening aside, and the page under it never moves. From 920px "Start reading"
+opens the same reader laid out for a wide screen: the whole chart stands
+still at the left, and its card beside it.
 
 | Part | Rule |
 | --- | --- |
-| Where | The dialog that the first button of a phone's birth chart opens (`/birth-chart/`, English, below 920px). Nothing on the page itself moves, before or after. |
+| Where | The dialog that the first button of a phone's birth chart opens, and the invitation between a wide screen's chart title and its big three (`/birth-chart/`, English). Nothing on the page itself moves, before or after. |
 | The opening | Once for each chart. The chart stands for 360 ms the way astrologers write it; then its symbols, places and signs turn to plain words, once round the wheel, in 1.45 s; then the wheel comes close until its first slice hangs over the first card, in 950 ms. One pass, then still. A tap anywhere goes straight to the card. Opening the reader again carries on where it was left, without this. |
 | The wheel and the cards | The cards are a row that scrolls natively and snaps card by card; the wheel turns with that scroll, so it is never ahead of the finger or behind it. A symbol further away is reached by the shorter way round in 620 ms, and the cards change under it. Between a card and the whole chart the wheel moves in or out in 950 ms. |
+| On a wide screen | The wheel does not turn and every symbol keeps its place; the one being read grows. A light moves from slice to slice the shorter way in 620 ms, and over a chart's own houses it takes the width of the symbol's house on the way. A line draws itself from the symbol (240 ms), then round the rim into the card (620 ms, 160 ms later), once for each card. The cards slide in their own frame beside the chart. |
 | A card | Turns over when tapped, in 680 ms, changing sides when it is edge on (40% of the way), and back a fifth faster. The answer stands still from the moment it faces the reader. |
 | Simple and Advanced | The words change places in 320 ms, all at once; when a card is open its line fades in over 300 ms. The same symbols stay where they are. |
 | The dialog | Fades in over 180 ms, and closes at once. |
-| What changes | `transform` and `opacity`, on the compositor where the browser allows it. Symbols and words stay upright as the wheel turns. No loop, glow, bounce, sound or vibration. |
+| What changes | `transform` and `opacity`, on the compositor where the browser allows it, and on a wide screen the drawing of one thin line. Symbols and words stay upright as the wheel turns. No loop, glow, bounce, sound or vibration. |
 | Reduced motion | The reader opens on the first card, and everything changes in place. |
 | Read aloud | Each card is a labelled group with its own buttons, the cards off screen are inert, and what a tap changed is said in one polite status line. Left and right arrow keys move between cards, and Escape goes back to the whole chart, then to the page. |
-| Code | `src/lib/chart-words/reader.ts` (behaviour), `css.ts` (the sheet), `wheel.ts` (the geometry, held by `wheel.test.ts`), `sheet.ts` (the dialog), opened by `src/islands/ChartReveal.tsx`, which fetches all of it when its button is pressed. |
+| Code | `src/lib/chart-words/reader.ts` (behaviour), `css.ts` (the sheet), `wheel.ts` (the geometry, held by `wheel.test.ts`), `wire.ts` (where things stand on a wide screen, and the line, held by `wire.test.ts`), `sheet.ts` (the dialog), opened by `src/islands/ChartReveal.tsx`, which fetches all of it when one of its buttons is pressed. |
 
 ## The sign dial
 
