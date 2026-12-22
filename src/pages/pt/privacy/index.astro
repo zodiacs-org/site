@@ -10,8 +10,8 @@ const accountSyncV2Enabled = isAccountSyncV2Enabled({
 });
 const weeklyDigestEnabled = weeklyDigestSignupEnabled();
 const webPushEnabled = import.meta.env.PUBLIC_WEB_PUSH_ENABLED === '1';
-const updated = '21 de dezembro de 2026';
-const modifiedAt = '2026-12-21T00:00:00.000Z';
+const updated = '22 de dezembro de 2026';
+const modifiedAt = '2026-12-22T00:00:00.000Z';
 
 const jsonLd = [
   {
@@ -403,7 +403,14 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
         brevemente o endereço IP e o agente do usuário para derivar um
         identificador limitado a este site, dispositivo e dia. O IP e o agente
         do usuário originais não são armazenados; o sal usado nesse
-        identificador é trocado e apagado a cada 24 horas. O Plausible não
+        identificador é trocado e apagado a cada 24 horas.
+        A cada visualização de página e a cada evento, o Plausible guarda o
+        caminho da página, a data e a hora, uma localização aproximada obtida a
+        partir do endereço IP (país, região e cidade), o tipo de dispositivo, o
+        sistema operacional e o navegador, com suas versões. Também guarda até
+        onde você rola a página e quanto tempo passa nela. Agrupa as páginas de
+        uma mesma visita e mantém esses registros enquanto usarmos o serviço. O
+        Plausible não
         recebe dados de nascimento, endereço público, identificador de mapa,
         identificador de conta conectada nem a lista exata dos signos que um
         endereço detém. Também não recebe nenhum identificador entre sites.
@@ -422,6 +429,9 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
           mesmo dia por meio de um hash derivado da solicitação e descartado
           depois desse dia, e não recebe nenhum dos dados de eventos descritos
           acima.
+          A cada visualização, ele também pode guardar a data e a hora, uma
+          localização aproximada (país, região e cidade), o tipo de dispositivo,
+          o sistema operacional e o navegador, com suas versões.
         </p>
       )}
 
