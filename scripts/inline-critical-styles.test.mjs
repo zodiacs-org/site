@@ -424,13 +424,17 @@ describe('deferred font loader', () => {
     expect(h.events.has('pointerdown')).toBe(false);
   });
 
-  // Learn's practice link goes straight to an exercise far down the page, so
-  // what the held stylesheets change above it has to come before the chart.
+  // These links draw a chart as soon as it is computed, and Learn's goes on to
+  // an exercise far down the page, so what the held stylesheets lay out has to
+  // come first.
+  const savedChart = (options) => profileChartHandoffFragment('c5c1e710-ae43-4f98-a27c-2976aaf4a5de', options);
   it.each([
-    ['starts at once for the practice link from Learn', { practice: true }, 2],
-    ['still waits for any other link to a saved chart', {}, 0],
-  ])('%s', async (_label, options, started) => {
-    const h = await harness({ hash: `#${profileChartHandoffFragment('c5c1e710-ae43-4f98-a27c-2976aaf4a5de', options)}` });
+    ['starts at once for a link to a saved chart', savedChart(), 2],
+    ['starts at once for the practice link from Learn', savedChart({ practice: true }), 2],
+    ['starts at once for a chart from another tool', `h=${'0'.repeat(32)}`, 2],
+    ['still waits for the reader’s own details, to edit', 'edit-details', 0],
+  ])('%s', async (_label, fragment, started) => {
+    const h = await harness({ hash: `#${fragment}` });
     expect(h.loads).toHaveLength(started);
     h.events.get('load')();
     h.timers[0].fn();
