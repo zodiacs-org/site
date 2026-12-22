@@ -391,8 +391,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const { default: Wheel, LayerChips, BirthTimeWindowEntry, SignChip, AspectGlyph } = wheelViews ?? {};
   const [RingTurn, setRingTurn] = useState<Awaited<ReturnType<typeof loadRingTurn>> | null>(null);
   const [mirror, setMirror] = useState<Awaited<ReturnType<typeof loadChartMirror>> | null>(null);
-  // A desktop calculation can move into a narrower tab or split view.
-  // Keep the same chart and wheel when the placement controls arrive.
+  // The way into the chart reader, on every width. On a phone it also brings the placement controls, which
+  // drive the wheel; a wide window can become a narrow tab or split view with the same chart and wheel.
   const [reveal, setReveal] = useState<Awaited<ReturnType<typeof loadChartReveal>> | null>(null);
   const [Practice, setPractice] = useState<ReadingPathProps['Practice']>();
   const [phoneWidth, setPhoneWidth] = useState(() => globalThis.matchMedia?.('(width < 920px)').matches ?? false);
@@ -402,6 +402,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     if (!media) return;
     const load = () => {
       setPhoneWidth(media.matches);
+      // A wide result that is already drawn without it stays as it is: the invitation would push the big three down.
       if (media.matches && !reveal) void loadChartReveal().then(setReveal, () => {});
     };
     load();
@@ -1208,9 +1209,9 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     setFirstReadingLoaded(true);
   }, []);
 
-  // On phones the result opens with the chart reader (ChartReveal), so the
-  // short guide to the wheel is neither offered beside it nor counted as seen.
-  const readerOffered = Boolean(phoneWidth && reveal && readBigThree);
+  // An English result offers the chart reader (ChartReveal), so the short
+  // guide to the wheel is neither offered beside it nor counted as seen.
+  const readerOffered = Boolean(reveal && readBigThree);
   useEffect(() => {
     if (!chart || mode !== 'full' || !firstReadingLoaded || tourOpen || readerOffered) return;
     if (firstReading.status !== 'not_started' && firstReading.status !== 'in_progress') return;
@@ -1773,8 +1774,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       const mirrorReady = mode === 'full' && showsEnglishInterpretation
         ? loadChartMirror().catch(() => null)
         : null;
-      // Optional, and for phones only: a failed download leaves the result as it was.
-      const revealReady = mode === 'full' && showsEnglishInterpretation && globalThis.matchMedia?.('(width < 920px)').matches
+      // Optional too: a failed download leaves the result without the way into the chart reader.
+      const revealReady = mode === 'full' && showsEnglishInterpretation
         ? loadChartReveal().catch(() => null)
         : null;
       // Another tool's chart may be saved here under a name. The line that says whose it is stands
@@ -3116,7 +3117,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                         />
                         {locale === 'en' && subjectMode === 'self' && chart.input.timeKnown
                           && lens === 'natal' && !selection && !tourOpen && !depthOpen && chartActionDockModule && (
-                            <chartActionDockModule.WheelTools scene={scene} placement={reveal && readBigThree ? mobilePlacement : undefined} />
+                            <chartActionDockModule.WheelTools scene={scene} placement={phoneWidth && readerOffered ? mobilePlacement : undefined} />
                           )}
                         {spotlight && selection && entityId(selection) === spotlight.id && (
                           <div
@@ -3537,8 +3538,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           )}
           {mode === 'full'
             && saved !== 'saved'
-            && firstReading.status !== 'not_started'
-            && firstReading.status !== 'in_progress'
+            && ((readerOffered && !phoneWidth && resultSubject === 'self') || (firstReading.status !== 'not_started' && firstReading.status !== 'in_progress'))
             && <p class="calc__saved">{t(locale, 'saveYearAheadNote')}</p>}
           {mode !== 'full' && saveError && <p class="calc__error" role="alert">{saveError}</p>}
           {saved === 'saved' && (subjectMode === 'self' && locale === 'en'

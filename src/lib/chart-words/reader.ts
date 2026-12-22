@@ -1,7 +1,7 @@
 /**
- * The phone's chart reader: the birth chart and its cards as one thing, by
- * the site owner's request (18 December 2026). ChartReveal.tsx offers it with
- * "Read it in plain words"; sheet.ts holds it in a full-screen dialog.
+ * The chart reader: the birth chart and its cards as one thing, by the site
+ * owner's request (18 December 2026). ChartReveal.tsx offers it with "Read it
+ * in plain words"; sheet.ts holds it in a full-screen dialog.
  *
  * Simple shows the chart in plain words; Advanced shows, in the same places,
  * what an astrologer writes there. Up close the wheel hangs its current slice
@@ -10,6 +10,10 @@
  * sides. "That's me" lights the symbol and "Not really" leaves it dark, so a
  * chart that has been read shows which parts the reader recognized. Whoever
  * wants to can then take a short test.
+ *
+ * A wide screen has room for both: the whole chart stands still at the left,
+ * a light moves to the slice being read, and a line runs from its symbol
+ * round the rim into the card beside it (`wide`, wire.ts).
  *
  * Privacy: the answers live in this object and nowhere else. The sign discs
  * and paintings are asked for as all twelve, in zodiac order, whichever chart
@@ -28,6 +32,7 @@ import type { ChartWordsModel, ReadSymbol } from './model';
 import {
   BAND, CUSP_RING, HOUSE, HUB, RIM, SELECTED, at, clamp, f2, geometry, mod, placeWordSize, seatsFor, spread, turnOf, turnsFor,
 } from './wheel';
+import { enlarged, isWide, litAside, wayOut, wideStage, wirePath, type Spot, type WideStage } from './wire';
 
 export interface ReaderProgress { read: number; of: number; answered: number; yes: number }
 export interface ReaderHost {
@@ -114,7 +119,9 @@ const glyph = (id: string) => (id === 'Rising' ? 'ASC'
 
 /** One painting, in a size chosen by the screen alone. */
 function painting(slug: string): string {
-  const dense = (globalThis.devicePixelRatio ?? 1) >= 2.5 && !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
+  // A wide screen's card is larger than a phone's, so it is already short of pixels at 1.5.
+  const sharp = globalThis.innerWidth >= 900 ? 1.5 : 2.5;
+  const dense = (globalThis.devicePixelRatio ?? 1) >= sharp && !(navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
   return `<picture><source type="image/avif" srcset="/assets/sign-art/${slug}-${dense ? 960 : 720}.avif?v=vespro">`
     + `<img src="/assets/sign-art/${slug}-${dense ? 1200 : 720}.webp?v=vespro" alt="" width="720" height="480" draggable="false" decoding="async"></picture>`;
 }
@@ -136,12 +143,15 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   Object.assign(root.dataset, { view: 'whole', test: 'off', mode: 'advanced', places: model.places });
   root.innerHTML = `<div class="cw-gallery" hidden aria-hidden="true"></div>
     <div class="cw-dial"></div>
-    <div class="cw-lamp cw-near" aria-hidden="true"></div>
+    <div class="cw-lamp cw-near" aria-hidden="true">${ownCusps ? '<i></i>' : ''}</div>
     <div class="cw-line cw-near" aria-hidden="true"><i style="--n:0"></i><i style="--n:1"></i><i style="--n:2"></i></div>
+    <svg class="cw-wire cw-near" aria-hidden="true"><path pathLength="1"/><path pathLength="1"/></svg>
     <p class="cw-what cw-near" aria-hidden="true"></p>
     ${ownCusps ? '<p class="cw-here cw-near" aria-hidden="true"></p>' : ''}
     <div class="cw-rounds cw-near" tabindex="0" role="group" aria-label="${total} cards. Use the left and right arrow keys to move between them, and Escape to go back to the whole chart."></div>
     <div class="cw-beads cw-near" aria-hidden="true"></div>
+    <button class="cw-step cw-near" type="button" data-chart-words-step="-1" aria-label="Previous card">${CHEVRON}</button>
+    <button class="cw-step cw-near" type="button" data-chart-words-step="1" aria-label="Next card">${CHEVRON}</button>
     <div class="cw-top">
       <button class="cw-out cw-far" type="button" data-chart-words-close>${CROSS}Close</button>
       <button class="cw-out cw-near" type="button" data-chart-words-whole>${CHEVRON}Whole chart</button>
@@ -165,6 +175,9 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   const live = $('[data-chart-words-live]');
   const modes = [...root.querySelectorAll<HTMLButtonElement>('.cw-seg button')];
   const strokes = [...root.querySelectorAll<HTMLElement>('.cw-line i')];
+  const lamp = $('.cw-lamp');
+  const wires = [...root.querySelectorAll<SVGPathElement>('.cw-wire path')];
+  const steps = [...root.querySelectorAll<HTMLButtonElement>('.cw-step')];
 
   /* ---------- where things stand ---------- */
   let view: View = 'whole';
@@ -184,7 +197,13 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   let rest = 0;
   let width = 0;
   let testing = false;
-  const size = { s0: 1, y0: 0, s1: 1, y1: 0 };
+  const size = { s0: 1, x: 0, y0: 0, s1: 1, y1: 0 };
+  /** Where things stand on a wide screen; null on a phone. */
+  let wide: WideStage | null = null;
+  /** Where the light points on a wide screen, in whole turns too, so it goes the short way. */
+  let beam = 0;
+  /** The card the row is sliding to, so that a second tap on the way goes on from it. */
+  let aim: number | null = null;
   const read = new Set<number>();
   const fits = new Map<number, boolean>();
   const marks = new Map<number, boolean>();
@@ -377,8 +396,8 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     const yes = them ? 'That’s them' : 'That’s me';
     page.innerHTML = `<div class="cw-pane">
       <div class="cw-ask">
-        <button class="cw-tile cw-solo" type="button" data-chart-words-turn>${TURNING}<span>${both(sum, sumAdvanced)}</span><em>${symbol.n ? 'Tap to see what it means' : 'Read down the line, then tap the card'}</em></button>
-        <p>One is made up. Tap the real one.</p>
+        <button class="cw-tile cw-solo" type="button" data-chart-words-turn>${TURNING}<span>${both(sum, sumAdvanced)}</span><em><span class="cw-nw">${symbol.n ? 'Tap to see what it means' : 'Read down the line, then tap the card'}</span><span class="cw-wd">${symbol.n ? 'Turn it over to see what it means' : 'Follow the line, then turn the card over'}</span></em></button>
+        <p>One is made up. <span class="cw-nw">Tap</span><span class="cw-wd">Pick</span> the real one.</p>
         <div class="cw-two">${pair.map(([kind, text]) => `<button class="cw-tile cw-${kind}${text.length > 88 ? ' is-long' : ''}" type="button"><span>${plain(text)}</span></button>`).join('')}</div>
       </div>
       <article class="cw-answer">
@@ -424,9 +443,14 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     const [x, y] = at(turn, radius);
     card.button.style.transform = `translate(${f2(x)}px,${f2(y)}px) scale(${scale})`;
   }
-  /** The symbol being read steps onto the line; up to two neighbours stand aside and the rest wait out of sight. */
+  /** On the whole chart: where each symbol stands. */
+  const spots = new Map<number, Spot>();
+  /**
+   * On a wide screen every symbol keeps its place on the whole chart, and the one being read only grows. Up close on a
+   * phone it steps onto the line; up to two neighbours stand aside and the rest wait out of sight.
+   */
   function seat() {
-    const ownDegrees = view === 'whole' && (mode === 'advanced' || ownCusps);
+    const ownDegrees = mode === 'advanced' || ownCusps;
     for (const [sign, group] of bySign) {
       const turn = slices[sign].turn;
       const reading = view === 'close' ? group.find((card) => card.n === index) : undefined;
@@ -435,10 +459,12 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       group.forEach((card, j) => {
         card.button.classList.toggle('is-reading', card === reading);
         let away = false;
-        if (ownDegrees) {
-          const row = places.get(card.n)!;
-          put(card, turnOf(row.lon, model.left), row.radius);
-        } else if (card === reading) put(card, turn, SELECTED, 1.35);
+        const row = places.get(card.n)!;
+        const spot = ownDegrees ? { turn: turnOf(row.lon, model.left), radius: row.radius, scale: 1 }
+          : { turn: turn - plan.seats[j].offset, radius: plan.seats[j].radius, scale: plan.scale };
+        spots.set(card.n, spot);
+        if (wide || view === 'whole') put(card, spot.turn, spot.radius, card === reading ? enlarged(spot) : spot.scale);
+        else if (card === reading) put(card, turn, SELECTED, 1.35);
         else if (reading) {
           // One on each side of the line, or both on the side where they are.
           const left = group[here_ - 1] ?? group[here_ + 2];
@@ -450,6 +476,35 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
         card.button.classList.toggle('is-away', away);
       });
     }
+    wire();
+  }
+  /** On a wide screen: the light on the slice being read, and the line from its symbol into the card. */
+  let wired = '';
+  function wire() {
+    if (!wide || view !== 'close') { wired = ''; return; }
+    const { symbol } = cards[index];
+    const slice = slices[symbol.sign].turn;
+    const spot = spots.get(symbol.n)!;
+    const [from, to] = litAside(slice, spot.turn);
+    beam += mod(slice - beam + 180, 360) - 180;
+    let light = `transform:rotate(${f2(beam)}deg);--cw-from:${f2(from)}deg;--cw-wide:${f2(to - from)}deg`;
+    if (here) {
+      // With cusps of their own the places do not end where the signs do: their ring lights the symbol's own one.
+      const { mid, span, word: text } = model.placeWords.find(({ house }) => house === symbol.house)!;
+      light += `;--cw-home:${f2(mod(turnOf(mid, model.left) - slice + 180, 360) - 180 - span / 2)}deg;--cw-span:${f2(span)}deg`;
+      // A place too narrow for its word has it in the middle of the chart, under the question.
+      here.classList.toggle('is-unwritten', !placeWordSize(text, span));
+    }
+    lamp.style.cssText = light;
+    const others = cards.flatMap(({ n }) => (n === symbol.n ? [] : [spots.get(n)!]));
+    const paths = wirePath(wide, spot, others, timed ? HOUSE : CUSP_RING, wayOut(slice, spot.turn));
+    if (wired === paths.join()) return;
+    wired = paths.join();
+    wires.forEach((path, i) => {
+      path.setAttribute('d', paths[i]);
+      path.style.setProperty('--c', symbol.hue);
+      if (!still()) path.animate([{ strokeDashoffset: 1 }, { strokeDashoffset: 0 }], { duration: i ? 620 : 240, delay: i ? 160 : 0, easing: EASE, fill: 'backwards' });
+    });
   }
 
   /* ---------- where the wheel stands ---------- */
@@ -459,6 +514,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     return turns[i] + ((turns[i + 1] ?? turns[i]) - turns[i]) * (value - i);
   };
   function angle(): number {
+    if (wide) return 0;
     let turn = turnAlong(along) + laps;
     if (jump < 1) turn = jumpFrom + (turn - jumpFrom) * jump;
     return rest + (turn - rest) * near;
@@ -467,14 +523,40 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     const turn = angle();
     const scale = size.s0 + (size.s1 - size.s0) * near;
     const y = size.y0 + (size.y1 - size.y0) * near;
-    dial.style.transform = `translate3d(0,${f2(y - RIM)}px,0) scale(${scale.toFixed(4)}) rotate(${f2(turn)}deg)`;
+    dial.style.transform = `translate3d(${f2(size.x)}px,${f2(y - RIM)}px,0) scale(${scale.toFixed(4)}) rotate(${f2(turn)}deg)`;
     const back = `rotate(${f2(-turn)}deg)`;
     if (back !== turnedBack) { turnedBack = back; for (const node of upright) node.style.transform = back; }
   }
   function measure() {
+    // The stage keeps a phone's width in a middling window, so the choice goes by what holds it.
+    const { clientWidth: roomWidth, clientHeight: roomHeight } = root.parentElement!;
+    if (!roomWidth) return;
+    const beside = isWide(roomWidth, roomHeight);
+    // The arrows and the symbols beside the cards are out of reach in a narrow window: the row takes their focus.
+    const focused = document.activeElement;
+    if (!beside && view === 'close' && (dial.contains(focused) || steps.includes(focused as HTMLButtonElement))) rounds.focus({ preventScroll: true });
+    root.classList.toggle('is-wide', beside);
     const W = root.clientWidth;
     const H = root.clientHeight;
-    if (!W) return;
+    const changed = beside !== Boolean(wide);
+    wide = beside ? wideStage(W, H) : null;
+    if (changed && view === 'whole') facts();
+    dial.inert = view === 'close' && !wide;
+    if (wide) {
+      size.s0 = size.s1 = wide.scale;
+      size.x = wide.x - W / 2;
+      size.y0 = size.y1 = wide.y;
+      for (const [name, value] of Object.entries({ '--x': wide.x, '--y': wide.y, '--r': wide.r, '--cl': wide.cardLeft, '--ct': wide.cardTop, '--cw': wide.cardWidth, '--ch': wide.cardHeight, '--cb': H - wide.cardTop - wide.cardHeight })) root.style.setProperty(name, f2(value));
+      width = rounds.clientWidth;
+      if (view === 'close') rounds.scrollLeft = index * width;
+      pose();
+      seat();
+      return;
+    }
+    // What the wide screen placed by itself goes back to the sheet's own places.
+    lamp.style.cssText = '';
+    seat();
+    size.x = 0;
     const head = $('.cw-head');
     const top = head.offsetTop + head.offsetHeight + 14;
     const foot = $('.cw-foot').offsetHeight + 30;
@@ -539,7 +621,12 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     what.innerHTML = html;
     if (soft && !still()) what.animate([{ opacity: 0, transform: 'translateY(8px)' }, { opacity: 1, transform: 'none' }], { duration: 300, easing: EASE });
   }
-  const bead = () => { for (const card of cards) card.bead.classList.toggle('is-here', card.n === index); };
+  const bead = () => {
+    for (const card of cards) card.bead.classList.toggle('is-here', card.n === index);
+    // Not `disabled`, which would drop the focus of whoever has just come to the last card by keyboard.
+    steps[0].setAttribute('aria-disabled', String(index === 0));
+    steps[1].setAttribute('aria-disabled', String(index === last));
+  };
   /**
    * Paintings wait until a card is near, then come from the set already held,
    * by the address each one really has. A card never asks for a picture of its
@@ -566,6 +653,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   /** The row has come to rest: only the card in view can be reached, and it is announced. */
   function settled() {
     if (view !== 'close' || offScreen()) return;
+    aim = null;
     const card = cards[index];
     const focused = document.activeElement;
     const left = focused !== rounds && rounds.contains(focused) && !card.page.contains(focused);
@@ -732,8 +820,10 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   }, { passive: true });
   function go(to: number, how: ScrollBehavior = still() ? 'auto' : 'smooth') {
     const i = clamp(to, 0, last);
-    if (i === index) return;
-    if (how === 'smooth' && Math.abs(i - index) === 1) { rounds.scrollTo({ left: i * width, behavior: 'smooth' }); return; }
+    const on = aim !== null && aim !== index;
+    aim = i;
+    if (i === index && !on) return;
+    if (how === 'smooth' && Math.abs(i - index) <= (on ? 2 : 1)) { rounds.scrollTo({ left: i * width, behavior: 'smooth' }); return; }
     // Further than one card: the wheel goes straight to it by the short way and the cards change under it.
     const now = angle();
     stopJump?.();
@@ -755,6 +845,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     view = close ? 'close' : 'whole';
     if (close) {
       index = i;
+      aim = null;
       along = i;
       jump = 1;
       said = null;
@@ -775,7 +866,6 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     root.dataset.view = view;
     root.classList.remove('is-busy');
     rounds.inert = !close;
-    dial.inert = close;
     measure();
     seat();
     if (close) rounds.scrollLeft = i * width;
@@ -800,6 +890,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     const right = tally(marks);
     const answered = fits.size;
     const me = tally(fits);
+    const tap = wide ? 'Choose' : 'Tap';
     const firstThree = symbols.filter((symbol) => ['Sun', 'Moon', 'Rising'].includes(symbol.id));
     const heading = inTest && done ? `${right} of ${total} right`
       : answered === total ? soundsLike(me, total, subject)
@@ -807,7 +898,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       : n ? (them ? 'The chart so far' : 'Your chart so far')
       : them ? 'Their birth chart' : 'Your birth chart';
     const under = inTest && done
-      ? (right < total * 0.7 ? 'Tap any symbol to read it again.'
+      ? (right < total * 0.7 ? `${tap} any symbol to read it again.`
         : test.helped ? 'You can read a chart now. Anyone’s works the same way.' : 'With no plain words to help. You can read a real chart.')
       : inTest ? `${right} of ${m} right so far.`
       : answered === total && me && me < total ? 'Those are the bright symbols. The dark slices are just empty.'
@@ -815,8 +906,8 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       : all && host.onAddTime ? `A birth time would add ${them ? 'their' : 'your'} Rising sign and ${them ? 'their' : 'your'} areas of life.`
       : all ? 'The dark slices are empty, and that is normal.'
       : model.signature && firstThree.every((symbol) => read.has(symbol.n)) && mode === 'simple' ? model.signature
-      : mode === 'advanced' && timed ? 'Every symbol at its exact degree. Tap one to read it.'
-      : n ? `${n} of ${total} read. Tap any symbol to read it.` : 'Tap any symbol to read it.';
+      : mode === 'advanced' && timed ? `Every symbol at its exact degree. ${tap} one to read it.`
+      : `${n ? `${n} of ${total} read. ` : ''}${tap} any symbol to read it.`;
     const leave: Action = ['Done', host.onClose];
     const take: Action = [done ? (test.helped ? 'Try it in Advanced' : 'Test yourself again') : m ? 'Back to the test' : 'Test yourself', m && !done ? resumeTest : startTest];
     const addTime: Action | null = host.onAddTime ? ['Add a birth time', host.onAddTime] : null;
@@ -877,13 +968,15 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   function openAt(i: number) {
     if (!begun) { unlock(i); return; }
     clearTimeout(timers.wait);
+    // Beside the cards a symbol brings up its card, in the test too. From the whole chart it is there to be read.
+    if (view === 'close') { go(i); return; }
     if (testing) deal(false);
-    if (view === 'close') go(i); else look(true, i);
+    look(true, i);
   }
   /** A tap lands on the nearest symbol, because neighbours can sit closer than a fingertip. */
   function nearest(event: MouseEvent): Card | null {
     let best: Card | null = null;
-    let distance = 34;
+    let distance = wide ? 40 : 34;
     for (const card of cards) {
       if (card.button.classList.contains('is-away')) continue;
       const box = card.button.getBoundingClientRect();
@@ -903,6 +996,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   press(go1, () => primary[1](), () => primary[1] === host.onClose);
   go2.addEventListener('click', () => secondary?.[1]());
   press(whole, back);
+  steps.forEach((button, i) => press(button, () => go((aim ?? index) + (i ? 1 : -1))));
   $('[data-chart-words-close]').addEventListener('click', () => host.onClose());
   dial.addEventListener('click', (event) => {
     const card = event.detail ? nearest(event) : null;
@@ -917,18 +1011,26 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   });
   // Up close, the wheel itself is the way back.
   rounds.addEventListener('click', (event) => {
+    if (wide) return; // The chart stands beside the cards, with its own symbols to choose.
     const pane = $('.cw-pane', cards[index].page);
     if ((event.target as Element).closest('.cw-pane') || event.clientY >= pane.getBoundingClientRect().top) return;
     const card = nearest(event);
     if (card && card.n !== index) go(card.n); else back();
   });
-  rounds.addEventListener('keydown', (event) => {
+  // From wherever the focus is: a click beside the cards leaves it on a symbol, on an arrow or nowhere.
+  const byArrow = (event: KeyboardEvent) => {
+    if (view !== 'close' || offScreen() || event.altKey || event.ctrlKey || event.metaKey) return;
+    const target = event.target as Node;
+    if (!root.contains(target) && !target.contains(root)) return;
     const to = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: last }[event.key];
     if (to === undefined) return;
     event.preventDefault();
     go(to, 'auto');
-  });
-  rounds.addEventListener('pointerdown', () => { clearTimeout(timers.hold); }, true);
+  };
+  document.addEventListener('keydown', byArrow);
+  cleanup.push(() => document.removeEventListener('keydown', byArrow));
+  rounds.addEventListener('pointerdown', () => { aim = null; clearTimeout(timers.hold); }, true);
+  rounds.addEventListener('wheel', () => { aim = null; }, { passive: true });
   const byKeys = () => root.classList.add('is-keys');
   const byHand = () => root.classList.remove('is-keys');
   document.addEventListener('keydown', byKeys, true);

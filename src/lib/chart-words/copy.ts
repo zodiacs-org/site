@@ -1,5 +1,5 @@
 /**
- * The plain words of the phone's chart reader (src/lib/chart-words/reader.ts).
+ * The plain words of the chart reader (src/lib/chart-words/reader.ts).
  *
  * A birth chart has three kinds of mark, and each gets one plain meaning: the
  * symbol says what, its place on the wheel says where, the sign on the rim

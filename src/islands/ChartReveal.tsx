@@ -1,12 +1,14 @@
 /**
- * What an English full birth chart opens with on a phone: the way into the
- * chart reader, which says the chart in plain words and turns the wheel as it
- * goes (src/lib/chart-words, by the site owner's request, 18 December 2026),
- * and a placement selector that drives the page's own wheel. The reader took
- * the place of the five cards of ZOD-467. The full result follows below,
- * unchanged. Fetched with the engine when a chart starts calculating on a
- * phone, and drawn in the same render as the result, so nothing above or
- * below it moves when it appears.
+ * The way into the chart reader, which says a birth chart in plain words with
+ * the chart itself beside them (src/lib/chart-words, by the site owner's
+ * request, 18 December 2026), for an English full birth chart. A phone's
+ * result opens with it and with a placement selector that drives the page's
+ * own wheel; there the reader took the place of the five cards of ZOD-467. A
+ * wide screen shows one invitation between the chart's title and its big
+ * three, in place of the short guide to the wheel. The full result follows
+ * below, unchanged. Fetched with the engine when a chart starts calculating
+ * and drawn in the same render as the result, so nothing above or below it
+ * moves when it appears.
  *
  * Nothing here moves by itself (docs/MOTION.md: results never wait). The
  * reader's code is fetched when its button is pressed, and it opens in a
@@ -23,7 +25,7 @@ import { birthDateUnder18 } from '../lib/birth-date-policy';
 import { placementCards, type PlacementCard, type PlacementKind } from '../lib/chart-reveal';
 import type { ChartWords, ReaderProgress } from '../lib/chart-words/sheet';
 import { createModuleLoader } from '../lib/module-load';
-import { signBySlug, signName } from '../lib/signs';
+import { SIGNS, signBySlug, signName } from '../lib/signs';
 import { t } from '../lib/i18n';
 import type { Chart } from '../lib/engine/types';
 import { CHART_REVEAL_CSS } from './chart-reveal-sheet';
@@ -85,7 +87,7 @@ export function wheelReading(selection: EntityRef | null, describe: (ref: Entity
 
 /** The chart reader for this chart: opened by its button, kept while the chart is, gone with it. */
 function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: ChartRevealProps) {
-  const button = useRef<HTMLButtonElement>(null);
+  const button = useRef<HTMLButtonElement | null>(null);
   const words = useRef<ChartWords | null>(null);
   const [progress, setProgress] = useState<ReaderProgress | null>(null);
   const [state, setState] = useState<'ready' | 'loading' | 'failed'>('ready');
@@ -104,7 +106,8 @@ function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: Chart
     };
   }, [chart, subject, young]);
 
-  const open = async () => {
+  const open = async (from: HTMLButtonElement) => {
+    button.current = from;
     if (state === 'loading') return;
     if (!words.current) {
       setState('loading');
@@ -131,8 +134,33 @@ function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: Chart
     }
     words.current.open(button.current);
   };
-  return { button, open, progress, state };
+  const warm = () => void loadChartWords().catch(() => {});
+  return { open, warm, progress, state };
 }
+
+/** A point of the little chart below: degrees clockwise from three o'clock, distance from its middle. */
+const dot = (degrees: number, r: number) => {
+  const turn = degrees * Math.PI / 180;
+  return `${(84 + r * Math.cos(turn)).toFixed(1)} ${(84 + r * Math.sin(turn)).toFixed(1)}`;
+};
+/** What the reader looks like, for no chart in particular: one slice of the wheel lit, and a line from its symbol to a card. */
+const Preview = () => {
+  const lit = signBySlug('leo').hue;
+  return (
+    <svg class="chart-invite__preview" viewBox="0 0 400 168" width="400" height="168" aria-hidden="true">
+      <g fill="none" stroke-width="13">
+        {SIGNS.map((sign, i) => <path key={sign.slug} d={`M${dot(30 * i - 88.5 - 120, 64)}A64 64 0 0 1 ${dot(30 * i - 61.5 - 120, 64)}`} stroke={sign.hue} opacity={sign.hue === lit ? 1 : 0.5} />)}
+      </g>
+      <path d={`M${dot(271.5, 24)}L${dot(271.5, 55)}A55 55 0 0 1 ${dot(298.5, 55)}L${dot(298.5, 24)}Z`} fill={lit} opacity=".16" />
+      <circle cx="84" cy="84" r="22" fill="none" stroke="var(--hair-2)" />
+      <circle cx={dot(285, 38).split(' ')[0]} cy={dot(285, 38).split(' ')[1]} r="8" fill="var(--void-3)" stroke="var(--ink-0)" stroke-width="1.4" />
+      <path d={`M${dot(285, 73)}L${dot(285, 80)}A80 80 0 0 1 ${dot(356, 80)}Q164 84 170 84L236 84`} fill="none" stroke={lit} stroke-width="1.3" />
+      <rect x="242.5" y="10.5" width="152" height="147" rx="16" fill="#0B0E15" stroke="var(--hair-2)" />
+      <rect x="248.5" y="16.5" width="140" height="135" rx="11" fill="none" stroke={lit} stroke-opacity=".5" />
+      <text x="318.5" y="90" text-anchor="middle"><tspan font-style="italic">home</tspan> + <tspan fill={lit}>warm</tspan> = ?</text>
+    </svg>
+  );
+};
 
 export default function ChartReveal(props: ChartRevealProps) {
   const {
@@ -143,10 +171,24 @@ export default function ChartReveal(props: ChartRevealProps) {
   const [picked, select] = useState(0);
   const selected = wheelSelection?.placement ?? picked;
   const current = placements[selected];
-  const { button, open, progress, state } = useChartWords(props);
+  const { open, warm, progress, state } = useChartWords(props);
+  const failed = state === 'failed'
+    && <span role="alert" class="calc__error">The cards could not be loaded. Check your connection and try again.</span>;
 
   return (
     <section class="chart-reveal" aria-label={subject === 'other' ? 'The chart' : 'Your chart'} data-chart-reveal>
+      <div class="chart-invite">
+        <div>
+          <h3>{subject === 'other' ? 'This chart in plain words' : 'Your chart in plain words'}</h3>
+          <p>One short card for each symbol. You say which ones sound like {subject === 'other' ? 'them' : 'you'}.</p>
+          <button type="button" class="btn btn--primary" aria-haspopup="dialog" aria-busy={state === 'loading'}
+            onPointerDown={warm} onClick={(event) => void open(event.currentTarget)} data-chart-words-invite>
+            {!progress?.read ? 'Start reading' : progress.read < progress.of ? 'Keep reading' : 'Read it again'}
+          </button>
+          {failed}
+        </div>
+        <Preview />
+      </div>
       <div class="chart-glance">
         <div class="chart-glance__head">
           <h3>{subject === 'other' ? 'Their birth chart' : 'Your birth chart'}</h3>
@@ -154,8 +196,8 @@ export default function ChartReveal(props: ChartRevealProps) {
         </div>
         {/* The dock hides its own save button when this row has one. */}
         <div class={`chart-glance__acts${subject === 'other' ? '' : ' chart-glance__save'}`}>
-          <button type="button" class="chart-glance__read" ref={button} aria-haspopup="dialog" aria-busy={state === 'loading'}
-            onPointerDown={() => void loadChartWords().catch(() => {})} onClick={() => void open()} data-chart-words-open>
+          <button type="button" class="chart-glance__read" aria-haspopup="dialog" aria-busy={state === 'loading'}
+            onPointerDown={warm} onClick={(event) => void open(event.currentTarget)} data-chart-words-open>
             {!progress?.read ? 'Read it in plain words' : progress.read < progress.of ? 'Keep reading' : 'Read it again'}
           </button>
           {subject !== 'other' && (saved ? <>
@@ -166,7 +208,7 @@ export default function ChartReveal(props: ChartRevealProps) {
               onClick={event => onSave(event.currentTarget)}>Save on this device</button>
             {saveError && <span role="alert" class="calc__error" id="phone-save-error">{saveError}</span>}
           </>)}
-          {state === 'failed' && <span role="alert" class="calc__error">The cards could not be loaded. Check your connection and try again.</span>}
+          {failed}
         </div>
         <div class="chart-glance__choices" role="group" aria-label="Choose a placement">
           {placements.map((card, index) => (
