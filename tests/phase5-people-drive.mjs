@@ -366,6 +366,9 @@ await withPreview({ port: 4425 }, async (baseURL) => {
               '/fonts/eb-garamond-latin-400-normal.woff2',
               '/fonts/eb-garamond-latin-500-normal.woff2',
               '/fonts/jetbrains-mono-latin-wght-normal.woff2',
+              // A wide screen sets Today's content in the site's own faces from the first visit (Base.astro,
+              // localTypography 'phones'), its italic included; a phone keeps the local ones.
+              ...(route === '/today/' && viewport.width >= 920 ? ['/fonts/eb-garamond-latin-400-italic.woff2'] : []),
             ]);
             check(
               requestedFontPaths.every((fontPath) => canonicalNavFonts.has(fontPath)),

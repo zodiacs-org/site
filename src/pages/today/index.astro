@@ -942,16 +942,12 @@ const monthDay = (iso: string) => ({
     </section>
   </section>
 <style is:global>
-  /* The site's own faces for a wide screen, which takes them a moment late if need be (Base.astro). Under names of their
-     own: this page's build makes the shared ones optional for its navigation. */
+  /* The site's own faces for a wide screen's content, which takes them a moment late if need be (Base.astro). Under names
+     of their own: this page's build makes the shared ones optional, and the navigation keeps those, as on every page. */
   @font-face { font-family: 'EB Garamond Today'; src: url('/fonts/eb-garamond-latin-400-normal.woff2') format('woff2'); font-weight: 400; font-style: normal; font-display: swap; }
   @font-face { font-family: 'EB Garamond Today'; src: url('/fonts/eb-garamond-latin-500-normal.woff2') format('woff2'); font-weight: 500; font-style: normal; font-display: swap; }
   @font-face { font-family: 'EB Garamond Today'; src: url('/fonts/eb-garamond-latin-400-italic.woff2') format('woff2'); font-weight: 400; font-style: italic; font-display: swap; }
   @font-face { font-family: 'Instrument Sans Today'; src: url('/fonts/instrument-sans-latin-wght-normal.woff2') format('woff2-variations'); font-weight: 400 700; font-style: normal; font-display: swap; }
-  :root:not([data-stable-typography]) {
-    --font-nav-serif: 'EB Garamond Today', 'EB Garamond Fallback', 'EB Garamond Fallback Android', 'EB Garamond Fallback Times', 'Iowan Old Style', Georgia, serif;
-    --font-nav-sans: 'Instrument Sans Today', 'Instrument Sans Fallback', 'Instrument Sans Fallback Android', system-ui, -apple-system, sans-serif;
-  }
   :root:not([data-stable-typography]) .today-page {
     --font-serif: 'EB Garamond Today', 'EB Garamond Fallback', 'EB Garamond Fallback Android', 'EB Garamond Fallback Times', 'Iowan Old Style', Georgia, serif;
     --font-sans: 'Instrument Sans Today', 'Instrument Sans Fallback', 'Instrument Sans Fallback Android', system-ui, -apple-system, sans-serif;
