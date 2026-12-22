@@ -3538,7 +3538,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           )}
           {mode === 'full'
             && saved !== 'saved'
-            && ((readerOffered && !phoneWidth) || (firstReading.status !== 'not_started' && firstReading.status !== 'in_progress'))
+            && ((readerOffered && !phoneWidth && resultSubject === 'self') || (firstReading.status !== 'not_started' && firstReading.status !== 'in_progress'))
             && <p class="calc__saved">{t(locale, 'saveYearAheadNote')}</p>}
           {mode !== 'full' && saveError && <p class="calc__error" role="alert">{saveError}</p>}
           {saved === 'saved' && (subjectMode === 'self' && locale === 'en'

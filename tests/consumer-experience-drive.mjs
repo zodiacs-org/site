@@ -254,6 +254,8 @@ async function readBesideTheChart(page, engine) {
     return seen('[data-chart-words-invite]') === 1 && !seen('[data-chart-words-open]') && !seen('[data-first-reading-prompt]')
       && top('.bc-mirror-head') < top('.chart-invite') && top('.chart-invite') < top('.calc__three');
   }));
+  check(`${name} is not the only thing a new chart is told: the note about keeping it for Today is there too`,
+    await page.getByText('Save your chart to use it with Today', { exact: false }).count() === 1);
   await fits(page, 'Wide chart result');
   await shot(page, `${engine}-wide-invitation`);
   await invite.click();
@@ -351,6 +353,7 @@ async function readBesideTheChart(page, engine) {
   await shot(page, `${engine}-wide-reader-whole`);
   await page.keyboard.press('Escape');
   await reader.waitFor({ state: 'hidden' });
+  await page.waitForFunction(() => document.activeElement?.matches('[data-chart-words-invite]'), undefined, { timeout: 5_000 }).catch(() => {});
   const left = await invite.evaluate(node => [document.activeElement === node, node.textContent.trim()]);
   check(`${name} gives the focus back to its button, which knows every card was read`, left.join() === 'true,Read it again', left.join());
 }
@@ -400,8 +403,9 @@ async function readOwnCusps(page, engine) {
   await page.locator('[data-chart-words] .cw[data-view="whole"]').waitFor();
   await page.keyboard.press('Escape');
   await page.locator('dialog[data-chart-words]').waitFor({ state: 'hidden' });
+  // The dialog says that it has closed a moment after it is gone.
   check(`${engine}: wide reader: closed in a narrower window, the focus goes to the way in that is there`,
-    await page.locator('[data-chart-words-open]').evaluate(node => document.activeElement === node));
+    await page.waitForFunction(() => document.activeElement?.matches('[data-chart-words-open]'), undefined, { timeout: 5_000 }).then(() => true, () => false));
 }
 
 async function earlyTyping(page, baseURL, engine) {
