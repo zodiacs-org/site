@@ -204,7 +204,7 @@ export const SEASON_UI_EN: SeasonUi = {
   cardDownload: 'Download',
   cardPreparing: 'Making the image…',
   cardError: 'This browser could not draw the image.',
-  cardPrivacy: 'Nothing is sent anywhere until you share it.',
+  cardPrivacy: 'The card is not sent anywhere until you share it.',
   datesHeading: 'Year by year',
   datesLede: 'The exact instants the Sun enters and leaves the sign, in UTC. The sign dates you see quoted are averages; the real crossing moves by up to a day from year to year.',
   datesSeason: 'Season',

@@ -155,13 +155,12 @@ const webAnalyticsEnabled = Boolean(
   vercelWebAnalyticsFlag(import.meta.env) && (!props.noindex || props.analyticsOnNoindex) && !analyticsExcluded,
 );
 // An accountSurface page runs no analytics script (above), so nothing there
-// counts it. The page sends one view itself to the same Vercel counter: its path
-// and any outside referring site, with no Vercel code on the page. English only,
-// as the owner approved (docs/ANALYTICS.md). Private surfaces and noindex pages
-// send nothing.
+// counts it. The page sends one view itself to the same Vercel counter, in any
+// language: its path and any outside referring site, with no Vercel code on the
+// page (docs/ANALYTICS.md). Private surfaces and noindex pages send nothing.
 const scriptlessPageViewEnabled = Boolean(
   vercelWebAnalyticsFlag(import.meta.env) && accountSyncV2Enabled && props.accountSurface
-  && !props.privateSurface && !props.noindex && locale === 'en',
+  && !props.privateSurface && !props.noindex,
 );
 // With account sync v2, only the profile pages and the two main calculators
 // hydrate the access bootstrap at load. Every other page carries the small
@@ -407,6 +406,10 @@ const rtlDocumentDirection = (direction: 'ltr' | 'rtl') => direction === 'rtl' ?
             };
             var options = {
               hashBasedRouting: false,
+              // Not in the approved event list (docs/ANALYTICS.md).
+              formSubmissions: false,
+              outboundLinks: false,
+              fileDownloads: false,
               transformRequest: function (payload) {
                 var canonical = document.querySelector('link[rel="canonical"]');
                 payload.u = canonical ? canonical.href : location.origin + location.pathname;

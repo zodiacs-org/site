@@ -1,6 +1,7 @@
 /** Actual article-to-transit behavior at the gated mobile and desktop widths. */
 import { mkdir, readFile } from 'node:fs/promises';
 import { READING_CONFIDENCE_UPDATED } from '../src/lib/reading-confidence-note.ts';
+import { EVENT_GUIDE_NOTE_UPDATED } from '../src/world-times/updated.ts';
 
 const publication = JSON.parse(await readFile(new URL('../src/data/events-publication.json', import.meta.url), 'utf8'));
 const demo = JSON.parse(await readFile(new URL('../src/data/demo-chart-frida.json', import.meta.url), 'utf8'));
@@ -22,6 +23,8 @@ const nasaFor = (anchor) => [...nasa.ingresses, ...nasa.stations, ...nasa.aspect
   .find((row) => row.engine.some((at) => iso(at) === iso(archived(anchor))));
 const modifiedFor = (event) => iso(Math.max(Date.parse(`${event.lastModified}T00:00:00.000Z`),
   ...engineDates.filter(({ paths }) => paths.includes(event.path)).map(({ date }) => Date.parse(`${date}T00:00:00.000Z`)),
+  // The pages with Guide questions (WATCH_FAMILIES, src/lib/events/watch.ts) also date the line above them.
+  ...(['lunation', 'eclipse', 'retrograde'].includes(event.family) ? [Date.parse(`${EVENT_GUIDE_NOTE_UPDATED}T00:00:00.000Z`)] : []),
   Date.parse(`${READING_CONFIDENCE_UPDATED}T00:00:00.000Z`)));
 const events = ids.map((id) => {
   const event = publication.pages.find((page) => page.id === id);
