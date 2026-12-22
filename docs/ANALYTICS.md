@@ -55,6 +55,10 @@ switched off in the loader, because they are not in the event list below.
 Keeping these details widens the boundary accepted on 2026-08-01, which named
 only the daily identifier. The six Privacy pages say what is kept
 (owner-approved on 2026-12-22: "yes, use the recommended Privacy wording").
+Five older sentences, on the event pages, `/vedic-signs/` and the tarot draw,
+said that nothing is sent, uploaded or saved, on pages that count their views.
+They now name what is not: your question, your birth details and your cards
+(owner-approved on 2026-12-22: "Yes, reword all three").
 
 This is a disclosed exception for ephemeral aggregate counting, not a claim
 that analytics involves no IP processing. It remains acceptable only while:

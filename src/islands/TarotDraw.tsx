@@ -98,7 +98,7 @@ export default function TarotDraw() {
             <span>{drawn ? 'Draw again' : 'Draw the cards'}</span>
             <span class="orb">↗</span>
           </button>
-          <p class="calc__privacy">The cards are shuffled in this browser. Nothing is sent or saved.</p>
+          <p class="calc__privacy">The cards are shuffled in this browser. They are not sent or saved.</p>
           {error && <p class="calc__error" role="alert">{error}</p>}
         </div>
       </form>

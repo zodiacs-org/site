@@ -36,7 +36,7 @@ import { pairAngle } from '../lib/pair-angle';
 import birthdayFactsData from '../data/birthdays.json';
 import { BIRTHDAY_PRECISE_DEGREES_MODIFIED_AT, birthdayDegreesChanged, birthdayPaintingDates } from '../lib/birthday-degrees';
 import {
-  BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED, ECLIPSES_2027_UPDATED, FULL_MOON_CALENDAR_2027_UPDATED,
+  BIRTHDAY_DAY_UPDATED, BIRTHDAY_HUB_UPDATED, ECLIPSES_2027_UPDATED, EVENT_GUIDE_NOTE_UPDATED, FULL_MOON_CALENDAR_2027_UPDATED,
   MERCURY_RETROGRADE_2027_UPDATED, updatedIso,
 } from '../world-times/updated';
 import { PEOPLE_DEGREES_MODIFIED_AT, peopleDegreesChanged } from '../lib/people-degrees';
@@ -51,6 +51,7 @@ import { EVENT_READINGS_2027_UPDATED, STYLE_GUIDE_READING_IDS } from '../lib/eve
 import { EDITORIAL_METADATA } from '../lib/editorial-metadata.mjs';
 import { isHiddenAlmanacSlug, isHiddenChildPage } from '../data/hidden-child-pages.mjs';
 import { isPastPageHidden } from '../lib/indexing/past-pages-hidden-list';
+import { WATCH_FAMILIES } from '../lib/events/watch';
 import { WINDOW_READING_IDS, WINDOW_READINGS_UPDATED } from '../lib/events/window-readings';
 import { launchFlagOn } from '../lib/launch-flags';
 
@@ -1039,6 +1040,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
     .map((loc) => [loc, '2026-12-22'] as const),
   ['/numerology/', '2026-12-22'] as const,
   ...LIFE_PATH_NUMBERS.map((n) => [`/numerology/life-path/${n}/`, '2026-12-22'] as const),
+  // The Vedic signs page speaks of your birth details, and the tarot draw of your cards, for the same reason.
+  ...(launchFlagOn('PUBLIC_VEDIC_SIGNS_ENABLED') ? [['/vedic-signs/', '2026-12-22'] as const] : []),
+  ...(launchFlagOn('PUBLIC_TAROT_ENABLED') ? [['/tarot/', '2026-12-22'] as const] : []),
 ]);
 
 function getLastmod(loc: string): string {
@@ -1343,6 +1347,13 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
     if (/^\/horoscopes\/[a-z]+\/(?:weekly|monthly|2026|2027)\/$/u.test(url.loc)) {
       url.lastmod = laterDate(url.lastmod, HOROSCOPE_TEMPLATE_LASTMOD);
     }
+  }
+  // The line above the Guide questions says that your question is not sent, since these pages' views are counted. Only
+  // the English event pages have it, so this date too comes after the localized copies, which keep their own.
+  const GUIDE_NOTE_EVENTS = new Set(eventsPublication.pages
+    .filter(({ family }) => (WATCH_FAMILIES as readonly string[]).includes(family)).map(({ path }) => path));
+  for (const url of urls) {
+    if (GUIDE_NOTE_EVENTS.has(url.loc)) url.lastmod = laterDate(url.lastmod, EVENT_GUIDE_NOTE_UPDATED);
   }
   // Inline action arrows on the homes, tools hubs and chart forms, including
   // the rising profiles (the 2026-12-11 edition this change was built with).
