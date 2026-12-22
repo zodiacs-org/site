@@ -130,14 +130,15 @@ counted. Ordinary content pages keep the same privacy-scoped analytics they
 had with the v1 client: canonical path only, no referrer, no query, no account
 or chart data. The privacy policy describes the same split.
 
-With `PUBLIC_VERCEL_WEB_ANALYTICS=1`, an English `accountSurface` page is still
-counted (owner-approved: the home page, Today, the birth chart and Horoscopes on
-2026-12-19, all 116 of these pages on 2026-12-21, "Count all 116"). The layout
-sends Vercel's counter one page view itself, with the page path and any external
-referring origin, and loads no script to do it, so no third-party code shares a
-document with a chart (`docs/ANALYTICS.md`, "Vercel Web Analytics").
-`privateSurface` pages send nothing, and neither do translated `accountSurface`
-pages.
+With `PUBLIC_VERCEL_WEB_ANALYTICS=1`, an `accountSurface` page is still counted,
+in any language (owner-approved: the home page, Today, the birth chart and
+Horoscopes on 2026-12-19, all 116 English pages on 2026-12-21, "Count all 116";
+the 390 translations are not approved yet, and this change must not merge
+before they are). The layout sends Vercel's counter one page view itself, with
+the page path and any external referring origin, and loads no script to do it,
+so no third-party code shares a document with a chart (`docs/ANALYTICS.md`,
+"Vercel Web Analytics").
+`privateSurface` pages send nothing.
 
 ## Data planes
 

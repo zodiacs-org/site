@@ -2180,9 +2180,10 @@ for (const path of Object.keys(LEGAL_PAGE_RULES)) {
         if (privateHtml.includes('/_vercel/insights/')) fail(`vercel web analytics: ${privatePath} must omit insights loader and page view`);
       }
     }
-    // No page may be counted twice, and only an indexed English page may send a
-    // page view of its own, by whatever call its script makes. The loader names
-    // the view address too, in the filter it gives Vercel's script: it counts once.
+    // No page may be counted twice, and no noindex page may send a page view of
+    // its own, by whatever call its script makes. The loader names the view
+    // address too, in the filter it gives Vercel's script: it counts once.
+    const countedPages = new Map();
     for (const [file, path] of builtPageByFile) {
       const html = idCache.get(file) ?? (await readFile(file, 'utf8'));
       const counters = [...html.matchAll(/<script\b[^>]*>[\s\S]*?<\/script>/giu)]
@@ -2190,7 +2191,14 @@ for (const path of Object.keys(LEGAL_PAGE_RULES)) {
       const own = counters.filter((script) => !script.includes('/_vercel/insights/script.js'));
       const views = own.reduce((total, script) => total + script.split('/_vercel/insights/').length - 1, 0);
       if (counters.length - own.length + views > 1) fail(`vercel web analytics: ${path} would be counted more than once`);
-      if (own.length && (hasNoindex(html) || !/<html\b[^>]*\slang="en"/u.test(html))) fail(`vercel web analytics: ${path} must not send a page view of its own`);
+      if (own.length && hasNoindex(html)) fail(`vercel web analytics: ${path} must not send a page view of its own`);
+      if (!hasNoindex(html)) countedPages.set(path, counters.length > 0);
+    }
+    // A translation is counted when its English page is, and only then: left out,
+    // its visits would go missing unseen; let in, a private page would send one.
+    for (const [path, counted] of countedPages) {
+      const english = countedPages.get(path.replace(/^\/[a-z]{2}(?:-[a-z]+)?\//u, '/'));
+      if (english !== undefined && english !== counted) fail(`vercel web analytics: ${path} is ${counted ? 'counted and its English page is not' : 'not counted and its English page is'}`);
     }
     // A page that can show a saved chart runs no insights script while account
     // sync v2 is on, so it has to send its own page view to be counted at all.

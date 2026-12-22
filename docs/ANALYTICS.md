@@ -83,27 +83,29 @@ Boundary, in the same terms as the Plausible decision above:
   referring site URL (`r`) to its origin only (`https://example.com/`, removing
   external paths, query strings, and fragments; same-origin referrers and
   uninspectable payloads are dropped);
-- an English page that can show a saved chart (`accountSurface`: the home page,
-  Today, the birth chart, the Horoscopes hub and daily sign pages, transits,
-  Moon and rising sign, the pair pages, solar and lunar return and the others
+- a page that can show a saved chart (`accountSurface`: the home page, Today,
+  the birth chart, the Horoscopes hub and daily sign pages, transits, Moon and
+  rising sign, the pair pages, solar and lunar return and the others
   `tests/analytics-account-surfaces.test.ts` finds) runs no analytics script
-  while account sync v2 is on. The layout sends one page view itself to
-  `/_vercel/insights/view`: the path, any external referring origin and the
-  version of Vercel's script whose format it follows, exactly what the loader
-  above lets that script send. No code from Vercel runs there, and Plausible
-  and its events stay off. Private surfaces send nothing. Neither does a
-  translated page that can show a saved chart: the approval below covers the
-  English pages. A translated page that cannot show one, such as `/es/today/`,
-  keeps the loader above. A tab that Guide marked private sends nothing either;
+  while account sync v2 is on. In any language the layout sends one page view
+  itself to `/_vercel/insights/view`: the path, any external referring origin
+  and the version of Vercel's script whose format it follows, exactly what the
+  loader above lets that script send. No code from Vercel runs there, and
+  Plausible and its events stay off. Private surfaces send nothing. A page that
+  cannot show a saved chart, such as `/es/today/`, keeps the loader above. A
+  tab that Guide marked private sends nothing either;
   Guide marks a tab when it opens on a page that runs an analytics script, so
   opening it on one of these pages does not.
   `scripts/check-dist.mjs` fails a flag-on build in which Home, Today, the
   birth chart or Horoscopes has no page view, any page would be counted twice,
-  or a translated or noindex page sends a view of its own. Approved by the
-  owner: Home, Today, the birth chart and Horoscopes on 2026-12-19, and the
-  whole group, 116 pages that day, on 2026-12-21 ("Count all 116"). Proposal A
-  in `docs/growth/records/2026/GROWTH-2026-11-16-eight-tests.md` listed a
-  narrower exclusion as its option (c), for a privacy review;
+  a noindex page sends a view of its own, or a translation is counted and its
+  English page is not, or the other way round. Approved by the owner: Home,
+  Today, the birth chart and Horoscopes on 2026-12-19, and the whole English
+  group, 116 pages that day, on 2026-12-21 ("Count all 116"). The translations,
+  390 pages in Spanish, French, Italian, Portuguese and Russian on 2026-12-22,
+  are not approved yet: this change must not merge before the owner's yes.
+  Proposal A in `docs/growth/records/2026/GROWTH-2026-11-16-eight-tests.md`
+  listed a narrower exclusion as its option (c), for a privacy review;
 - Vercel identifies a visitor for same-day deduplication with a hash derived
   from the request (IP address and User-Agent) that is discarded after the
   day; no cookie, no persistent identifier, no cross-site identifier;

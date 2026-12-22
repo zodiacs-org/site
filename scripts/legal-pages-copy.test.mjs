@@ -271,8 +271,8 @@ describe('the translated privacy pages revised on 20 November 2026', () => {
     expect(LOCALIZED_PRIVACY_PATHS).toEqual(LOCALES.map(([locale]) => `/${locale}/privacy/`));
   });
 
-  // The English pages that can show a saved chart send their own page view (docs/ANALYTICS.md), so a translation
-  // that promised no analytics script of any kind there would be untrue.
+  // In every language the pages that can show a saved chart send their own page view (docs/ANALYTICS.md), so a
+  // translation that promised no analytics script of any kind there would be untrue.
   it.each([
     ['es', 'no cargan ningún script de analítica de terceros', 'Ningún script de analítica de terceros se ejecuta'],
     ['fr', 'ne chargent aucun script d’analyse d’audience tiers', 'Aucun script d’analyse tiers ne s’exécute'],
