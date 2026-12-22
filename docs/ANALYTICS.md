@@ -104,10 +104,10 @@ Boundary, in the same terms as the Plausible decision above:
   device or that everything stays in the browser: say that the reader's details
   stay there, or that everything is calculated there. Approved by the owner:
   Home, Today, the birth chart and Horoscopes on 2026-12-19, and the whole
-  English group, 116 pages that day, on 2026-12-21 ("Count all 116"). The
-  translations, 390 pages in Spanish, French, Italian, Portuguese and Russian
-  on 2026-12-22, are not approved yet: this change must not merge before the
-  owner's yes.
+  English group, 116 pages that day, on 2026-12-21 ("Count all 116"), and on
+  2026-12-22 the translations, 390 pages in Spanish, French, Italian,
+  Portuguese and Russian that day, and later languages from their release
+  ("Yes, and fix Privacy").
   Proposal A in `docs/growth/records/2026/GROWTH-2026-11-16-eight-tests.md`
   listed a narrower exclusion as its option (c), for a privacy review;
 - Vercel identifies a visitor for same-day deduplication with a hash derived
