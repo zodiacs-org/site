@@ -1012,8 +1012,8 @@ async function drive(BASE, browser) {
   await laptop.waitForTimeout(200);
   const whole = await laptop.locator('.today-cards__row[data-sign="leo"]').evaluate((row) => {
     const [reading, bar, title] = [row, document.querySelector('.nav'), document.querySelector('#signs h2')].map((node) => node.getBoundingClientRect());
-    // A day whose words outgrow the lines kept for them makes the spread taller: then only where it stops is checked.
-    const longer = [...row.querySelectorAll('.today-cards__lead, .today-cards__rest')].filter((node) => node.checkVisibility())
+    // A day whose words outgrow the room kept for them makes the spread taller: then only where it stops is checked.
+    const longer = [...row.querySelectorAll('.today-cards__text')].filter((node) => node.checkVisibility())
       .some((node) => node.getBoundingClientRect().height > parseFloat(getComputedStyle(node).minHeight) + 0.5);
     return { title: title.top - bar.bottom, end: innerHeight - reading.bottom, longer };
   });
@@ -1057,11 +1057,12 @@ async function drive(BASE, browser) {
       const row = document.querySelector('.today-cards__row[data-sign="leo"]');
       const label = document.querySelector('.moon-days__day.is-today [data-edition-text]').getBoundingClientRect();
       const inside = [...document.querySelectorAll('.moon-days__go .btn')].every((node) => node.scrollWidth <= node.clientWidth);
-      // Words that outgrow the lines kept for them make their spread taller in one face or both: such a spread is left
-      // out, so that a day with longer words can never fail this check.
-      const kept = (spread) => [...spread.querySelectorAll('.today-cards__lead, .today-cards__rest')].filter((node) => node.checkVisibility())
+      // Words that outgrow the room kept for them make their spread taller in one face or both: such a spread is left
+      // out, so that a day with longer words can never fail this check. A first sentence and its rest share one room:
+      // the room, its first sentence and all that follows it keep their places.
+      const kept = (spread) => [...spread.querySelectorAll('.today-cards__text')].filter((node) => node.checkVisibility())
         .every((node) => node.getBoundingClientRect().height <= parseFloat(getComputedStyle(node).minHeight) + 0.5);
-      const passages = kept(row) ? [...row.querySelectorAll('.today-cards__part, .today-cards__lead, .today-cards__rest')].filter((node) => node.checkVisibility()) : [];
+      const passages = kept(row) ? [...row.querySelectorAll('.today-cards__part, .today-cards__text, .today-cards__lead, .card-why')].filter((node) => node.checkVisibility()) : [];
       const buttons = [...document.querySelectorAll('.moon-days__go .btn')].map(box);
       const spread = passages.length ? [row, ...passages].map(box) : null;
       const heights = Object.fromEntries([...document.querySelectorAll('.today-cards__row')].map((other) => {
