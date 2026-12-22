@@ -173,7 +173,9 @@ function replaySubmit(element: HTMLElement, pending: PendingSubmit) {
 /**
  * Hydrate an SSR island on first intent, or shortly after the document load.
  * Shared-chart receivers hydrate immediately because their URL state is itself
- * an explicit request to open the interactive result.
+ * an explicit request to open the interactive result. So is a link to a saved
+ * chart or to one handed over by another tool, whose page holds the form back
+ * (src/lib/chart-opening.ts), leaving no intent to wait for.
  */
 const interactionDirective: ClientDirective = (load, options, element) => {
   let started = false;
@@ -280,7 +282,7 @@ const interactionDirective: ClientDirective = (load, options, element) => {
     && directiveValue !== null
     && 'eagerHash' in directiveValue
     && directiveValue.eagerHash === true;
-  if (eagerHash && /(?:^|[&#])(?:p|c)=/u.test(window.location.hash)) {
+  if (eagerHash && /(?:^|[&#])(?:p|c|h|profileChartId)=/u.test(window.location.hash)) {
     start();
   } else if (document.readyState === 'complete') {
     scheduleFallback();

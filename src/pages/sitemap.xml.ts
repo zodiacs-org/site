@@ -1027,6 +1027,10 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
     .map((loc) => [loc, '2026-12-18'] as const),
   // The homes' opening holds still while the page comes in: an unseen copy of its words is now first in the frame.
   ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-21'] as const),
+  // The birth chart pages hold a chart's place while it opens from a saved chart or another tool. The word that stands
+  // there is in the page's text, unseen on every other visit.
+  ...['/birth-chart/', '/es/birth-chart/', '/fr/birth-chart/', '/it/birth-chart/', '/pt/birth-chart/', '/ru/birth-chart/']
+    .map((loc) => [loc, '2026-12-21'] as const),
 ]);
 
 function getLastmod(loc: string): string {
