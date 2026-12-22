@@ -1033,7 +1033,7 @@ async function drive(BASE, browser) {
   };
   const onRow = { x: tabletRow.x + 90, y: tabletRow.y + 50 };
   const scrolledFrom = await swipe(onRow, { x: 6, y: -380 });
-  await tablet.evaluate(() => scrollTo(0, 0));
+  await tablet.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
   await tablet.waitForTimeout(200);
   const turnedBy = await swipe(onRow, { x: 480, y: 4 });
   check('a finger that scrolls the page from the row of days chooses none, and one that moves along the row does',
