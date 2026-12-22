@@ -4,7 +4,9 @@ import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { hasHandoffOrLegacyDetails, profileChartHandoffFragment, savedChartArrival, stashChartHandoff, takeChartHandoff } from '../lib/chart-handoff';
 import { UNDER_13_SENTENCE, birthDateRefusal, birthDateRefusalText } from '../lib/birth-date-policy';
-import { CATALOG_LOCALES, type CatalogLocale } from '../lib/i18n';
+import { CATALOG_LOCALES, RELEASED_LOCALES, type CatalogLocale } from '../lib/i18n';
+import { signForLongitude, signName, signPrepositional } from '../lib/signs';
+import { signInRu } from '../lib/sign-ru';
 import { decodeChartLink, encodeChartLink } from '../lib/share';
 import { CHART_CHECK_WAIT_MS } from '../lib/chart-opening';
 import { gregorianToJulian } from '../lib/time/calendar';
@@ -21,13 +23,17 @@ const names = [
   'clearResult', 'invalidateProfileHandoff', 'practising', 'runChart', 'openShareOptions',
   'shareChartFromAction', 'closeShareDialog', 'closeSavePrompt', 'chartIdentity', 'commitSave',
   'startTour', 'selectLens', 'toggleDepth', 'resetLens', 'exitTour', 'requestChartControls', 'openSavePrompt',
-  'sayNoChart', 'sayWhenLocked', 'compute',
+  'sayNoChart', 'sayWhenLocked', 'compute', 'automaticNames',
 ];
 const declarations = new Map<string, string>();
-let cleanupExpression = '', revokeExpression = '', initializeExpression = '', formReturnsExpression = '', linkLineCondition = '';
+const tables = new Map<string, string>();
+let cleanupExpression = '', revokeExpression = '', initializeExpression = '', formReturnsExpression = '', linkLineCondition = '', savedCountExpression = '';
 function visit(node: ts.Node): void {
   if (ts.isFunctionDeclaration(node) && node.name && names.includes(node.name.text)) {
     declarations.set(node.name.text, node.getText(ast));
+  }
+  if (ts.isVariableDeclaration(node) && ['AUTO_NAME_SUN', 'AUTO_NAME_REFERENCE'].includes(node.name.getText(ast))) {
+    tables.set(node.name.getText(ast), node.initializer!.getText(ast));
   }
   if (ts.isCallExpression(node)) {
     const name = node.expression.getText(ast);
@@ -35,6 +41,7 @@ function visit(node: ts.Node): void {
     if (name === 'useEffect' && expression.includes('runChartIdRef.current += 1')
       && expression.includes('receiptExportRef.current = null')) cleanupExpression = expression;
     if (name === 'useEffect' && expression.includes("params.has('p')")) initializeExpression = expression;
+    if (name === 'useEffect' && expression.includes("'chart_saved_local'")) savedCountExpression = expression;
     if (name === 'useProfileAccessGeneration') revokeExpression = expression;
     if (name === 'useLayoutEffect' && expression.includes('arrivalNote')) formReturnsExpression = expression;
   }
@@ -93,6 +100,10 @@ function harness() {
     resolveLocalToUtc: (date: string) => ({ utc: new Date(date + 'T14:30:00Z'), offsetMinutes: 0, flags: [] }),
     assessLocalDateReference: () => ({ referenceStatus: 'member' }),
     moonIsUncertain: (chart: any) => chart.moonSignCandidates?.length !== 1,
+    // The names the page gives a chart by itself, as an English page knows them.
+    autoNameLocales: RELEASED_LOCALES, signName, signPrepositional, signInRu, russianCopy: null,
+    ...Object.fromEntries([...tables].map(([table, text]) => [table, new Function(ts.transpile(`return (${text});`, { target: ts.ScriptTarget.ES2022 }))()])),
+    countsFunnel: false, countFunnel: (event: string) => { calls.push(event); },
   };
   for (const name of ['inputRevision', 'runChartId', 'chartContextId', 'profileAccessGeneration', 'profileHandoffId', 'savePromptGeneration']) context[name + (name === 'profileAccessGeneration' ? '' : 'Ref')] = { current: 0 };
   for (const name of ['primaryProfileOrigin', 'mineProfileOrigin', 'focusAfterCompute', 'practiceArrival', 'arrivalSaid', 'savedArrival']) context[name + 'Ref'] = { current: false };
@@ -131,6 +142,7 @@ function harness() {
   const bind = (expression: string) => new Function('context', `with(context){return (${ts.transpile(expression.replace(/\bimport\(/g, 'importModule('), { target: ts.ScriptTarget.ES2022, module: ts.ModuleKind.ESNext }).trim().replace(/;$/, '')});}`)(context);
   context.unmount = bind(cleanupExpression)(); context.revoke = bind(revokeExpression); context.initialize = bind(initializeExpression);
   context.showsForm = () => { bind(formReturnsExpression)(); }; context.linkLineShown = () => Boolean(bind(linkLineCondition));
+  context.countSave = () => { bind(savedCountExpression)(); };
   return { context, state, calls, modules, frames, engine };
 }
 function expectEmpty(context: Record<string, any>) {
@@ -538,6 +550,58 @@ describe('ChartCalculator result ownership', () => {
       const saved = arrive(false);
       await vi.waitFor(() => expect(saved.context.chart).not.toBeNull());
       expect(saved.calls).toContain('practice-code');
+    });
+  });
+
+  describe('a chart that Saved charts opens', () => {
+    const id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    /** Opens a saved chart by its id, as a link on the profile's Saved charts does. */
+    async function open(kept: { subjectMode?: 'self' | 'other'; name?: string }) {
+      const h = harness();
+      // The real sign and an English page that counts, so the names and the counter are the page's own.
+      h.context.signForLongitude = signForLongitude; h.context.countsFunnel = true;
+      h.context.window.location.hash = `#${profileChartHandoffFragment(id)}`;
+      h.context.window.addEventListener = () => {};
+      h.modules.set('../lib/profile/profile-chart-handoff', Promise.resolve({
+        loadProfileChartRunInput: () => ({ ...input(), fromSavedChart: true, ...kept }), loadSelfChartId: () => null,
+      }));
+      h.context.initialize();
+      await vi.waitFor(() => expect(h.context.chart).not.toBeNull());
+      h.context.countSave();
+      return h;
+    }
+
+    it.each([
+      ['without a name', {}],
+      ['under the name the page gave it', { name: 'Aries Sun · 1990-06-15' }],
+      ['under the name a Spanish page gave it', { name: 'Aries Sol · 1990-06-15' }],
+      ['under an older automatic name', { name: 'Reference · 1990-06-15' }],
+    ])('counts the reader’s own chart saved %s, and counts no new save', async (_, kept) => {
+      const h = await open({ subjectMode: 'self', ...kept });
+      expect(h.context.saved).toBe('saved');
+      expect(h.calls).not.toContain('chart_saved_local');
+    });
+
+    it.each([
+      ['the reader’s own chart saved under a person’s name', { subjectMode: 'self' as const, name: 'Synthetic owner' }],
+      ['a friend’s chart', { subjectMode: 'other' as const, name: 'Synthetic friend' }],
+      ['a friend’s chart under an automatic name', { subjectMode: 'other' as const, name: 'Aries Sun · 1990-06-15' }],
+      ['an automatic name from another birth date', { subjectMode: 'self' as const, name: 'Aries Sun · 1990-06-16' }],
+    ])('leaves %s with its save button', async (_, kept) => {
+      const h = await open(kept);
+      expect(h.context.saved).toBe('idle');
+    });
+
+    it('still counts a save the reader makes of a chart typed here', async () => {
+      const h = harness();
+      h.context.countsFunnel = true; h.context.focusAfterComputeRef.current = true;
+      await h.context.runChart({ ...input(), subjectMode: 'self' }, true);
+      expect(h.context.saved).toBe('idle');
+      h.context.countSave();
+      expect(h.calls).not.toContain('chart_saved_local');
+      h.context.setSaved('saved');
+      h.context.countSave();
+      expect(h.calls).toContain('chart_saved_local');
     });
   });
 

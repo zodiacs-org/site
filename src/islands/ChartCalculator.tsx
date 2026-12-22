@@ -36,7 +36,7 @@ import {
   ALL_ASPECT_TYPES, entityId, parseEntityId,
   type ChartSceneModel, type EntityRef,
 } from '../lib/scene/types';
-import { formatLongitude, signBySlug, signForLongitude, signName, signPrepositional } from '../lib/signs';
+import { formatLongitude, signBySlug, signForLongitude, signName, signPrepositional, type Sign } from '../lib/signs';
 import { signInRu } from '../lib/sign-ru';
 import { preloadSignIcons, signIcon } from '../lib/sign-icon';
 import { prepareLocalTime, resolveLocalToUtc } from '../lib/time/localToUtc';
@@ -454,6 +454,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const [computedInput, setComputedInput] = useState<RunInput | null>(null);
   const [profileRevision, setProfileRevision] = useState(0);
   const [card, setCard] = useState<'idle' | 'busy' | 'saved' | 'error'>('idle');
+  // The reader's own chart came back: the Chart tab reopened it, or Saved charts opened it.
   const [resumed, setResumed] = useState(false);
   // How a chart that nobody typed here arrived. Only an old #c= link holds the birth details
   // itself ('shared_details'), and only then does the result say that they came in the link.
@@ -1907,8 +1908,13 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       } catch { /* A damaged entry among the saved charts costs the name, not the chart. */ }
       setChart(result);
       setOnMeanTime(resolved.localMeanTime !== undefined);
-      setResumed(resuming);
-      if (resuming && primaryProfileChartIdRef.current) setSaved('saved');
+      // The reader's own chart is saved already when the Chart tab reopens it,
+      // and when Saved charts opens it unnamed. Charts saved under a person's
+      // name, and other people's, keep their save button.
+      const reopened = resuming || (Boolean(primaryProfileChartIdRef.current) && input.subjectMode === 'self'
+        && (!input.name || automaticNames(computedSun ? signForLongitude(computedSun.lon) : null, input.date).includes(input.name)));
+      setResumed(reopened);
+      if (reopened && primaryProfileChartIdRef.current) setSaved('saved');
       // Only a successful, deliberate full calculation for oneself becomes
       // the visit reading. Shared receivers, imports and saved people cannot
       // replace it. Returning through the dock is not another calculation.
@@ -2298,28 +2304,32 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   // person follows; otherwise it keeps the brand's ring, Libra in front.
   const ringSign = chart && RingTurn ? RingTurn.ringFront(chart.bodies, chart.input.timeKnown) : null;
   const autoNameLocales = locale === 'ru' ? CATALOG_LOCALES : RELEASED_LOCALES;
-  const autoNames = autoNameLocales.flatMap((candidate) => {
-    if (!sunSign) return [''];
-    if (candidate === 'ru') {
-      // Russian names read «Солнце в Раке» («во Льве»); charts saved under the
-      // earlier «Рак Солнце» and «в Льве» forms stay recognizable. Both exceed the share-link cap
-      // for most signs, so their capped spellings count as automatic too.
-      const forms = [
-        `${signName(sunSign, 'ru')} ${russianCopy!.chart.autoNameSun} · ${computedInput?.date ?? date}`,
-        `${russianCopy!.chart.autoNameSunTemplate.replace('{sign}', signPrepositional(sunSign))} · ${computedInput?.date ?? date}`,
-        `${russianCopy!.chart.autoNameSunTemplate.replace('в {sign}', signInRu(sunSign))} · ${computedInput?.date ?? date}`,
-      ];
-      return [...new Set(forms.flatMap(form => [form, form.slice(0, NAME_MAX).trim()]))];
-    }
-    return [`${signName(sunSign, candidate)} ${AUTO_NAME_SUN[candidate]} · ${computedInput?.date ?? date}`];
-  });
-  // Keep legacy automatic names recognizable without rewriting stored names.
+  /** The names the page gives a chart by itself, from its Sun sign and birth date, in each language it may have been saved in. */
+  function automaticNames(sun: Sign | null, birthDate: string): string[] {
+    const autoNames = autoNameLocales.flatMap((candidate) => {
+      if (!sun) return [''];
+      if (candidate === 'ru') {
+        // Russian names read «Солнце в Раке» («во Льве»); charts saved under the
+        // earlier «Рак Солнце» and «в Льве» forms stay recognizable. Both exceed the share-link cap
+        // for most signs, so their capped spellings count as automatic too.
+        const forms = [
+          `${signName(sun, 'ru')} ${russianCopy!.chart.autoNameSun} · ${birthDate}`,
+          `${russianCopy!.chart.autoNameSunTemplate.replace('{sign}', signPrepositional(sun))} · ${birthDate}`,
+          `${russianCopy!.chart.autoNameSunTemplate.replace('в {sign}', signInRu(sun))} · ${birthDate}`,
+        ];
+        return [...new Set(forms.flatMap(form => [form, form.slice(0, NAME_MAX).trim()]))];
+      }
+      return [`${signName(sun, candidate)} ${AUTO_NAME_SUN[candidate]} · ${birthDate}`];
+    });
+    // Keep legacy automatic names recognizable without rewriting stored names.
+    autoNames.push(...autoNameLocales.map(candidate => `${AUTO_NAME_REFERENCE[candidate]} · ${birthDate}`));
+    return autoNames;
+  }
   const referenceName = `${t(locale, 'referenceChartName')} · ${computedInput?.date ?? date}`;
-  autoNames.push(...autoNameLocales.map(candidate => `${AUTO_NAME_REFERENCE[candidate]} · ${computedInput?.date ?? date}`));
   const autoName = computedInput?.timeKnown === false ? referenceName : sunSign
     ? `${locale === 'ru' ? russianCopy!.chart.autoNameSunTemplate.replace('в {sign}', signInRu(sunSign)) : `${signName(sunSign, locale)} ${AUTO_NAME_SUN[locale]}`} · ${computedInput?.date ?? date}`
     : '';
-  const isAutoName = (name: string | null) => name !== null && autoNames.includes(name);
+  const isAutoName = (name: string | null) => name !== null && automaticNames(sunSign, computedInput?.date ?? date).includes(name);
   const personName = linkName && !isAutoName(linkName)
     ? linkName
     : matchedName && !isAutoName(matchedName) ? matchedName : null;
