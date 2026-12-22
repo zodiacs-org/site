@@ -41,7 +41,7 @@ import {
   eventClockHeading, eventClockRows, eventQuestions, eventTimesLine, guideDescription,
 } from '../../lib/events/year-format';
 import { de440UpdatedDate, lastmodDate, latestModifiedAt } from '../../lib/seo-lastmod';
-import { updatedIso, updatedLabel } from '../../world-times/updated';
+import { EVENT_GUIDE_NOTE_UPDATED, updatedIso, updatedLabel } from '../../world-times/updated';
 import WorldTimesTable from '../../world-times/WorldTimesTable.astro';
 
 interface Props {
@@ -186,7 +186,7 @@ const previousModifiedDate = guide
     ? `${published.lastModified}T00:00:00.000Z`
     : event.lastModified;
 const engineUpdated = de440UpdatedDate(facts.path);
-const revisions = [previousModifiedDate, engineUpdated, interpretation?.body && READING_CONFIDENCE_UPDATED]
+const revisions = [previousModifiedDate, engineUpdated, interpretation?.body && READING_CONFIDENCE_UPDATED, plan && EVENT_GUIDE_NOTE_UPDATED]
   .filter((date): date is string => Boolean(date));
 const modifiedDate = revisions.length ? latestModifiedAt(...revisions) : undefined;
 const updatedDay = modifiedDate ? lastmodDate(modifiedDate) : EVENT_READINGS_2027_UPDATED;

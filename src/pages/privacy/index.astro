@@ -24,8 +24,8 @@ const accountSaves = accountSavesEnabled({ PUBLIC_ACCOUNT_SAVES_ENABLED: process
 // Existing payments and codes still work during a sales pause.
 const yearbookCheckoutEnabled = import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1';
 const yearbookCodesEnabled = yearbookCheckoutEnabled || import.meta.env.PUBLIC_YEARBOOK_CODES_ENABLED === '1';
-const updated = '16 December 2026';
-const modifiedAt = '2026-12-16T00:00:00.000Z';
+const updated = '22 December 2026';
+const modifiedAt = '2026-12-22T00:00:00.000Z';
 
 const jsonLd = [
   {
@@ -666,11 +666,18 @@ const assistantAccountsEnabled = assistantBirthToolsEnabled && accountSaves && (
         repeatedly during one day, Plausible briefly processes the IP address
         and user agent to derive an identifier scoped to this site, device,
         and day. The raw IP and user agent are not stored; the salt used for
-        that identifier rotates and is deleted every 24 hours. Plausible
+        that identifier rotates and is deleted every 24 hours.
+        With each view or event, Plausible keeps the page it happened on, the
+        date and time, an approximate location worked out from the IP address
+        (country, region and city), the device type, the operating system and
+        the browser, with version numbers. It also keeps how far down the page
+        you scroll and how long you spend on it. It groups the pages of one
+        visit together and keeps these records for as long as we use the
+        service. Plausible
         receives no birth data, public address, chart identifier, connected
         account identifier, or exact held-sign list. It also receives no
         cross-site identifier. When someone follows the essay link on the Fomo
-        page, we count the click and record only which page it came from.
+        page, we count the click and record which page it came from.
         Aura events carry only allowlisted categories such as an outcome and
         a coarse held-count bucket; other events similarly record “a chart was
         saved,” never whose. Links from the Zodiacs app in ChatGPT or
@@ -727,6 +734,9 @@ const assistantAccountsEnabled = assistantBirthToolsEnabled && accountSaves && (
           devices apart within one day using a hash derived from the request
           that is discarded after that day, and receives none of the event data
           described above.
+          With each view it can also keep the date and time, an approximate
+          location (country, region and city), the device type, the operating
+          system and the browser, with version numbers.
         </p>
       )}
 

@@ -10,8 +10,8 @@ const accountSyncV2Enabled = isAccountSyncV2Enabled({
 });
 const weeklyDigestEnabled = weeklyDigestSignupEnabled();
 const webPushEnabled = import.meta.env.PUBLIC_WEB_PUSH_ENABLED === '1';
-const updated = '21 dicembre 2026';
-const modifiedAt = '2026-12-21T00:00:00.000Z';
+const updated = '22 dicembre 2026';
+const modifiedAt = '2026-12-22T00:00:00.000Z';
 
 const jsonLd = [
   {
@@ -411,6 +411,13 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
         identificativo limitato a questo sito, a questo dispositivo e a questo
         giorno. L’IP e lo user agent originali non vengono conservati; il sale
         usato per quell’identificativo ruota e viene eliminato ogni 24 ore.
+        Per ogni visualizzazione di pagina e per ogni evento, Plausible conserva
+        la pagina interessata, la data e l’ora, una posizione approssimativa
+        ricavata dall’indirizzo IP (Paese, regione e città), il tipo di
+        dispositivo, il sistema operativo e il browser, con le relative
+        versioni. Registra anche fino a che punto scorri la pagina e quanto
+        tempo ci passi. Raggruppa le pagine di una stessa visita e conserva
+        questi dati finché usiamo il servizio.
         Plausible non riceve dati di nascita, indirizzi pubblici,
         identificativi del tema, identificativi dell’account collegato né
         l’elenco esatto dei segni detenuti. Non riceve nemmeno un
@@ -430,6 +437,10 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
           nell’arco di uno stesso giorno tramite un hash derivato dalla
           richiesta, che viene scartato dopo quel giorno, e non riceve nessuno
           dei dati sugli eventi descritti sopra.
+          Per ogni visualizzazione può conservare anche la data e l’ora, una
+          posizione approssimativa (Paese, regione e città), il tipo di
+          dispositivo, il sistema operativo e il browser, con le relative
+          versioni.
         </p>
       )}
 

@@ -200,7 +200,7 @@ describe('remote analytics on pages that read saved charts or the account', () =
     expect(weekly).not.toMatch(/accountSurface/u);
   });
 
-  it('counts an English page with a saved chart by its own page view, and no page twice', () => {
+  it('counts a page with a saved chart by its own page view, in every language, and no page twice', () => {
     const layout = readFileSync(LAYOUT, 'utf8');
     const rules = layout.slice(layout.indexOf('const analyticsExcluded = Boolean('), layout.indexOf('// With account sync v2, only the profile pages'));
     const decide = new Function('props', 'accountSyncV2Enabled', 'locale', 'vercelWebAnalyticsFlag', 'plausibleScriptUrl',
@@ -213,7 +213,11 @@ describe('remote analytics on pages that read saved charts or the account', () =
     expect(page({ accountSurface: true })).toEqual(view);
     expect(page({}), 'an ordinary page').toEqual(script);
     expect(page({ accountSurface: true }, { v2: false }), 'account sync v2 off').toEqual(script);
-    for (const locale of ['es', 'fr', 'it', 'pt', 'ru']) expect(page({ accountSurface: true }, { locale }), locale).toEqual(nothing);
+    for (const locale of ['es', 'fr', 'it', 'pt', 'ru']) {
+      expect(page({ accountSurface: true }, { locale }), locale).toEqual(view);
+      expect(page({ accountSurface: true, privateSurface: true }, { locale }), `${locale}, private`).toEqual(nothing);
+      expect(page({ accountSurface: true, noindex: true }, { locale }), `${locale}, noindex`).toEqual(nothing);
+    }
     expect(page({ privateSurface: true }), 'a private surface').toEqual(nothing);
     expect(page({ accountSurface: true, privateSurface: true }), 'both').toEqual(nothing);
     expect(page({ accountSurface: true, noindex: true }), 'noindex').toEqual(nothing);

@@ -61,6 +61,15 @@ describe('Plausible referrer privacy', () => {
     expect(surfaces.length).toBeGreaterThan(0);
 
     for (const surface of surfaces) {
+      // Forms sent, outside links and downloads are not in the approved event list, so every loader switches off
+      // the counts Plausible's script adds by itself.
+      const options = surface.source.split('var options = {').slice(1).map((rest) => rest.split('transformRequest:')[0]);
+      expect(options, surface.path).not.toHaveLength(0);
+      for (const block of options) {
+        for (const option of ['formSubmissions', 'outboundLinks', 'fileDownloads']) {
+          expect(block, `${surface.path} must switch off ${option}`).toContain(`${option}: false,`);
+        }
+      }
       const bodies = transformBodies(surface.source);
       expect(bodies, `${surface.path} must transform every Plausible payload`).not.toHaveLength(0);
 

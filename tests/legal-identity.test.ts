@@ -130,7 +130,7 @@ describe('public legal identity', () => {
     expect(terms).toContain("const modifiedAt = '2026-12-16T00:00:00.000Z'");
     expect(privacy).toContain('<h2 id="ai-integrations">The Zodiacs app</h2>');
     expect(privacy).not.toContain('AI integration candidates');
-    expect(privacy).toContain("const updated = '16 December 2026'");
-    expect(privacy).toContain("const modifiedAt = '2026-12-16T00:00:00.000Z'");
+    expect(privacy).toContain("const updated = '22 December 2026'");
+    expect(privacy).toContain("const modifiedAt = '2026-12-22T00:00:00.000Z'");
   });
 });

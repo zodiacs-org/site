@@ -86,13 +86,13 @@ describe('the privacy page', () => {
 
   // The page took 7 December 2026 for this paragraph, 8 December 2026 for a later sentence on the 2027 almanac,
   // 10 December for the signs this browser remembers and 16 December for codes during a sales pause.
-  it('is dated 16 December 2026, in its schema and in the sitemap', () => {
-    expect(page).toContain("const updated = '16 December 2026';");
-    expect(page).toContain("const modifiedAt = '2026-12-16T00:00:00.000Z';");
+  it('is dated 22 December 2026, in its schema and in the sitemap', () => {
+    expect(page).toContain("const updated = '22 December 2026';");
+    expect(page).toContain("const modifiedAt = '2026-12-22T00:00:00.000Z';");
     const sitemap = read('src/pages/sitemap.xml.ts');
     const evergreen = sitemap.slice(0, sitemap.indexOf('function getLastmod('));
     expect(evergreen).toContain("['/privacy/', '2026-12-07'] as const,");
     expect(evergreen).toContain("['/privacy/', '2026-12-08'] as const,");
-    expect(evergreen.lastIndexOf("['/privacy/', '")).toBe(evergreen.indexOf("['/privacy/', '2026-12-16'] as const,"));
+    expect(evergreen.lastIndexOf("['/privacy/', '")).toBe(evergreen.indexOf("['/privacy/', '2026-12-22'] as const,"));
   });
 });
