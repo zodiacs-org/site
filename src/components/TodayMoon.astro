@@ -441,8 +441,8 @@ const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name
       position: relative;
       box-sizing: border-box;
       /* The Moon and the row of days have their places whatever has come of the page, and the words hang from the top.
-         Only words made much larger, or a very low window, make it taller. */
-      min-height: var(--stage);
+         Its words and buttons never need more than this, unless the text is made much larger. */
+      min-height: max(var(--stage), 664px);
       margin-inline: 12px;
       padding: calc(var(--nav-space) + clamp(18px, 4.6svh, 52px)) var(--pad) calc(var(--strip) + 20px);
       overflow: hidden;

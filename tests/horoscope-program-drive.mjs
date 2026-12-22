@@ -682,6 +682,31 @@ async function inspectWideDial(browser, baseURL) {
     await context.close();
   }
   {
+    // From midnight UTC until the day's own edition is out the page names the edition's date. In a low window the label stands beside that line.
+    const { context, page } = await openDial(browser, baseURL, {
+      width: 1280, reducedMotion: 'reduce', storage: { 'zodiacs:today-sun-sign:v1': 'taurus' },
+      before: (target) => target.clock.install({ time: new Date(Date.parse(`${PROGRAM.anchorDate}T06:00:00Z`) + 86_400_000) }),
+    });
+    const crossed = [];
+    for (const [width, height] of [[1280, 720], [1440, 760], [920, 700], [1280, 900]]) {
+      await page.setViewportSize({ width, height });
+      crossed.push(...await page.evaluate(() => {
+        const lines = ['.horo-hero h1', '.horo-hero .dateline', '.horo-dial__about > :first-child', '.horo-dial__drum', '.horo-dial__own', ...['h2', 'header p', '.horo-dial__line', '.btn', 'nav', '.horo-dial__why'].map((part) => `.horo-dial__sign[data-on] ${part}`)]
+          .map((selector) => document.querySelector(selector)).filter((node) => node.checkVisibility({ visibilityProperty: true })).map((node) => {
+            const range = document.createRange();
+            range.selectNodeContents(node);
+            return [node.textContent.trim().slice(0, 30), node.matches('.horo-dial__drum') ? node.getBoundingClientRect() : range.getBoundingClientRect()];
+          });
+        return lines.flatMap(([one, a], index) => lines.slice(index + 1)
+          .filter(([, b]) => Math.min(a.right, b.right) - Math.max(a.left, b.left) > 1 && Math.min(a.bottom, b.bottom) - Math.max(a.top, b.top) > 4)
+          .map(([two]) => `${innerWidth}x${innerHeight} ${one} / ${two}`));
+      }));
+    }
+    const about = (await page.locator('.horo-dial__about > :first-child').textContent()).trim();
+    check('dial: a day later no line stands on another, the label in a low window included', /^\w+ \d{1,2} is about$/u.test(about) && crossed.length === 0, `${about} | ${crossed.join(' | ')}`);
+    await context.close();
+  }
+  {
     // A saved chart alone names the reader's sign a moment after the page: its painting is the first on the wall all the same.
     const { context, page } = await openDial(browser, baseURL, {
       width: 1440,

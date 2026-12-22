@@ -1035,16 +1035,22 @@ async function drive(BASE, browser) {
       const label = document.querySelector('.moon-days__day.is-today [data-edition-text]').getBoundingClientRect();
       const inside = [...document.querySelectorAll('.moon-days__go .btn')].every((node) => node.scrollWidth <= node.clientWidth);
       const passages = [...row.querySelectorAll('.today-cards__part, .today-cards__lead, .today-cards__rest')].filter((node) => node.checkVisibility());
-      return { room: [...document.querySelectorAll('.moon-days__go .btn'), row, ...passages].map(box), height: Math.round(row.getBoundingClientRect().height),
+      const room = [...document.querySelectorAll('.moon-days__go .btn'), row, ...passages].map(box);
+      // Every sign's spread is as tall as the next one's, so nothing under it moves when another sign is picked.
+      const heights = [...document.querySelectorAll('.today-cards__row')].map((other) => {
+        document.documentElement.dataset.todaySunSign = other.dataset.sign;
+        return Math.round(other.getBoundingClientRect().height);
+      });
+      return { room, height: [...new Set(heights)].join(),
         inside: inside && label.width < document.querySelector('.moon-days__day.is-today').getBoundingClientRect().width };
     });
     await page.close();
     return rects;
   };
-  for (const viewport of [{ width: 1040, height: 768 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }]) {
+  for (const viewport of [{ width: 940, height: 768 }, { width: 1040, height: 768 }, { width: 1280, height: 720 }, { width: 1440, height: 900 }]) {
     const [own, standIn] = [await roomOf(viewport, false), await roomOf(viewport, true)];
-    check(`${viewport.width}px: the buttons, the day's label and a sign's passages keep their places in either face`,
-      own.inside && standIn.inside && JSON.stringify(own) === JSON.stringify(standIn), JSON.stringify({ own, standIn }));
+    check(`${viewport.width}px: the buttons, the day's label and a sign's passages keep their places in either face, and every sign's spread is as tall`,
+      own.inside && standIn.inside && /^\d{3}$/u.test(own.height) && JSON.stringify(own) === JSON.stringify(standIn), JSON.stringify({ own, standIn }));
   }
 
   // A page that stays open over midnight (UTC) stops calling the edition's neighbours tomorrow and yesterday.

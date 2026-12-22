@@ -146,7 +146,7 @@ export async function editionLayoutStreaming(baseURL) {
         { path, width: 1280, pause: 'card' },
         { path, width: 900, pause: 'teaser' },
       ]),
-      ...['opening', 'moon', 'days'].flatMap(pause => [[360, 740], [412, 823], [960, 700], [1280, 800]].map(([width, height]) => ({ path: '/today/', width, height, pause }))),
+      ...['opening', 'moon', 'days'].flatMap(pause => [[360, 740], [412, 823], [960, 700], [1280, 800], [1366, 657]].map(([width, height]) => ({ path: '/today/', width, height, pause }))),
       ...[360, 900, 1280].map(width => ({ path: '/today/', width, height: 1400, pause: 'dates' })),
     ];
     for (const { path, width, height = 1600, pause } of scenarios) {
