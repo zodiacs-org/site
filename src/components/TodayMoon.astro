@@ -121,8 +121,8 @@ const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name
 </section>
 
 <script>
-  // This script has no shared imports, so Astro writes it into the page. The
-  // Moon's painter is fetched once the page is at rest, or a finger comes down.
+  // This script has no shared imports, so Astro writes it into the page; it stays under the 4 KB of minified code up to which
+  // Astro does so. The Moon's painter is fetched once the page is at rest, or a finger comes down.
   type Face = typeof import('../lib/today/moon-face.js');
 
   const STEP = 52;
@@ -132,12 +132,27 @@ const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name
   const today = Number(root.dataset.today);
   const last = days.length - 1;
   const scroll = find('[data-moon-scroll]');
-  const tabs = [...root.querySelectorAll<HTMLElement>('[role="tab"]')];
-  const signs = [...root.querySelectorAll<HTMLElement>('.moon-days__signs > span')];
+  const all = <T extends Element = HTMLElement>(name: string) => [...root.querySelectorAll<T>(name)];
+  const tabs = all('[role="tab"]');
+  const signs = all('.moon-days__signs > span');
   const box = find('.moon-days__frame');
   const still = matchMedia('(prefers-reduced-motion: reduce)');
   /** The whole month in one row, which does not scroll: see `move`. */
   const wide = matchMedia('(min-width: 919.51px)');
+  const words = ['name', 'fact', 'title', 'line'].map((part) => find(`[data-moon-${part}]`));
+  /** A day of this month. */
+  const within = (day: number) => Math.min(last, Math.max(0, day));
+  const live = () => root.hasAttribute('data-live');
+  const isWide = () => wide.matches;
+  const frameFor = (step: FrameRequestCallback) => requestAnimationFrame(step);
+  /** Focus that leaves the page where it is. */
+  const kept = { preventScroll: true };
+  const on = <E extends Event>(target: EventTarget, type: string, listener: (event: E) => void, passive?: boolean) =>
+    target.addEventListener(type, listener as EventListener, { passive });
+  const select = (tab: HTMLElement, chosen: boolean) => {
+    tab.setAttribute('aria-selected', String(chosen));
+    tab.tabIndex = chosen ? 0 : -1;
+  };
 
   let at = today;
   let shown = today;
@@ -153,7 +168,7 @@ const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name
   const picture = find<HTMLImageElement>('img');
   const lost = () => { if (picture.currentSrc) picture.parentElement!.remove(); };
   if (picture.complete && !picture.naturalWidth) lost();
-  picture.addEventListener('error', lost);
+  on(picture, 'error', lost);
 
   const faceUrl = root.dataset.moonFace!;
   let moon: ReturnType<Face['moonOn']> | undefined;
@@ -161,28 +176,24 @@ const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name
   const load = () => loading ??= (import(/* @vite-ignore */ faceUrl) as Promise<Face>)
     .then(({ moonOn }) => moon = moonOn(find<HTMLCanvasElement>('canvas'), matchMedia(root.dataset.moonFine!).matches));
   /** The other signs' discs, which the opening does not show. */
-  const loadSigns = () => root.querySelectorAll<HTMLImageElement>('[data-src]').forEach((disc) => {
+  const loadSigns = () => all<HTMLImageElement>('[data-src]').forEach((disc) => {
     disc.src = disc.dataset.src!;
     disc.removeAttribute('data-src');
   });
-  function drawMoon(whole: boolean) {
-    if (!moon || (!root.hasAttribute('data-live') && at === today)) return;
+  const drawMoon = (whole: boolean) => {
+    if (!moon || (!live() && at === today)) return;
     const from = Math.floor(at);
-    if (moon.draw(days[from][0], days[Math.min(last, from + 1)][0], at - from, whole)) root.dataset.live = '';
-  }
+    if (moon.draw(days[from][0], days[within(from + 1)][0], at - from, whole)) root.dataset.live = '';
+  };
 
-  function show(index: number) {
+  const show = (index: number) => {
     if (index === shown) return;
-    tabs[shown].setAttribute('aria-selected', 'false');
-    tabs[shown].tabIndex = -1;
+    select(tabs[shown], false);
     shown = index;
-    tabs[index].setAttribute('aria-selected', 'true');
-    tabs[index].tabIndex = 0;
-    const [, name, fact, title, line, sign] = days[index];
-    find('[data-moon-name]').textContent = name;
-    find('[data-moon-fact]').textContent = fact;
-    find('[data-moon-title]').textContent = title;
-    find('[data-moon-line]').textContent = line;
+    select(tabs[index], true);
+    const [, ...said] = days[index];
+    const sign = said[4];
+    words.forEach((node, part) => { node.textContent = said[part] as string; });
     for (const disc of signs) disc.toggleAttribute('data-on', disc.dataset.sign === sign);
     find('[data-moon-what]').toggleAttribute('data-signed', Boolean(sign));
     find('.moon-days__disc path').setAttribute('d', tabs[index].querySelector('path')!.getAttribute('d')!);
@@ -195,145 +206,139 @@ const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name
     const other = find('[data-moon-other]');
     other.dataset.editionCurrent = `${step === 1 ? 'Tomorrow' : step === -1 ? 'Yesterday' : weekday}, ${date}`;
     other.textContent = other.dataset.editionDated = `${weekday}, ${date}`;
-  }
+  };
 
   /** On a wide screen the row stands still, and the light runs after the pointer to the day under it. */
-  function move(now: number) {
+  const move = (now: number) => {
     frame = 0;
     at += (goal - at) * (still.matches ? 1 : 1 - Math.exp(((then || now - 16) - now) / 80));
     then = now;
     const there = Math.abs(goal - at) < 0.004;
-    if (there) { at = goal; then = 0; } else frame = requestAnimationFrame(move);
+    if (there) { at = goal; then = 0; } else frame = frameFor(move);
     box.style.setProperty('--at', at.toFixed(3));
     show(Math.round(goal));
     drawMoon(there);
     // Until the Moon can be drawn, a plain one stands in on every other day.
-    if (shown !== today && !root.hasAttribute('data-live')) root.dataset.plain = '';
-  }
-  function run(to: number) {
-    goal = Math.min(last, Math.max(0, to));
-    frame ||= requestAnimationFrame(move);
-  }
+    if (shown !== today && !live()) root.dataset.plain = '';
+  };
+  const run = (to: number) => {
+    goal = within(to);
+    frame ||= frameFor(move);
+  };
 
-  function paint() {
+  const paint = () => {
     frame = 0;
     // A strip that has just become the row has no place to read.
-    if (wide.matches || !scroll.clientWidth) return;
-    at = Math.min(last, Math.max(0, scroll.scrollLeft / STEP));
+    if (isWide() || !scroll.clientWidth) return;
+    at = within(scroll.scrollLeft / STEP);
     const near = Math.round(at);
     drawMoon(Math.abs(at - near) < 0.02);
     show(near);
-  }
+  };
 
-  function turn(index: number, smooth = false) {
+  const turn = (index: number, smooth = false) => {
     const glide = smooth && !still.matches;
-    if (wide.matches) {
+    if (isWide()) {
       run(index);
       chosen = goal;
       return;
     }
-    at = Math.min(last, Math.max(0, index));
+    at = within(index);
     scroll.scrollTo({ left: at * STEP, behavior: glide ? 'smooth' : 'auto' });
     if (glide) return;
     drawMoon(true);
     show(at);
-  }
+  };
 
   let reading: Promise<void> | undefined;
   /** Reads the Moon's face, which takes a moment, and draws the day that stands in the middle. */
-  function ready() {
+  const ready = () => {
     loadSigns();
     reading ??= load().then((own) => own.readFace()).then(() => { if (at !== today) drawMoon(true); }).catch(() => {
       // The words still turn, and the next finger asks again.
       reading = undefined;
       if (!moon) loading = undefined;
     });
-  }
+  };
   /** Whole again once the strip stands still. A finger that came down before this script has asked for no Moon yet. */
-  function settle() {
-    if (root.hasAttribute('data-live')) drawMoon(true);
+  const settle = () => {
+    if (live()) drawMoon(true);
     else if (at !== today) {
       // Today's picture does not stay over another day: the plain Moon stands in until the real one is drawn.
       root.dataset.plain = '';
       ready();
     }
-  }
+  };
 
-  scroll.addEventListener('scroll', () => {
-    if (wide.matches) return;
-    frame ||= requestAnimationFrame(paint);
+  on(scroll, 'scroll', () => {
+    if (isWide()) return;
+    frame ||= frameFor(paint);
     clearTimeout(resting);
     resting = window.setTimeout(settle, 140);
-  }, { passive: true });
-  for (const type of ['pointerdown', 'wheel', 'focusin']) root.addEventListener(type, ready, { passive: true });
+  }, true);
+  for (const type of ['pointerdown', 'wheel', 'focusin']) on(root, type, ready, true);
   // On a wide screen the pointer shows a day by standing on it, and the row goes back to the chosen one when it leaves.
   // A finger, on a tablet held sideways, turns the days once it moves along the row, and chooses the one it lifts from:
   // one that comes down here to scroll the page changes nothing.
   let from: number | null = null;
-  scroll.addEventListener('pointerenter', () => { if (wide.matches) ready(); });
-  scroll.addEventListener('pointerdown', (event) => { from = event.pointerType === 'mouse' ? null : event.clientX; });
-  scroll.addEventListener('pointermove', (event) => {
-    if (!wide.matches || (from !== null && Math.abs(event.clientX - from) < 12)) return;
+  on(scroll, 'pointerdown', (event: PointerEvent) => { from = event.pointerType === 'mouse' ? null : event.clientX; });
+  on(scroll, 'pointermove', (event: PointerEvent) => {
+    if (!isWide() || (from !== null && Math.abs(event.clientX - from) < 12)) return;
+    // The Moon's face is asked for as the pointer comes to the row, so it is there to be drawn.
+    ready();
     from = null;
     const row = scroll.getBoundingClientRect();
     run((event.clientX - row.left) / row.width * days.length - 0.5);
-  }, { passive: true });
-  scroll.addEventListener('pointerup', (event) => { if (wide.matches && event.pointerType !== 'mouse' && from === null) chosen = Math.round(goal); });
-  scroll.addEventListener('pointerleave', () => {
+  }, true);
+  on(scroll, 'pointerup', (event: PointerEvent) => { if (isWide() && event.pointerType !== 'mouse' && from === null) chosen = Math.round(goal); });
+  on(scroll, 'pointerleave', () => {
     from = null;
-    if (wide.matches) run(chosen);
+    if (isWide()) run(chosen);
   });
-  scroll.addEventListener('click', (event) => {
+  on(scroll, 'click', (event) => {
     const index = tabs.indexOf((event.target as Element).closest<HTMLElement>('[role="tab"]')!);
     if (index >= 0) turn(index, true);
   });
-  scroll.addEventListener('keydown', (event) => {
+  on(scroll, 'keydown', (event: KeyboardEvent) => {
     // With Alt, Ctrl or Cmd these keys are the browser's own.
     if (event.altKey || event.ctrlKey || event.metaKey) return;
     const to = { ArrowRight: shown + 1, ArrowLeft: shown - 1, PageDown: shown + 7, PageUp: shown - 7, Home: 0, End: last }[event.key];
     if (to === undefined) return;
     event.preventDefault();
     turn(to);
-    tabs[Math.min(last, Math.max(0, to))].focus({ preventScroll: true });
+    tabs[within(to)].focus(kept);
   });
   // To the next marked day, and back. Either button gives way to the other, so the focus goes to the day.
-  for (const button of root.querySelectorAll<HTMLElement>('[data-moon-turn]')) {
-    button.addEventListener('click', () => {
+  for (const button of all('[data-moon-turn]')) {
+    on(button, 'click', () => {
       const to = Number(button.dataset.moonTurn);
       turn(to, true);
-      tabs[to].focus({ preventScroll: true });
+      tabs[to].focus(kept);
     });
   }
-  find('.moon-days__read').addEventListener('click', (event) => {
+  on(find('.moon-days__read'), 'click', (event) => {
     if (still.matches) return;
     event.preventDefault();
     document.getElementById('signs')!.scrollIntoView({ behavior: 'smooth' });
   });
   // Start from where the strip stands; a swipe may have come before this
   // script. A wide window that narrows to it has forgotten its place.
-  if (!wide.matches && scroll.clientWidth) at = scroll.scrollLeft / STEP;
+  if (!isWide() && scroll.clientWidth) at = scroll.scrollLeft / STEP;
   settle();
   new ResizeObserver(() => {
-    if (wide.matches) {
-      // The day the phone's strip stood on is the chosen one here too, and the other way round.
-      if (!inRow) {
-        inRow = true;
-        chosen = shown;
-        cancelAnimationFrame(frame);
-        frame = 0;
-      }
-      run(chosen);
-      return;
-    }
-    if (inRow) {
-      inRow = false;
-      at = chosen;
+    // The day the phone's strip stood on is the chosen one on a wide screen too, and the other way round.
+    if (isWide() !== inRow) {
+      inRow = isWide();
+      if (inRow) chosen = shown;
+      else at = chosen;
       cancelAnimationFrame(frame);
       frame = 0;
     }
-    if (!scroll.clientWidth) return;
-    if (Math.abs(scroll.scrollLeft - at * STEP) > 1) turn(Math.round(at));
-    else if (at !== today) paint();
+    if (inRow) run(chosen);
+    else if (scroll.clientWidth) {
+      if (Math.abs(scroll.scrollLeft - at * STEP) > 1) turn(Math.round(at));
+      else if (at !== today) paint();
+    }
   }).observe(scroll);
 
   const rest = () => {
@@ -343,9 +348,9 @@ const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name
   };
   const idle = () => ('requestIdleCallback' in window ? requestIdleCallback(rest, { timeout: 4000 }) : setTimeout(rest, 1200));
   // Two frames on, so that nothing fetched here comes ahead of the first one.
-  const settled = () => requestAnimationFrame(() => requestAnimationFrame(idle));
+  const settled = () => frameFor(() => frameFor(idle));
   if (document.readyState === 'complete') settled();
-  else window.addEventListener('load', settled, { once: true });
+  else on(window, 'load', settled);
 </script>
 
 <style>
