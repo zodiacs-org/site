@@ -1,18 +1,24 @@
 /**
  * The face of the Moon that Today lights for any day of the month
- * (src/lib/today/moon-face.js), made from the site's own photographs of it:
+ * (src/lib/today/moon-face.js), made from two of the site's own photographs:
  *
- *   node scripts/build-moon-face.mjs
+ *   node scripts/build-moon-face.mjs --masters <dir>
  *
- * `moon-phases` holds the whole full Moon, small; `full-moon` holds most of
- * it, close. The close one lies over the small one as far as it reaches, in
- * the small one's tones. Along the edge of the light a real Moon shows ups
- * and downs that a full Moon's photograph cannot hold, so small round craters
- * are drawn there, the same ones every time. They are a drawing, not a map.
+ * <dir> holds their full-size originals, `moon-phases.webp` and
+ * `full-moon.webp`, 2528 x 1696, from the storage branch
+ * `claude/art-masters-20261128`. `moon-phases` holds the whole full Moon,
+ * small; `full-moon` holds most of it, close. The close one lies over the
+ * small one as far as it reaches, in the small one's tones, and lends the
+ * ground beyond its reach its fine grain. Along the edge of the light a real
+ * Moon shows ups and downs that a full Moon's photograph cannot hold, so small
+ * round craters are drawn there, the same ones every time. They are a drawing,
+ * not a map.
  *
- * Writes public/assets/moon/face.webp: three grey squares, one above the
- * other. How bright the ground is, how far it leans to the right, and how far
- * it leans up (in the last two, mid-grey is level).
+ * Writes public/assets/moon/face-1280.webp, for the large Moon on a sharp wide
+ * screen, and the same at half its size, face.webp, for every other one. Each
+ * is three grey squares, one above the other. How bright the ground is, how far
+ * it leans to the right, and how far it leans up (in the last two, mid-grey is
+ * level).
  *
  * libvips output, so not in the drift job. Rerun it when this file changes.
  */
@@ -21,11 +27,14 @@ import { mkdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
-const N = 640;
+const flag = process.argv.indexOf('--masters');
+const masters = flag > 0 ? process.argv[flag + 1] : null;
+if (!masters) throw new Error('build-moon-face: --masters <dir> with full-moon.webp and moon-phases.webp in it');
+const N = 1280;
 const R = N / 2;
 // The full Moon's middle and radius in each photograph, in its own pixels.
-const SMALL = { file: 'moon-phases-wide-1440.webp', x: 1292.87, y: 157.47, r: 91.2 };
-const CLOSE = { file: 'full-moon-wide-1440.webp', x: 1185.3, y: 474.7, r: 562.2 };
+const SMALL = { file: 'moon-phases', x: 2269.7, y: 276.45, r: 160.1 };
+const CLOSE = { file: 'full-moon', x: 2080.86, y: 833.36, r: 986.97 };
 // How the close photograph is turned and moved to bring its seas over the small one's.
 const COS = Math.cos(28.87 * Math.PI / 180);
 const SIN = Math.sin(28.87 * Math.PI / 180);
@@ -35,7 +44,7 @@ const DY = 0.065;
 const clamp = (value, low = 0, high = 1) => Math.max(low, Math.min(high, value));
 
 async function photograph({ file }) {
-  const { data, info } = await sharp(`${root}public/assets/art/hero/${file}`).removeAlpha().raw().toBuffer({ resolveWithObject: true });
+  const { data, info } = await sharp(`${masters}/${file}.webp`).removeAlpha().raw().toBuffer({ resolveWithObject: true });
   const { width, height } = info;
   const grey = new Float32Array(width * height);
   for (let i = 0; i < grey.length; i += 1) grey[i] = (0.3 * data[i * 3] + 0.59 * data[i * 3 + 1] + 0.11 * data[i * 3 + 2]) / 255;
@@ -134,8 +143,8 @@ async function brightness() {
     has[i] = 1;
   }
   const inside = has.slice();
-  blur(low, N, 4);
-  blur(has, N, 4);
+  blur(low, N, 8);
+  blur(has, N, 8);
   // Fine grain at a place of the close photograph, for ground that it does not reach.
   const grain = (px, py) => {
     const x = Math.round((px * COS + py * SIN + 1 + DX) * R);
@@ -146,7 +155,9 @@ async function brightness() {
 
   const face = new Float32Array(N * N);
   for (const [i, u, v] of pixels()) {
-    const base = ma + (toneAt(tone, u, v) - ma) * 1.22;
+    const far = ma + (toneAt(tone, u, v) - ma) * 1.22;
+    // The small photograph is burnt out in the south-east; held back a little, it leaves room for the grain to be seen.
+    const base = far > 0.74 ? 0.74 + 0.17 * Math.tanh((far - 0.74) / 0.17) : far;
     // The close photograph fades out before its cropped edges.
     const du = u - DX;
     const dv = v - DY;
@@ -155,7 +166,7 @@ async function brightness() {
     const edge = Math.min(0.452 - px, 0.872 - py, py + 0.842);
     const part = clamp(edge / 0.16) * clamp((0.975 - Math.hypot(du, dv)) / 0.05) * inside[i];
     const share = part * part * (3 - 2 * part);
-    const rest = share < 1 ? (1 - share) * 0.5 * (grain(-px, py) ?? grain(px * 0.8 - 0.02, py * 0.8) ?? grain(-px * 0.7, py * 0.7) ?? 0) : 0;
+    const rest = share < 1 ? (1 - share) * 0.95 * (grain(-px, py) ?? grain(px * 0.8 - 0.02, py * 0.8) ?? grain(-px * 0.7, py * 0.7) ?? 0) : 0;
     face[i] = base + (sharpFace[i] - base) * share + rest;
   }
   return face;
@@ -171,12 +182,13 @@ function craters(face) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
   const height = new Float32Array(N * N);
-  for (let k = 0; k < 2600; k += 1) {
+  for (let k = 0; k < 9000; k += 1) {
     const z = 0.06 + 0.94 * random();
     const angle = random() * 2 * Math.PI;
     const x = Math.sqrt(1 - z * z) * Math.cos(angle);
     const y = Math.sqrt(1 - z * z) * Math.sin(angle);
-    const radius = 0.0065 + 0.05 * random() ** 9;
+    // A few large ones, and many that show only on a sharp screen.
+    const radius = k < 2600 ? 0.0065 + 0.05 * random() ** 9 : 0.0032 + 0.004 * random() ** 3;
     // The dark seas are smoother than the bright ground.
     if (face[Math.min(N - 1, Math.round((y + 1) * R)) * N + Math.min(N - 1, Math.round((x + 1) * R))] < 0.55 && random() < 0.8) continue;
     const reach = radius * 1.7;
@@ -204,11 +216,12 @@ for (let y = 0; y < N; y += 1) for (let x = 0; x < N; x += 1) {
   const [left, right, up, down] = [x ? i - 1 : i, x < N - 1 ? i + 1 : i, y ? i - N : i, y < N - 1 ? i + N : i];
   out[i] = Math.round(clamp(face[i]) * 255);
   // The drawn craters, with a trace of slope read from the photograph's own brightness.
-  out[N * N + i] = Math.round(clamp(0.5 - ((height[right] - height[left]) * R / 2 + (face[right] - face[left]) * 0.9) / 2) * 255);
-  out[2 * N * N + i] = Math.round(clamp(0.5 + ((height[down] - height[up]) * R / 2 + (face[down] - face[up]) * 0.9) / 2) * 255);
+  out[N * N + i] = Math.round(clamp(0.5 - ((height[right] - height[left]) * R / 2 + (face[right] - face[left]) * 1.8) / 2) * 255);
+  out[2 * N * N + i] = Math.round(clamp(0.5 + ((height[down] - height[up]) * R / 2 + (face[down] - face[up]) * 1.8) / 2) * 255);
 }
 await mkdir(`${root}public/assets/moon`, { recursive: true });
-const { size } = await sharp(out, { raw: { width: N, height: N * 3, channels: 1 } })
-  .webp({ quality: Number(process.env.Q ?? 60), effort: 6 })
-  .toFile(`${root}public/assets/moon/face.webp`);
-console.log(`face.webp  ${N}x${N * 3}  ${(size / 1024).toFixed(1)} KB`);
+const fine = sharp(out, { raw: { width: N, height: N * 3, channels: 1 } });
+for (const [name, picture] of [['face-1280', fine.clone()], ['face', fine.clone().resize(N / 2, N * 1.5, { kernel: 'lanczos3' })]]) {
+  const { width, height, size } = await picture.webp({ quality: Number(process.env.Q ?? 45), effort: 6 }).toFile(`${root}public/assets/moon/${name}.webp`);
+  console.log(`${name}.webp  ${width}x${height}  ${(size / 1024).toFixed(1)} KB`);
+}

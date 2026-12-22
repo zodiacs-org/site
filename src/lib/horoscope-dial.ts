@@ -64,7 +64,7 @@ export function dialReading(program: HoroscopeProgram, sign: HoroscopeSign): Dia
 export function dialStartCss(season: HoroscopeSign): string {
   const open = (root: string, slug: string) => `:root${root} .horo-dial:not([data-live]) [data-sign="${slug}"]`;
   return [
-    '@media screen and (max-width:919.5px){',
+    '@media screen{',
     `.horo-dial{--at:${SIGNS.findIndex((sign) => sign.slug === season)}}`,
     ...SIGNS.map((sign, index) => `:root[data-your-sign="${sign.slug}"] .horo-dial{--at:${index}}`),
     `${[open(':not([data-your-sign])', season), ...SIGNS.map((sign) => open(`[data-your-sign="${sign.slug}"]`, sign.slug))].join(',')}{visibility:visible}`,
@@ -84,6 +84,17 @@ export function discAt(offset: number): { y: number; scale: number; opacity: num
     scale: 1.2 - Math.min(0.5, away / 330),
     opacity: 1 - Math.min(0.62, away / 300),
   };
+}
+
+/**
+ * On a wide screen all twelve discs stand in one row and stay there. The one
+ * in use stands up out of it, and the two on either side lean towards it.
+ * `away` is the distance from it in discs. The dial's own rules say the same.
+ */
+export function rowAt(away: number): { y: number; scale: number; opacity: number } {
+  const near = Math.max(0, 1 - Math.abs(away) / 2.2);
+  const part = near * near * (3 - 2 * near);
+  return { y: -15 * part, scale: 1 + 0.52 * part, opacity: 0.84 + 0.16 * part };
 }
 
 /**
