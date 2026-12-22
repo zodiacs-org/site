@@ -121,10 +121,15 @@
   color: var(--muted);
   font-size: 1.0625rem;
 }
+/* It stands against the right edge, so its size is held from the start: the
+   photo disc, the gap, the word's padding and the word. A page that paints
+   before the word has arrived would otherwise move the disc when it does. */
 .pf-home__me {
   display: flex;
   align-items: center;
   gap: 4px;
+  min-width: calc(52px + 1.65rem);
+  min-height: 44px;
 }
 .pf-page--home .pf-home.pf-me .pf-me__initial,
 .pf-page--home .pf-home.pf-me:has(.pf-me__add-name) .pf-me__initial { --size: 36px; line-height: 0; }
@@ -239,13 +244,20 @@
   line-height: inherit;
 }
 
+/* In rem, not ch: ch is narrower in the fallback face, which then took one
+   more line than the site's own and moved the signs when that arrived. */
 .pf-page--home .pf-home__lede {
-  max-width: 46ch;
+  max-width: 28.75rem;
   margin: 0;
   color: var(--text-2);
   font-size: 0.9375rem;
   line-height: 1.55;
   text-wrap: pretty;
+}
+/* On the commonest phones (390 and 393 wide) this one ran to three lines in one
+   face and four in the other. Six pixels narrower, it is four in both. */
+@media (max-width: 400px) {
+  .pf-page--home [data-pf-body='sun'] .pf-home__lede { max-width: 21.5rem; }
 }
 
 /* The twelve signs, one tap each: four across on a phone, all in one row

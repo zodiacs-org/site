@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { describe, expect, it, vi } from 'vitest';
 import { render } from 'preact-render-to-string';
 import { keepCloseRoute } from './ProfileKeepClose';
@@ -71,6 +72,16 @@ describe('your page header', () => {
     // once a kept sign has been read.
     expect(html).toContain('<span class="pf-quiet pf-home__change" aria-hidden="true">Not your sign?</span>');
     expect(html).not.toMatch(/<button[^>]*>Not your sign\?<\/button>/u);
+  });
+
+  it('holds its place while the page and its fonts arrive', () => {
+    const css = readFileSync(new URL('../styles/profile-home-states.css', import.meta.url), 'utf8');
+    const rule = (selector: string) => css.slice(css.indexOf(`\n${selector} {`)).split('}')[0];
+    // The photo disc and Edit stand against the right edge: their full size is there before the word is.
+    expect(rule('.pf-home__me')).toMatch(/min-width: calc\(52px \+ 1\.65rem\);\s+min-height: 44px;/u);
+    // A ch is narrower in the fallback face, so a width in ch wraps to another line until the site's own face is in.
+    expect(rule('.pf-page--home .pf-home__lede')).toMatch(/max-width: [\d.]+rem;/u);
+    expect(css).toMatch(/@media \(max-width: 400px\) \{\s+\.pf-page--home \[data-pf-body='sun'\] \.pf-home__lede \{ max-width: 21\.5rem; \}/u);
   });
 
   it('draws only what a saved chart settles on the wheel', () => {
