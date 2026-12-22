@@ -2185,8 +2185,17 @@ for (const path of Object.keys(LEGAL_PAGE_RULES)) {
     // address too, in the filter it gives Vercel's script: it counts once.
     const syncOn = (html) => /<html\b[^>]*\sdata-account-sync-v2\b/u.test(html);
     // "Nothing leaves your device", "everything stays in your browser": a page that
-    // sends a view cannot say so. That the reader's details stay there is true.
-    const saysNothingLeaves = /(?:nothing leaves|nada sale|rien ne quitte|(?:nulla|niente|nessun dato) lascia|nada sai|ничего не покидает|nichts verlässt|everything stays|todo (?:se )?(?:queda|permanece)|tout reste|tutto (?:resta|rimane)|tudo (?:fica|permanece)|вс[её] оста[её]тся|alles bleibt)[^.!?<]{0,24}(?:device|browser|dispositivo|navegador|appareil|navigateur|устройств|браузер|gerät)/iu;
+    // sends a view cannot say so. That the reader's details stay there is true,
+    // and so is that everything is calculated there.
+    const saysNothingLeaves = new RegExp(`(?:${[
+      '(?:nothing|no data) leaves|everything stays',
+      '(?:nada|ningún dato) sale|todo (?:se )?(?:queda|permanece)',
+      '(?:rien|aucune donnée) ne quitte|tout reste',
+      '(?:nulla|niente|nessun dato) (?:lascia|esce)|tutto (?:resta|rimane)',
+      '(?:nada|nenhum dado) sai|tudo (?:fica|permanece)',
+      '(?:ничего|ничто) не покидает|никакие данные не покидают|вс[её] оста[её]тся',
+      'nichts verlässt|keine daten verlassen|alles bleibt',
+    ].join('|')})[^.!?<]{0,24}(?:device|browser|phone|dispositivo|navegador|tel[eé]fon|móvil|celular|cellulare|appareil|navigateur|устройств|браузер|телефон|gerät|handy)`, 'iu');
     const countedPages = new Map();
     for (const [file, path] of builtPageByFile) {
       const html = idCache.get(file) ?? (await readFile(file, 'utf8'));

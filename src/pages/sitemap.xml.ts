@@ -1027,8 +1027,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
     .map((loc) => [loc, '2026-12-18'] as const),
   // The homes' opening holds still while the page comes in: an unseen copy of its words is now first in the frame.
   ...['/', '/es/', '/fr/', '/it/', '/pt/', '/ru/'].map((loc) => [loc, '2026-12-21'] as const),
-  // These pages say that your details stay on your device, where they said that everything does: each now sends its
-  // own page view (docs/ANALYTICS.md). The transits pages, and the French and Italian birth chart and rising sign.
+  // These pages said that nothing leaves your device, or that everything stays in your browser. Each now sends its own
+  // page view (docs/ANALYTICS.md), so they say that your details stay, or that everything is calculated there.
   ...['/es/transits/', '/fr/transits/', '/it/transits/', '/pt/transits/',
     '/fr/birth-chart/', '/it/birth-chart/', '/fr/rising-sign/', '/it/rising-sign/']
     .map((loc) => [loc, '2026-12-22'] as const),
