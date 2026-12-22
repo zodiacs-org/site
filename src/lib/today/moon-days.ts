@@ -1,8 +1,9 @@
 /**
- * Today on a phone opens with the Moon, and a finger turns it through the
+ * Today opens with the Moon, and a finger or a pointer turns it through the
  * days of its month (src/components/TodayMoon.astro). This writes those days:
  * how the Moon looks, and the one thing in the sky worth knowing, in words
- * that ask for no astrology.
+ * that ask for no astrology. The list of what is coming up, further down the
+ * page, says it in the same words.
  *
  * Dated facts from the committed tables and the site's own ephemeris, every
  * day in UTC as the rest of the page has it. A line that says what something
@@ -32,6 +33,15 @@ export interface MoonDay {
   sign?: string;
   /** Something happens besides the Moon's own way through the signs. */
   marked: boolean;
+  /** What everyone calls it, for the few days everyone knows. */
+  big?: string;
+}
+
+/** A date to look forward to, for the list on the page. */
+export interface ComingDay extends Pick<MoonDay, 'date' | 'angle' | 'title' | 'line' | 'sign'> {
+  /** Its picture: the Moon of that day, the sign's disc, or the planet that turns. */
+  shows: 'moon' | 'sign' | 'planet';
+  planet?: string;
 }
 
 export interface MoonDaysInput {
@@ -113,7 +123,7 @@ const ECLIPSE: Record<string, string> = {
 const SLOW = new Set(['Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']);
 const named = (body: string) => (body === 'Sun' ? 'The Sun' : body);
 
-interface DayEvent { rank: number; title: string; line: string; sign?: string }
+interface DayEvent { rank: number; title: string; line: string; sign?: string; big?: string; aspect?: true; planet?: string }
 
 /**
  * The day's events worth a place at the top of the page, the weightiest
@@ -129,9 +139,10 @@ function eventsOn(day: string, { catalogs, eclipses, retrogrades }: MoonDaysInpu
     ...all('lunations').map(({ type, at, sign }): DayEvent => {
       const eclipse = eclipses.find((entry) => Math.abs(Date.parse(entry.peak) - Date.parse(at)) < DAY_MS);
       return eclipse
-        ? { rank: 0, title: `Eclipse of the ${eclipse.type === 'solar' ? 'Sun' : 'Moon'}`, line: ECLIPSE[`${eclipse.type} ${eclipse.kind}`] }
+        ? { rank: 0, big: 'Eclipse', title: `Eclipse of the ${eclipse.type === 'solar' ? 'Sun' : 'Moon'}`, line: ECLIPSE[`${eclipse.type} ${eclipse.kind}`] }
         : {
           rank: 1,
+          big: type === 'new' ? 'New Moon' : 'Full Moon',
           title: `Moon in ${signBySlug(sign).name}`,
           line: type === 'new' ? 'In astrology, a new Moon is for fresh starts.' : 'In astrology, a full Moon shows how things turned out.',
           sign,
@@ -141,7 +152,7 @@ function eventsOn(day: string, { catalogs, eclipses, retrogrades }: MoonDaysInpu
       const { name } = signBySlug(sign);
       const { thing, many } = STANDS_FOR[planet];
       return planet === 'Sun'
-        ? { rank: 2, title: `${name} season begins`, line: TURNING_POINT[sign] ?? `The Sun spends the next month in ${name}.`, sign }
+        ? { rank: 2, big: 'New season', title: `${name} season begins`, line: TURNING_POINT[sign] ?? `The Sun spends the next month in ${name}.`, sign }
         : { rank: SLOW.has(planet) ? 3 : 6, title: `${planet} moves into ${name}`, line: `In astrology, ${thing} ${many ? 'turn' : 'turns'} ${TURNS[sign]}.`, sign };
     }),
     ...all('stations').map(({ planet, type, at }): DayEvent => {
@@ -149,6 +160,7 @@ function eventsOn(day: string, { catalogs, eclipses, retrogrades }: MoonDaysInpu
       const until = retrogrades.find((entry) => entry.planet === planet && Math.abs(Date.parse(entry.from) - Date.parse(at)) < DAY_MS)?.to;
       return {
         rank: 4,
+        planet,
         title: `${planet} turns ${type}`,
         line: type === 'retrograde'
           ? `It seems to move backward${until ? ` until ${monthDay(until)}` : ''}. In astrology, a time to rethink ${thing}.`
@@ -157,6 +169,7 @@ function eventsOn(day: string, { catalogs, eclipses, retrogrades }: MoonDaysInpu
     }),
     ...all('aspects').filter(({ a, b }) => a !== 'Mercury' && b !== 'Mercury').map(({ a, b, type }): DayEvent => ({
       rank: a === 'Sun' || (SLOW.has(a) && SLOW.has(b)) ? 5 : 7,
+      aspect: true,
       title: `${named(a)} and ${named(b)} ${BETWEEN[type][0]}`,
       line: `In astrology, ${STANDS_FOR[a].thing} and ${STANDS_FOR[b].thing} ${BETWEEN[type][1]}.`,
     })),
@@ -205,23 +218,49 @@ export function moonDay(date: string, input: MoonDaysInput): MoonDay {
       ? { title: event.title, line: event.line, ...(event.sign && { sign: event.sign }) }
       : { title: `Moon in ${sign.name}`, line: `In astrology, the mood is ${MOOD[sign.slug]}.`, sign: sign.slug }),
     marked: Boolean(event),
+    ...(event?.big && { big: event.big }),
   };
 }
 
 /**
- * The days a finger can reach: the Moon's month from its new Moon to the
- * next one, with a few days before the edition and a week and a half after it
- * whatever part of the month it falls in.
+ * The next dates worth knowing after the edition's own: Moons, eclipses, new
+ * seasons, planets that change sign or turn round. Two planets at an angle
+ * come every few days and are left to the list for people who read charts.
+ */
+export function comingDays(input: MoonDaysInput, count: number): ComingDay[] {
+  const found: ComingDay[] = [];
+  for (let step = 1; found.length < count && step <= 62; step += 1) {
+    const date = addDays(input.date, step);
+    const event = eventsOn(date, input).find(({ aspect }) => !aspect);
+    if (!event) continue;
+    const { rank, title, line, sign, big, planet } = event;
+    found.push({
+      date,
+      angle: Math.round(moonAngle(instant(date, 12)) * 10) / 10,
+      title: rank === 1 ? title.replace('Moon', big!) : title,
+      line,
+      shows: rank < 2 ? 'moon' : planet ? 'planet' : 'sign',
+      ...(sign && { sign }),
+      ...(planet && { planet }),
+    });
+  }
+  return found;
+}
+
+/**
+ * The days a finger or a pointer can reach: the Moon's month from its new Moon
+ * to the next one. Near either end the month moves along with the edition,
+ * which always has four days before it and ten after, and it is never longer
+ * than 31 days: on a wide screen they stand in one row.
  */
 export function moonDays(input: MoonDaysInput): { days: MoonDay[]; today: number } {
   const { date } = input;
   const news = input.moons.filter((moon) => moon.type === 'new').map((moon) => moon.at.slice(0, 10)).sort();
-  const earliest = addDays(date, -4);
-  const latest = addDays(date, 10);
-  const began = news.filter((day) => day <= date).at(-1);
-  const ends = news.find((day) => day > date);
-  const first = began && began < earliest ? began : earliest;
-  const last = ends && ends > latest ? ends : latest;
+  const within = (from: string, day: string, to: string) => (day < from ? from : day > to ? to : day);
+  const began = news.filter((day) => day <= date).at(-1) ?? date;
+  const ends = news.find((day) => day > date) ?? date;
+  const first = within(addDays(date, -20), began, addDays(date, -4));
+  const last = within(addDays(date, 10), ends, addDays(first, 30));
   const days = Array.from({ length: daysBetween(first, last) + 1 }, (_, index) => moonDay(addDays(first, index), input));
   return { days, today: daysBetween(first, date) };
 }

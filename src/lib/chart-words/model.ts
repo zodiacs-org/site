@@ -1,5 +1,5 @@
 /**
- * What the phone's chart reader shows, worked out from a computed chart.
+ * What the chart reader shows, worked out from a computed chart.
  * Pure: no ephemeris, no DOM, nothing stored. It adds no position of its own;
  * it says which symbols the chart settles, in which sign and place, in which
  * order they are read, and with which words (copy.ts).

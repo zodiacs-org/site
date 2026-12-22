@@ -5,7 +5,8 @@
  * retention, physical phone keyboards, or Safari/Chrome application chrome.
  *
  * Build first. Run with ZODIACS_TEST_BASE_URL and optional OUT_DIR.
- * CONSUMER_TEST_ENGINES=chromium,webkit enables the installed WebKit runtime.
+ * CONSUMER_TEST_ENGINES=chromium,webkit enables the installed WebKit runtime;
+ * CONSUMER_TEST_JOURNEYS=wide-reader,... runs only the journeys named.
  */
 import assert from 'node:assert/strict';
 import { mkdir, writeFile, readFile } from 'node:fs/promises';
@@ -14,8 +15,10 @@ import { findChromium, STABLE_CHROMIUM_ARGS } from './visual/browser.mjs';
 import { withPreview } from './visual/preview-server.mjs';
 import { runPersonalChartHandoff } from './personal-chart-handoff.mjs';
 import { runLearningPracticeChecks } from './learning-practice-checks.mjs';
+import { runChartArrivalChecks } from './chart-arrival-checks.mjs';
 
 const engines = (process.env.CONSUMER_TEST_ENGINES ?? 'chromium').split(',');
+const only = process.env.CONSUMER_TEST_JOURNEYS?.split(',');
 const out = process.env.OUT_DIR;
 if (out) await mkdir(out, { recursive: true });
 const daily = JSON.parse(await readFile(new URL('../src/data/daily.json', import.meta.url)));
@@ -46,7 +49,8 @@ async function fits(page, name) {
     document.documentElement.scrollWidth <= innerWidth + 1));
 }
 
-async function calculate(page, { unknown = false } = {}) {
+/** Fills in the published demonstration chart and waits for its result. */
+async function compute(page, { unknown = false, placidus = false } = {}) {
   // The visible server form precedes the idle island; don't type into an
   // inert SSR form at machine speed before its handlers have mounted.
   await page.waitForFunction(() => {
@@ -54,6 +58,10 @@ async function calculate(page, { unknown = false } = {}) {
     return island && !island.hasAttribute('ssr');
   });
   await page.getByLabel('Birth date', { exact: true }).fill('1907-07-06');
+  if (placidus) {
+    await page.locator('details:has(#house-system) > summary').click();
+    await page.locator('#house-system').selectOption('placidus');
+  }
   if (unknown) await page.getByRole('checkbox', { name: "I don't know it", exact: true }).check();
   else await page.getByLabel('Birth time', { exact: true }).fill('08:30');
   await page.getByLabel('Birthplace', { exact: true }).fill('Coyo');
@@ -61,6 +69,10 @@ async function calculate(page, { unknown = false } = {}) {
   await page.locator('#place-opt-0').click();
   await page.locator('.calc__submit').click();
   await page.locator('.calc__result').waitFor();
+}
+
+async function calculate(page, { unknown = false } = {}) {
+  await compute(page, { unknown });
   check('The placements table is accessible on the first result', await page.locator('.calc__detail').getByRole('table').isVisible());
   check('The result heading has focus', await page.locator('.calc__result > h2').evaluate(heading => document.activeElement === heading));
   // Read any placement directly, without opening the chart reader.
@@ -193,6 +205,209 @@ async function readInPlainWords(page, engine, { cards, unknown = false }) {
     !/sound|chart-words|cw-/iu.test(JSON.stringify({ ...localStorage, ...sessionStorage }))));
 }
 
+/**
+ * What the chart shows beside a card, read off the page: the sign and the
+ * place under the light, where the line leaves the rim, and whether every
+ * symbol is there. The light is a round shade with a gap, so the words count
+ * as lit when they stand in the gap.
+ */
+const LIT = () => {
+  const root = document.querySelector('[data-chart-words] .cw');
+  const wide = root.classList.contains('is-wide');
+  const advanced = root.dataset.mode === 'advanced';
+  const index = [...root.querySelectorAll('.cw-beads i')].findIndex(node => node.classList.contains('is-here'));
+  const says = root.querySelectorAll('.cw-round')[index].querySelector(advanced ? '.cw-solo .cw-ad' : '.cw-solo .cw-sm');
+  const [sign, place] = ['b', 'i'].map(tag => says.querySelector(tag)?.textContent.replace(/(?:st|nd|rd|th) house$/u, ''));
+  const plate = root.querySelector('.cw-plate').getBoundingClientRect();
+  const from = (x, y) => (Math.atan2(y - plate.top - plate.height / 2, x - plate.left - plate.width / 2) * 180 / Math.PI + 270) % 360;
+  const angle = node => { const b = node.getBoundingClientRect(); return from(b.left + b.width / 2, b.top + b.height / 2); };
+  const within = (degrees, start, span) => (((degrees - start) % 360) + 360) % 360 < span;
+  const lamp = getComputedStyle(root.querySelector('.cw-lamp'));
+  const turned = new DOMMatrix(lamp.transform === 'none' ? '' : lamp.transform);
+  const beam = Math.atan2(turned.b, turned.a) * 180 / Math.PI;
+  if (!wide) return { index, wide, level: Math.abs(((beam + 540) % 360) - 180) < 0.1, reading: Math.abs(((angle(root.querySelector('.cw-symbol.is-reading')) + 180) % 360) - 180) < 2 };
+  const own = root.dataset.places === 'placidus';
+  const lit = (selector, start, span) => [...root.querySelectorAll(selector)].filter(node => within(angle(node), start, span)).map(node => node.textContent).join();
+  const [homeFrom, homeSpan] = own ? [beam + parseFloat(lamp.getPropertyValue('--cw-home')), parseFloat(lamp.getPropertyValue('--cw-span'))] : [beam - 15, 30];
+  const start = root.querySelectorAll('.cw-wire path')[1].getPointAtLength(0);
+  const stage = root.getBoundingClientRect();
+  return {
+    index, wide, sign, place, signs: lit(`${advanced ? '.cw-name' : '.cw-plain:not(.cw-place)'}:not(.is-near)`, beam - 15, 30),
+    places: lit(advanced ? '.cw-number' : '.cw-place:not(.is-near)', homeFrom, homeSpan),
+    line: within(from(start.x + stage.left, start.y + stage.top), beam - 15, 30),
+    all: [...root.querySelectorAll('.cw-symbol')].every(node => Number(getComputedStyle(node).opacity) > 0.9),
+  };
+};
+const speaksAsOne = state => (state.wide ? state.signs === state.sign && state.places === state.place && state.line && state.all : state.level && state.reading);
+
+/**
+ * The same reader on a wide screen: the whole chart stands beside the card,
+ * a line joins them, and the chart itself, the arrows and the keys all choose
+ * the card. A window made narrow and wide again keeps its place.
+ */
+async function readBesideTheChart(page, engine) {
+  const invite = page.locator('[data-chart-words-invite]');
+  const name = `${engine}: wide reader`;
+  check(`${name} is offered once, between the chart's title and its big three, with no other guide beside it`, await page.evaluate(() => {
+    const top = selector => document.querySelector(selector).getBoundingClientRect().top;
+    const seen = selector => document.querySelector(selector)?.getClientRects().length ?? 0;
+    return seen('[data-chart-words-invite]') === 1 && !seen('[data-chart-words-open]') && !seen('[data-first-reading-prompt]')
+      && top('.bc-mirror-head') < top('.chart-invite') && top('.chart-invite') < top('.calc__three');
+  }));
+  check(`${name} is not the only thing a new chart is told: the note about keeping it for Today is there too`,
+    await page.getByText('Save your chart to use it with Today', { exact: false }).count() === 1);
+  await fits(page, 'Wide chart result');
+  await shot(page, `${engine}-wide-invitation`);
+  await invite.click();
+  const reader = page.locator('dialog[data-chart-words][open]');
+  await reader.waitFor();
+  const cards = await page.locator('[data-chart-words] .cw-round').count();
+  const at = index => page.waitForFunction(i => {
+    const row = document.querySelector('[data-chart-words] .cw-rounds');
+    const pages = [...row.children];
+    return !row.inert && pages.filter(node => !node.inert).length === 1 && !pages[i].inert;
+  }, index);
+  const card = page.locator('[data-chart-words] .cw-round:not([inert])');
+  const stage = () => page.evaluate(() => {
+    const root = document.querySelector('[data-chart-words] .cw');
+    const box = node => node.getBoundingClientRect();
+    const pane = box(root.querySelector('.cw-round:not([inert]) .cw-pane'));
+    const wheel = box(root.querySelector('.cw-plate'));
+    const symbol = box(root.querySelector('.cw-symbol.is-reading'));
+    const steps = [...root.querySelectorAll('.cw-step')].map(box);
+    const [, wire] = root.querySelectorAll('.cw-wire path');
+    const end = wire.getPointAtLength(wire.getTotalLength());
+    const hub = box(root.querySelector('.cw-what'));
+    return {
+      wide: root.classList.contains('is-wide'), beside: wheel.right < pane.left && Math.abs(end.x - pane.left) < 12 && end.y > pane.top && end.y < pane.bottom,
+      whole: [wheel, pane, ...steps].every(b => b.left >= 0 && b.top >= 0 && b.right <= innerWidth && b.bottom <= innerHeight),
+      underBar: pane.top >= box(root.querySelector('.cw-seg')).bottom, steps: steps.every(b => b.top > pane.bottom && b.height >= 44),
+      onChart: symbol.left > wheel.left && symbol.right < wheel.right, hub: hub.width < wheel.width * 0.32 && hub.left > wheel.left && hub.right < wheel.right,
+    };
+  });
+  const right = state => Object.values(state).every(Boolean);
+  await at(0);
+  check(`${name} has a card for every symbol`, cards === 11, String(cards));
+  for (const [width, height] of [[1280, 800], [920, 620], [1920, 1000]]) {
+    await page.setViewportSize({ width, height });
+    await at(0);
+    await page.waitForFunction(w => Math.abs(document.querySelector('[data-chart-words] .cw').clientWidth - w) < 1, width);
+    const state = await stage();
+    check(`${name} stands beside the whole chart at ${width} by ${height}`, right(state), JSON.stringify(state));
+  }
+  await page.setViewportSize({ width: 920, height: 620 });
+  for (let index = 0; index < cards; index++) {
+    await at(index);
+    await card.locator('[data-chart-words-turn]').click();
+    const answer = card.locator('.cw-answer');
+    await answer.waitFor({ state: 'visible' });
+    check(`${name} card ${index + 1} fits the smallest window it opens in`, await answer.evaluate(node => {
+      const say = node.querySelector('.cw-say');
+      const pane = node.getBoundingClientRect();
+      return node.scrollHeight <= node.clientHeight + 1 && say.scrollWidth <= say.clientWidth && node.querySelector('.cw-picture').clientHeight > 90
+        && [...node.querySelectorAll('.cw-fit button')].every(button => button.getBoundingClientRect().bottom <= pane.bottom);
+    }), await answer.textContent());
+    const state = await stage();
+    const lit = await page.evaluate(LIT);
+    check(`${name} joins card ${index + 1} to its symbol, and lights the sign and the place it speaks of`, right(state) && speaksAsOne(lit), JSON.stringify({ state, lit }));
+    if (index < cards - 1) await page.getByRole('button', { name: 'Next card', exact: true }).click();
+  }
+  const next = page.getByRole('button', { name: 'Next card', exact: true });
+  check(`${name} stops at the last card`, await next.isDisabled());
+  await page.keyboard.press('ArrowLeft');
+  await at(cards - 2);
+  await next.focus();
+  await page.keyboard.press('Enter');
+  await at(cards - 1);
+  check(`${name} leaves the focus on the arrow that led to the last card`, await next.evaluate(node => document.activeElement === node));
+  await page.keyboard.press('ArrowLeft');
+  await at(cards - 2);
+  await page.setViewportSize({ width: 1280, height: 800 });
+  await shot(page, `${engine}-wide-reader-card`);
+  // A symbol on the chart opens its own card, with the reader still open.
+  await page.locator('[data-chart-words] .cw-symbol').nth(1).click();
+  await at(1);
+  check(`${name} opens the card of a symbol chosen on the chart`, await page.locator('[data-chart-words] .cw-symbol').nth(1).evaluate(node => node.classList.contains('is-reading')));
+  for (const [width, wide] of [[820, false], [1280, true]]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.waitForFunction(expected => document.querySelector('[data-chart-words] .cw').classList.contains('is-wide') === expected, wide);
+    await page.waitForTimeout(600);
+    await at(1);
+    const lit = await page.evaluate(LIT);
+    check(`${name} keeps its card and its light when the window is made ${wide ? 'wide again' : 'narrow'}`, speaksAsOne(lit)
+      && await page.evaluate(() => document.querySelector('[data-chart-words]').contains(document.activeElement)), JSON.stringify(lit));
+  }
+  check(`${name} stands as it stood`, right(await stage()));
+  await page.keyboard.press('ArrowLeft');
+  await at(0);
+  await card.locator('.cw-fit button').first().click();
+  await at(1);
+  check(`${name} goes on to the next card without an answer and lights what fitted`, await page.locator('[data-chart-words] .cw-symbol').first().evaluate(node => node.classList.contains('is-yes')));
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.querySelector('[data-chart-words] .cw').dataset.view === 'whole');
+  check(`${name} puts the chart's own words beside it`, await page.evaluate(() => {
+    const root = document.querySelector('[data-chart-words] .cw');
+    const [wheel, title, lead, go] = ['.cw-plate', '.cw-head h2', '[data-chart-words-lead]', '[data-chart-words-go]'].map(selector => root.querySelector(selector).getBoundingClientRect());
+    return [title, lead, go].every(b => b.left > wheel.right && b.right <= innerWidth) && title.bottom <= lead.top && lead.bottom <= go.top;
+  }));
+  await shot(page, `${engine}-wide-reader-whole`);
+  await page.keyboard.press('Escape');
+  await reader.waitFor({ state: 'hidden' });
+  await page.waitForFunction(() => document.activeElement?.matches('[data-chart-words-invite]'), undefined, { timeout: 5_000 }).catch(() => {});
+  const left = await invite.evaluate(node => [document.activeElement === node, node.textContent.trim()]);
+  check(`${name} gives the focus back to its button, which knows every card was read`, left.join() === 'true,Read it again', left.join());
+}
+
+/** A chart with house cusps of its own: its places do not end where the signs do, and each card still points at its own. */
+async function readOwnCusps(page, engine) {
+  await page.locator('[data-chart-words-invite]').click();
+  const root = page.locator('[data-chart-words] .cw[data-view="close"]');
+  await root.waitFor();
+  check(`${engine}: wide reader: the chart has its own cusps`, await root.getAttribute('data-places') === 'placidus');
+  for (const mode of ['simple', 'advanced']) {
+    await page.locator(`.cw-seg [data-to="${mode}"]`).click();
+    await page.keyboard.press('Home');
+    const wrong = [];
+    for (let index = 0; index < 11; index++) {
+      if (index) await page.keyboard.press('ArrowRight');
+      await page.waitForFunction(i => [...document.querySelectorAll('[data-chart-words] .cw-beads i')][i].classList.contains('is-here'), index);
+      const lit = await page.evaluate(LIT);
+      if (!speaksAsOne(lit)) wrong.push(lit);
+    }
+    check(`${engine}: wide reader: with own cusps every card lights its own sign and place, ${mode}`, wrong.length === 0, JSON.stringify(wrong));
+  }
+  // The test asks about whichever symbol is chosen on the chart. It neither ends nor gives an answer away.
+  const card = page.locator('[data-chart-words] .cw-round:not([inert])');
+  const here = index => page.waitForFunction(i => {
+    const pages = [...document.querySelectorAll('[data-chart-words] .cw-round')];
+    return pages.filter(node => !node.inert).length === 1 && !pages[i].inert;
+  }, index);
+  await page.keyboard.press('Home');
+  for (let index = 0; index < 11; index++) {
+    if (index) await page.keyboard.press('ArrowRight');
+    await here(index);
+    await card.locator('[data-chart-words-turn]').click();
+  }
+  await page.locator('[data-chart-words-whole]').click();
+  await page.locator('[data-chart-words-more]').click();
+  await here(0);
+  await page.locator('[data-chart-words] .cw-symbol').nth(6).click();
+  await here(6);
+  check(`${engine}: wide reader: a symbol chosen during the test is asked about, not told`, await page.evaluate(() => {
+    const root = document.querySelector('[data-chart-words] .cw');
+    return root.dataset.test === 'on' && root.dataset.view === 'close' && !root.querySelector('.cw-round.is-front');
+  }));
+  // Narrowed meanwhile, the page has another button for the same reader: the focus goes there.
+  await page.setViewportSize({ width: 820, height: 900 });
+  await page.keyboard.press('Escape');
+  await page.locator('[data-chart-words] .cw[data-view="whole"]').waitFor();
+  await page.keyboard.press('Escape');
+  await page.locator('dialog[data-chart-words]').waitFor({ state: 'hidden' });
+  // The dialog says that it has closed a moment after it is gone.
+  check(`${engine}: wide reader: closed in a narrower window, the focus goes to the way in that is there`,
+    await page.waitForFunction(() => document.activeElement?.matches('[data-chart-words-open]'), undefined, { timeout: 5_000 }).then(() => true, () => false));
+}
+
 async function earlyTyping(page, baseURL, engine) {
   let release;
   const ready = new Promise(resolve => { release = resolve; });
@@ -265,8 +480,9 @@ try { await withPreview({ port: 8784 }, async baseURL => {
     // Beginner with the first visit question, as a reader first sees it.
     const browser = engine === 'webkit' ? await webkit.launch({ headless: true })
       : await chromium.launch({ executablePath: await findChromium(), headless: true, args: STABLE_CHROMIUM_ARGS });
-    const journey = async (name, task) => {
-      const context = await browser.newContext(mobile);
+    const journey = async (name, task, device = mobile) => {
+      if (only && !only.includes(name)) return;
+      const context = await browser.newContext(device);
       const page = await context.newPage();
       page.setDefaultTimeout(20_000);
       const errors = [];
@@ -284,6 +500,16 @@ try { await withPreview({ port: 8784 }, async baseURL => {
     };
     try {
       await journey('startup-input', page => earlyTyping(page, baseURL, engine));
+      await journey('wide-reader', async page => {
+        await page.goto(new URL('/birth-chart/', baseURL).href);
+        await compute(page);
+        await readBesideTheChart(page, engine);
+      }, { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1, reducedMotion: 'reduce', locale: 'en-US', timezoneId: 'UTC' });
+      await journey('wide-reader-own-cusps', async page => {
+        await page.goto(new URL('/birth-chart/', baseURL).href);
+        await compute(page, { placidus: true });
+        await readOwnCusps(page, engine);
+      }, { viewport: { width: 1440, height: 900 }, deviceScaleFactor: 1, reducedMotion: 'reduce', locale: 'en-US', timezoneId: 'UTC' });
       await journey('tablet-reading', async page => {
         // The embedded browser can be resized without a navigation. A fresh
         // tab has a sign picker and an unsaved chart carries into both tabs.
@@ -319,8 +545,8 @@ try { await withPreview({ port: 8784 }, async baseURL => {
         check('Tablet picker retains all twelve signs', await page.locator('.horo-picker a:visible').count() === 12);
         await fits(page, 'Tablet horoscopes');
         await page.setViewportSize({ width: 920, height: 890 });
-        await page.locator('.horo-dial').waitFor({ state: 'hidden' });
-        await page.locator('.horo-jump-label').waitFor();
+        await page.locator('.horo-grid').waitFor();
+        check('The dial keeps its sign as the window widens', await sign.getAttribute('data-sign') === 'cancer');
       });
       await journey('quick-horoscope', async page => {
         await page.goto(baseURL);
@@ -465,6 +691,9 @@ try { await withPreview({ port: 8784 }, async baseURL => {
 
       await journey('learn-practice', () => runLearningPracticeChecks({ browser, baseURL,
         check: (name, ok, detail) => check(`${engine}: ${name}`, ok, detail), outDir: out ? `${out}/${engine}-practice` : undefined }));
+
+      await journey('chart-arrival', () => runChartArrivalChecks({ browser, baseURL,
+        check: (name, ok, detail) => check(`${engine}: ${name}`, ok, detail), outDir: out ? `${out}/${engine}-arrival` : undefined }));
     } finally { await browser.close(); }
   }
 }); } finally {

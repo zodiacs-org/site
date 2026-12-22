@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "translated-page-views-and-privacy-wording-68fb975d0646",
-  "baseCommit": "68fb975d0646ca06967f4765d77549356d5074cc",
+  "id": "translated-page-views-and-privacy-wording-6fd1b7822601",
+  "baseCommit": "6fd1b78226017db6f22d1588727aa3059c9a875d",
   "protectedPaths": [
     "src/pages/es/privacy/index.astro",
     "src/pages/es/transits/index.astro",
