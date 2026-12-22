@@ -98,12 +98,15 @@ Boundary, in the same terms as the Plausible decision above:
   opening it on one of these pages does not.
   `scripts/check-dist.mjs` fails a flag-on build in which Home, Today, the
   birth chart or Horoscopes has no page view, any page would be counted twice,
-  a noindex page sends a view of its own, or a translation is counted and its
-  English page is not, or the other way round. Approved by the owner: Home,
-  Today, the birth chart and Horoscopes on 2026-12-19, and the whole English
-  group, 116 pages that day, on 2026-12-21 ("Count all 116"). The translations,
-  390 pages in Spanish, French, Italian, Portuguese and Russian on 2026-12-22,
-  are not approved yet: this change must not merge before the owner's yes.
+  a noindex page sends a view of its own, or, while account sync v2 is on, a
+  translation is counted and its English page is not, or the other way round.
+  It also fails when a page that sends its own view says that nothing leaves the
+  device or that everything stays in the browser: say that the reader's details
+  stay there. Approved by the owner: Home, Today, the birth chart and
+  Horoscopes on 2026-12-19, and the whole English group, 116 pages that day, on
+  2026-12-21 ("Count all 116"). The translations, 390 pages in Spanish, French,
+  Italian, Portuguese and Russian on 2026-12-22, are not approved yet: this
+  change must not merge before the owner's yes.
   Proposal A in `docs/growth/records/2026/GROWTH-2026-11-16-eight-tests.md`
   listed a narrower exclusion as its option (c), for a privacy review;
 - Vercel identifies a visitor for same-day deduplication with a hash derived

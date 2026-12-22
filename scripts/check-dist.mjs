@@ -2183,6 +2183,10 @@ for (const path of Object.keys(LEGAL_PAGE_RULES)) {
     // No page may be counted twice, and no noindex page may send a page view of
     // its own, by whatever call its script makes. The loader names the view
     // address too, in the filter it gives Vercel's script: it counts once.
+    const syncOn = (html) => /<html\b[^>]*\sdata-account-sync-v2\b/u.test(html);
+    // "Nothing leaves your device", "everything stays in your browser": a page that
+    // sends a view cannot say so. That the reader's details stay there is true.
+    const saysNothingLeaves = /(?:nothing leaves|nada sale|rien ne quitte|(?:nulla|niente|nessun dato) lascia|nada sai|ничего не покидает|nichts verlässt|everything stays|todo (?:se )?(?:queda|permanece)|tout reste|tutto (?:resta|rimane)|tudo (?:fica|permanece)|вс[её] оста[её]тся|alles bleibt)[^.!?<]{0,24}(?:device|browser|dispositivo|navegador|appareil|navigateur|устройств|браузер|gerät)/iu;
     const countedPages = new Map();
     for (const [file, path] of builtPageByFile) {
       const html = idCache.get(file) ?? (await readFile(file, 'utf8'));
@@ -2192,10 +2196,13 @@ for (const path of Object.keys(LEGAL_PAGE_RULES)) {
       const views = own.reduce((total, script) => total + script.split('/_vercel/insights/').length - 1, 0);
       if (counters.length - own.length + views > 1) fail(`vercel web analytics: ${path} would be counted more than once`);
       if (own.length && hasNoindex(html)) fail(`vercel web analytics: ${path} must not send a page view of its own`);
-      if (!hasNoindex(html)) countedPages.set(path, counters.length > 0);
+      if (own.length && saysNothingLeaves.test(html)) fail(`vercel web analytics: ${path} sends a page view and says that nothing leaves the device`);
+      if (!hasNoindex(html) && syncOn(html)) countedPages.set(path, counters.length > 0);
     }
-    // A translation is counted when its English page is, and only then: left out,
-    // its visits would go missing unseen; let in, a private page would send one.
+    // While account sync v2 is on, a translation is counted when its English page
+    // is, and only then: left out, its visits would go missing unseen; let in, a
+    // private page would send one. With sync off a profile holds no synced chart,
+    // and the English one can be private while its translations are not.
     for (const [path, counted] of countedPages) {
       const english = countedPages.get(path.replace(/^\/[a-z]{2}(?:-[a-z]+)?\//u, '/'));
       if (english !== undefined && english !== counted) fail(`vercel web analytics: ${path} is ${counted ? 'counted and its English page is not' : 'not counted and its English page is'}`);
@@ -2205,7 +2212,7 @@ for (const path of Object.keys(LEGAL_PAGE_RULES)) {
     for (const countedPath of ['/', '/today/', '/birth-chart/', '/horoscopes/']) {
       const countedHtml = await readFile(resolve(root, countedPath.slice(1), 'index.html'), 'utf8');
       if (!countedHtml.includes('/_vercel/insights/view')) fail(`vercel web analytics: ${countedPath} is not counted`);
-      if (/<html\b[^>]*\sdata-account-sync-v2\b/u.test(countedHtml) && countedHtml.includes('/_vercel/insights/script.js')) {
+      if (syncOn(countedHtml) && countedHtml.includes('/_vercel/insights/script.js')) {
         fail(`vercel web analytics: ${countedPath} must omit insights loader while account sync v2 is on`);
       }
     }
