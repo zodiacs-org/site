@@ -659,10 +659,11 @@ async function drive(BASE, browser) {
   await empty.locator('a[href="#today-sun-sign-virgo"]').click();
   await rested('virgo');
   const nextSpread = await spreadOf(empty);
-  // On a day whose words for the next sign need more room its spread is taller, and the page may move to show all of it.
+  // On a day whose words for the next sign need more room its spread is taller, and the page may move to show all of it:
+  // it must still open under the twelve and whole in the window.
   const taller = Boolean(nextSpread && pickedSpread) && nextSpread.bottom - nextSpread.top > pickedSpread.bottom - pickedSpread.top;
   check('the next sign takes its place without moving the page', spreadIs(nextSpread, 'virgo')
-    && (taller ? nextSpread.underPicker : await empty.evaluate(() => scrollY) === beforeNext && nextSpread.top === pickedSpread.top),
+    && (taller ? nextSpread.underPicker && nextSpread.bottom <= 1400 : await empty.evaluate(() => scrollY) === beforeNext && nextSpread.top === pickedSpread.top),
     JSON.stringify({ nextSpread, beforeNext, taller }));
   await empty.locator('a[href="#today-sun-sign-leo"]').click();
   await rested('leo');
