@@ -132,8 +132,6 @@ describe('homepage hero films v6 and v7', () => {
 
   it('matches the sunrise on Today to the preload for each viewport', () => {
     for (const [path, sizes] of [
-      // On phones and tablets the English page opens with the Moon instead (src/components/TodayMoon.astro).
-      ['src/pages/today/index.astro', [[1200, 'min-width: 920px']]],
       ['src/components/localized/LocalizedToday.astro', [[720, 'max-width: 760px'], [1200, 'min-width: 761px']]],
     ]) {
       const source = read(path);
@@ -144,10 +142,12 @@ describe('homepage hero films v6 and v7', () => {
       }
       expect(source, path).not.toContain('/assets/hero/');
     }
+    // The English page opens with the Moon instead, at every width (src/components/TodayMoon.astro).
     const today = read('src/pages/today/index.astro');
-    expect(today).toContain('.today-hero__wheel { display: none; }');
-    expect(today).not.toContain('today-sunrise-720');
-    expect(today).toContain('type="image/webp" href={moonPicture} media="(max-width: 919.5px)"');
+    expect(today).not.toContain('today-sunrise');
+    // The browser asks for one of the two: the finer one on a sharp wide screen.
+    expect(today).toContain("type=\"image/webp\" href={moonPicture} media={`not all and ${FINE_MOON_MEDIA.replace('screen and ', '')}`} fetchpriority=\"high\"");
+    expect(today).toContain('type="image/webp" href={moonPictureFine} media={FINE_MOON_MEDIA} fetchpriority="high"');
   });
 
   it('uses chart art at the chart invitations and specific artwork for each home card', () => {
