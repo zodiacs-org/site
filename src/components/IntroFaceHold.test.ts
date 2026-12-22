@@ -5,39 +5,59 @@ import { runInNewContext } from 'node:vm';
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
 const [BEFORE, AFTER] = [...read('src/components/IntroFaceHold.astro').matchAll(/<script is:inline>([\s\S]*?)<\/script>/gu)].map((match) => match[1]);
 const PAGES = ['src/pages/birth-chart/index.astro', 'src/components/localized/LocalizedBirthChart.astro'];
+const NOTICE = '.calc > .notice[role="alert"]';
+const SANS = '"Instrument Sans", "Instrument Sans Fallback", system-ui, sans-serif';
 
 interface Face { family: string; display: string; loaded: boolean }
+interface Heights { web: number; local: number }
 
 /**
- * A stand-in for the intro box and the font set, enough for the two scripts:
- * each element is as tall as the lines its face gives it.
+ * A stand-in for the intro box, the calculator's arrival notice and the font
+ * set, enough for the two scripts: each element is as tall as the lines its
+ * face gives it.
  */
-function intro(faces: Face[], heights: { web: number; local: number }) {
+function intro(faces: Face[], heights: Heights, noticeHeights: Heights = heights) {
   const named = (face: string, family: string) => face.endsWith(` 1em "${family.replace(/^"|"$/gu, '')}"`);
   const frames: Array<() => void> = [];
   const loading: Array<() => void> = [];
   const attributes = new Set<string>();
-  const element = (family: string, weight: string) => {
+  const element = (family: string, weight: string, tall: Heights, notice = false) => {
     const node = {
-      textContent: 'Your Sun, Moon and rising sign',
+      nodeType: 1,
+      textContent: notice ? 'We can’t open that saved chart here.' : 'Your Sun, Moon and rising sign',
       style: { fontFamily: '' },
       computed: { fontFamily: family, fontStyle: 'normal', fontWeight: weight },
+      matches: (selector: string) => notice && selector === NOTICE,
+      querySelectorAll: () => [],
       getBoundingClientRect: () => {
         const web = !node.style.fontFamily && faces.some((face) => face.loaded && family.startsWith(`"${face.family}"`));
-        return { height: web ? heights.web : heights.local };
+        return { height: web ? tall.web : tall.local };
       },
     };
     return node;
   };
   const nodes = [
-    element('"EB Garamond", "EB Garamond Fallback", Georgia, serif', '500'),
-    element('"Instrument Sans", "Instrument Sans Fallback", system-ui, sans-serif', '400'),
+    element('"EB Garamond", "EB Garamond Fallback", Georgia, serif', '500', heights),
+    element(SANS, '400', heights),
   ];
+  const notice = element(SANS, '400', noticeHeights, true);
+  const otherNotice = element(SANS, '400', noticeHeights);
   const head = {
+    parentElement: { grid: true },
     setAttribute: (name: string) => { attributes.add(name); },
     hasAttribute: (name: string) => attributes.has(name),
     querySelectorAll: () => nodes,
   };
+  const observers: Array<{ watching: boolean; callback: (records: unknown[]) => void }> = [];
+  class MutationObserver {
+    watching = false;
+    callback: (records: unknown[]) => void;
+    constructor(callback: (records: unknown[]) => void) { this.callback = callback; observers.push(this); }
+    observe(target: unknown, options: { childList?: boolean; subtree?: boolean }) {
+      this.watching = target === head.parentElement && Boolean(options.childList && options.subtree);
+    }
+    disconnect() { this.watching = false; }
+  }
   const fonts = {
     forEach: (visit: (face: Face) => void) => faces.forEach(visit),
     check: (face: string) => faces.filter((candidate) => named(face, candidate.family)).every((candidate) => candidate.loaded),
@@ -51,12 +71,16 @@ function intro(faces: Face[], heights: { web: number; local: number }) {
   const requestAnimationFrame = (callback: () => void) => { frames.push(callback); };
   const window = {
     requestAnimationFrame,
+    MutationObserver,
+    Promise,
     document: { fonts, currentScript: { parentElement: head } },
     getComputedStyle: (node: (typeof nodes)[number]) => node.computed,
   };
   const run = (script: string) => runInNewContext(script, { ...window, window });
   return {
     nodes,
+    notice,
+    otherNotice,
     before: () => run(BEFORE),
     after: () => run(AFTER),
     paint: () => frames.splice(0).forEach((frame) => frame()),
@@ -64,6 +88,11 @@ function intro(faces: Face[], heights: { web: number; local: number }) {
       loading.splice(0).forEach((done) => done());
       await new Promise((resolve) => setTimeout(resolve, 0));
     },
+    /** The calculator inserts nodes into the hero grid, and the observers hear of it. */
+    draw: (...added: unknown[]) => {
+      for (const observer of observers) if (observer.watching) observer.callback([{ addedNodes: [{ nodeType: 3 }, ...added] }]);
+    },
+    watching: () => observers.some((observer) => observer.watching),
     faces: () => nodes.map((node) => node.style.fontFamily),
   };
 }
@@ -143,5 +172,51 @@ describe('the birth chart intro while its web faces load', () => {
       for (const rule of rules) expect(rule).not.toMatch(/max-width:\s*[\d.]+ch\b/u);
     }
     expect(translated).toContain(':root[data-local-typography] .bc-lede { max-width: 64ch; }');
+  });
+});
+
+describe('the notice the calculator draws above the form while the faces load', () => {
+  it('is held in its local face, and keeps it when the web face would change its height', async () => {
+    const page = intro(webFaces(), { web: 31, local: 62 }, { web: 44, local: 66 });
+    page.before();
+    page.after();
+    page.paint();
+    page.draw(page.notice);
+    expect(page.notice.style.fontFamily).toBe(LOCAL[1]);
+    await page.arrive();
+    expect(page.notice.style.fontFamily).toBe(LOCAL[1]);
+  });
+
+  it('takes the web face when it keeps the notice’s height, also when the notice comes inside a larger insertion', async () => {
+    const page = intro(webFaces(), { web: 31, local: 62 }, { web: 66, local: 66 });
+    page.before();
+    page.after();
+    page.paint();
+    const calc = { nodeType: 1, matches: () => false, querySelectorAll: (selector: string) => (selector === NOTICE ? [page.notice] : []) };
+    page.draw(calc);
+    expect(page.notice.style.fontFamily).toBe(LOCAL[1]);
+    await page.arrive();
+    expect(page.notice.style.fontFamily).toBe('');
+  });
+
+  it('leaves the calculator’s other notices alone', () => {
+    const page = intro(webFaces(), { web: 31, local: 62 });
+    page.before();
+    page.after();
+    page.draw(page.otherNotice);
+    expect(page.otherNotice.style.fontFamily).toBe('');
+  });
+
+  it('stops watching once the intro’s faces have arrived, and does not watch when it held nothing', async () => {
+    const page = intro(webFaces(), { web: 31, local: 62 });
+    page.before();
+    page.after();
+    expect(page.watching()).toBe(true);
+    await page.arrive();
+    expect(page.watching()).toBe(false);
+    const loaded = intro(webFaces().map((face) => ({ ...face, loaded: true })), { web: 31, local: 62 });
+    loaded.before();
+    loaded.after();
+    expect(loaded.watching()).toBe(false);
   });
 });

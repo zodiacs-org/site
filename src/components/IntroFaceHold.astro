@@ -17,6 +17,11 @@
  * first frame after it runs, so that frame has marked it before it paints the
  * intro. A face that is already loaded, a local face and a face that does not
  * swap are left alone; without JavaScript the browser swaps as before.
+ *
+ * The calculator draws one more line in the lede's face later: the notice above
+ * the form when a link asks for a saved chart that this page cannot open. While
+ * the intro waits for a face, the script holds that notice the same way when it
+ * appears, so a face arriving under it cannot move the form either.
  */
 interface Props {
   part: 'before' | 'after';
@@ -47,15 +52,30 @@ const { part } = Astro.props;
         if (!swaps || families.length < 2 || fonts.check(face, node.textContent)) return;
         var local = families.slice(1).join(',');
         node.style.fontFamily = local;
-        fonts.load(face, node.textContent).then(function () {
+        return fonts.load(face, node.textContent).then(function () {
           var height = head.hasAttribute('data-painted') && node.getBoundingClientRect().height;
           node.style.fontFamily = '';
           if (height && node.getBoundingClientRect().height !== height) node.style.fontFamily = local;
         }, function () {});
       }
-      [].forEach.call(head.querySelectorAll('.bc-title, .bc-lede'), function (node) {
-        try { hold(node); } catch (error) {}
+      var loading = [];
+      function holdAll(nodes) {
+        [].forEach.call(nodes, function (node) {
+          try { var held = hold(node); if (held) loading.push(held); } catch (error) {}
+        });
+      }
+      holdAll(head.querySelectorAll('.bc-title, .bc-lede'));
+      var grid = head.parentElement, notice = '.calc > .notice[role="alert"]';
+      if (!loading.length || !grid || !window.MutationObserver) return;
+      var watch = new MutationObserver(function (records) {
+        records.forEach(function (record) {
+          [].forEach.call(record.addedNodes, function (node) {
+            if (node.nodeType === 1) holdAll(node.matches(notice) ? [node] : node.querySelectorAll(notice));
+          });
+        });
       });
+      watch.observe(grid, { childList: true, subtree: true });
+      Promise.all(loading).then(function () { watch.disconnect(); });
     })(document.currentScript && document.currentScript.parentElement);
   </script>
 )}
