@@ -998,6 +998,19 @@ async function drive(BASE, browser) {
   check('a sharp wide screen gets the finer Moon and no other', sharpState.live && sharpState.canvas === 1280
     && sharpAsked.includes('/today/moon-1280.webp') && !sharpAsked.some((path) => /\/(?:moon|face)\.webp$/u.test(path)), JSON.stringify({ sharpState, asked: sharpAsked.filter((path) => /moon|face/u.test(path)) }));
   await sharpMoon.close();
+  // One press on the opening's button shows a known sign's whole reading on a laptop.
+  const laptop = await newTodayPage(browser, { viewport: { width: 1440, height: 900 }, reducedMotion: 'reduce' });
+  await laptop.addInitScript(() => localStorage.setItem('zodiacs:today-sun-sign:v1', 'leo'));
+  await laptop.goto(`${BASE}/today/`, { waitUntil: 'load' });
+  await laptop.locator('.moon-days__read').click();
+  await laptop.waitForFunction(() => scrollY > 400);
+  await laptop.waitForTimeout(200);
+  const whole = await laptop.locator('.today-cards__row[data-sign="leo"]').evaluate((row) => {
+    const [reading, bar, title] = [row, document.querySelector('.nav'), document.querySelector('#signs h2')].map((node) => node.getBoundingClientRect());
+    return { title: title.top - bar.bottom, end: innerHeight - reading.bottom };
+  });
+  check('1440px: the way down from the Moon shows a sign\'s whole reading, with its title clear of the bar', whole.title > 0 && whole.end >= 0, JSON.stringify(whole));
+  await laptop.close();
   // A tablet held sideways: a finger that comes down on the row to scroll the page chooses no day, and one that moves along the row does.
   const tablet = await newTodayPage(browser, { viewport: { width: 1180, height: 820 }, hasTouch: true });
   await tablet.goto(`${BASE}/today/`, { waitUntil: 'load' });

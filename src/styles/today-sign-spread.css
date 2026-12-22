@@ -8,7 +8,9 @@
  */
 @media screen and (min-width: 919.51px) {
   /* The way down from the Moon stops with the heading just under the bar, so a whole spread fits a laptop's window. */
-  .today-signs { scroll-margin-top: 14px; }
+  .today-sec.today-signs { scroll-margin-top: 14px; }
+  /* On one line with the edition's date in it too, until the day's own is out. */
+  .today-sec.today-signs .today-head > div { max-width: none; }
   :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-cards,
   .today-fallback[data-today-picked] .today-cards { --today-row: grid; display: block; min-width: 0; }
   :root[data-today-sun-sign]:not([data-today-saved-chart]) .today-fallback__intro,
