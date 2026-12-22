@@ -14,6 +14,7 @@
  */
 import ArtFrame from '../ArtFrame.astro';
 import AskGuideLine from '../AskGuideLine.astro';
+import ChartOpening from '../ChartOpening.astro';
 import EmailCapture from '../EmailCapture.astro';
 import PlanetGlyph from '../PlanetGlyph';
 import ToolIcon from '../ToolIcon.astro';
@@ -568,6 +569,7 @@ const nextCards = [
         <p class="bc-lede">{c.lede}</p>
       </div>
 
+      <ChartOpening locale={locale} />
       <div class="bc-main" id="bc-form">
         {locale === 'ru'
           ? <ChartCalculator mode="full" locale="ru" toggleBelowTime client:interaction={{ eagerHash: true }} />

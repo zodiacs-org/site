@@ -11,6 +11,7 @@ const INTERACTION_SELECTORS = [
   '.field__input:focus-visible',
   '.calc__submit:disabled',
   '.calc__error',
+  '.notice',
   '.place__list',
   '.place__option',
   '.place__option.is-active',

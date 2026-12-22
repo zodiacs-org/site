@@ -1,0 +1,28 @@
+---
+/**
+ * Holds the place of a chart that opens from a saved chart or another tool
+ * (src/lib/chart-opening.ts). Put it in the birth chart page's hero grid,
+ * before the calculator: the mark has to be there when the form is parsed.
+ * Without JavaScript, or on any other address, it shows nothing.
+ *
+ * While the page is marked, the form, the sample and everything below them
+ * step aside and a screen of room stands in for them, so nothing is pushed
+ * along when the chart arrives. That includes the footer: the page goes to the
+ * chart in the same frame, and a browser counts what that scroll would have
+ * brought into view as a jump, though no one saw it.
+ */
+import { t, type CatalogLocale } from '../lib/i18n';
+import { CHART_OPENING_LIMIT_MS, markChartOpening } from '../lib/chart-opening';
+// Inlined, not bundled: the page's own stylesheet can load after the first
+// paint, and these rules decide what that paint shows. It has no comments, as
+// every visitor downloads it.
+import openingCss from '../styles/chart-opening.css?raw';
+
+interface Props {
+  locale: CatalogLocale;
+}
+const { locale } = Astro.props;
+---
+<script is:inline set:html={`(${markChartOpening.toString()})(${CHART_OPENING_LIMIT_MS});`}></script>
+<style is:inline set:html={openingCss}></style>
+<div class="chart-opening"><p role="status">{t(locale, 'computing')}</p></div>

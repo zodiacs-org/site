@@ -14,6 +14,7 @@ import { findChromium, STABLE_CHROMIUM_ARGS } from './visual/browser.mjs';
 import { withPreview } from './visual/preview-server.mjs';
 import { runPersonalChartHandoff } from './personal-chart-handoff.mjs';
 import { runLearningPracticeChecks } from './learning-practice-checks.mjs';
+import { runChartArrivalChecks } from './chart-arrival-checks.mjs';
 
 const engines = (process.env.CONSUMER_TEST_ENGINES ?? 'chromium').split(',');
 const out = process.env.OUT_DIR;
@@ -465,6 +466,9 @@ try { await withPreview({ port: 8784 }, async baseURL => {
 
       await journey('learn-practice', () => runLearningPracticeChecks({ browser, baseURL,
         check: (name, ok, detail) => check(`${engine}: ${name}`, ok, detail), outDir: out ? `${out}/${engine}-practice` : undefined }));
+
+      await journey('chart-arrival', () => runChartArrivalChecks({ browser, baseURL,
+        check: (name, ok, detail) => check(`${engine}: ${name}`, ok, detail), outDir: out ? `${out}/${engine}-arrival` : undefined }));
     } finally { await browser.close(); }
   }
 }); } finally {
