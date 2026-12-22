@@ -281,11 +281,11 @@ const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name
   // A finger, on a tablet held sideways, turns the days once it moves along the row, and chooses the one it lifts from:
   // one that comes down here to scroll the page changes nothing.
   let from: number | null = null;
+  // The Moon's face is asked for as the pointer comes to the row, so it is there to be drawn.
+  on(scroll, 'pointerenter', () => { if (isWide()) ready(); });
   on(scroll, 'pointerdown', (event: PointerEvent) => { from = event.pointerType === 'mouse' ? null : event.clientX; });
   on(scroll, 'pointermove', (event: PointerEvent) => {
     if (!isWide() || (from !== null && Math.abs(event.clientX - from) < 12)) return;
-    // The Moon's face is asked for as the pointer comes to the row, so it is there to be drawn.
-    ready();
     from = null;
     const row = scroll.getBoundingClientRect();
     run((event.clientX - row.left) / row.width * days.length - 0.5);
