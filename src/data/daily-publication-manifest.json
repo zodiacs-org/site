@@ -31,7 +31,7 @@
   "generation": {
     "mode": "deterministic-template",
     "generatorId": "zodiacs.daily-renderer.v1.3",
-    "generatorSha256": "5ade629ac907cd25528272c0da9c23a9b128790a1d7e7a8728d8c1d7341e2075",
+    "generatorSha256": "62532ff7ad2df6b6d45d0cbec19311db82ec3f86e2186e8c4856560c875687cc",
     "model": null,
     "freeformModelOutput": false
   },
