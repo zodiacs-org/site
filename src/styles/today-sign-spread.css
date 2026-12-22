@@ -105,9 +105,11 @@
   button.today-cards__lead { cursor: pointer; }
   .today-cards__rest { margin: 10px 0 0; color: color-mix(in oklab, var(--ink-1), var(--ink-2)); font-size: var(--rest-size); line-height: 1.55; text-wrap: pretty; }
   .today-cards__card:first-child .today-cards__rest { max-width: 62ch; }
-  /* The lines nearly every sign's passages take, kept for all: another sign, or the typefaces a moment late, moves nothing.
-     One room for a passage's first sentence and its rest together, so a long first sentence can take a line the rest
-     leaves free; a lower passage's room has 10px more, enough for a first sentence of five lines over a rest of three. */
+  /* One room for a passage's first sentence and its rest together, with the lines nearly every sign's passages take, so
+     another sign moves nothing, and a long first sentence can take a line the rest leaves free; a lower passage's room
+     has 10px more, enough for a first sentence of five lines over a rest of three. When the typefaces come a moment late
+     the room and all after it stay put, but a first sentence that breaks otherwise in the stand-in face moves its rest
+     by a line inside the room. */
   .today-cards__text {
     display: flow-root;
     min-width: 0;

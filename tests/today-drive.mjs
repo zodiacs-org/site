@@ -1060,7 +1060,8 @@ async function drive(BASE, browser) {
       const inside = [...document.querySelectorAll('.moon-days__go .btn')].every((node) => node.scrollWidth <= node.clientWidth);
       // Words that outgrow the room kept for them make their spread taller in one face or both: such a spread is left
       // out, so that a day with longer words can never fail this check. A first sentence and its rest share one room:
-      // the room, its first sentence and all that follows it keep their places.
+      // the room, its first sentence and all that follows it keep their places. The rest is not held: when its first
+      // sentence breaks otherwise in the stand-in face, it moves by a line inside the room.
       const kept = (spread) => [...spread.querySelectorAll('.today-cards__text')].filter((node) => node.checkVisibility())
         .every((node) => node.getBoundingClientRect().height <= parseFloat(getComputedStyle(node).minHeight) + 0.5);
       const passages = kept(row) ? [...row.querySelectorAll('.today-cards__part, .today-cards__text, .today-cards__lead, .card-why')].filter((node) => node.checkVisibility()) : [];
@@ -1697,6 +1698,24 @@ async function drive(BASE, browser) {
       shortCard.art >= 0.25 * shortCard.width && shortCard.art <= 0.65 * shortCard.width && shortCard.art < 128,
       JSON.stringify(shortCard),
     );
+    // A passage's first sentence and its rest sit in a wrapper that a phone lays out as part of the card: they line up
+    // with the card's heading, and a word too long for the line leaves the card's other parts inside it.
+    const lined = await shortPhone.evaluate((long) => {
+      const card = document.querySelector('.today-cards__row[data-sign="leo"] .today-cards__card');
+      const edges = ['.today-cards__part', '.today-cards__lead', '.today-cards__rest'].map((selector) => Math.round(card.querySelector(selector).getBoundingClientRect().left));
+      if (!long) return { edges };
+      card.querySelector('.today-cards__lead').textContent = 'Today, Kommunikationsschwierigkeiten ask for patience.';
+      const { right } = card.getBoundingClientRect();
+      const out = ['.today-cards__part', '.today-cards__confidence', '.today-cards__rest', '.today-cards__go']
+        .map((selector) => Math.round(card.querySelector(selector).getBoundingClientRect().right - right));
+      return { edges, out };
+    }, shortWidth < 350 && state === 'current');
+    check(`${shortSize} ${state} edition: card 1's first sentence and its rest line up with its heading`,
+      lined.edges.every((edge) => edge === lined.edges[0]), JSON.stringify(lined));
+    if (lined.out) {
+      check(`${shortSize}: a word too long for the line keeps card 1's heading, confidence, rest and Next inside the card`,
+        lined.out.every((overflow) => overflow <= 0), JSON.stringify(lined));
+    }
     await shortPhone.close();
   }
 
