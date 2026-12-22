@@ -117,10 +117,13 @@ const ringClass = (index: number) => [
                 : <span class="today-cards__planet today-cards__planet--glyph"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" set:html={PLANET_GLYPH[section.planet.body] ?? ''} />{section.planet.title}</span>)}
               <span class="today-cards__confidence">{confidence}</span>
             </p>
-            {why ? (
-              <button class="today-cards__lead" type="button" data-why-lead aria-controls={`${id}-why`} aria-expanded="false">{lead}</button>
-            ) : <p class="today-cards__lead">{lead}</p>}
-            {rest && <p class="today-cards__rest">{rest}</p>}
+            {/* One room for the first sentence and the rest on a wide screen (today-sign-spread.css); a phone lays them out in the card. */}
+            <div class="today-cards__text">
+              {why ? (
+                <button class="today-cards__lead" type="button" data-why-lead aria-controls={`${id}-why`} aria-expanded="false">{lead}</button>
+              ) : <p class="today-cards__lead">{lead}</p>}
+              {rest && <p class="today-cards__rest">{rest}</p>}
+            </div>
             {changed && (
               <details class="card-since" name={`${id}-explanation`}>
                 <summary><span class="sr-only">What changed, </span><EditionText current={changed.since} dated={changed.span} editionDate={editionDate} /></summary>
