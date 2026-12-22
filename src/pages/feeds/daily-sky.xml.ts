@@ -4,6 +4,7 @@
  * readers accumulate history on their side.
  */
 import type { APIRoute } from 'astro';
+import { editionMoonPhase } from '../../lib/edition-moon';
 import daily from '../../data/daily.json';
 import { editionDateLabel } from '../../lib/edition-freshness';
 import { signBySlug } from '../../lib/signs';
@@ -34,7 +35,7 @@ export const GET: APIRoute = () => {
 
   const description = [
     `${editionDateLabel(daily.date)} edition.`,
-    `Moon phase: ${daily.moon.phase}.`,
+    `Moon phase: ${editionMoonPhase(daily)}.`,
     daily.eventsCoverage === 'unavailable'
       ? 'Exact-event coverage is unavailable for this date; positions remain available.'
       : '',
@@ -56,7 +57,7 @@ export const GET: APIRoute = () => {
     <language>en</language>
     <lastBuildDate>${pub}</lastBuildDate>
     <item>
-      <title>${esc(`The sky, ${daily.date}, ${daily.moon.phase}`)}</title>
+      <title>${esc(`The sky, ${daily.date}, ${editionMoonPhase(daily)}`)}</title>
       <link>${SITE}/transits/</link>
       <guid isPermaLink="false">${SITE}/feeds/daily-sky/${daily.date}</guid>
       <pubDate>${pub}</pubDate>

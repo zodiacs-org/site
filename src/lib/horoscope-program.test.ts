@@ -8,6 +8,7 @@ import {
   HOUSE_THEME_ONCE_FROM,
   HoroscopeProgramInputError,
   NEW_DAILY_LINES_FROM,
+  SKY_FIRST_FROM,
   buildHoroscopeProgram,
   horoscopeShingleJaccard,
   validateHoroscopeProgram,
@@ -899,5 +900,61 @@ describe('a today reading says something new every day from NEW_DAILY_LINES_FROM
     for (const surface of ['love', 'career'] as const) {
       expect(readingOf(first, 'aries', surface).text, surface).toBe(readingOf(earlier, 'aries', surface).text);
     }
+  });
+});
+
+describe('a today reading opens with the day\u2019s biggest sky event from SKY_FIRST_FROM', () => {
+  // The sky of 22 and 23 December 2026: the Sun in Capricorn square Neptune in Aries, exact on the second day.
+  const sky: Sky = { ...QUIET_SKY, Sun: ['capricorn', 1], Neptune: ['aries', 2] };
+  const square = (date: string) => ({
+    kind: 'aspect' as const, a: 'Sun', b: 'Neptune', type: 'square', aSign: 'capricorn', aDegree: 1.6, bSign: 'aries', bDegree: 1.6, orb: 0 as const, at: `${date}T11:37:00.000Z`,
+  });
+  const edition = (date: string, eventOn: 'today' | 'tomorrow' | 'none') => {
+    const fixture = pinnedInput(date, date, sky);
+    const [today, tomorrow] = [0, 1].map((offset) => fixture.dailySnapshots.find((daily) => (
+      Date.parse(`${daily.date}T00:00:00.000Z`) === Date.parse(`${date}T00:00:00.000Z`) + offset * 86_400_000
+    ))!);
+    for (const daily of [today, tomorrow]) { place(daily, 'Moon', 'gemini', 8); daily.events = []; }
+    if (eventOn === 'today') today.events = [square(today.date)];
+    if (eventOn === 'tomorrow') tomorrow.events = [square(tomorrow.date)];
+    return buildHoroscopeProgram(fixture);
+  };
+
+  it('says it plainly, by name, then names the event and both areas it touches', () => {
+    expect(readingOf(edition(SKY_FIRST_FROM, 'today'), 'aries', 'today').passages[0].text).toBe(
+      'Aries, not everything is clear today, so check before you act. Behind it: Sun square Neptune, exact today, '
+      + `with ${HOUSE_THEME[10]} on one side and ${HOUSE_THEME[1]} on the other.`,
+    );
+  });
+
+  it('says it the day before too, from that day\u2019s own positions', () => {
+    const program = edition(SKY_FIRST_FROM, 'tomorrow');
+    const [first] = readingOf(program, 'aries', 'today').passages;
+    expect(first.text).toContain('the fog thickens into tomorrow, so get the facts now. Behind it: the Sun and Neptune at odds, exact tomorrow');
+    const cited = program.evidence.filter(({ id }) => first.evidenceRefs.includes(id));
+    expect(cited.filter(({ kind }) => kind === 'body-position').map(({ body }) => body).sort()).toEqual(['Neptune', 'Sun']);
+    expect(cited.every((receipt) => receipt.at.startsWith(SKY_FIRST_FROM))).toBe(true);
+  });
+
+  it('passes the validator and the independent verifier, with a different first line for every sign and day', () => {
+    const programs = (['today', 'tomorrow', 'none'] as const).map((when) => edition(SKY_FIRST_FROM, when));
+    const openings = new Set<string>();
+    for (const program of programs) {
+      expect(validateHoroscopeProgram(program)).toEqual([]);
+      // The fixture's yearly catalog is a stub, so only the readings of a day are held to the verifier.
+      expect(verifyHoroscopeProgramCopy(program).filter(({ path }) => !path.includes('yearly'))).toEqual([]);
+      for (const sign of SIGN_SLUGS) {
+        const { text } = readingOf(program, sign, 'today');
+        expect(text).not.toMatch(FILLER);
+        expect(text).not.toMatch(LONG_DASH);
+        openings.add(sentencesOf(text)[0]);
+      }
+    }
+    expect(openings.size).toBe(36);
+  });
+
+  it('keeps the Moon in front on a quiet day, and the published words before the date', () => {
+    expect(readingOf(edition(SKY_FIRST_FROM, 'none'), 'aries', 'today').text).toMatch(/^Today, /u);
+    expect(readingOf(edition('2026-12-31', 'today'), 'aries', 'today').text).toMatch(/^Today, /u);
   });
 });

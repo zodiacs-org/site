@@ -5,6 +5,7 @@
  * JSON; the ephemeris never loads here (homepage bundle rule).
  */
 import { useState } from 'preact/hooks';
+import { editionMoonPhase } from '../lib/edition-moon';
 import { SIGNS, signName } from '../lib/signs';
 import PlanetGlyph from '../components/PlanetGlyph';
 import EvidenceDisclosure from './EvidenceDisclosure';
@@ -41,7 +42,7 @@ export default function TodayBySign({ locale: rawLocale = 'en' }: Props) {
         <span class="tbs__stamp">
           {formatDate(locale, `${daily.date}T12:00:00Z`, {
             year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC',
-          })} · {moonPhaseLabel(locale, daily.moon.phase)}
+          })} · {moonPhaseLabel(locale, editionMoonPhase(daily))}
         </span>
       </div>
 

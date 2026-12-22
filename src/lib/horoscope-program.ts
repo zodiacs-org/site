@@ -18,7 +18,9 @@ import {
   type DailyEvent,
 } from './daily';
 import { validateDailyFacts } from './daily-publication';
+import { editionMoonPhase } from './edition-moon';
 import { SIGN_SLUGS } from './signs';
+import { skyLead, type SkyLead } from './sky-lead';
 import type {
   BuildHoroscopeProgramInput,
   HoroscopeEvidenceReceipt,
@@ -66,6 +68,15 @@ const namesThemesOnce = (daily: Daily): boolean => daily.date >= HOUSE_THEME_ONC
  * Readings dated earlier keep the words they were published with, as with HOUSE_THEME_ONCE_FROM.
  */
 export const NEW_DAILY_LINES_FROM = '2026-12-26';
+
+/**
+ * From this reading date (UTC) on, a today reading opens with the day's biggest sky event, said
+ * plainly to the reader (sky-lead.ts), whenever one is exact that day or the next. The Moon's area
+ * and the sign's second planet follow it. An event exact the next day is read from the two
+ * planets' own positions on this one, which is what the passage cites. On a day with neither, the
+ * Moon still leads. Readings dated earlier keep the words they were published with.
+ */
+export const SKY_FIRST_FROM = '2027-01-01';
 
 export const HOROSCOPE_WORD_BOUNDS: Record<HoroscopeSurface, { min: number; max: number }> = {
   today: { min: 90, max: 140 },
@@ -959,7 +970,7 @@ class EvidenceCatalog {
       body: body.body,
       sign: body.sign,
       degree: body.degree,
-      moonPhase: body.body === 'Moon' ? daily.moon.phase : undefined,
+      moonPhase: body.body === 'Moon' ? editionMoonPhase(daily) : undefined,
       retrograde: body.retrograde,
     });
     const house = solarHouse(body.sign, sunSign);
@@ -1267,7 +1278,7 @@ function dailyLines(
   houses: { moon: number; secondary: number; exact?: number },
 ): DailyLines {
   const theme = HOUSE_THEME[houses.moon];
-  const phase = moonPhaseLabel(daily.moon.phase);
+  const phase = moonPhaseLabel(editionMoonPhase(daily));
   const stepHouse = houses.exact ?? houses.moon;
   const checkpoint = DAILY_CHECKPOINT[stepHouse][surface];
   // Both paragraphs on one house: the third says what comes after HOUSE_DECISION.
@@ -1312,6 +1323,7 @@ function dailySurface(
   daily: Daily,
   catalog: EvidenceCatalog,
   alternate = false,
+  next?: Daily,
 ): HoroscopeReading {
   const profile = SIGN_REGISTER[sign];
   const moon = body(daily, 'Moon');
@@ -1327,6 +1339,10 @@ function dailySurface(
   });
   const period = { from: daily.date, through: daily.date };
   const title = `${cap(sign)} horoscope for ${surface === 'today' ? dateLabel(daily.date) : `tomorrow, ${dateLabel(daily.date)}`}`;
+  if (surface === 'today' && daily.date >= SKY_FIRST_FROM) {
+    const lead = skyLead(daily.events as HoroscopeProgramEvent[], next?.events as HoroscopeProgramEvent[] | undefined);
+    if (lead) return skyFirstReading(sign, daily, lead, catalog, period, title, alternate);
+  }
   if (alternate) {
     return reading(surface, sign, period, title, alternateDailyPassages(
       surface, sign, daily, catalog, { moon, secondary, moonHouse, secondaryHouse, exact, lines },
@@ -1354,7 +1370,7 @@ function dailySurface(
       ]
     : [
         passage(
-          `${tomorrowOpening} As the ${moonPhaseLabel(daily.moon.phase)} develops, tomorrow’s foreground shifts toward ${HOUSE_THEME[moonHouse]}.`,
+          `${tomorrowOpening} As the ${moonPhaseLabel(editionMoonPhase(daily))} develops, tomorrow’s foreground shifts toward ${HOUSE_THEME[moonHouse]}.`,
           catalog.position(daily, moon, sign),
         ),
         passage(
@@ -1393,6 +1409,116 @@ function dailySurface(
   return reading(surface, sign, period, title, passages);
 }
 
+const TONE_BUILDING: Record<SkyLead['tone'], string> = {
+  join: 'side by side', ease: 'in step', friction: 'at odds',
+};
+const skyName = (name: string | undefined): string => (name === 'Sun' || name === 'Moon' ? `the ${name}` : name ?? '');
+
+/** What the second planet is doing in its area, in a verb of its own. */
+function placementSentence(placed: DailyBody, area: string): string {
+  const where = `${placed.body}${placed.retrograde ? ' retrograde' : ''} in ${cap(placed.sign)}`;
+  if (placed.body === 'Mercury') return `${where} has you ${placed.retrograde ? 'rethinking' : 'thinking and talking about'} ${area}.`;
+  if (placed.body === 'Venus') return `${where} ${placed.retrograde ? 'looks back at' : 'brings some warmth to'} ${area}.`;
+  if (placed.body === 'Mars') return `${where} ${placed.retrograde ? 'slows the pace of' : 'puts energy into'} ${area}.`;
+  return `${where} asks for patience with ${area}.`;
+}
+
+/** The sentence that names the event and the areas it touches. Three frames, so signs read apart. */
+function leadReason(lead: SkyLead, name: string, areas: readonly string[], frame: number): string {
+  const [first, second] = areas;
+  const open = ['Behind it:', 'The reason is', 'That is'][frame];
+  if (!second) {
+    return `${open} ${name}, ${['which puts the focus on', 'and it lands on', 'at work in'][frame]} ${first}.`;
+  }
+  if (lead.tone === 'friction') {
+    return `${open} ${name}, ${[`with ${first} on one side and ${second} on the other`, `which sets ${first} against ${second}`, `and it pulls ${first} away from ${second}`][frame]}.`;
+  }
+  return `${open} ${name}, ${[`joining ${first} with ${second}`, `which puts ${first} on good terms with ${second}`, `which links ${first} to ${second}`][frame]}.`;
+}
+
+/** The first paragraph of a today reading that opens with the sky. */
+function leadPassage(
+  lead: SkyLead,
+  sign: HoroscopeSign,
+  daily: Daily,
+  catalog: EvidenceCatalog,
+  frame: number,
+): { passage: HoroscopePassage; houses: number[]; bodies: string[] } {
+  const { event, when, tone } = lead;
+  const say = (name: string, houses: number[]) => (
+    `${cap(sign)}, ${lead.line}. ${leadReason(lead, name, houses.map((house) => HOUSE_THEME[house]), frame)}`
+  );
+  if (when === 'exact') {
+    const houses = eventHouses(event, sign);
+    const name = event.kind === 'aspect' ? `${eventName(event)}, exact today` : `${eventName(event)} today`;
+    return {
+      passage: passage(say(name, houses), catalog.event(event, sign, {
+        date: daily.date, sourceId: daily.eventsSource ?? `daily-snapshot:${daily.date}`,
+      })),
+      houses,
+      bodies: event.kind === 'aspect' ? [event.a!, event.b!] : [event.planet ?? 'Moon'],
+    };
+  }
+  const bodies = event.kind === 'aspect' ? [event.a!, event.b!] : [event.planet ?? 'Moon'];
+  const placed = bodies.map((name) => body(daily, name));
+  const houses = [...new Set(placed.map((item) => solarHouse(item.sign, sign)))];
+  const name = event.kind === 'aspect'
+    ? `${bodies.map(skyName).join(' and ')} ${TONE_BUILDING[tone]}, exact tomorrow`
+    : event.kind === 'station'
+      ? `${event.planet} slowing down to turn ${event.type} tomorrow`
+      : `the Moon, ${event.type} tomorrow`;
+  return {
+    passage: passage(say(name, houses), placed.flatMap((item) => catalog.position(daily, item, sign))),
+    houses,
+    bodies,
+  };
+}
+
+/** A today reading from SKY_FIRST_FROM, on a day with an event to open with. */
+function skyFirstReading(
+  sign: HoroscopeSign,
+  daily: Daily,
+  lead: SkyLead,
+  catalog: EvidenceCatalog,
+  period: { from: string; through: string },
+  title: string,
+  alternate: boolean,
+): HoroscopeReading {
+  const signIndex = SIGN_SLUGS.indexOf(sign);
+  const frame = (signIndex + (alternate ? 1 : 0)) % 3;
+  const opening = leadPassage(lead, sign, daily, catalog, frame);
+  const named = new Set(opening.houses);
+  const moon = body(daily, 'Moon');
+  const moonHouse = solarHouse(moon.sign, sign);
+  // The sign's second planet, or the next in turn when the event is already about that one.
+  const turns = ['Mercury', 'Venus', 'Mars', 'Saturn'];
+  const second = body(daily, [0, 1, 2, 3]
+    .map((step) => turns[(signIndex + step) % 4])
+    .find((name) => !opening.bodies.includes(name))!);
+  const secondHouse = solarHouse(second.sign, sign);
+  const lines = dailyLines('today', sign, daily, { moon: moonHouse, secondary: secondHouse });
+  const phase = moonPhaseLabel(editionMoonPhase(daily));
+  const agenda = !named.has(moonHouse)
+    ? lines.agenda
+    : opening.bodies.includes('Moon')
+      ? `The same ${phase} keeps ${HOUSE_SECTION[moonHouse]} in view all day.`
+      : `The ${phase} is there too, so the day leans toward ${HOUSE_SECTION[moonHouse]}.`;
+  const moonPassage = passage(`${cap(lines.opening)}. ${agenda} ${cap(lines.signLine)}.`, catalog.position(daily, moon, sign));
+  named.add(moonHouse);
+  const placement = named.has(secondHouse)
+    ? placementSentence(second, HOUSE_SECTION[secondHouse])
+    : placementSentence(second, HOUSE_THEME[secondHouse]);
+  const secondPassage = passage(`${lines.decision.replace(/\.$/u, '')}. ${placement}`, catalog.position(daily, second, sign));
+  const passages = [opening.passage, moonPassage, secondPassage];
+  // A reading whose areas have short names can end under the floor: close it with the sign's own
+  // test, then with the first area's checkpoint, rather than with padReading's filler.
+  for (const close of [cap(SIGN_REGISTER[sign].test), DAILY_CHECKPOINT[opening.houses[0]].today]) {
+    if (horoscopeWordCount(passages.map((item) => item.text).join(' ')) >= HOROSCOPE_WORD_BOUNDS.today.min) break;
+    secondPassage.text = `${secondPassage.text} ${close}.`;
+  }
+  return reading('today', sign, period, title, passages);
+}
+
 function alternateDailyPassages(
   surface: 'today' | 'tomorrow',
   sign: HoroscopeSign,
@@ -1409,7 +1535,7 @@ function alternateDailyPassages(
 ): HoroscopePassage[] {
   const { moon, secondary, moonHouse, secondaryHouse, exact, lines } = facts;
   const profile = SIGN_REGISTER[sign];
-  const phase = moonPhaseLabel(daily.moon.phase);
+  const phase = moonPhaseLabel(editionMoonPhase(daily));
   const placement = `${secondary.body}${secondary.retrograde ? ' retrograde' : ''} in ${cap(secondary.sign)}`;
   const once = namesThemesOnce(daily);
   const sameArea = secondaryHouse === moonHouse;
@@ -1483,6 +1609,7 @@ function separateSimilarDailyReadings(
   signs: HoroscopeSignProgram[],
   daily: Daily,
   catalog: EvidenceCatalog,
+  next?: Daily,
 ): void {
   const limit = HOROSCOPE_DISTINCTNESS_LIMITS[surface];
   signs.forEach((entry, index) => {
@@ -1490,7 +1617,7 @@ function separateSimilarDailyReadings(
       horoscopeShingleJaccard(earlier.readings[surface].text, candidate.text, 3) > limit
     ));
     if (!tooSimilar(entry.readings[surface])) return;
-    const alternate = dailySurface(surface, entry.sign, daily, catalog, true);
+    const alternate = dailySurface(surface, entry.sign, daily, catalog, true, next);
     if (!tooSimilar(alternate)) entry.readings[surface] = alternate;
   });
 }
@@ -1952,7 +2079,7 @@ export function buildHoroscopeProgram(input: BuildHoroscopeProgramInput): Horosc
 
   const signs: HoroscopeSignProgram[] = SIGN_SLUGS.map((sign) => {
     const todayReading = today
-      ? dailySurface('today', sign, today, catalog)
+      ? dailySurface('today', sign, today, catalog, false, tomorrow)
       : fallbackReading('today', sign, { from: input.anchorDate, through: input.anchorDate }, `the ${input.anchorDate} noon UTC snapshot was not supplied`);
     const tomorrowReading = tomorrow
       ? dailySurface('tomorrow', sign, tomorrow, catalog)
@@ -1982,7 +2109,7 @@ export function buildHoroscopeProgram(input: BuildHoroscopeProgramInput): Horosc
       },
     };
   });
-  if (today) separateSimilarDailyReadings('today', signs, today, catalog);
+  if (today) separateSimilarDailyReadings('today', signs, today, catalog, tomorrow);
   if (tomorrow) separateSimilarDailyReadings('tomorrow', signs, tomorrow, catalog);
 
   return {

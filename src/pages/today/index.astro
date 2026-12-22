@@ -1,5 +1,6 @@
 ---
 import "../../styles/story-share.css";
+import { editionMoonPhase } from '../../lib/edition-moon';
 import Base from '../../layouts/Base.astro';
 import { artPageCard, artPageCardAlt } from '../../lib/og-art-cards.mjs';
 import ArtFrame from '../../components/ArtFrame.astro';
@@ -50,7 +51,7 @@ import { SIGNS, signBySlug } from '../../lib/signs';
 import { signCardGlideCss } from '../../lib/sign-card-glide.mjs';
 import { signArtSrc } from '../../lib/sign-art';
 import { READING_CONFIDENCE_NOTE } from '../../lib/reading-confidence-note';
-import { SUN_SIGN_READING_CONFIDENCE_LABEL } from '../../lib/sun-sign-reading-confidence';
+import { SUN_SIGN_BASIS, SUN_SIGN_READING_CONFIDENCE_LABEL } from '../../lib/sun-sign-reading-confidence';
 import { refinePublishedAnchors, refineRetrogradeWindows, refineTransitMonth } from '../../lib/nasa-instants';
 import { computeBodies } from '../../lib/engine/full';
 import { skyWeatherSamples } from '../../lib/today/sky-weather-samples';
@@ -136,7 +137,7 @@ const moon = bodyOf('Moon');
 const sunSign = signBySlug(sun.sign);
 const moonSign = signBySlug(moon.sign);
 const illumination = Math.round(daily.moon.illumination * 100);
-const phase = phaseLabel(daily.moon.phase);
+const phase = phaseLabel(editionMoonPhase(daily));
 const moonAge = moonAgeDays(daily, skyData.moons);
 const rows = planetRows(daily);
 // The five-day outlook's next four noon-UTC snapshots, computed at build time
@@ -182,7 +183,7 @@ const moonNote = moonAge !== null
 
 // The lunar cycle, drawn as the Moon looks: lit on the right while waxing.
 const cycle = moonCycle(daily, skyData.moons, catalogs);
-const waxing = /waxing|first quarter/iu.test(daily.moon.phase);
+const waxing = /waxing|first quarter/iu.test(editionMoonPhase(daily));
 function moonPath(fraction: number, growing: boolean, r = 20): string {
   if (fraction >= 0.985) return 'full';
   if (fraction <= 0.015) return '';
@@ -559,7 +560,7 @@ const monthDay = (iso: string) => ({
         />
         <div slot="about" class="today-signs__about">
           <p>Each note comes from one fact: which part of life the {moonSign.name} Moon falls in, counted from your Sun sign. Themes to notice, not instructions.</p>
-          <p class="today-confidence" data-reading-confidence><strong>{SUN_SIGN_READING_CONFIDENCE_LABEL}</strong>. {READING_CONFIDENCE_NOTE}</p>
+          <p class="today-confidence" data-reading-confidence><strong>{SUN_SIGN_BASIS}</strong> {SUN_SIGN_READING_CONFIDENCE_LABEL}. {READING_CONFIDENCE_NOTE}</p>
         </div>
       </TodayBrief>
       <script is:inline>

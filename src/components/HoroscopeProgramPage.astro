@@ -1,5 +1,6 @@
 ---
 import ActionArrow from './ActionArrow';
+import { editionMoonPhase } from '../lib/edition-moon';
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import ArtFrame from './ArtFrame.astro';
@@ -12,7 +13,7 @@ import Motion from './Motion.astro';
 import UpcomingEventLinks from './events/UpcomingEventLinks.astro';
 import EditionText from './EditionText.astro';
 import { READING_CONFIDENCE_NOTE } from '../lib/reading-confidence-note';
-import { SUN_SIGN_READING_CONFIDENCE_LABEL } from '../lib/sun-sign-reading-confidence';
+import { SUN_SIGN_BASIS, SUN_SIGN_READING_CONFIDENCE_LABEL } from '../lib/sun-sign-reading-confidence';
 import dailyData from '../data/daily.json';
 import programData from '../data/horoscope-program.json';
 import { HOUSE_THEME, type Daily } from '../lib/daily';
@@ -307,7 +308,7 @@ const fallbackSky: HoroscopeSkyPlanet[] = reading.skyStrip.markers.map((marker, 
 const skyRows = (reading.sky && reading.sky.length > 0 ? reading.sky : fallbackSky).map((row) => {
   const hue = row.sign ? signBySlug(row.sign).hue : 'var(--ink-2)';
   const sameEditionMoon = row.body === 'Moon' && row.at.slice(0, 10) === daily.date && !row.detail.startsWith('Exact');
-  const detail = sameEditionMoon && row.detail === daily.moon.phase
+  const detail = sameEditionMoon && row.detail === editionMoonPhase(daily)
     ? `${row.detail}, ${Math.round(daily.moon.illumination * 100)}% lit`
     : row.detail;
   const dated = !daySpan && !/\d{1,2}:\d{2} UTC$/u.test(detail) && row.body ? `${row.date}: ${detail}` : detail;
@@ -572,7 +573,7 @@ const ctaLede = edgeMoon && moonHouse
 
         {/* Every forecast carries its reading confidence (AGENTS.md): a Sun sign
             alone, as on the localized reading pages and the event pages. */}
-        <p class="hz-confidence" data-reading-confidence><strong>{SUN_SIGN_READING_CONFIDENCE_LABEL}</strong>. {READING_CONFIDENCE_NOTE}</p>
+        <p class="hz-confidence" data-reading-confidence><strong>{SUN_SIGN_BASIS}</strong> {SUN_SIGN_READING_CONFIDENCE_LABEL}. {READING_CONFIDENCE_NOTE}</p>
 
         {hasEnhancement && <slot name="enhancement" />}
 
