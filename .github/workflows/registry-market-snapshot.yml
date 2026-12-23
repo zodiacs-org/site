@@ -84,8 +84,8 @@ jobs:
           node scripts/check-registry-pairing.mjs
 
       # Adds each finished UTC day to the Zodiac Cup, from public daily closes
-      # (no key). It rides along with this publication, so it never opens one
-      # of its own. Daily Sky normally scores the day; this catches up a miss. A
+      # (no key). Daily Sky normally scores the day; this catches up a miss,
+      # riding along with the snapshot, or alone when nothing else changed. A
       # day it cannot score waits for the next run; the snapshot never does.
       - name: Score the Zodiac Cup (best effort)
         id: cup
