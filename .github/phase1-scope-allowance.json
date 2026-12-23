@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "astrofolio-zodiac-cup-page-07c37ed9d1ee",
-  "baseCommit": "07c37ed9d1ee56118e8db85a6e77f70e0e8a933e",
+  "id": "astrofolio-zodiac-cup-page-966ec36b3ca2",
+  "baseCommit": "966ec36b3ca20abe98439fa858cb955d372b08ad",
   "protectedPaths": [
     "public/assets/app.js",
     "scripts/registry-consumer-contract.test.mjs",
