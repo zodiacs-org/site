@@ -36,6 +36,7 @@
  *   npm run data:og -- --only-art-page-cards # the single page art cards alone (v8/tool, JPEG)
  *   npm run data:og -- --only-art-page-cards=chatgpt # named single page art cards alone, so the published ones keep their bytes
  *   npm run data:og -- --only-pair-art-cards # the 78 sign pair art cards alone (v11/pair, JPEG)
+ *   npm run data:og -- --only-year-moment-cards # the twelve 2027 horoscope cards, each naming the sign's biggest moment of the year (v12, JPEG)
  *   npm run data:og -- --only-v10-art-cards # the English sign guide and horoscope cards and the es and pt horoscope cards on the Vespro paintings alone (v10, JPEG)
  *   npm run data:og -- --only-birthday-art-cards # the 29 cusp birthday art cards alone (v8/birthday, JPEG)
  *   npm run data:og -- --only-chinese-zodiac-art-cards # the 12 Chinese zodiac animal art cards alone (v8/learn/chinese-zodiac, JPEG)
@@ -165,9 +166,14 @@ const {
   REPLACED_LOCALIZED_CHART_TWINS_ART_CARDS,
   REPLACED_LOCALIZED_SIGN_PAINTING_ART_CARDS,
   REPLACED_SIGN_PAINTING_ART_CARDS,
+  REPLACED_YEAR_ART_CARDS,
   SIGN_PAINTING_ART_CARDS,
   SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES,
   SIGN_PAINTING_REDRAWN,
+  YEAR_MOMENT_ART_CARDS,
+  YEAR_MOMENT_ART_CARDS_MAX_TOTAL_BYTES,
+  yearMomentArtCard,
+  yearMomentCardCopy,
 } = await import(pathToFileURL(resolve(root, 'src/lib/og-art-cards.mjs')).href);
 const WING_OUT = resolve(root, 'public/assets/og/v5');
 // The immutable v5 card is retained as historical output. Astrofolio and
@@ -647,8 +653,38 @@ function artSignCard(s) {
 
 /** One of a sign's horoscope pages, in the sign card's layout. */
 function artHoroscopeCard(s, surface) {
+  if (surface.key === 'year') return artYearMomentCard(s);
   const route = surface.suffix ? `${s.slug}/${surface.suffix}/` : `${s.slug}/`;
   return artSignLayout(s, horoscopeArtCardCopy(s.slug, surface.key), `zodiacs.org/horoscopes/${route}`);
+}
+
+/**
+ * A sign's 2027 horoscope: the sign card's art, disc and name, with the name a
+ * step smaller to make room for the date of the sign's biggest moment of the
+ * year, which is the largest line under it and takes the sign's own hue. The
+ * date is a UTC day and says so.
+ */
+function artYearMomentCard(s) {
+  const copy = yearMomentCardCopy(s.slug);
+  const body = `
+  <img src="${ART.signs[s.slug]}" width="1200" height="800" alt=""
+    style="position: absolute; top: 0; right: 0; width: ${SIGN_ART_CARD_ART.width}; height: 100%; object-fit: cover; object-position: ${SIGN_ART_CARD_ART.position};
+      filter: ${SIGN_ART_CARD_ART.filter}; -webkit-mask-image: ${SIGN_ART_CARD_ART.mask}; mask-image: ${SIGN_ART_CARD_ART.mask};" />
+  <div style="position: absolute; inset: 0; background: ${SIGN_ART_CARD_SHADE.join(', ')};"></div>
+  <div style="position: absolute; left: 88px; top: 16px; bottom: 96px; z-index: 2; width: 520px; display: flex; flex-direction: column; justify-content: center;">
+    <div style="display: flex; align-items: center; gap: 24px;">
+      <img src="${ART.icons[s.slug]}" width="104" height="104" alt="" style="display: block; width: 104px; height: 104px; flex: none;" />
+      <div class="display" data-fit="370" style="font-size: 92px; line-height: 0.98; white-space: nowrap; width: max-content;">${escapeHtml(copy.name)}</div>
+    </div>
+    <span class="kicker" style="margin: 34px 0 0;">${escapeHtml(copy.kicker)}</span>
+    <div style="display: flex; align-items: baseline; gap: 14px; margin-top: 2px;">
+      <div class="display" style="font-size: 78px; line-height: 1.02; white-space: nowrap; color: ${s.hue}; font-variant-numeric: lining-nums;">${escapeHtml(copy.date)}</div>
+      <span style="font-family: 'JetBrains Mono', monospace; font-size: 19px; letter-spacing: 0.06em; color: ${MUTED};">UTC</span>
+    </div>
+    <div style="margin-top: 16px; font-size: 30px; line-height: 1.3; letter-spacing: -0.01em; max-width: 420px; text-wrap: balance;">${escapeHtml(copy.line)}</div>
+    <div style="margin-top: 12px; font-size: 22px; line-height: 1.42; color: ${INK2}; max-width: 30ch; text-wrap: balance;">${escapeHtml(copy.sub)}</div>
+  </div>`;
+  return shell(body, `zodiacs.org/horoscopes/${s.slug}/2027/`);
 }
 
 /** A localized sign guide's card, in its guide's words. */
@@ -2117,6 +2153,30 @@ if (process.argv.includes('--only-vespro-guides')) {
   process.exit(0);
 }
 
+// The twelve 2027 horoscope cards alone (src/lib/year-moment-2027.mjs), in a
+// folder of their own. The v10 cards they replaced keep their bytes for links
+// already shared.
+if (process.argv.includes('--only-year-moment-cards')) {
+  console.log('Rendering the 2027 horoscope cards…');
+  let written = 0;
+  for (const s of SIGNS) {
+    ART.signs[s.slug] = await b64(`public/assets/sign-art/${s.slug}-1200.webp`, 'image/webp');
+    ART.icons[s.slug] = await b64(`public/assets/zodiac-icons/400/${s.slug}.webp`, 'image/webp');
+    const path = yearMomentArtCard(s.slug);
+    const raw = await capture(artYearMomentCard(s), fitArtNames);
+    const bytes = await sharp(raw).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
+    if (bytes.length > ART_CARD_MAX_BYTES) throw new Error(`${path}: ${bytes.length} bytes, over the ${ART_CARD_MAX_BYTES}-byte budget`);
+    const output = resolve(root, `public${path}`);
+    await mkdir(dirname(output), { recursive: true });
+    await writeFile(output, bytes);
+    written += bytes.length;
+  }
+  await browser.close();
+  await holdToCeiling('2027 horoscope cards', YEAR_MOMENT_ART_CARDS, YEAR_MOMENT_ART_CARDS_MAX_TOTAL_BYTES);
+  console.log(`Done: ${YEAR_MOMENT_ART_CARDS.length} 2027 horoscope cards, ${(written / 1024).toFixed(0)}KB.`);
+  process.exit(0);
+}
+
 if (process.argv.includes('--only-v10-art-cards')) {
   console.log('Rendering the v10 art cards, on the Vespro paintings…');
   for (const s of SIGNS) {
@@ -2128,7 +2188,9 @@ if (process.argv.includes('--only-v10-art-cards')) {
     ...SIGNS.flatMap((s) => HOROSCOPE_OG_SURFACES.map((surface) => [horoscopeArtCard(s.slug, surface.key), artHoroscopeCard(s, surface)])),
     ...HOROSCOPE_ART_CARD_LOCALES.flatMap((locale) => SIGNS.map((s) => [localizedHoroscopeArtCard(s.slug, locale), localizedHoroscopeCard(s, locale)])),
   ].filter(([path]) => SIGN_PAINTING_ART_CARDS.includes(path));
-  if (cards.length !== SIGN_PAINTING_ART_CARDS.length) throw new Error(`--only-v10-art-cards: ${cards.length} cards drawn for the ${SIGN_PAINTING_ART_CARDS.length} the folder holds`);
+  // The folder's 2027 cards are replaced ones, kept as published.
+  const drawn = SIGN_PAINTING_ART_CARDS.length - REPLACED_YEAR_ART_CARDS.length;
+  if (cards.length !== drawn) throw new Error(`--only-v10-art-cards: ${cards.length} cards drawn for the ${drawn} the folder keeps current`);
   let written = 0;
   for (const [path, html] of cards) {
     const raw = await capture(html, fitArtNames);

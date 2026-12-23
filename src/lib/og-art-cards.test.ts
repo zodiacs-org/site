@@ -146,7 +146,8 @@ describe('the art share cards (owner-chosen 2026-10-19)', () => {
   it('carries each horoscope card\'s kicker and line, with the sign card\'s name and birthday sentence', () => {
     expect(HOROSCOPE_OG_SURFACES.map((surface) => surface.key)).toEqual(['today', 'tomorrow', 'weekly', 'monthly', 'love', 'career', 'year']);
     SIGNS.forEach((sign) => {
-      for (const surface of HOROSCOPE_OG_SURFACES) {
+      // The year's card names the sign's biggest moment instead (year-moment-2027.test.ts).
+      for (const surface of HOROSCOPE_OG_SURFACES.filter(({ key }) => key !== 'year')) {
         const copy = horoscopeArtCardCopy(sign.slug, surface.key);
         const signCopy = signArtCardCopy(sign.slug);
         expect(copy).toEqual({ kicker: surface.kicker, name: sign.name, line: surface.subtitle, sub: signCopy.sub });
@@ -230,7 +231,9 @@ describe('the art share cards (owner-chosen 2026-10-19)', () => {
     expect(signArtCard('aries')).toBe('/assets/og/v10/sign/aries.jpg');
     expect(() => signArtCard('ophiuchus')).toThrow(/unknown sign/u);
     expect(horoscopeArtCard('aries', 'today')).toBe('/assets/og/v10/horoscope/aries.jpg');
-    expect(horoscopeArtCard('sagittarius', 'year')).toBe('/assets/og/v10/horoscope/sagittarius-2027.jpg');
+    expect(horoscopeArtCard('sagittarius', 'love')).toBe('/assets/og/v10/horoscope/sagittarius-love.jpg');
+    // The 2027 cards were drawn again on 2026-12-23, each naming its sign's biggest moment, in a folder of their own.
+    expect(horoscopeArtCard('sagittarius', 'year')).toBe('/assets/og/v12/horoscope/sagittarius-2027.jpg');
     expect(() => horoscopeArtCard('ophiuchus', 'today')).toThrow(/unknown sign/u);
     expect(ART_CARDS).toEqual([
       HOME_ART_CARD,

@@ -21,6 +21,7 @@ import HoroscopeWheelStory from './HoroscopeWheelStory.astro';
 import { datedEditionText, editionDateLabel } from '../lib/edition-freshness';
 import { EDITOR_AUTHOR } from '../lib/editorial';
 import { horoscopeArtCard, signArtCard } from '../lib/og-art-cards.mjs';
+import { yearMomentCardAlt } from '../lib/year-moment-2027.mjs';
 import { PLANET_GLYPH } from '../lib/glyphs/paths';
 import { currentHoroscopeMonth, utcMonth } from '../lib/horoscope-month.mjs';
 import { monthLabel } from '../lib/horoscopes';
@@ -382,7 +383,7 @@ const ctaLede = edgeMoon && moonHouse
   description={displayText(reading.description)}
   path={path}
   image={ogImage}
-  imageAlt={`${sign.name} ${meta.nav.toLowerCase()} horoscope | Zodiacs.org`}
+  imageAlt={surface === 'year' ? yearMomentCardAlt(sign.slug) : `${sign.name} ${meta.nav.toLowerCase()} horoscope | Zodiacs.org`}
   type="article"
   jsonLd={jsonLd}
   editionDate={editionDate ?? undefined}

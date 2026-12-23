@@ -28,6 +28,16 @@
  */
 import { HOROSCOPE_OG_SURFACES } from '../strings/seo.en.mjs';
 import { OG_SIGNS } from '../strings/seo.signs.mjs';
+import { yearMomentArtCard, yearMomentCardCopy } from './year-moment-2027.mjs';
+
+// The 2027 horoscope cards, for the generator and verify-og-cards, which read every art card from this module.
+export {
+  YEAR_MOMENT_ART_CARD_DIR,
+  YEAR_MOMENT_ART_CARDS,
+  YEAR_MOMENT_ART_CARDS_MAX_TOTAL_BYTES,
+  yearMomentArtCard,
+  yearMomentCardCopy,
+} from './year-moment-2027.mjs';
 import { LOCALIZED_ART_CARD_COPY, LOCALIZED_CHART_TWINS_ART_CARD_COPY } from './og-art-cards.locales.mjs';
 
 export const ART_CARD_DIR = '/assets/og/v8';
@@ -148,13 +158,16 @@ export function localizedHoroscopeArtCard(slug, locale) {
 const SURFACES = new Map(HOROSCOPE_OG_SURFACES.map((surface) => [surface.key, surface]));
 
 /**
- * A sign's horoscope page card: `/assets/og/v10/horoscope/aries.jpg` for today, `/assets/og/v10/horoscope/aries-2027.jpg` for the year.
+ * A sign's horoscope page card: `/assets/og/v10/horoscope/aries.jpg` for today. The year's card
+ * names the sign's biggest moment of 2027 and has a folder of its own (year-moment-2027.mjs):
+ * `/assets/og/v12/horoscope/aries-2027.jpg`.
  * @param {string} slug
  * @param {string} surfaceKey
  */
 export function horoscopeArtCard(slug, surfaceKey) {
   const surface = SURFACES.get(surfaceKey);
   if (!surface) throw new Error(`horoscopeArtCard: unknown horoscope ${surfaceKey}`);
+  if (surfaceKey === 'year') return yearMomentArtCard(knownSign(slug, 'horoscopeArtCard'));
   return `${paintingDir('horoscope')}/horoscope/${knownSign(slug, 'horoscopeArtCard')}${surface.suffix ? `-${surface.suffix}` : ''}.jpg`;
 }
 
@@ -270,8 +283,17 @@ export const LOCALIZED_ART_CARDS = Object.freeze([
 ].filter(inArtCardDir));
 
 /**
+ * The 2027 horoscope cards in SIGN_PAINTING_ART_CARD_DIR, which said the same
+ * sentence for all twelve signs. The cards in year-moment-2027.mjs replaced
+ * them on 2026-12-23; these stay published byte for byte for links already
+ * shared, and no run draws them again.
+ */
+export const REPLACED_YEAR_ART_CARDS = Object.freeze(OG_SIGNS.map((sign) => `${SIGN_PAINTING_ART_CARD_DIR}/horoscope/${sign.slug}-2027.jpg`));
+
+/**
  * The cards in SIGN_PAINTING_ART_CARD_DIR, on the Vespro paintings: the
- * English sign guides in zodiac order, each sign's seven horoscopes, then the
+ * English sign guides in zodiac order, each sign's seven horoscopes (the 2027
+ * ones are the replaced cards above), then the
  * Spanish and Portuguese daily horoscopes, under a ceiling of their own.
  * `npm run data:og -- --only-v10-art-cards` draws them alone. The sign pair
  * cards share the folder, in `pair/` under a ceiling of their own
@@ -279,7 +301,9 @@ export const LOCALIZED_ART_CARDS = Object.freeze([
  */
 export const SIGN_PAINTING_ART_CARDS = Object.freeze([
   ...OG_SIGNS.map((sign) => signArtCard(sign.slug)),
-  ...OG_SIGNS.flatMap((sign) => HOROSCOPE_OG_SURFACES.map((surface) => horoscopeArtCard(sign.slug, surface.key))),
+  ...OG_SIGNS.flatMap((sign, index) => HOROSCOPE_OG_SURFACES.map((surface) => (
+    surface.key === 'year' ? REPLACED_YEAR_ART_CARDS[index] : horoscopeArtCard(sign.slug, surface.key)
+  ))),
   ...HOROSCOPE_ART_CARD_LOCALES.flatMap((locale) => OG_SIGNS.map((sign) => localizedHoroscopeArtCard(sign.slug, locale))),
 ].filter((path) => path.startsWith(`${SIGN_PAINTING_ART_CARD_DIR}/`)));
 
@@ -511,14 +535,16 @@ export function signArtCardCopy(slug) {
 
 /**
  * The words on a sign's horoscope card: the horoscope's kicker and line, as
- * its v2 card had them, with the sign card's name and birthday sentence.
+ * its v2 card had them, with the sign card's name and birthday sentence. The
+ * year's card has its own words, with the date of the sign's biggest moment.
  * @param {string} slug
  * @param {string} surfaceKey
- * @returns {{ kicker: string, name: string, line: string, sub: string }}
+ * @returns {{ kicker: string, name: string, date?: string, line: string, sub: string }}
  */
 export function horoscopeArtCardCopy(slug, surfaceKey) {
   const surface = SURFACES.get(surfaceKey);
   if (!surface) throw new Error(`horoscopeArtCardCopy: unknown horoscope ${surfaceKey}`);
+  if (surfaceKey === 'year') return yearMomentCardCopy(knownSign(slug, 'horoscopeArtCardCopy'));
   const sign = signArtCardCopy(slug);
   return Object.freeze({ kicker: surface.kicker, name: sign.name, line: surface.subtitle, sub: sign.sub });
 }
