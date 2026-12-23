@@ -107,6 +107,15 @@ The navigation regions on it, `public/thesis/index.html`, and
 by `node scripts/sync-wing-navigation.mjs` (predev/prebuild); edit the shared
 navigation source and run the synchronizer, leaving the rest hand-authored.
 
+- `public/assets/data/zodiac-cup.v1.json` ← `node scripts/update-zodiac-cup.mjs`
+  (the Zodiac Cup's daily points; `--check` verifies that every point follows
+  from the prices beside it). Daily Sky adds each finished UTC day inside its
+  own publication and Registry Market Snapshot catches up a miss, both best
+  effort. The file is only ever added to: a scored day and a crowned month
+  never change. The rules live in `scripts/zodiac-cup-lib.mjs`, which the
+  Astrofolio page imports too. The one value a person sets is
+  `firstOfficialMonth`; months before it are shown as worked out from the
+  price record.
 - `public/developers/engine/reference/` ← `node scripts/build-engine-reference.mjs`
   (declarations of the digest-pinned archive the site vendors; `--check` verifies reproducibility;
   never edits the historical `public/sdk/engine/` reference). It retains the
