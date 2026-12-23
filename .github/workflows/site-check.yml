@@ -457,6 +457,7 @@ jobs:
           node scripts/build-shelf.mjs
           node scripts/build-trade.mjs
           node scripts/build-exchange.mjs
+          node scripts/build-zodiac-cup.mjs
           node scripts/configure-registry-exchange.mjs
           node scripts/build-precision-preview.mjs
           node scripts/build-playground-engine.mjs

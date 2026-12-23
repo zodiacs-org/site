@@ -29,14 +29,17 @@ const pairs = registry.assets.map((asset, index) => ({
 }));
 await mkdir(out, { recursive: true });
 
-// ZOD-427: the bag rests while the story-first edition holds the first
-// screen, so the purchase bar is measured one step below it, at the
-// collection's opening film, once the application's own bag is mounted.
+// A sign the market feed leaves out shows its last recorded close and its day.
+const RECORDED_CLOSE = /^\$\S+\s*\d{1,2} [A-Z][a-z]{2,3}$/u;
+
 async function revealBag(page) {
   await page.locator('.campaign-bag:not(.campaign-bag--static)').waitFor({ state: 'attached' });
+  // The bag rests over the opening film and the Zodiac Cup, which has its own
+  // prices and button, and follows the page from the section after them.
+  await page.locator('#your-stand').waitFor({ state: 'attached' });
   await page.evaluate(() => {
-    const opening = document.getElementById('official-twelve');
-    window.scrollTo({ top: opening.getBoundingClientRect().top + window.scrollY, behavior: 'instant' });
+    const after = document.getElementById('about');
+    window.scrollTo({ top: after.getBoundingClientRect().top + window.scrollY, behavior: 'instant' });
   });
   const bag = page.locator('.campaign-bag:not(.campaign-bag--static):not(.is-hidden)');
   await bag.waitFor();
@@ -121,7 +124,7 @@ await withPreview({ port: 8787 }, async baseURL => {
             await page.goto(`${baseURL}/astrofolio/?sign=${asset.sign}`, { waitUntil: 'domcontentloaded' });
             const bag = await revealBag(page);
             await page.evaluate(() => document.fonts.ready);
-            if (phase === 'partial' && asset.sign === 'sagittarius') await bag.locator('small').filter({ hasText: 'Price not indexed' }).waitFor();
+            if (phase === 'partial' && asset.sign === 'sagittarius') await bag.locator('small').filter({ hasText: RECORDED_CLOSE }).waitFor();
             else if (phase === 'quoted' || phase === 'partial') await bag.locator('.campaign-bag__move').waitFor();
             const geometry = await bag.evaluate(el => {
               const box = el.getBoundingClientRect();
@@ -170,13 +173,13 @@ await withPreview({ port: 8787 }, async baseURL => {
         await context.route('https://api.dexscreener.com/**', route => route.fulfill({ status: 503, body: 'Fixture unavailable' }));
         const page = await context.newPage();
         await page.goto(`${baseURL}/astrofolio/?sign=leo`, { waitUntil: 'load' });
-        // The first screen is the edition: no purchase bar, and the Guide
+        // The first screen is the film: no purchase bar, and the Guide
         // launcher rests in its own corner.
-        await page.locator('#edition-title').waitFor();
-        assert.equal(await page.locator('.campaign-bag').getAttribute('aria-hidden'), 'true', `${engine}: the bag rests under the edition`);
+        await page.locator('#campaign-hero-title').waitFor();
+        assert.equal(await page.locator('.campaign-bag').getAttribute('aria-hidden'), 'true', `${engine}: the bag rests over the film`);
         await revealBag(page);
         await page.locator('.zguide-launcher').waitFor();
-        await page.locator('.campaign-bag small').getByText('Price unavailable', { exact: true }).waitFor();
+        await page.locator('.campaign-bag small').filter({ hasText: RECORDED_CLOSE }).waitFor();
         // The launcher mounts asynchronously. Begin only when its initial
         // translated position has settled, then sample the native transition
         // clock so a busy WebKit runner cannot substitute delayed frames.

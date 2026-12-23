@@ -359,11 +359,12 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: [
       "import('/assets/registry-token-chart.js')",
       "document.createElement('script')",
+      "import('/assets/zodiac-cup.js')",
     ],
     bindings: [
       { name: 'script', exact: ["const script = document.createElement('script')", "member:script.src = '/assets/gallery.js'"] },
     ],
-    reason: 'lazy-loads /assets/registry-token-chart.js and /assets/gallery.js on demand, renders static sign-rail placeholder HTML, and spreads the static REGISTRY_AURA_PATH (/registry/collection/) onto the cabinet link',
+    reason: 'lazy-loads /assets/registry-token-chart.js, /assets/gallery.js and /assets/zodiac-cup.js (bundled from src/zodiac-cup/ by scripts/build-zodiac-cup.mjs, which imports only scripts/zodiac-cup-lib.mjs) on demand, renders static sign-rail placeholder HTML, and spreads the static REGISTRY_AURA_PATH (/registry/collection/) onto the cabinet link',
   }],
   ["src/components/VisitNavigation.astro", {
     exprs: ["import(visitUrl)"],
