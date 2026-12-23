@@ -111,8 +111,9 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   (the Zodiac Cup's daily points; `--check` verifies that every point follows
   from the prices beside it). Daily Sky adds each finished UTC day inside its
   own publication and Registry Market Snapshot catches up a miss, both best
-  effort. The file is only ever added to: a scored day and a crowned month
-  never change. The rules live in `scripts/zodiac-cup-lib.mjs`, which the
+  effort. Points are only ever added: a scored day and a crowned month never
+  change. The `crowd` line (wallets and token supply, read once a day from
+  Jupiter) is shown and never scored, and is replaced whole. The rules live in `scripts/zodiac-cup-lib.mjs`, which the
   Astrofolio page imports too. The one value a person sets is
   `firstOfficialMonth`; months before it are shown as worked out from the
   price record.
@@ -752,12 +753,20 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
 - `public/registry/index.html` (the hub shell, beyond the Aura marker
   region above) ← `node scripts/build-registry-hub.mjs` (predev/prebuild;
   `--check` for drift)
-- `public/astrofolio/index.html` story-first edition region (between the
-  `astrofolio-edition` comments, ZOD-427) ← `scripts/astrofolio-edition.mjs`
-  (committed on Leo, as the season bag is; `scripts/stamp-astrofolio-season.mjs`
-  re-renders both for the season at postbuild. The hydrated half is
-  `CampaignEdition` in `src/app.jsx`; `scripts/astrofolio-edition.test.mjs`
-  holds the region to the renderer and the two halves to the same words)
+- `public/assets/zodiac-cup.js` and `public/assets/zodiac-cup.css` ←
+  `node scripts/build-zodiac-cup.mjs` (source: `src/zodiac-cup/`; the Cup, the
+  thesis graphic and the buying steps of `/astrofolio/`. The app imports the
+  script on the page; no scores are baked in). Its films and pictures live in
+  the versioned `public/assets/zodiac-cup/v1/`, cached for a year: a changed
+  picture needs a new version folder. Their Blender source and render commands
+  are in `docs/design/zodiac-cup-film/`
+- `public/astrofolio/index.html` Zodiac Cup regions (between the `zodiac-cup`
+  and `zodiac-cup-record` comments) ← `scripts/zodiac-cup-page.mjs` (the Cup
+  without JavaScript, and the record the script reads. Committed on Leo with
+  one real day, as the season bag is; `scripts/stamp-astrofolio-season.mjs`
+  renders both again at postbuild from the newest points, so the daily job
+  never edits the page. `scripts/zodiac-cup-page.test.mjs` holds the regions
+  to the renderer)
 - `BUILD-REPORT.md` (repo root) ← `node scripts/build-build-report.mjs` —
   generated output, and a test fixture for
   `scripts/trust-surface-consistency.test.mjs`; several other root docs

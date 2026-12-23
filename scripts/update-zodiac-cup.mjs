@@ -13,6 +13,11 @@
  * missing data, not a quiet market: the run stops there and the next one
  * resumes. On any failure the file is left exactly as it was.
  *
+ * With a new day it also reads how many wallets hold each sign and how many
+ * tokens there are, in one request to Jupiter (public, no key). Both are only
+ * shown, never scored, so a read that fails or is incomplete keeps the last
+ * ones and their date.
+ *
  *   node scripts/update-zodiac-cup.mjs            # live
  *   node scripts/update-zodiac-cup.mjs --check    # only verify the file
  *   node scripts/update-zodiac-cup.mjs --start 2026-07 --official 2027-01
@@ -26,6 +31,7 @@ import { canonicalSolanaAssets } from './registry-market-snapshot-lib.mjs';
 import { CUP_SIGNS, addDay, cupProblems, dayAfter, dayBefore, isFinal, openCup, standings, totalsOf, utcDay } from './zodiac-cup-lib.mjs';
 
 const GECKO = 'https://api.geckoterminal.com/api/v2/networks/solana/pools';
+const JUPITER = 'https://lite-api.jup.ag/tokens/v2/search';
 const DAY_MS = 86_400_000;
 /** Trades of a day's last minutes need a moment to be indexed. */
 export const SETTLE_MS = 3 * 60_000;
@@ -33,6 +39,8 @@ export const SETTLE_MS = 3 * 60_000;
 export const PACE_MS = 2_500;
 export const RETRY_MS = 15_000;
 export const ATTEMPTS = 6;
+/** The wallet counts are an extra: a few tries, then the last ones stay. */
+export const CROWD_ATTEMPTS = 3;
 /** GeckoTerminal serves about six months of daily closes without a key. */
 export const LONGEST_GAP = 178;
 
@@ -81,6 +89,42 @@ async function readCloses({ asset, before, days, fetchImpl, sleep, log }) {
   throw new Error(`No readable prices for ${asset.sign} (${why}); nothing was scored.`);
 }
 
+export const crowdUrl = (assets) => `${JUPITER}?query=${assets.map((asset) => encodeURIComponent(asset.mint)).join(',')}`;
+
+/** Wallets and whole tokens for the twelve, in sign order, or null unless every one is there. */
+export function crowdFrom(payload, assets) {
+  if (!Array.isArray(payload)) return null;
+  const tokens = new Map(payload.map((token) => [token?.id, token]));
+  const holders = assets.map((asset) => tokens.get(asset.mint)?.holderCount);
+  const supply = assets.map((asset) => Math.round(tokens.get(asset.mint)?.circSupply));
+  return [...holders, ...supply].every((count) => Number.isInteger(count) && count > 0) ? { holders, supply } : null;
+}
+
+async function readCrowd({ assets, clock, fetchImpl, sleep, log }) {
+  let why = '';
+  for (let attempt = 1; attempt <= CROWD_ATTEMPTS; attempt += 1) {
+    if (attempt > 1) await sleep(RETRY_MS);
+    try {
+      const response = await fetchImpl(crowdUrl(assets), { headers: { Accept: 'application/json' }, signal: AbortSignal.timeout(15_000) });
+      const crowd = response.ok ? crowdFrom(await response.json(), assets) : null;
+      if (crowd) return { readAt: new Date(clock()).toISOString(), ...crowd };
+      why = response.ok ? 'the answer was incomplete' : `it answered ${response.status}`;
+    } catch (error) {
+      why = error.message;
+    }
+  }
+  log(`no wallet counts (${why}); the last ones stay`);
+  return null;
+}
+
+/** Checks the new record, then swaps it in whole. */
+async function save(path, cup) {
+  const problems = cupProblems(cup);
+  if (problems.length) throw new Error(`The new record failed its own check, so nothing was written: ${problems.join('; ')}.`);
+  await writeFile(`${path}.new`, `${formatCup(cup)}\n`);
+  await rename(`${path}.new`, path);
+}
+
 export async function updateZodiacCup({
   root = fileURLToPath(new URL('../', import.meta.url)),
   clock = () => Date.now(),
@@ -114,7 +158,11 @@ export async function updateZodiacCup({
   const gap = Math.round((Date.parse(today) - Date.parse(scoredTo)) / DAY_MS) - 1;
   if (gap <= 0) {
     log(`up to date, scored to ${scoredTo}`);
-    return { cup, added: [], changed: false };
+    const crowd = cup.crowd ? null : await readCrowd({ assets: inOrder, clock, fetchImpl, sleep, log });
+    if (!crowd) return { cup, added: [], changed: false };
+    cup = withCrowd(cup, crowd);
+    await save(path, cup);
+    return { cup, added: [], changed: true };
   }
   if (gap > LONGEST_GAP) throw new Error(`${gap} days are missing, more than the ${LONGEST_GAP} the source keeps.`);
 
@@ -142,16 +190,18 @@ export async function updateZodiacCup({
   }
   if (!added.length) return { cup, added, changed: false };
 
-  const problems = cupProblems(cup);
-  if (problems.length) throw new Error(`The new record failed its own check, so nothing was written: ${problems.join('; ')}.`);
-  await writeFile(`${path}.new`, `${formatCup(cup)}\n`);
-  await rename(`${path}.new`, path);
+  const crowd = await readCrowd({ assets: inOrder, clock, fetchImpl, sleep, log });
+  if (crowd) cup = withCrowd(cup, crowd);
+  await save(path, cup);
   const rows = cup.days.map((day) => day.points);
   const [first, second] = standings(rows);
   const totals = totalsOf(rows);
   log(`scored to ${scoredTo}: ${CUP_SIGNS[first]} ${totals[first]}, ${CUP_SIGNS[second]} ${totals[second]}`);
   return { cup, added, changed: true };
 }
+
+/** The count sits above the days, so the file still ends with the record itself. */
+const withCrowd = ({ days, past, ...rest }, crowd) => ({ ...rest, crowd, days, past });
 
 /** One line for each day and month, so a daily change reads as one added line. */
 export function formatCup(cup) {

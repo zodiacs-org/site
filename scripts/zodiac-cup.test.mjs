@@ -1,7 +1,8 @@
 /**
  * Zodiac Cup contracts: how a day is scored, how a month is crowned, that a
  * scored day never changes, and that a run which cannot read all twelve signs
- * leaves the file alone. No test reaches the network.
+ * leaves the file alone. Wallet and token counts are shown beside the points and
+ * never change them. No test reaches the network.
  */
 import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -9,7 +10,7 @@ import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { afterEach, describe, expect, it } from 'vitest';
 import { EXCHANGE_POOLS } from '../src/exchange/pools.mjs';
-import { ATTEMPTS, closesFrom, closesUrl, formatCup, updateZodiacCup } from './update-zodiac-cup.mjs';
+import { ATTEMPTS, CROWD_ATTEMPTS, closesFrom, closesUrl, crowdFrom, crowdUrl, formatCup, updateZodiacCup } from './update-zodiac-cup.mjs';
 import {
   CUP_SIGNS, POINTS_PER_DAY, addDay, cupProblems, dayAfter, daysInMonth, isFinal, openCup, scoreDay, standings, totalsOf, utcDay,
 } from './zodiac-cup-lib.mjs';
@@ -42,11 +43,21 @@ async function site(cup) {
   if (cup) await writeFile(join(root, FILE), `${formatCup(cup)}\n`);
   return { root, read: () => readFile(join(root, FILE), 'utf8') };
 }
-/** A GeckoTerminal that answers from the invented market. `broken(sign, call)` may return a status or a day to leave out. */
-function source(broken = () => null) {
+const counted = Object.keys(mints).map((id, i) => ({ id, holderCount: 2000 + i, circSupply: 999_000_000.6 + i }));
+const crowd = { holders: CUP_SIGNS.map((sign) => counted.find(({ id }) => mints[id] === sign).holderCount), supply: CUP_SIGNS.map((sign) => Math.round(counted.find(({ id }) => mints[id] === sign).circSupply)) };
+/**
+ * A GeckoTerminal that answers from the invented market. `broken(sign, call)`
+ * may return a status or a day to leave out. `jupiter` is what Jupiter says.
+ */
+function source(broken = () => null, jupiter = () => ({ ok: true, status: 200, json: async () => counted })) {
   const calls = [];
+  const asked = [];
   const fetchImpl = async (address) => {
     const url = new URL(address);
+    if (url.hostname === 'lite-api.jup.ag') {
+      asked.push(url.href);
+      return jupiter(asked.length);
+    }
     const mint = url.searchParams.get('token');
     const sign = mints[mint];
     calls.push(sign);
@@ -59,8 +70,10 @@ function source(broken = () => null) {
       .map((time) => { const close = price(CUP_SIGNS.indexOf(sign), utcDay(time)); return [time / 1000, close, close, close, close, 5]; });
     return { ok: true, status: 200, json: async () => ({ meta: { base: { address: mint } }, data: { attributes: { ohlcv_list: list } } }) };
   };
-  return { calls, fetchImpl };
+  return { asked, calls, fetchImpl };
 }
+/** The record without the counts beside it. */
+const points = (text) => { const { crowd: _, ...rest } = JSON.parse(text); return rest; };
 const run = (root, now, fetchImpl, extra = {}) => {
   const lines = [];
   let time = Date.parse(now);
@@ -165,7 +178,7 @@ describe('the daily run', () => {
     expect(first.added).toEqual(['2027-01-15']);
     expect(calls).toEqual([...CUP_SIGNS]);
     const after = await read();
-    expect(JSON.parse(after)).toEqual(play(opened(), '2027-01-15'));
+    expect(points(after)).toEqual(play(opened(), '2027-01-15'));
     const second = await run(root, '2027-01-16T07:00:00Z', fetchImpl);
     expect(second).toMatchObject({ added: [], changed: false });
     expect(calls).toHaveLength(12);
@@ -176,7 +189,7 @@ describe('the daily run', () => {
     const { root, read } = await site(play(opened(), '2027-01-28'));
     const result = await run(root, '2027-02-04T05:00:00Z', source().fetchImpl);
     expect(result.added).toHaveLength(6);
-    expect(JSON.parse(await read())).toEqual(play(opened(), '2027-02-03'));
+    expect(points(await read())).toEqual(play(opened(), '2027-02-03'));
     expect(result.lines.some((line) => line.includes('takes the trophy'))).toBe(true);
   });
 
@@ -233,7 +246,7 @@ describe('the daily run', () => {
   it('starts a first file from the price record, but never over an existing one', async () => {
     const empty = await site(null);
     await run(empty.root, '2027-02-03T03:00:00Z', source().fetchImpl, { start: '2027-01', official: '2027-02' });
-    expect(JSON.parse(await empty.read())).toEqual({ ...play(opened(), '2027-02-02'), firstOfficialMonth: '2027-02' });
+    expect(points(await empty.read())).toEqual({ ...play(opened(), '2027-02-02'), firstOfficialMonth: '2027-02' });
     await expect(run(empty.root, '2027-02-04T03:00:00Z', source().fetchImpl, { start: '2027-01' })).rejects.toThrow('already started');
   });
 
@@ -244,6 +257,47 @@ describe('the daily run', () => {
       aggregate: '1', limit: '4', currency: 'usd', token: 'MINT', before_timestamp: '1800000000', include_empty_intervals: 'true',
     });
     expect(() => closesFrom({ meta: { base: { address: 'OTHER' } }, data: { attributes: { ohlcv_list: [] } } }, 'MINT')).toThrow('another token');
+  });
+});
+
+describe('counting the crowd', () => {
+  it('reads all twelve in one request that names only the public token addresses', async () => {
+    const { root, read } = await site(play(opened(), '2027-01-14'));
+    const { asked, fetchImpl } = source();
+    await run(root, '2027-01-16T03:00:00Z', fetchImpl);
+    const assets = CUP_SIGNS.map((sign) => ({ mint: Object.keys(mints).find((mint) => mints[mint] === sign) }));
+    expect(asked).toEqual([crowdUrl(assets)]);
+    expect(new URL(asked[0]).searchParams.get('query').split(',')).toEqual(assets.map(({ mint }) => mint));
+    expect(JSON.parse(await read()).crowd).toEqual({ readAt: expect.stringMatching(/^2027-01-16T03:0\d:/u), ...crowd });
+    expect(cupProblems(JSON.parse(await read()))).toEqual([]);
+  });
+
+  it('never holds back the points: a refusal or a gap keeps the last count and its date', async () => {
+    const before = { ...play(opened(), '2027-01-14'), crowd: { readAt: '2027-01-15T01:00:00.000Z', ...crowd } };
+    const answers = [
+      () => ({ ok: false, status: 429 }),
+      () => { throw new Error('no connection'); },
+      () => ({ ok: true, status: 200, json: async () => counted.slice(1) }),
+      () => ({ ok: true, status: 200, json: async () => ({ error: 'later' }) }),
+    ];
+    for (const answer of answers) {
+      const { root, read } = await site(before);
+      const { asked, fetchImpl } = source(undefined, answer);
+      const result = await run(root, '2027-01-16T03:00:00Z', fetchImpl);
+      expect(result.added).toEqual(['2027-01-15']);
+      expect(asked).toHaveLength(CROWD_ATTEMPTS);
+      expect(JSON.parse(await read()).crowd).toEqual(before.crowd);
+      expect(result.lines.join('\n')).toContain('no wallet counts');
+    }
+  });
+
+  it('takes a whole read or none', () => {
+    const assets = CUP_SIGNS.map((sign) => ({ mint: Object.keys(mints).find((mint) => mints[mint] === sign) }));
+    expect(crowdFrom(counted, assets)).toEqual(crowd);
+    for (const bad of [{ holderCount: 0 }, { holderCount: null }, { circSupply: undefined }, { circSupply: 'many' }]) {
+      expect(crowdFrom([{ ...counted[0], ...bad }, ...counted.slice(1)], assets)).toBeNull();
+    }
+    expect(crowdFrom(null, assets)).toBeNull();
   });
 });
 
