@@ -543,7 +543,16 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `npx vite-node --script scripts/build-og-art-card-copy.ts --check`.
 - `public/assets/og/v10/` holds 120 sign and horoscope cards and 78 archived
   pair cards. Run `npm run data:og -- --only-v10-art-cards` for the sign and
-  horoscope cards. Keep the earlier pair images for shared links.
+  horoscope cards. Keep the earlier pair images for shared links. The twelve
+  `-2027.jpg` cards there are replaced ones (`REPLACED_YEAR_ART_CARDS`): no
+  run draws them again.
+- `public/assets/og/v12/horoscope/{sign}-2027.jpg` holds the twelve 2027
+  horoscope cards, each naming its sign's biggest moment of the year. The page
+  opens on the same words (`src/components/HoroscopeYearMoment.astro`). Run
+  `npm run data:og -- --only-year-moment-cards`, then `npm run
+  data:og:verify`. The rule and the words are in
+  `src/lib/year-moment-2027.mjs`; its test works the rule out again from the
+  site's sky data and holds each card to the date its page names.
 - `public/assets/og/v11/pair/` holds the 78 active compatibility previews.
   Run `npm run data:og -- --only-pair-art-cards`, then `npm run data:og:verify`.
   Pages and previews share `src/lib/pair-orbits.mjs`. Each sign appears once,

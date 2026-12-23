@@ -6,7 +6,7 @@
  */
 import { NATAL_ASPECT_PAIRS, natalAspectsPublished } from '../lib/natal-aspect-pairs';
 import natalAspectsPublication from '../data/natal-aspects-publication.json';
-import { HOROSCOPE_TEMPLATE_LASTMOD, SHARED_HOROSCOPE_TEMPLATE_LASTMOD, SIGN_PAINTING_LASTMOD, laterDate, withSignPainting } from '../lib/horoscope-template-revision.mjs';
+import { HOROSCOPE_TEMPLATE_LASTMOD, SHARED_HOROSCOPE_TEMPLATE_LASTMOD, SIGN_PAINTING_LASTMOD, YEAR_2027_PAGES_LASTMOD, laterDate, withSignPainting } from '../lib/horoscope-template-revision.mjs';
 import { READING_CONFIDENCE_UPDATED } from '../lib/reading-confidence-note';
 import type { APIRoute } from 'astro';
 import { ACCURACY_PATH, accuracyPublished } from '../accuracy/publication.mjs';
@@ -1351,6 +1351,7 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
     if (/^\/horoscopes\/[a-z]+\/(?:weekly|monthly|2026|2027)\/$/u.test(url.loc)) {
       url.lastmod = laterDate(url.lastmod, HOROSCOPE_TEMPLATE_LASTMOD);
     }
+    if (/^\/horoscopes\/[a-z]+\/2027\/$/u.test(url.loc)) url.lastmod = laterDate(url.lastmod, YEAR_2027_PAGES_LASTMOD);
   }
   // The line above the Guide questions says that your question is not sent, since these pages' views are counted. Only
   // the English event pages have it, so this date too comes after the localized copies, which keep their own.
