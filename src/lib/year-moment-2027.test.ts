@@ -13,6 +13,7 @@ import {
   YEAR_MOMENT_ART_CARDS,
   YEAR_MOMENT_CORNERS,
   yearMomentArtCard,
+  yearMomentAt,
   yearMomentCardAlt,
   yearMomentCardCopy,
 } from './year-moment-2027.mjs';
@@ -65,13 +66,13 @@ describe('each sign\'s biggest moment of 2027', () => {
     expect(lunar.map((e) => e.kind)).toEqual(['penumbral', 'penumbral', 'penumbral']);
   });
 
-  it('is the one the rule picks, on its UTC day, in its house', () => {
+  it('is the one the rule picks, to its UTC minute, in its house', () => {
     expect(Object.keys(YEAR_MOMENTS_2027)).toEqual(SIGNS.map((sign) => sign.slug));
     for (const sign of SIGNS) {
       const event = biggestFor(sign.slug);
       const moment = YEAR_MOMENTS_2027[sign.slug];
-      expect({ kind: moment.kind, day: moment.day, house: moment.house }, sign.slug)
-        .toEqual({ kind: event.kind, day: event.at.slice(0, 10), house: houseFrom(sign.slug, event.sign) });
+      expect({ kind: moment.kind, at: moment.at, house: moment.house }, sign.slug)
+        .toEqual({ kind: event.kind, at: `${event.at.slice(0, 16)}Z`, house: houseFrom(sign.slug, event.sign) });
     }
   });
 
@@ -126,6 +127,19 @@ describe('the 2027 horoscope cards', () => {
       expect(read(`public${yearMomentArtCard(sign.slug)}`).subarray(0, 2).toString('hex'), sign.slug).toBe('ffd8');
     }
     expect(read('src/components/HoroscopeProgramPage.astro').toString()).toContain("imageAlt={surface === 'year' ? yearMomentCardAlt(sign.slug) : `");
+  });
+
+  it('say what the top of the 2027 page says, and no other horoscope opens on it', () => {
+    const page = read('src/components/HoroscopeProgramPage.astro').toString();
+    expect(page.match(/<HoroscopeYearMoment\b/gu)).toHaveLength(1);
+    expect(page).toMatch(/\{surface === 'year'\s+\? <HoroscopeYearMoment sign=\{sign\.slug\} \/>/u);
+    expect(page).toContain("data-year-moment={surface === 'year' ? true : undefined}");
+    const block = read('src/components/HoroscopeYearMoment.astro').toString();
+    expect(block).toContain('const copy = yearMomentCardCopy(sign);');
+    for (const word of ['kicker', 'date', 'line', 'sub']) expect(block, word).toContain(`{copy.${word}}`);
+    expect(block).toContain("{at.slice(11, 16)} UTC");
+    for (const sign of SIGNS) expect(yearMomentAt(sign.slug), sign.slug).toMatch(/^2027-\d\d-\d\dT\d\d:\d\dZ$/u);
+    expect(() => yearMomentAt('ophiuchus')).toThrow(/unknown sign/u);
   });
 
   it('leave the cards they replaced published byte for byte, and undrawn', () => {

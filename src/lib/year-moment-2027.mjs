@@ -1,6 +1,7 @@
 /**
  * Each sign's biggest moment of 2027, for the share card of its 2027 horoscope
- * (`npm run data:og -- --only-year-moment-cards`).
+ * (`npm run data:og -- --only-year-moment-cards`) and the top of the page it
+ * opens (src/components/HoroscopeYearMoment.astro).
  *
  * All twelve signs share one sky, so the rule decides which part of it is a
  * sign's own. The strongest places in a chart are its four corners: the sign
@@ -39,23 +40,23 @@ const SATURN = 'Saturn, the planet of long work, turns forward in Aries.';
 
 /**
  * @typedef {'eclipse' | 'jupiter' | 'saturn'} YearMomentKind
- * @typedef {{ kind: YearMomentKind, day: string, house: 1 | 4 | 7 | 10, line: string }} YearMoment
+ * @typedef {{ kind: YearMomentKind, at: string, house: 1 | 4 | 7 | 10, line: string }} YearMoment
  */
 
-/** The moment of each sign: the UTC day, the house it falls in and the sentence that names it. @type {Readonly<Record<string, YearMoment>>} */
+/** The moment of each sign: the UTC minute, the house it falls in and the sentence that names it. @type {Readonly<Record<string, YearMoment>>} */
 export const YEAR_MOMENTS_2027 = Object.freeze({
-  aries: { kind: 'saturn', day: '2027-12-24', house: 1, line: 'Saturn turns forward in your own sign.' },
-  taurus: { kind: 'eclipse', day: '2027-08-02', house: 4, line: ECLIPSE },
-  gemini: { kind: 'jupiter', day: '2027-07-26', house: 4, line: JUPITER },
-  cancer: { kind: 'saturn', day: '2027-12-24', house: 10, line: SATURN },
-  leo: { kind: 'eclipse', day: '2027-08-02', house: 1, line: 'A total solar eclipse in your own sign.' },
-  virgo: { kind: 'jupiter', day: '2027-07-26', house: 1, line: 'Jupiter returns to your sign for the first time since 2016.' },
-  libra: { kind: 'saturn', day: '2027-12-24', house: 7, line: SATURN },
-  scorpio: { kind: 'eclipse', day: '2027-08-02', house: 10, line: ECLIPSE },
-  sagittarius: { kind: 'jupiter', day: '2027-07-26', house: 10, line: 'Jupiter, your ruling planet, enters Virgo.' },
-  capricorn: { kind: 'saturn', day: '2027-12-24', house: 4, line: 'Saturn, your ruling planet, turns forward in Aries.' },
-  aquarius: { kind: 'eclipse', day: '2027-02-06', house: 1, line: 'A ring of fire solar eclipse in your own sign.' },
-  pisces: { kind: 'jupiter', day: '2027-07-26', house: 7, line: JUPITER },
+  aries: { kind: 'saturn', at: '2027-12-24T02:46Z', house: 1, line: 'Saturn turns forward in your own sign.' },
+  taurus: { kind: 'eclipse', at: '2027-08-02T10:06Z', house: 4, line: ECLIPSE },
+  gemini: { kind: 'jupiter', at: '2027-07-26T04:49Z', house: 4, line: JUPITER },
+  cancer: { kind: 'saturn', at: '2027-12-24T02:46Z', house: 10, line: SATURN },
+  leo: { kind: 'eclipse', at: '2027-08-02T10:06Z', house: 1, line: 'A total solar eclipse in your own sign.' },
+  virgo: { kind: 'jupiter', at: '2027-07-26T04:49Z', house: 1, line: 'Jupiter returns to your sign for the first time since 2016.' },
+  libra: { kind: 'saturn', at: '2027-12-24T02:46Z', house: 7, line: SATURN },
+  scorpio: { kind: 'eclipse', at: '2027-08-02T10:06Z', house: 10, line: ECLIPSE },
+  sagittarius: { kind: 'jupiter', at: '2027-07-26T04:49Z', house: 10, line: 'Jupiter, your ruling planet, enters Virgo.' },
+  capricorn: { kind: 'saturn', at: '2027-12-24T02:46Z', house: 4, line: 'Saturn, your ruling planet, turns forward in Aries.' },
+  aquarius: { kind: 'eclipse', at: '2027-02-06T15:59Z', house: 1, line: 'A ring of fire solar eclipse in your own sign.' },
+  pisces: { kind: 'jupiter', at: '2027-07-26T04:49Z', house: 7, line: JUPITER },
 });
 
 const DAY = new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' });
@@ -77,10 +78,15 @@ export function yearMomentCardCopy(slug) {
   return Object.freeze({
     kicker: YEAR_MOMENT_KICKER,
     name: OG_EN.signNames[/** @type {keyof typeof OG_EN.signNames} */ (slug)],
-    date: DAY.format(new Date(`${moment.day}T12:00:00.000Z`)),
+    date: DAY.format(new Date(moment.at)),
     line: moment.line,
     sub: YEAR_MOMENT_CORNERS[moment.house],
   });
+}
+
+/** The UTC minute of a sign's moment, `2027-08-02T10:06Z`: the card prints its day, the page its time too. @param {string} slug */
+export function yearMomentAt(slug) {
+  return momentOf(slug).at;
 }
 
 /** `/assets/og/v12/horoscope/aries-2027.jpg`. @param {string} slug */

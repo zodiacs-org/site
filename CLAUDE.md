@@ -535,7 +535,8 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `-2027.jpg` cards there are replaced ones (`REPLACED_YEAR_ART_CARDS`): no
   run draws them again.
 - `public/assets/og/v12/horoscope/{sign}-2027.jpg` holds the twelve 2027
-  horoscope cards, each naming its sign's biggest moment of the year. Run
+  horoscope cards, each naming its sign's biggest moment of the year. The page
+  opens on the same words (`src/components/HoroscopeYearMoment.astro`). Run
   `npm run data:og -- --only-year-moment-cards`, then `npm run
   data:og:verify`. The rule and the words are in
   `src/lib/year-moment-2027.mjs`; its test works the rule out again from the
