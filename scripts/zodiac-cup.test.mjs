@@ -105,11 +105,35 @@ describe('scoring a day', () => {
 });
 
 describe('ranking a month', () => {
+  // One day's points from who finished where: each place holds the signs that share it.
+  const day = (places) => {
+    const points = Array(12).fill(0);
+    let rest = CUP_SIGNS.map((_, i) => i).filter((i) => !Object.values(places).flat().includes(i));
+    for (let place = 1; place <= 12;) {
+      const here = places[place] ?? [rest.shift()];
+      for (const i of here) points[i] = 13 - place - (here.length - 1) / 2;
+      place += here.length;
+    }
+    expect(points.reduce((a, b) => a + b)).toBe(78);
+    return points;
+  };
+  /** The order of the first two signs, which must be level on points. */
+  const duel = (...days) => {
+    const rows = days.map(day);
+    const totals = totalsOf(rows);
+    expect(totals[0]).toBe(totals[1]);
+    return standings(rows).filter((i) => i < 2);
+  };
+
   it('settles level points on days won, then on second places, then on the last day', () => {
-    const row = (...points) => [...points, ...Array(12 - points.length).fill(0)];
-    expect(standings([row(12, 9), row(6, 9)]).slice(0, 2)).toEqual([0, 1]);
-    expect(standings([row(12, 11), row(3, 12), row(9, 1)]).slice(0, 2)).toEqual([1, 0]);
-    expect(standings([row(12, 10), row(10, 12)]).slice(0, 2)).toEqual([1, 0]);
+    expect(duel({ 1: [0], 4: [1] }, { 7: [0], 4: [1] })).toEqual([0, 1]);
+    expect(duel({ 1: [0], 2: [1] }, { 10: [0], 1: [1] }, { 4: [0], 12: [1] })).toEqual([1, 0]);
+    expect(duel({ 1: [0], 3: [1] }, { 3: [0], 1: [1] })).toEqual([1, 0]);
+  });
+
+  it('counts a shared first place as a day won', () => {
+    // 12 + 10 + 10 against 9 + 11.5 + 11.5: one day won against two shared ones.
+    expect(duel({ 1: [0], 4: [1] }, { 1: [1, 2], 3: [0] }, { 1: [1, 2], 3: [0] })).toEqual([1, 0]);
   });
 
   it('crowns on the last day, keeps the finished table up, and starts level the day after', () => {

@@ -8,7 +8,9 @@
  * last takes 1, and signs that tie share the points of the places they cover.
  * A sign nobody traded keeps its price. The most points at the end of the
  * calendar month wins the trophy; level on points, countback decides: most
- * days won, then most second places, and so on, then the better last day.
+ * days won, then most second places, and so on, then the better last day. A
+ * shared place counts for every sign that shares it, so two signs level at the
+ * top have both won the day.
  *
  * A day is scored once, in order, and never rewritten.
  */
@@ -53,15 +55,23 @@ export function totalsOf(rows) {
   return CUP_SIGNS.map((_, i) => rows.reduce((sum, points) => sum + points[i], 0));
 }
 
+/** The place a sign took on one day, 1 to 12. Signs that tie take the same one. */
+export const placeOn = (points, i) => 1 + points.filter((other) => other > points[i]).length;
+
 /** Sign indexes from first to last: points, then countback, then the last day. */
 export function standings(rows) {
   const totals = totalsOf(rows);
-  const best = CUP_SIGNS.map((_, i) => rows.map((points) => points[i]).sort((a, b) => b - a));
+  // Places, not points: a shared first place pays less than 12 and is still a day won.
+  const taken = CUP_SIGNS.map((_, i) => {
+    const count = Array(CUP_SIGNS.length).fill(0);
+    for (const points of rows) count[placeOn(points, i) - 1] += 1;
+    return count;
+  });
   const last = rows.at(-1) ?? [];
   return CUP_SIGNS.map((_, i) => i).sort((a, b) => {
     if (totals[a] !== totals[b]) return totals[b] - totals[a];
-    for (let k = 0; k < rows.length; k += 1) {
-      if (best[a][k] !== best[b][k]) return best[b][k] - best[a][k];
+    for (let k = 0; k < CUP_SIGNS.length; k += 1) {
+      if (taken[a][k] !== taken[b][k]) return taken[b][k] - taken[a][k];
     }
     return (last[b] ?? 0) - (last[a] ?? 0) || a - b;
   });
