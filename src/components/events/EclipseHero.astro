@@ -1,0 +1,180 @@
+---
+/**
+ * The first screen of a total solar eclipse's page: the headline, and the
+ * countdown inside the dark disc of the Moon with the Sun's corona drawn
+ * around it in the hue of the sign it falls in. The drawing is decoration;
+ * the numbers are text over it, filled by the same small script as every
+ * other event page's countdown (src/lib/events/countdown-client.ts), in boxes
+ * sized in advance. The hero is still: only the numbers change.
+ */
+import { eventClock, eventDay, eventDayLong } from '../../lib/events/format';
+import type { CountdownMoment } from '../../lib/events/countdown';
+
+interface Props {
+  heading: string;
+  at: string;
+  lead: string;
+  moments: CountdownMoment[];
+  hue?: string;
+}
+
+const { heading, at, lead, moments, hue } = Astro.props;
+const [first] = moments;
+const year = first.at.slice(0, 4);
+const utcLine = `${eventDayLong(first.at)} at ${eventClock(first.at)}`;
+
+/* The corona: fine rays from the Moon's edge, longest along a slanted
+   equator, as the streamers of the real one are. Fixed numbers, not random
+   ones, so every build draws the same eclipse. */
+const SIZE = 400;
+const DISC = 112;
+const RAYS = 300;
+const corona = Array.from({ length: RAYS }, (_, i) => {
+  const angle = (i / RAYS) * Math.PI * 2;
+  const grain = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
+  const streamer = Math.abs(Math.cos(angle + 0.42)) ** 4;
+  const length = 12 + streamer * 46 + grain * (14 + streamer * 18);
+  const point = (r: number) => `${(SIZE / 2 + Math.cos(angle) * r).toFixed(1)} ${(SIZE / 2 + Math.sin(angle) * r).toFixed(1)}`;
+  return `M${point(DISC + 2)}L${point(DISC + 2 + length)}`;
+}).join('');
+---
+<header class="eclipse-hero" style={hue ? `--sign:${hue}` : undefined} data-event-countdown data-eclipse-hero>
+  <div class="eclipse-hero__words">
+    <a class="crumb" href="/events/"><span class="crumb__arrow" aria-hidden="true">←</span>Sky events</a>
+    <h1 class="display">{heading}</h1>
+    <p class="event-hero__when">
+      <time datetime={at}>{eventDayLong(at)}</time>
+      <span class="mono">{eventClock(at)}</span>
+    </p>
+    <p class="event-hero__lead" data-event-lead>{lead}</p>
+    <slot />
+  </div>
+
+  <div class="eclipse-hero__clock" data-countdown data-moments={JSON.stringify(moments)}>
+    <div class="eclipse-hero__sky">
+      <svg viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true" focusable="false">
+        <defs>
+          <radialGradient id="eclipse-corona" gradientUnits="userSpaceOnUse" cx={SIZE / 2} cy={SIZE / 2} r={SIZE / 2}>
+            <stop offset="0.56" stop-color="var(--ink-0)" />
+            <stop offset="0.68" stop-color="var(--sign, var(--ink-1))" stop-opacity="0.75" />
+            <stop offset="1" stop-color="var(--sign, var(--ink-1))" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <path d={corona} stroke="url(#eclipse-corona)" stroke-width="1" stroke-linecap="round" fill="none" />
+        <circle cx={SIZE / 2} cy={SIZE / 2} r={DISC} fill="var(--void-0)" stroke="var(--ink-0)" stroke-width="1.5" />
+      </svg>
+      <div class="eclipse-hero__disc">
+        <p class="eclipse-hero__days" aria-hidden="true" data-countdown-units>
+          <span class="eclipse-hero__n" data-headline>--</span>
+          <span class="eclipse-hero__unit" data-headline-unit>days to go</span>
+          <span class="eclipse-hero__rest">
+            <span data-rest="hours"><b data-unit="hours">--</b> hr</span>
+            <span data-rest="minutes"><b data-unit="minutes">--</b> min</span>
+            <span data-rest="seconds"><b data-unit="seconds">--</b> sec</span>
+          </span>
+        </p>
+        <p class="eclipse-hero__past" data-countdown-past hidden></p>
+        <noscript><p class="eclipse-hero__past">{eventDay(at)}</p></noscript>
+      </div>
+    </div>
+    <p class="sr-only" data-countdown-spoken></p>
+    <p class="eclipse-hero__local">
+      <span>Eclipse peak</span>
+      <time datetime={first.at} data-countdown-local>{utcLine}</time>
+      <span data-countdown-zone>Universal time</span>
+    </p>
+    <a class="eclipse-hero__save" href={`/eclipses/${year}.ics`} data-hook-event="calendar_download" data-hook-feed="eclipses">Add the {year} eclipses to your calendar</a>
+  </div>
+</header>
+
+<noscript>
+  <style>
+    .eclipse-hero__days { visibility: hidden; }
+  </style>
+</noscript>
+
+<script>
+  import '../../lib/events/countdown-client';
+</script>
+
+<style>
+  .eclipse-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .eclipse-hero h1 {
+    margin: 12px 0 10px;
+    font-size: clamp(2.3rem, 1.6rem + 3vw, 3.4rem);
+    line-height: 1.03;
+    text-wrap: balance;
+  }
+  .eclipse-hero .event-hero__when { margin-bottom: 14px; }
+  .eclipse-hero__clock { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 4px; }
+  .eclipse-hero__sky { position: relative; width: min(100%, 344px); aspect-ratio: 1; }
+  .eclipse-hero__sky svg { display: block; width: 100%; height: 100%; }
+  .eclipse-hero__disc { position: absolute; inset: 22%; display: grid; place-items: center; text-align: center; }
+  .eclipse-hero__disc > * { grid-area: 1 / 1; margin: 0; }
+  /* Full-width boxes with centred text: the numbers arrive without moving a box. */
+  .eclipse-hero__days { display: grid; width: 100%; }
+  .eclipse-hero__n {
+    font-family: var(--font-serif);
+    font-size: 5rem;
+    font-weight: 500;
+    line-height: 0.95;
+    font-variant-numeric: lining-nums tabular-nums;
+    color: var(--ink-0);
+  }
+  .eclipse-hero__unit { color: var(--ink-1); font-size: 0.9375rem; line-height: 1.4; }
+  .eclipse-hero__rest {
+    display: flex;
+    justify-content: center;
+    gap: 9px;
+    margin-top: 10px;
+    color: var(--muted);
+    font-size: 0.75rem;
+    line-height: 1.4;
+    white-space: nowrap;
+  }
+  .eclipse-hero__rest [hidden] { display: none; }
+  .eclipse-hero__rest b {
+    font-family: var(--font-mono);
+    font-weight: 500;
+    font-variant-numeric: tabular-nums;
+    color: var(--ink-0);
+  }
+  .eclipse-hero__disc > :global(noscript) { grid-area: 1 / 1; }
+  .eclipse-hero__past { margin: 0; max-width: 10ch; font-family: var(--font-serif); font-size: var(--text-xl); line-height: 1.15; color: var(--ink-0); }
+  .eclipse-hero__past[hidden] { display: none; }
+  .eclipse-hero__local {
+    margin: 0;
+    width: 100%;
+    min-block-size: 4.5em;
+    color: var(--muted);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    text-align: center;
+  }
+  .eclipse-hero__local span, .eclipse-hero__local time { display: block; }
+  .eclipse-hero__local time { color: var(--text-2); }
+  .eclipse-hero__save {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+    color: var(--muted);
+    font-size: var(--text-sm);
+    text-underline-offset: 3px;
+  }
+  .eclipse-hero__save:hover { color: var(--text); }
+
+  /* On a phone the countdown comes straight after the date, before the advice. */
+  @media (max-width: 759.5px) {
+    .eclipse-hero__words { display: contents; }
+    .eclipse-hero h1 { margin: 0; }
+    .eclipse-hero .event-hero__when { margin: -6px 0 0; }
+    .eclipse-hero__clock { order: 1; margin-top: -10px; }
+    /* The smallest phones give it the full width of the screen. */
+    .eclipse-hero__sky { width: min(100vw, 320px); }
+    .eclipse-hero .event-hero__lead { order: 2; }
+    .eclipse-hero__words > :global([data-after-lead]) { order: 3; }
+  }
+  @media (min-width: 760px) {
+    .eclipse-hero { grid-template-columns: minmax(0, 1fr) 344px; align-items: center; gap: 28px; }
+  }
+</style>

@@ -17,6 +17,10 @@
  *   title → dateline → one sentence of advice → Updated date → why, try it,
  *   what is next → facts band → the instants on five clocks and where the
  *   times come from → … → questions (mirrored in FAQPage data) → …
+ *
+ * The total solar eclipse of 2 August 2027 is a style-guide page with a first
+ * screen of its own (the countdown inside the eclipsed Sun, EclipseHero), a
+ * reading for each sign (EclipseSigns) and the map of where it can be seen.
  */
 import Base from '../../layouts/Base.astro';
 import '../../styles/events.css';
@@ -25,6 +29,9 @@ import EventFactsBand from './EventFactsBand.astro';
 import EventRelated from './EventRelated.astro';
 import EventSignNotes from './EventSignNotes.astro';
 import EventCountdown from './EventCountdown.astro';
+import EclipseHero from './EclipseHero.astro';
+import EclipseSigns from './EclipseSigns.astro';
+import EclipseVisibilityMap from '../sky/EclipseVisibilityMap.astro';
 import EventSkyWatch from './EventSkyWatch.astro';
 import { READING_CONFIDENCE_FAQ, READING_CONFIDENCE_NOTE, READING_CONFIDENCE_UPDATED } from '../../lib/reading-confidence-note';
 import { EVENT_READING_CONFIDENCE, watchPlan } from '../../lib/events/watch';
@@ -37,6 +44,9 @@ import { signBySlug } from '../../lib/signs';
 import type { CatalogEvent } from '../../lib/events/types';
 import { eventTransitHref } from '../../lib/events/transit-link';
 import { EVENT_READINGS_2027_UPDATED } from '../../lib/events/readings-2027';
+import {
+  ECLIPSE_2027_08_02_DESCRIPTION, ECLIPSE_2027_08_02_ID, ECLIPSE_2027_08_02_MAP, ECLIPSE_2027_08_02_UPDATED,
+} from '../../lib/events/eclipse-2027-08-02';
 import {
   eventClockHeading, eventClockRows, eventQuestions, eventTimesLine, guideDescription,
 } from '../../lib/events/year-format';
@@ -60,6 +70,9 @@ const hue = primarySign ? signBySlug(primarySign).hue : undefined;
 
 const plan = watchPlan(facts);
 
+// The one page with the countdown on its first screen, the twelve readings and the map.
+const bigEclipse = facts.id === ECLIPSE_2027_08_02_ID && plan !== null && plan !== undefined;
+
 // The style-guide pages: the reading's last line names what is next, the
 // instants are read on five clocks, and the questions are answered from the
 // event's own facts.
@@ -72,7 +85,9 @@ const timesLine = guide ? eventTimesLine(facts) : [];
 const faq = guide ? eventQuestions(event, resolve, catalog.events) : [];
 if (guide || interpretation?.body) faq.push(READING_CONFIDENCE_FAQ);
 const buildNow = new Date();
-const description = guide ? guideDescription(facts) : metaDescription(facts);
+const description = bigEclipse
+  ? ECLIPSE_2027_08_02_DESCRIPTION
+  : guide ? guideDescription(facts) : metaDescription(facts);
 
 const capitalize = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
 
@@ -186,7 +201,7 @@ const previousModifiedDate = guide
     ? `${published.lastModified}T00:00:00.000Z`
     : event.lastModified;
 const engineUpdated = de440UpdatedDate(facts.path);
-const revisions = [previousModifiedDate, engineUpdated, interpretation?.body && READING_CONFIDENCE_UPDATED, plan && EVENT_GUIDE_NOTE_UPDATED]
+const revisions = [previousModifiedDate, engineUpdated, interpretation?.body && READING_CONFIDENCE_UPDATED, plan && EVENT_GUIDE_NOTE_UPDATED, bigEclipse && updatedIso(ECLIPSE_2027_08_02_UPDATED)]
   .filter((date): date is string => Boolean(date));
 const modifiedDate = revisions.length ? latestModifiedAt(...revisions) : undefined;
 const updatedDay = modifiedDate ? lastmodDate(modifiedDate) : EVENT_READINGS_2027_UPDATED;
@@ -255,6 +270,13 @@ const sources = [
       </p>
     )}
 
+    {bigEclipse && plan ? (
+      <EclipseHero heading={heading} at={facts.at!} lead={interpretation?.lead ?? factLead} moments={plan.moments} hue={hue}>
+        <p class="event-updated" data-event-updated data-after-lead>
+          Updated <time datetime={updatedDay}>{updatedLabel(updatedDay)}</time>
+        </p>
+      </EclipseHero>
+    ) : (
     <header class="event-hero reveal">
       <a class="crumb" href="/events/"><span class="crumb__arrow" aria-hidden="true">←</span>Sky events</a>
       <h1 class="display">{heading}</h1>
@@ -281,6 +303,7 @@ const sources = [
         </p>
       )}
     </header>
+    )}
 
     {guide && guideNext && (
       <section class="event-section prose reveal" data-event-reading data-event-style-guide>
@@ -297,6 +320,8 @@ const sources = [
         </p>
       </section>
     )}
+
+    {bigEclipse && <EclipseSigns />}
 
     <div class="reveal" data-event-facts>
       <EventFactsBand facts={facts} plain={Boolean(guide)} />
@@ -318,7 +343,7 @@ const sources = [
       </section>
     )}
 
-    {plan && plan.moments.length > 0 && <EventCountdown moments={plan.moments} hue={hue} />}
+    {plan && plan.moments.length > 0 && !bigEclipse && <EventCountdown moments={plan.moments} hue={hue} />}
 
     {!guide && interpretation?.body && (
       <section class="event-section prose reveal" data-event-reading>
@@ -347,6 +372,16 @@ const sources = [
     {interpretation?.signNotes && interpretation.signNotes.length === 12 && (
       <div class="reveal">
         <EventSignNotes notes={interpretation.signNotes} subject={signNoteSubject} />
+      </div>
+    )}
+
+    {bigEclipse && (
+      <div class="event-map" data-event-map>
+      <EclipseVisibilityMap
+        eclipses={[{ ...ECLIPSE_2027_08_02_MAP.eclipse, hue: hue! }]}
+        selected={ECLIPSE_2027_08_02_MAP.eclipse.id}
+        labels={ECLIPSE_2027_08_02_MAP.labels}
+      />
       </div>
     )}
 
@@ -416,6 +451,11 @@ const sources = [
   .event-check { margin: 14px 0 0; max-width: 64ch; color: var(--muted); font-size: var(--text-sm); }
   .event-check a { color: var(--text-2); }
   .event-confidence small { display: block; }
+  /* The map brings its own page section; inside this article it lines up with the rest. */
+  .event-map { margin-block: clamp(34px, 6vw, 56px); }
+  .event-map > :global(.ev) { width: 100%; max-width: none; padding: 0; margin: 0; }
+  .event-map :global(.section-head) { margin: 0 0 16px; }
+  .event-map :global(.section-head h2) { margin: 0; font-size: var(--text-xl); font-weight: 500; letter-spacing: 0.002em; line-height: 1.1; }
   .faq-item { border-top: 1px solid var(--hair-1); }
   .faq-item summary { min-height: 44px; padding: 12px 0; cursor: pointer; color: var(--text); }
   .faq-item p { margin: 0 0 14px; color: var(--muted); }
