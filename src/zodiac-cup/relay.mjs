@@ -1,4 +1,4 @@
-import { $, $$, calm, clamp, smooth } from './dom.mjs';
+import { $, $$, calm, clamp, onCalm, smooth } from './dom.mjs';
 import { FORMS } from './forms.mjs';
 import GLYPHS from './glyphs.json';
 import { signIndex } from './record.mjs';
@@ -6,8 +6,9 @@ import { MEDIA, SIGNS } from './signs.mjs';
 
 /**
  * The thesis graphic: the visitor's symbol stays put while about 2,400 years
- * of materials pass behind it, driven by the scroll. With reduced motion the
- * eight carriers stand side by side instead.
+ * of materials pass behind it, driven by the scroll. With reduced motion, or
+ * once the visitor presses Pause motion, the eight carriers stand side by side
+ * instead.
  */
 
 const FILTERS = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -89,17 +90,34 @@ export function mountRelay(section) {
   };
   wear(current);
   listeners.add(wear);
-  const leave = () => {
+
+  const parts = { section, box, layers, items, marks, edge, coin };
+  const lay = (still) => (still ? spread(parts) : run(parts));
+  let undo = lay(calm());
+  const unwatch = onCalm((still) => {
+    undo();
+    undo = lay(still);
+  });
+  return () => {
+    unwatch();
+    undo();
     listeners.delete(wear);
     near.disconnect();
   };
+}
 
-  if (calm()) {
-    section.classList.add('spread');
-    layers.forEach((layer, i) => items[i].prepend(layer));
-    return leave;
-  }
+/** The eight carriers side by side. Returns the way back. */
+function spread({ section, layers, items, edge }) {
+  section.classList.add('spread');
+  layers.forEach((layer, i) => items[i].prepend(layer));
+  return () => {
+    section.classList.remove('spread');
+    edge.before(...layers);
+  };
+}
 
+/** One carrier giving way to the next as the page scrolls. Returns the way back. */
+function run({ section, box, layers, items, marks, edge, coin }) {
   section.classList.add('runs');
   const last = FORMS.length - 1;
   let shown = -1;
@@ -136,9 +154,11 @@ export function mountRelay(section) {
   size.observe(box);
   draw();
   return () => {
-    leave();
     cancelAnimationFrame(frame);
     removeEventListener('scroll', ask);
     size.disconnect();
+    section.classList.remove('runs');
+    [...layers, edge, coin].forEach((part) => part.removeAttribute('style'));
+    [...items, ...marks].forEach((part) => part.classList.remove('on'));
   };
 }

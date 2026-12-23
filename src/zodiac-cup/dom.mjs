@@ -8,7 +8,25 @@ let paused = false;
 
 /** True when nothing should move: the visitor's system asks for it, or they pressed Pause motion. */
 export const calm = () => reduced.matches || paused;
-export const setPaused = (value) => { paused = value; };
+
+const watchers = new Set();
+let still = calm();
+const tell = () => {
+  if (still === calm()) return;
+  still = calm();
+  watchers.forEach((watch) => watch(still));
+};
+reduced.addEventListener?.('change', tell);
+export const setPaused = (value) => {
+  paused = value;
+  tell();
+};
+
+/** Calls `watch(calm)` whenever the answer above changes. Returns the way to stop. */
+export const onCalm = (watch) => {
+  watchers.add(watch);
+  return () => watchers.delete(watch);
+};
 
 /** Films are not fetched for someone who asked to save data. */
 export const sparing = () => navigator.connection?.saveData === true;

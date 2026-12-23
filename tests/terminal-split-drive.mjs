@@ -1010,6 +1010,54 @@ try {
     assert.deepEqual(reducedErrors, []);
     await reduced.close();
 
+    // Pause motion reaches the thesis graphic too: the eight carriers stand side
+    // by side at once, scroll again when motion resumes, and a page opened with
+    // motion already paused never runs them.
+    const pausing = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
+    await installNetworkHarness(pausing);
+    const pausingPage = await pausing.newPage();
+    const pausingErrors = watchErrors(pausingPage, 'Astrofolio pause motion');
+    const thesisGraphic = () => pausingPage.locator('.outlived').evaluate((node) => ({
+      mode: node.classList.contains('runs') ? 'runs' : node.classList.contains('spread') ? 'spread' : 'none',
+      beside: node.querySelectorAll('.outlived__forms li > .layer').length,
+      stacked: [...node.querySelectorAll('.outlived__matter > .layer')].map((layer) => layer.className.replace('layer l-', '')).join(' '),
+      shown: [...node.querySelectorAll('.layer')].filter((layer) => getComputedStyle(layer).visibility === 'visible' && layer.getBoundingClientRect().width > 0).length,
+      styled: node.querySelectorAll('.layer[style], .coin[style]').length,
+    }));
+    const thesisMode = (mode) => pausingPage.waitForFunction((name) => document.querySelector('.outlived')?.classList.contains(name), mode, { timeout: 15_000 });
+    const pressMotion = async () => {
+      await scrollToOpening(pausingPage);
+      await pausingPage.locator('.campaign-motion').click();
+    };
+    await pausingPage.goto(`${baseURL}/astrofolio/?sign=leo`, { waitUntil: 'load' });
+    await waitForTerminal(pausingPage, '#campaign-hero-title');
+    await thesisMode('runs');
+    await pausingPage.evaluate(() => {
+      const section = document.querySelector('.outlived');
+      window.scrollTo({ top: section.getBoundingClientRect().top + scrollY + innerHeight * 2, behavior: 'instant' });
+    });
+    await pausingPage.waitForFunction(() => document.querySelectorAll('.outlived .layer[style]').length === 7);
+    const carriers = (await thesisGraphic()).stacked;
+    assert.equal(carriers.split(' ').length, 8);
+    await pressMotion();
+    await thesisMode('spread');
+    assert.deepEqual(await thesisGraphic(), { mode: 'spread', beside: 8, stacked: '', shown: 8, styled: 0 }, 'Pause motion lays the eight carriers side by side');
+    await scrollToId(pausingPage, 'thesis');
+    if (OUT) await pausingPage.screenshot({ path: `${OUT}/astrofolio-1440x900-motion-paused.png`, fullPage: false });
+    await pressMotion();
+    await thesisMode('runs');
+    assert.equal((await thesisGraphic()).stacked, carriers, 'Resume motion puts the carriers back in their order');
+    await scrollToId(pausingPage, 'thesis');
+    await pausingPage.waitForFunction(() => document.querySelectorAll('.outlived__forms li.on').length === 1);
+    await pressMotion();
+    await thesisMode('spread');
+    await pausingPage.reload({ waitUntil: 'load' });
+    await waitForCup(pausingPage);
+    await thesisMode('spread');
+    assert.equal((await thesisGraphic()).beside, 8, 'a page opened with motion paused lays the carriers side by side');
+    assert.deepEqual(pausingErrors, []);
+    await pausing.close();
+
     const pro = await browser.newContext({ viewport: { width: 1280, height: 900 }, reducedMotion: 'no-preference' });
     await installNetworkHarness(pro);
     const proPage = await pro.newPage();
