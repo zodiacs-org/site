@@ -1291,26 +1291,22 @@
     const MARKET_REFRESH_MS = 120_000;
     let twelveQuotesResult = null;
     let twelveQuotesRequest = null;
-    function fetchWithin(url, ms) {
+    // The answer's JSON, or null when it is refused, unreadable or late. The
+    // deadline covers the body too: an answer can start and then stall.
+    function fetchJsonWithin(url, ms) {
       // Composed by hand — AbortSignal.timeout is still missing from Safari 15.
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), ms);
-      return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer));
+      return fetch(url, { signal: controller.signal })
+        .then((response) => (response.ok ? response.json() : null))
+        .catch(() => null)
+        .finally(() => clearTimeout(timer));
     }
     function fetchDexPairsWithin(url) {
-      return fetchWithin(url, MARKET_DEADLINE_MS)
-        .then(async (response) => {
-          if (!response.ok) return [];
-          let payload;
-          try {
-            payload = await response.json();
-          } catch {
-            return [];
-          }
-          const pairs = Array.isArray(payload) ? payload : payload?.pairs;
-          return Array.isArray(pairs) ? pairs : [];
-        })
-        .catch(() => []);
+      return fetchJsonWithin(url, MARKET_DEADLINE_MS).then((payload) => {
+        const pairs = Array.isArray(payload) ? payload : payload?.pairs;
+        return Array.isArray(pairs) ? pairs : [];
+      });
     }
     function isPinnedPairForSign(pair, sign) {
       const config = ZODIAC_MARKET_PAIRS[sign?.asset?.sign];
@@ -1404,6 +1400,7 @@
                   priceChange24h: pair.priceChange?.h24,
                   marketCap: toNonNegativeNumber(pair.marketCap),
                   fdv: toNonNegativeNumber(pair.fdv),
+                  buys24h: toNonNegativeNumber(pair.txns?.h24?.buys),
                   liquidityUsd: market.liquidityUsd,
                   volume24h: market.volume24h,
                   poolCount: market.pairs.size,
@@ -1436,7 +1433,71 @@
       twelveQuotesRequest = request.finally(() => { twelveQuotesRequest = null; });
       return twelveQuotesRequest;
     }
-    function useTwelveQuotes(enabled, retryKey = 0) {
+
+    // DexScreener's answer can leave a token out, even on a day it traded.
+    // Astrofolio shows all twelve side by side, so it asks GeckoTerminal about
+    // the missing signs, in one request, for the same pool of record.
+    const GECKO_POOLS_URL = 'https://api.geckoterminal.com/api/v2/networks/solana/pools/multi/';
+    const GECKO_DEADLINE_MS = 4000;
+    // When a refresh is refused, the last read stands for this long, marked as
+    // not live, before the sign goes back to its recorded close.
+    const GECKO_KEEP_MS = 600_000;
+    const geckoReads = new Map();
+    function isPinnedGeckoPoolForSign(pool, sign) {
+      const mint = sign?.representations?.solana?.address;
+      return Boolean(
+        mint
+        && pool?.attributes?.address === ZODIAC_MARKET_PAIRS[sign.asset.sign]?.pairId
+        && pool?.relationships?.base_token?.data?.id === `solana_${mint}`
+        && pool?.relationships?.quote_token?.data?.id === `solana_${SOLANA_WRAPPED_SOL_MINT}`
+      );
+    }
+    async function readGeckoPools(signs) {
+      const pools = signs.map((sign) => ZODIAC_MARKET_PAIRS[sign.asset.sign]?.pairId).filter(Boolean);
+      const payload = await fetchJsonWithin(`${GECKO_POOLS_URL}${pools.join(',')}`, GECKO_DEADLINE_MS);
+      const rows = Array.isArray(payload?.data) ? payload.data : [];
+      for (const sign of signs) {
+        const pool = rows.find((row) => isPinnedGeckoPoolForSign(row, sign))?.attributes;
+        const priceUsd = toFiniteNumber(pool?.base_token_price_usd);
+        if (!(priceUsd > 0)) continue;
+        geckoReads.set(sign.asset.sign, {
+          at: Date.now(),
+          quote: {
+            priceUsd,
+            priceChange24h: pool.price_change_percentage?.h24,
+            marketCap: toNonNegativeNumber(pool.market_cap_usd),
+            buys24h: toNonNegativeNumber(pool.transactions?.h24?.buys),
+          },
+        });
+      }
+    }
+    // `show` takes DexScreener's prices at once, so a slow GeckoTerminal never
+    // holds them back.
+    function loadAstrofolioQuotes(show) {
+      return loadTwelveMarketQuotes().then(async (result) => {
+        const missing = SIGNS.filter((sign) => !(toFiniteNumber(result.quotes?.[sign.asset.sign]?.priceUsd) > 0));
+        if (missing.length === 0) return result;
+        show(result);
+        const asked = Date.now();
+        await readGeckoPools(missing);
+        const reads = missing
+          .map((sign) => [sign.asset.sign, geckoReads.get(sign.asset.sign)])
+          .filter(([, read]) => read && read.at > asked - GECKO_KEEP_MS);
+        const kept = reads.filter(([, read]) => read.at < asked);
+        if (reads.length === 0 || (result.status !== 'ok' && kept.length === reads.length)) return result;
+        // One time stands for every price on the page, so it is the oldest one.
+        const observedAt = Math.min(Date.parse(result.observedAt ?? '') || asked, ...reads.map(([, read]) => read.at));
+        return {
+          ...result,
+          status: 'ok',
+          quotes: { ...result.quotes, ...Object.fromEntries(reads.map(([sign, read]) => [sign, read.quote])) },
+          observedAt: new Date(observedAt).toISOString(),
+          stale: kept.length > 0,
+        };
+      });
+    }
+
+    function useTwelveQuotes(enabled, retryKey = 0, load = loadTwelveMarketQuotes) {
       const [state, setState] = useState({ status: 'idle' });
       const [attempt, setAttempt] = useState(0);
       useEffect(() => {
@@ -1446,10 +1507,17 @@
         setState((current) => current.status === 'ok'
           ? { ...current, refreshing: true }
           : { status: 'loading' });
-        loadTwelveMarketQuotes().then((result) => {
+        // A first answer fills an empty page. A page that already has prices
+        // waits for the whole one.
+        const show = (first) => setState((current) => (
+          cancelled || first.status !== 'ok' || current.status === 'ok'
+            ? current
+            : { ...first, refreshing: true, stale: false }
+        ));
+        load(show).then((result) => {
           if (cancelled) return;
           setState((current) => result.status === 'ok'
-            ? { ...result, refreshing: false, stale: false }
+            ? { ...result, refreshing: false, stale: Boolean(result.stale) }
             : current.status === 'ok'
               ? { ...current, refreshing: false, stale: true }
               : result);
@@ -1462,7 +1530,7 @@
           cancelled = true;
           window.clearTimeout(retryTimer);
         };
-      }, [enabled, retryKey, attempt]);
+      }, [enabled, retryKey, load, attempt]);
       return state;
     }
 
@@ -1633,8 +1701,6 @@
       if (!a || a.length <= lead + tail + 2) return a || '';
       return `${a.slice(0, lead)}…${a.slice(-tail)}`;
     }
-
-    const ROMAN = ['I','II','III','IV','V','VI','VII','VIII','IX','X','XI','XII'];
 
     // ──────────────────────────────────────────────────────────────
     // Sub-components
@@ -4729,11 +4795,10 @@
 
     // ──────────────────────────────────────────────────────────────
     // Astrofolio · Campaign
-    // The owner-selected launch layout (Option B, 2026-09-23): the
-    // Astrofolio film opens inside the wordmark, the twelve follow on a
-    // runway that moves sideways as the page scrolls, and Fomo is the store.
-    // Prices are the one batched live read; each line is the committed
-    // daily snapshot archive. Nothing on the runway is invented.
+    // The Astrofolio film opens inside the wordmark (owner-selected layout,
+    // 2026-09-23), the Zodiac Cup follows it, and Fomo is the store. Prices
+    // are the one batched live read; the Cup's points come from the committed
+    // daily record. Nothing on the page is invented.
     // ──────────────────────────────────────────────────────────────
     const CAMPAIGN_FILM = Object.freeze({
       av1: '/assets/fomo/fomo-film-av1.mp4',
@@ -4754,8 +4819,6 @@
     const CAMPAIGN_WIDE_QUERY = '(min-width: 901px)';
     const CAMPAIGN_PHONE_QUERY = '(max-width: 900px)';
     const CAMPAIGN_REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
-    const CAMPAIGN_SPARK_DAYS = 14;
-
     const clampUnit = (value) => Math.min(1, Math.max(0, value));
     const easeOutCubic = (value) => 1 - ((1 - value) ** 3);
 
@@ -4784,22 +4847,11 @@
       return matches;
     }
 
-    // The scroll-driven stage (pinned hero and runway) runs only on wide
-    // screens with motion allowed. Everywhere else the same markup reads as
-    // a still film, a swipeable runway, and ordinary sections.
+    // The scroll-driven stage (the pinned opening) runs only on wide screens
+    // with motion allowed. Everywhere else the same markup reads as a still
+    // film and ordinary sections.
     function campaignStageActive() {
       return matchesMedia(CAMPAIGN_WIDE_QUERY) && !matchesMedia(CAMPAIGN_REDUCED_MOTION_QUERY);
-    }
-
-    function formatSnapshotDay(date) {
-      const parsed = new Date(`${date}T00:00:00Z`);
-      if (Number.isNaN(parsed.getTime())) return String(date || '');
-      return parsed.toLocaleDateString('en-US', { month: 'short', day: 'numeric', timeZone: 'UTC' });
-    }
-
-    function campaignOrder(anchorTicker) {
-      const start = Math.max(0, SIGNS.findIndex((item) => item.ticker === anchorTicker));
-      return [...SIGNS.slice(start), ...SIGNS.slice(0, start)];
     }
 
     // Films follow the /fomo/ rules: the poster is the complete reduced-motion
@@ -4903,257 +4955,6 @@
       );
     }
 
-    // ── The Sign Edition: the story before the market (ZOD-427) ─────
-    // The first screen shows one sign's artwork, its heritage line and three
-    // plain answers before any price or purchase control; the bag, the
-    // runway's prices and the leaderboard sit one step below. The sign is the
-    // visit's own (Zodiacs() chooses it: a ?sign= link, else the Sun sign this
-    // device saved once profile access is verified, else the season's).
-    // Choosing another here changes the shared choice and nothing else: it
-    // never writes the address bar or storage, and only a sign someone picks
-    // is counted, never the one the visit opened with. The no-JavaScript shell
-    // renders the same markup (scripts/astrofolio-edition.mjs), so the first
-    // screen holds still when the application takes over. The sizes name what
-    // the figure paints, so a 3x phone takes the 768 artwork and a 2x desktop
-    // the 1024 (the derivation is beside the shell's copy).
-    const EDITION_ART_SIZES = '(max-width: 492px) calc(61vw - 21px), (max-width: 600px) 280px, (max-width: 900px) 380px, 440px';
-    const EDITION_EXPLAIN = Object.freeze([
-      { term: 'What it is', text: 'One of twelve official Zodiac tokens, one for each sign, with its own artwork and a public record you can check.' },
-      { term: 'What it is not', text: 'Not a reading, a forecast or financial advice. Prices can swing sharply and may fall to zero.' },
-      { term: 'Zero pressure', text: 'The astrology tools and guides stay free whether you buy or not. Buying never adds Race points.' },
-    ]);
-    const editionWarmed = new Set();
-
-    function editionNature(item) {
-      return `${item.modality} ${item.element.toLowerCase()} sign`;
-    }
-
-    function editionTag(item, savedSign, seasonTicker) {
-      if (item.asset.sign === savedSign) return 'Your sign';
-      if (item.ticker === seasonTicker) return 'In season now';
-      return '';
-    }
-
-    // The three artwork tiers (scripts/build-figure-assets.mjs), as the shell
-    // offers them. The browser takes the lightest that covers what is painted.
-    function artworkSrcset(slug) {
-      return `/assets/sculptures/512/${slug}.webp 512w, /assets/sculptures/768/${slug}.webp 768w, /assets/sculptures/1024/${slug}.webp 1024w`;
-    }
-
-    // The artwork starts downloading as a pointer settles on its disc (a
-    // short hover, or a press), so the frame usually has it by the time the
-    // choice lands. A pointer sweeping across the row fetches nothing, and
-    // Save-Data fetches nothing ahead.
-    function warmEditionArt(item) {
-      const slug = item?.asset?.sign;
-      if (!slug || editionWarmed.has(slug) || navigator.connection?.saveData) return;
-      editionWarmed.add(slug);
-      const image = new Image();
-      image.decoding = 'async';
-      image.sizes = EDITION_ART_SIZES;
-      image.srcset = artworkSrcset(slug);
-      image.src = `/assets/sculptures/512/${slug}.webp`;
-    }
-
-    function EditionLayer({ item, shown, wanted, onReady }) {
-      const slug = item.asset.sign;
-      const figureRef = useRef(null);
-      const [failed, setFailed] = useState(false);
-      // A picture already in the cache never fires load again, so a wanted
-      // layer reports itself as soon as its picture is complete.
-      useEffect(() => {
-        const image = figureRef.current;
-        if (wanted && (failed || (image?.complete && image.naturalWidth > 0))) onReady(slug);
-      }, [wanted, failed, slug, onReady]);
-      return (
-        <div
-          className={'edition__layer' + (shown ? ' is-shown' : '')}
-          data-edition-layer={slug}
-          aria-hidden={shown ? undefined : 'true'}
-          style={{ '--sign': item.hue }}
-        >
-          <img className="edition__stars" src={`/assets/constellations/${slug}.svg`} width="720" height="460" alt="" decoding="async" />
-          {failed ? (
-            <span className="edition__fallback" role="img" aria-label={`${item.name} artwork unavailable; ${item.symbol} symbol shown`}>{item.symbol}</span>
-          ) : (
-            <img
-              ref={figureRef}
-              className="edition__figure"
-              src={`/assets/sculptures/512/${slug}.webp`}
-              srcSet={artworkSrcset(slug)}
-              sizes={EDITION_ART_SIZES}
-              width="512"
-              height="512"
-              alt={`${item.name} Zodiac artwork`}
-              decoding="async"
-              onLoad={() => { if (wanted) onReady(slug); }}
-              onError={() => setFailed(true)}
-            />
-          )}
-        </div>
-      );
-    }
-
-    // The chosen sign's picture rises into the frame once it has loaded, over
-    // the one it replaces, which then leaves. Until it arrives the old picture
-    // stays, so the frame is never empty and nothing in it moves the page.
-    function EditionArt({ item }) {
-      const wanted = item.asset.sign;
-      const wantedRef = useRef(wanted);
-      wantedRef.current = wanted;
-      const [shown, setShown] = useState(wanted);
-      const [layers, setLayers] = useState(() => [wanted]);
-      useEffect(() => {
-        setLayers((current) => (current.includes(wanted) ? current : [...current.filter((slug) => slug === shown), wanted]));
-      }, [wanted, shown]);
-      const onReady = useCallback((slug) => {
-        if (slug === wantedRef.current) setShown(slug);
-      }, []);
-      useEffect(() => {
-        if (shown !== wanted || layers.length < 2) return undefined;
-        const timer = window.setTimeout(() => setLayers([shown]), 400);
-        return () => window.clearTimeout(timer);
-      }, [shown, wanted, layers.length]);
-      return (
-        <figure className="edition__art">
-          {layers.map((slug) => (
-            <EditionLayer
-              key={slug}
-              item={SIGNS.find((candidate) => candidate.asset.sign === slug) ?? item}
-              shown={slug === shown}
-              wanted={slug === wanted}
-              onReady={onReady}
-            />
-          ))}
-          <figcaption className="edition__credit">Star positions: HYG Database v4.0, CC BY-SA 4.0.</figcaption>
-        </figure>
-      );
-    }
-
-    function CampaignEdition({ sign, setActive, savedSign }) {
-      const seasonTicker = useCurrentSeason()?.sign.ticker ?? '';
-      const pickerRef = useRef(null);
-      const intentRef = useRef(0);
-      const [instant, setInstant] = useState(false);
-      useEffect(() => () => window.clearTimeout(intentRef.current), []);
-      const activeIndex = Math.max(0, SIGNS.findIndex((item) => item.ticker === sign.ticker));
-      const choose = (index, keyboard = false) => {
-        const next = SIGNS[Math.min(SIGNS.length - 1, Math.max(0, index))];
-        if (!next) return;
-        // A keyboard choice changes at once; a pointer's choice crossfades.
-        setInstant(keyboard);
-        if (keyboard) {
-          window.requestAnimationFrame(() => {
-            pickerRef.current?.querySelector(`[data-edition-sign="${next.asset.sign}"]`)?.focus({ preventScroll: true });
-          });
-        }
-        if (next.ticker === sign.ticker) return;
-        setActive(next.ticker);
-        trackAnalytics('registry_sign_selected', { sign: next.asset.sign, source: 'consumer_edition' });
-      };
-      const onPickerKeyDown = (event) => {
-        if (event.altKey || event.ctrlKey || event.metaKey) return;
-        const columns = Number.parseInt(window.getComputedStyle(pickerRef.current)
-          .getPropertyValue('--edition-columns'), 10) || SIGNS.length;
-        const moves = {
-          ArrowRight: Math.min(SIGNS.length - 1, activeIndex + 1),
-          ArrowLeft: Math.max(0, activeIndex - 1),
-          ArrowDown: activeIndex + columns < SIGNS.length ? activeIndex + columns : activeIndex,
-          ArrowUp: activeIndex >= columns ? activeIndex - columns : activeIndex,
-          Home: 0,
-          End: SIGNS.length - 1,
-        };
-        if (!(event.key in moves)) return;
-        event.preventDefault();
-        choose(moves[event.key], true);
-      };
-      return (
-        <section
-          id="edition"
-          className={'edition' + (instant ? ' is-instant' : '')}
-          aria-labelledby="edition-title"
-          data-edition={sign.asset.sign}
-          style={{ '--sign': sign.hue }}
-        >
-          <div className="edition__inner">
-            <header className="edition__head">
-              <p className="edition__kicker">Astrofolio</p>
-              <h1 id="edition-title">Every sign has a story.</h1>
-            </header>
-            {/* A revoked sign must leave immediately, even during an artwork crossfade. */}
-            <EditionArt key={savedSign} item={sign} />
-            <div className="edition__stories">
-              {SIGNS.map((item) => {
-                const on = item.ticker === sign.ticker;
-                return (
-                  <div
-                    key={item.ticker}
-                    className={'edition__story' + (on ? ' is-active' : '')}
-                    data-edition-story={item.asset.sign}
-                    style={{ '--sign': item.hue }}
-                    aria-hidden={on ? undefined : 'true'}
-                    inert={on ? undefined : ''}
-                  >
-                    <p className="edition__meta">
-                      <b>{ROMAN[item.order - 1]}</b>
-                      <span>{consumerSignDateLabel(item)}</span>
-                      <span className="edition__tag" data-edition-tag="">{editionTag(item, savedSign, seasonTicker)}</span>
-                    </p>
-                    <h2 className="edition__name">{item.name}</h2>
-                    <p className="edition__nature">{editionNature(item)}</p>
-                    <p className="edition__bio">{item.shortBio}</p>
-                    <p className="edition__links">
-                      <a className="edition__record" href={registryProfilePath(item)}><span>See the {item.name} record</span><span aria-hidden="true">→</span></a>
-                      <a className="edition__guide" href={`/${item.asset.sign}/`}>Read the free {item.name} guide</a>
-                    </p>
-                  </div>
-                );
-              })}
-            </div>
-            <div
-              className="edition__picker"
-              ref={pickerRef}
-              role="group"
-              aria-label="Choose a sign"
-              onKeyDown={onPickerKeyDown}
-            >
-              {SIGNS.map((item, index) => {
-                const selected = item.ticker === sign.ticker;
-                return (
-                  <button
-                    key={item.ticker}
-                    type="button"
-                    className="edition__sign"
-                    data-edition-sign={item.asset.sign}
-                    aria-label={`${item.name}, ${consumerSignDateLabel(item)}`}
-                    aria-pressed={selected}
-                    tabIndex={selected ? 0 : -1}
-                    style={{ '--sign': item.hue }}
-                    onPointerEnter={(event) => {
-                      if (event.pointerType !== 'mouse') return;
-                      window.clearTimeout(intentRef.current);
-                      intentRef.current = window.setTimeout(() => warmEditionArt(item), 120);
-                    }}
-                    onPointerLeave={() => window.clearTimeout(intentRef.current)}
-                    onPointerDown={() => warmEditionArt(item)}
-                    onClick={() => choose(index)}
-                  >
-                    <img src={`/assets/zodiac-icons/48/${item.asset.sign}.webp`} width="48" height="48" alt="" decoding="async" />
-                  </button>
-                );
-              })}
-            </div>
-            <dl className="edition__explain">
-              {EDITION_EXPLAIN.map(({ term, text }) => (
-                <div key={term} className="edition__box"><dt>{term}</dt><dd>{text}</dd></div>
-              ))}
-            </dl>
-            <p className="edition__onward"><a href="#official-twelve"><span>See all twelve and how buying works</span><span aria-hidden="true">↓</span></a></p>
-          </div>
-        </section>
-      );
-    }
-
     function CampaignHero({ motionPaused, setMotionPaused }) {
       const season = useCurrentSeason()?.sign ?? SIGNS[0];
       const heroRef = useRef(null);
@@ -5168,14 +4969,14 @@
         let frame = 0;
         const paint = () => {
           frame = 0;
-          const runway = document.getElementById('the-twelve');
-          setFilmControlsVisible(!runway || runway.getBoundingClientRect().top > window.innerHeight * 0.8);
+          const cup = document.getElementById('the-twelve');
+          setFilmControlsVisible(!cup || cup.getBoundingClientRect().top > window.innerHeight * 0.8);
           if (!campaignStageActive()) {
             hero.style.removeProperty('--hero-scale');
             hero.style.removeProperty('--hero-out');
             hero.style.removeProperty('--hero-caption');
             hero.dataset.caption = 'live';
-            // On phones the film dims, the caption fades and the runway rises
+            // On phones the film dims, the caption fades and the Cup rises
             // as scroll-driven animations in the stylesheet, so the scroll
             // itself drives them and nothing here runs per frame.
             return;
@@ -5222,7 +5023,7 @@
             <div className="campaign-hero__film" ref={filmRef} data-playing={playing ? 'true' : 'false'}>
               <picture className="campaign-hero__poster">
                 <source srcSet={CAMPAIGN_FILM.posterAvif} type="image/avif" />
-                <img src={CAMPAIGN_FILM.posterWebp} width="1080" height="1920" alt="" loading="lazy" decoding="async" />
+                <img src={CAMPAIGN_FILM.posterWebp} width="1080" height="1920" alt="" fetchpriority="high" decoding="async" />
               </picture>
               <video
                 ref={videoRef}
@@ -5263,11 +5064,11 @@
                   <small><strong style={{ color: season.hue }}>{season.name}</strong> Season</small>
                 </span>
               </div>
-              <h2 id="campaign-hero-title">Twelve signs. Twelve tokens.</h2>
-              <p>One for every sign, each with its own design and a public record. Find yours, then buy it in the Fomo app.</p>
+              <h1 id="campaign-hero-title">Twelve signs. Twelve tokens.</h1>
+              <p>One for every sign, each with its own design and a public record. Pick yours, join its stand and see who takes this month’s trophy.</p>
               <div className="campaign-hero__actions">
                 <a className="campaign-button campaign-button--light" href="#the-twelve">
-                  <span>Find your sign</span><span aria-hidden="true">↓</span>
+                  <span>See who’s winning</span><span aria-hidden="true">↓</span>
                 </a>
                 <a className="campaign-button" href="#buy"><span>How buying works</span></a>
               </div>
@@ -5282,487 +5083,101 @@
       );
     }
 
-    // A price line over the committed daily snapshots. Missing reads are
-    // skipped, never interpolated or invented.
-    function CampaignSpark({ item, observations }) {
-      const points = (observations || [])
-        .filter((point) => point.priceUsd !== null && point.priceUsd > 0)
-        .slice(-CAMPAIGN_SPARK_DAYS);
-      if (points.length < 2) return <span className="campaign-spark is-empty" aria-hidden="true" />;
-      const width = 120;
-      const height = 40;
-      const pad = 3;
-      const values = points.map((point) => point.priceUsd);
-      const min = Math.min(...values);
-      const max = Math.max(...values);
-      const x = (index) => pad + (index / (points.length - 1)) * (width - pad * 2);
-      const y = (value) => (max === min
-        ? height / 2
-        : height - pad - ((value - min) / (max - min)) * (height - pad * 2));
-      const line = points
-        .map((point, index) => `${index ? 'L' : 'M'}${x(index).toFixed(1)} ${y(point.priceUsd).toFixed(1)}`)
-        .join(' ');
-      const first = points[0];
-      const last = points[points.length - 1];
-      const label = `${item.name} price over ${points.length} daily reads: ${formatPriceUsd(first.priceUsd)} on ${formatSnapshotDay(first.date)}, ${formatPriceUsd(last.priceUsd)} on ${formatSnapshotDay(last.date)}.`;
+    // ── The Zodiac Cup ─────────────────────────────────────────────
+    // The stadium, the month's table, the visitor's own stand and the trophy
+    // (src/zodiac-cup/, bundled to its own file because it carries artwork
+    // code no other wing page needs). The application keeps what is shared:
+    // the chosen sign, the one market read, the links and the analytics.
+    let zodiacCupRequest = null;
+    function loadZodiacCup() {
+      zodiacCupRequest ??= import('/assets/zodiac-cup.js').catch((error) => {
+        zodiacCupRequest = null;
+        throw error;
+      });
+      return zodiacCupRequest;
+    }
+
+    // Every sign with its price and its button, for a visit where the Cup's
+    // script or its record cannot load. Buying never depends on the show.
+    function CampaignCupPlain({ batch }) {
       return (
-        <svg className="campaign-spark" viewBox={`0 0 ${width} ${height}`} preserveAspectRatio="none" role="img" aria-label={label}>
-          <path className="campaign-spark__area" d={`${line} L${x(points.length - 1).toFixed(1)} ${height} L${x(0).toFixed(1)} ${height} Z`} />
-          <path className="campaign-spark__line" d={line} vectorEffect="non-scaling-stroke" />
-        </svg>
+        <div className="cup-plain">
+          <h2>The Zodiac Cup</h2>
+          <p>The stadium could not load just now. All twelve signs are here. Prices can swing sharply and may fall to zero. Buy only what you can afford to lose.</p>
+          <ul>
+            {SIGNS.map((item) => (
+              <li key={item.ticker}>
+                <h3><img src={`/assets/zodiac-icons/48/${item.asset.sign}.webp`} width="34" height="34" alt="" loading="lazy" decoding="async" />{item.name}</h3>
+                <VitrinePrice sign={item} batch={batch} live={false} />
+                <FomoBuyButton item={item} source="cup" />
+                <p className="vitrine-buy-options"><a href={howToBuyPath(item)}>Other ways to buy</a><a href={registryProfilePath(item)}>{item.name} token record</a></p>
+              </li>
+            ))}
+          </ul>
+        </div>
       );
     }
 
-    function CampaignLook({ item, index, seasonTicker, batch, observations, active, onKeyboardFocus, motionPaused }) {
-      const slug = item.asset.sign;
-      const [artworkFailed, setArtworkFailed] = useState(false);
-      const inSeason = item.ticker === seasonTicker;
-      const artRef = useRef(null);
-      const [artVisible, setArtVisible] = useState(false);
-      useEffect(() => {
-        const art = artRef.current;
-        if (!art || !('IntersectionObserver' in window)) return undefined;
-        const observer = new IntersectionObserver(([entry]) => setArtVisible(Boolean(entry?.isIntersecting)), { threshold: 0.2 });
-        const visibility = () => art.dataset.tabVisible = String(!document.hidden);
-        visibility();
-        observer.observe(art);
-        document.addEventListener('visibilitychange', visibility);
-        return () => { observer.disconnect(); document.removeEventListener('visibilitychange', visibility); };
-      }, []);
-      return (
-        <article
-          className={'campaign-look' + (inSeason ? ' is-season' : '') + (active ? ' is-active' : '')}
-          data-look={slug}
-          style={{ '--sign': item.hue }}
-          aria-labelledby={`campaign-look-${slug}`}
-          onFocus={(event) => {
-            // Keyboard focus inside the pinned runway brings the look into
-            // view. Pointer focus is left alone so a click is never moved.
-            if (event.target.matches?.(':focus-visible')) onKeyboardFocus(index);
-          }}
-        >
-          <p className="campaign-look__top">
-            <b>{ROMAN[item.order - 1]}</b>
-            {inSeason
-              ? <span className="campaign-look__tag">In season now</span>
-              : <span>{consumerSignDateLabel(item)}</span>}
-          </p>
-          <h3 id={`campaign-look-${slug}`}>{item.name}</h3>
-          <div className={'campaign-look__art' + (artworkFailed ? ' is-fallback' : '')} ref={artRef} data-art-visible={active && artVisible ? 'true' : 'false'} data-motion-paused={motionPaused ? 'true' : 'false'} style={{ '--collectible-mask': `url(/assets/sculptures/512/${slug}.webp)` }}>
-            <img
-              className="campaign-look__stars"
-              src={`/assets/constellations/${slug}.svg`}
-              width="720"
-              height="460"
-              alt=""
-              loading="lazy"
-              decoding="async"
-            />
-            <img
-              className="campaign-look__figure"
-              src={`/assets/sculptures/512/${slug}.webp`}
-              srcSet={artworkSrcset(slug)}
-              sizes="(max-width: 900px) 72vw, 380px"
-              width="512"
-              height="512"
-              alt={`${item.name} Zodiac artwork`}
-              loading="lazy"
-              decoding="async"
-              onError={(event) => {
-                const image = event.currentTarget;
-                const attempt = Number(image.dataset.fallbackAttempt || 0);
-                if (attempt === 0) {
-                  image.dataset.fallbackAttempt = '1';
-                  image.srcset = '';
-                  image.src = `/assets/sculptures/512/${slug}.webp`;
-                  return;
-                }
-                if (attempt === 1) {
-                  image.dataset.fallbackAttempt = '2';
-                  image.src = `/assets/cabinet-materials/gold/${slug}.webp`;
-                  return;
-                }
-                setArtworkFailed(true);
-              }}
-            />
-            {active && artVisible && <span className="campaign-look__shine" aria-hidden="true" />}
-            <span
-              className="campaign-look__fallback"
-              role={artworkFailed ? 'img' : undefined}
-              aria-label={artworkFailed ? `${item.name} artwork unavailable; ${item.symbol} symbol shown` : undefined}
-              aria-hidden={artworkFailed ? undefined : 'true'}
-            >
-              {item.symbol}
-            </span>
-          </div>
-          <div className="campaign-look__stats">
-            <VitrinePrice sign={item} batch={batch} live={false} />
-            <CampaignSpark item={item} observations={observations} />
-          </div>
-          <div className="campaign-look__actions">
-            <FomoBuyButton item={item} source="runway" />
-            <a className="campaign-look__explore" href={registryProfilePath(item)}><span>Explore {item.name}</span><span aria-hidden="true"> ↗</span></a>
-          </div>
-          <p className="vitrine-buy-options">
-            <a href={howToBuyPath(item)}>Other ways to buy</a>
-            <span aria-hidden="true">·</span>
-            <span>Opens the Fomo app</span>
-          </p>
-        </article>
-      );
-    }
-
-    function CampaignRunway({ anchorTicker, active, setActive, batch, motionPaused }) {
-      const seasonTicker = useCurrentSeason()?.sign.ticker ?? '';
-      const order = useMemo(() => campaignOrder(anchorTicker), [anchorTicker]);
-      const sectionRef = useRef(null);
-      const trackRef = useRef(null);
-      const dotsRef = useRef(null);
-      const stageRef = useRef({ pinned: false, max: 0 });
-      const [position, setPosition] = useState(0);
+    function CampaignCup({ sign, chosen, onPick, batch, motionPaused }) {
+      const rootRef = useRef(null);
+      const cupRef = useRef(null);
+      const [failed, setFailed] = useState(false);
       const [historyWanted, setHistoryWanted] = useState(false);
       const history = useRegistryMarketHistory(historyWanted);
-      const ledgers = useMemo(() => Object.fromEntries(SIGNS.map((item) => [
-        item.asset.sign,
-        marketHistoryForSign(history.data, item.asset.sign).observations,
-      ])), [history.data]);
-      const activeIndex = Math.max(0, SIGNS.findIndex((item) => item.ticker === active));
+      const state = {
+        active: sign.asset.sign,
+        mine: chosen,
+        batch,
+        motionPaused,
+        lines: useMemo(() => (history.data
+          ? Object.fromEntries(SIGNS.map((item) => [item.asset.sign, marketHistoryForSign(history.data, item.asset.sign).observations]))
+          : null), [history.data]),
+      };
+      const stateRef = useRef(state);
+      stateRef.current = state;
+      const pickRef = useRef(onPick);
+      pickRef.current = onPick;
       useEffect(() => {
-        const dots = dotsRef.current;
-        const selected = dots?.querySelector('[aria-pressed="true"]');
-        if (!dots || !selected) return undefined;
-        const centerSelected = () => {
-          if (dots.scrollWidth <= dots.clientWidth) return;
-          const strip = dots.getBoundingClientRect();
-          const choice = selected.getBoundingClientRect();
-          dots.scrollTo({ left: dots.scrollLeft + choice.left - strip.left - (dots.clientWidth - choice.width) / 2, behavior: 'instant' });
-        };
-        centerSelected();
-        if ('ResizeObserver' in window) {
-          const observer = new ResizeObserver(centerSelected);
-          observer.observe(dots);
-          observer.observe(selected);
-          return () => observer.disconnect();
-        }
-        window.addEventListener('resize', centerSelected);
-        return () => window.removeEventListener('resize', centerSelected);
-      }, [active]);
-
-
-      // The daily lines are the only extra read, fetched as the runway nears.
-      useEffect(() => {
-        const section = sectionRef.current;
-        if (!section) return undefined;
-        if (!('IntersectionObserver' in window)) {
-          setHistoryWanted(true);
-          return undefined;
-        }
-        const observer = new IntersectionObserver(([entry]) => {
-          if (!entry?.isIntersecting) return;
-          setHistoryWanted(true);
-          observer.disconnect();
-        }, { rootMargin: '600px 0px' });
-        observer.observe(section);
-        return () => observer.disconnect();
-      }, []);
-
-      const activeRef = useRef(active);
-      const steerRef = useRef(null);
-      const settleRef = useRef({ timer: 0, committed: active });
-      // A sign chosen outside the runway (the bag's picker) brings its look
-      // to the middle of the swipeable runway without moving the page. Disc
-      // taps and swipes update activeRef first, so they never land here.
-      useEffect(() => {
-        if (active === activeRef.current) return;
-        activeRef.current = active;
-        settleRef.current.committed = active;
-        window.clearTimeout(settleRef.current.timer);
-        const track = trackRef.current;
-        const look = track?.children[order.findIndex((item) => item.ticker === active)];
-        if (stageRef.current.pinned || !track || !look) return;
-        const bounds = track.getBoundingClientRect();
-        const inView = bounds.bottom > 0 && bounds.top < window.innerHeight;
-        steerRef.current = { ticker: active, until: window.performance.now() + 1200 };
-        track.scrollTo({
-          left: look.offsetLeft - (track.clientWidth - look.offsetWidth) / 2,
-          behavior: inView && !matchesMedia(CAMPAIGN_REDUCED_MOTION_QUERY) ? 'smooth' : 'instant',
-        });
-      }, [active, order]);
-
-      // The count follows the runway: on the pinned stage it advances with
-      // the page's progress (the first look at the start, the last at the
-      // end); in the swipeable runway it is the look nearest the centre.
-      // Passing looks on the pinned stage never changes the chosen sign.
-      const pickLook = useCallback((progress = null) => {
-        const track = trackRef.current;
-        if (!track) return;
-        let best = -1;
-        if (progress !== null) {
-          best = Math.round(clampUnit(progress) * (order.length - 1));
-        } else {
-          const bounds = track.getBoundingClientRect();
-          const centre = bounds.left + bounds.width / 2;
-          let distance = Infinity;
-          [...track.children].forEach((look, index) => {
-            const rect = look.getBoundingClientRect();
-            const gap = Math.abs(rect.left + rect.width / 2 - centre);
-            if (gap < distance) {
-              distance = gap;
-              best = index;
-            }
-          });
-        }
-        if (best >= 0) setPosition(best);
-        return best;
-      }, [order.length]);
-
-      // On phones a swipe moves the spotlight: the look that settles in the
-      // centre becomes the chosen sign, and the address bar follows once the
-      // swipe rests. A disc tap steering the runway is never overridden by
-      // the looks it passes on the way.
-      const followSwipe = useCallback((best) => {
-        if (stageRef.current.pinned || !matchesMedia(CAMPAIGN_PHONE_QUERY)) return;
-        const ticker = order[best]?.ticker;
-        if (!ticker) return;
-        const steer = steerRef.current;
-        if (steer) {
-          if (ticker !== steer.ticker && window.performance.now() < steer.until) return;
-          steerRef.current = null;
-          if (ticker === steer.ticker) return;
-        }
-        if (ticker !== activeRef.current) {
-          activeRef.current = ticker;
-          // A low-priority update, so a fast swipe stays smooth.
-          if (typeof React.startTransition === 'function') React.startTransition(() => setActive(ticker));
-          else setActive(ticker);
-        }
-        const settle = settleRef.current;
-        window.clearTimeout(settle.timer);
-        settle.timer = window.setTimeout(() => {
-          const chosen = SIGNS.find((item) => item.ticker === activeRef.current);
-          if (!chosen || chosen.ticker === settle.committed) return;
-          settle.committed = chosen.ticker;
-          try {
-            const url = new URL(window.location.href);
-            url.searchParams.set('sign', chosen.asset.sign);
-            window.history.replaceState(null, '', `${url.pathname}?${url.searchParams}${url.hash}`);
-          } catch { /* malformed URL: the choice still stands */ }
-          trackAnalytics('registry_sign_selected', { sign: chosen.asset.sign, source: 'consumer_swipe' });
-        }, 240);
-      }, [order, setActive]);
-      useEffect(() => () => window.clearTimeout(settleRef.current.timer), []);
-
-      useEffect(() => {
-        const section = sectionRef.current;
-        const track = trackRef.current;
-        if (!section || !track) return undefined;
-        let frame = 0;
-        const measure = () => {
-          const stage = stageRef.current;
-          stage.pinned = campaignStageActive();
-          section.dataset.mode = stage.pinned ? 'pinned' : 'carousel';
-          if (!stage.pinned) {
-            stage.max = 0;
-            section.style.removeProperty('height');
-            track.style.removeProperty('transform');
-            return;
-          }
-          const last = track.lastElementChild;
-          const trailing = Number.parseFloat(window.getComputedStyle(track).paddingRight) || 0;
-          stage.max = last
-            ? Math.max(0, last.offsetLeft + last.offsetWidth + trailing - track.clientWidth)
-            : 0;
-          // One screen of pinning plus the sideways distance, so a steady
-          // scroll carries every look past the centre of the screen.
-          section.style.height = `${Math.round(window.innerHeight + stage.max * 1.05)}px`;
-        };
-        const paint = () => {
-          frame = 0;
-          const stage = stageRef.current;
-          if (!stage.pinned) return;
-          const rect = section.getBoundingClientRect();
-          const span = Math.max(1, section.offsetHeight - window.innerHeight);
-          const progress = clampUnit(-rect.top / span);
-          track.style.transform = `translate3d(${(-progress * stage.max).toFixed(1)}px, 0, 0)`;
-          if (rect.top <= 1 && rect.bottom >= window.innerHeight - 1) pickLook(progress);
-        };
-        const schedule = () => {
-          if (!frame) frame = window.requestAnimationFrame(paint);
-        };
-        const onResize = () => {
-          measure();
-          schedule();
-        };
-        const onTrackScroll = () => {
-          if (!stageRef.current.pinned) window.requestAnimationFrame(() => followSwipe(pickLook()));
-        };
-        measure();
-        paint();
-        window.addEventListener('scroll', schedule, { passive: true });
-        window.addEventListener('resize', onResize);
-        track.addEventListener('scroll', onTrackScroll, { passive: true });
-        const resizeObserver = 'ResizeObserver' in window ? new ResizeObserver(onResize) : null;
-        resizeObserver?.observe(track);
-        let motion = null;
-        try {
-          motion = window.matchMedia(CAMPAIGN_REDUCED_MOTION_QUERY);
-          motion.addEventListener?.('change', onResize);
-        } catch { /* media query unavailable: the stage keeps its mode */ }
+        let gone = false;
+        setHistoryWanted(true);
+        loadZodiacCup()
+          .then((bundle) => bundle.cup(rootRef.current, {
+            links: Object.fromEntries(SIGNS.map((item) => [item.asset.sign, {
+              fomo: fomoBuyPath(item),
+              ways: howToBuyPath(item),
+              record: registryProfilePath(item),
+              guide: `/${item.asset.sign}/`,
+              // The Terminal's venue route, behind the same flag as before.
+              trade: REGISTRY_EXCHANGE_ENABLED ? `${REGISTRY_EXCHANGE_PATH}#${item.asset.sign}` : null,
+            }])),
+            price: formatPriceUsd,
+            choose: (slug) => pickRef.current(slug),
+            onBuy: (slug) => trackAnalytics('astrofolio_fomo_open', { sign: slug, source: 'cup' }),
+            onTrade: (slug) => trackAnalytics('astrofolio_venue_route_open', { sign: slug }),
+          }))
+          .then((mounted) => {
+            if (gone) { mounted.destroy(); return; }
+            cupRef.current = mounted;
+            mounted.update(stateRef.current);
+          })
+          .catch(() => { if (!gone) setFailed(true); });
         return () => {
-          window.cancelAnimationFrame(frame);
-          window.removeEventListener('scroll', schedule);
-          window.removeEventListener('resize', onResize);
-          track.removeEventListener('scroll', onTrackScroll);
-          resizeObserver?.disconnect();
-          motion?.removeEventListener?.('change', onResize);
+          gone = true;
+          cupRef.current?.destroy();
+          cupRef.current = null;
         };
-      }, [pickLook, followSwipe]);
-
-      const showLook = useCallback((ticker, behavior) => {
-        const section = sectionRef.current;
-        const track = trackRef.current;
-        const look = track?.children[order.findIndex((item) => item.ticker === ticker)];
-        if (!section || !track || !look) return;
-        const stage = stageRef.current;
-        if (stage.pinned) {
-          const target = Math.min(stage.max, Math.max(0, look.offsetLeft + look.offsetWidth / 2 - track.clientWidth / 2));
-          const span = Math.max(1, section.offsetHeight - window.innerHeight);
-          const top = section.getBoundingClientRect().top + window.scrollY + (stage.max ? target / stage.max : 0) * span;
-          window.scrollTo({ top: Math.round(top), behavior });
-          return;
-        }
-        track.scrollTo({ left: look.offsetLeft - (track.clientWidth - look.offsetWidth) / 2, behavior });
-        const rect = section.getBoundingClientRect();
-        if (rect.top > window.innerHeight * 0.5 || rect.bottom < window.innerHeight * 0.5) {
-          section.scrollIntoView({ block: 'start', behavior });
-        }
-      }, [order]);
-
-      const onKeyboardFocus = useCallback((index) => {
-        if (!stageRef.current.pinned || !order[index]) return;
-        showLook(order[index].ticker, 'instant');
-      }, [order, showLook]);
-
-      const choose = (index, focus = false) => {
-        const next = SIGNS[Math.min(SIGNS.length - 1, Math.max(0, index))];
-        if (!next) return;
-        setActive(next.ticker);
-        activeRef.current = next.ticker;
-        settleRef.current.committed = next.ticker;
-        window.clearTimeout(settleRef.current.timer);
-        if (!stageRef.current.pinned) steerRef.current = { ticker: next.ticker, until: window.performance.now() + 1200 };
-        showLook(next.ticker, matchesMedia(CAMPAIGN_REDUCED_MOTION_QUERY) ? 'instant' : 'smooth');
-        try {
-          const url = new URL(window.location.href);
-          url.searchParams.set('sign', next.asset.sign);
-          window.history.replaceState(null, '', `${url.pathname}?${url.searchParams}${url.hash}`);
-        } catch { /* malformed URL: selection still remains usable */ }
-        if (focus) {
-          window.requestAnimationFrame(() => {
-            dotsRef.current?.querySelector(`[data-consumer-sign="${next.asset.sign}"]`)?.focus({ preventScroll: true });
-          });
-        }
-        trackAnalytics('registry_sign_selected', { sign: next.asset.sign, source: 'consumer_explorer' });
-      };
-      const onDotsKeyDown = (event) => {
-        if (event.altKey || event.ctrlKey || event.metaKey) return;
-        const columns = Number.parseInt(window.getComputedStyle(dotsRef.current)
-          .getPropertyValue('--campaign-dot-columns'), 10) || SIGNS.length;
-        const moves = {
-          ArrowRight: Math.min(SIGNS.length - 1, activeIndex + 1),
-          ArrowLeft: Math.max(0, activeIndex - 1),
-          ArrowDown: activeIndex + columns < SIGNS.length ? activeIndex + columns : activeIndex,
-          ArrowUp: activeIndex >= columns ? activeIndex - columns : activeIndex,
-          Home: 0,
-          End: SIGNS.length - 1,
-        };
-        if (!(event.key in moves)) return;
-        event.preventDefault();
-        choose(moves[event.key], true);
-      };
-
-      const observed = batch.observedAt
-        ? new Date(batch.observedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-        : '';
-      const status = batch.status === 'ok'
-        ? `Prices read ${observed || 'just now'}${batch.stale ? ' · delayed' : ''}`
-        : batch.status === 'unavailable' ? 'Prices unavailable · retrying automatically' : 'Reading prices…';
-
+      }, []);
+      useEffect(() => { cupRef.current?.update(state); });
       return (
-        <section
-          id="the-twelve"
-          ref={sectionRef}
-          className="campaign-runway"
-          aria-labelledby="campaign-runway-title"
-          data-mode="carousel"
-        >
-          <span id="consumer-sign-preview" className="terminal-compat-target" aria-hidden="true" />
+        <section id="the-twelve" className="cup-wrap" aria-label="The Zodiac Cup">
           <span id="market-snapshot" className="terminal-compat-target" aria-hidden="true" />
+          <span id="market-layer" className="terminal-compat-target" aria-hidden="true" />
           <span id="terminal" className="terminal-compat-target" aria-hidden="true" />
-          <div className="campaign-runway__pin">
-            <header className="campaign-runway__head">
-              <div>
-                <span className="consumer-eyebrow">The collection</span>
-                <h2 id="campaign-runway-title">All twelve, starting with {order[0].name}.</h2>
-              </div>
-              <div className="campaign-runway__side">
-                <p className="campaign-runway__count" aria-hidden="true"><b>{String(position + 1).padStart(2, '0')}</b> / 12</p>
-                <div
-                  className="campaign-runway__dots"
-                  ref={dotsRef}
-                  role="group"
-                  aria-label="Choose your zodiac sign"
-                  onKeyDown={onDotsKeyDown}
-                >
-                  {SIGNS.map((item, index) => {
-                    const selected = item.ticker === active;
-                    return (
-                      <button
-                        key={item.ticker}
-                        type="button"
-                        className={'campaign-dot' + (selected ? ' is-active' : '')}
-                        data-consumer-sign={item.asset.sign}
-                        aria-label={`${item.name}, ${consumerSignDateLabel(item)}`}
-                        aria-pressed={selected}
-                        tabIndex={selected ? 0 : -1}
-                        style={{ '--sign': item.hue }}
-                        onClick={() => choose(index)}
-                      >
-                        <img src={`/assets/zodiac-icons/48/${item.asset.sign}.webp`} width="48" height="48" alt="" decoding="async" />
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </header>
-            <div className="campaign-runway__track" ref={trackRef}>
-              {order.map((item, index) => (
-                <CampaignLook
-                  key={item.ticker}
-                  item={item}
-                  index={index}
-                  seasonTicker={seasonTicker}
-                  batch={batch}
-                  observations={ledgers[item.asset.sign]}
-                  active={item.ticker === active}
-                  onKeyboardFocus={onKeyboardFocus}
-                  motionPaused={motionPaused}
-                />
-              ))}
-            </div>
-            <p className="campaign-runway__note">
-              <span role="status" aria-live="polite">{status}</span>
-              <span>Lines show the last {CAMPAIGN_SPARK_DAYS} daily Registry snapshots.</span>
-              <span>Star positions: HYG Database v4.0, CC BY-SA 4.0.</span>
-              <a href="/registry/technical/#market-transparency">Data &amp; methodology</a>
-            </p>
-          </div>
+          {failed ? <CampaignCupPlain batch={batch} /> : <div className="cup" ref={rootRef} />}
         </section>
       );
     }
 
-    // Under the looks, before buying: what the collection is, in the order
-    // a newcomer asks. The static shell carries the same three answers.
     function CampaignAbout() {
       const reveal = useReveal();
       return (
@@ -5782,102 +5197,102 @@
               <p>Pick your sign and tap Buy with Fomo. <a href="#buy">Fomo</a> is a free app for iPhone, Android and the web.</p>
             </div>
           </div>
-          <p className="campaign-about__risk">Prices can swing sharply and may fall to zero. Buy only what you can afford to lose.</p>
+          <p className="campaign-about__risk">The astrology tools and guides stay free whether you buy or not. Prices can swing sharply and may fall to zero. Buy only what you can afford to lose.</p>
         </section>
       );
     }
 
-    function CampaignApp() {
+    // Buying, on one screen: three steps, the app buttons inside the first,
+    // and one phone. `#buy` sits a little lower than the section's edge so a
+    // jump lands with the whole of it in view under the top bar.
+    function CampaignApp({ sign }) {
       const reveal = useReveal();
       const stageRef = useRef(null);
       const videoRef = useRef(null);
       const playing = useCampaignFilm(videoRef, stageRef, 0.25);
       return (
-        <section ref={reveal} id="buy" className="campaign-app reveal" aria-labelledby="campaign-app-title" data-vitrine-rule>
-          <div className="campaign-app__head">
-            <div>
-              <span className="consumer-eyebrow">In the Fomo app</span>
-              <h2 id="campaign-app-title">Buy yours in a few taps.</h2>
-            </div>
-            <div className="campaign-app__lede">
-              <p>All twelve Zodiacs are in Fomo, a free trading app for iPhone, Android and the web. Buy with Fomo opens your sign ready to buy; after that you can follow friends and see what they hold.</p>
-              <div className="campaign-stores">
-                <a className="campaign-store campaign-store--apple" href={FOMO_APP_STORE_URL} rel="external nofollow noopener">
-                  <img src="/assets/badges/app-store-en.svg" width="144" height="48" alt="Download on the App Store" loading="lazy" decoding="async" />
-                </a>
-                <a className="campaign-store campaign-store--google" href={FOMO_PLAY_URL} rel="external nofollow noopener">
-                  <img src="/assets/badges/google-play-en.png" width="185" height="71" alt="Get it on Google Play" loading="lazy" decoding="async" />
-                </a>
-              </div>
-              <p className="campaign-app__web">
-                <span>On a computer:</span>
-                <a href={FOMO_WEB_URL} rel="external nofollow noopener">fomo.family <span aria-hidden="true">↗</span></a>
-                <a href="/fomo/">Zodiacs on Fomo <span aria-hidden="true">→</span></a>
-              </p>
-            </div>
+        <section ref={reveal} className="taps reveal" aria-labelledby="campaign-app-title" data-vitrine-rule>
+          <span id="buy" className="taps__at" aria-hidden="true" />
+          <div className="taps__tell">
+            <span className="consumer-eyebrow">In the Fomo app</span>
+            <h2 id="campaign-app-title">Buy yours in a few&nbsp;taps.</h2>
+            <ol className="taps__steps">
+              <li>
+                <h3>Get the app</h3>
+                <p>Fomo is a free trading app. Sign in with an email address or Apple ID.</p>
+                <div className="taps__stores">
+                  <a className="campaign-store campaign-store--apple" href={FOMO_APP_STORE_URL} rel="external nofollow noopener">
+                    <img src="/assets/badges/app-store-en.svg" width="144" height="48" alt="Download on the App Store" loading="lazy" decoding="async" />
+                  </a>
+                  <a className="campaign-store campaign-store--google" href={FOMO_PLAY_URL} rel="external nofollow noopener">
+                    <img src="/assets/badges/google-play-en.png" width="185" height="71" alt="Get it on Google Play" loading="lazy" decoding="async" />
+                  </a>
+                  <a className="taps__web" href={FOMO_WEB_URL} rel="external nofollow noopener">Use it on a computer</a>
+                </div>
+              </li>
+              <li>
+                <h3>Add funds</h3>
+                <p>Use Apple Pay where it is offered, or send money from a wallet or exchange you already have. Start small.</p>
+              </li>
+              <li>
+                <h3>Open your sign</h3>
+                <p>Buy with Fomo takes you straight to {sign.name}. Read the screen, then buy.</p>
+              </li>
+            </ol>
+            <p className="taps__more">You can also follow friends and get alerts when your sign moves. Nobody ever needs your recovery phrase. <a href="/fomo/">Zodiacs on Fomo</a></p>
           </div>
-          <div className="campaign-app__stage">
-            <figure className="campaign-phone campaign-phone--side">
-              <div className="campaign-phone__screen">
-                <picture>
-                  <source srcSet="/assets/fomo/fomo-friends.avif" type="image/avif" />
-                  <img src="/assets/fomo/fomo-friends.webp" width="720" height="1397" alt="Fomo's friends list, showing each trader's returns" loading="lazy" decoding="async" />
-                </picture>
-              </div>
-              <figcaption><strong>Follow your friends</strong><span>Add the people you trust and see their buys and sells as they happen.</span></figcaption>
-            </figure>
-            <figure className="campaign-phone campaign-phone--main" ref={stageRef}>
-              <div className="campaign-phone__screen" data-playing={playing ? 'true' : 'false'}>
-                <picture>
-                  <source srcSet={CAMPAIGN_APP_FOOTAGE.posterAvif} type="image/avif" />
-                  <img src={CAMPAIGN_APP_FOOTAGE.posterWebp} width="720" height="1566" alt="The Fomo app listing the twelve Zodiacs" loading="lazy" decoding="async" />
-                </picture>
-                <video
-                  ref={videoRef}
-                  className="campaign-phone__video"
-                  muted
-                  loop
-                  playsInline
-                  preload="none"
-                  disablePictureInPicture
-                  tabIndex={-1}
-                  aria-hidden="true"
-                >
-                  <source data-src={CAMPAIGN_APP_FOOTAGE.av1} type={'video/mp4; codecs="av01.0.08M.08"'} />
-                  <source data-src={CAMPAIGN_APP_FOOTAGE.h264} type="video/mp4" />
-                </video>
-              </div>
-              <figcaption><strong>Open your sign</strong><span>Each sign has its own sheet: the chart, your position, and buy and sell at the foot.</span></figcaption>
-            </figure>
-            <figure className="campaign-phone campaign-phone--side">
-              <div className="campaign-phone__screen">
-                <picture>
-                  <source srcSet="/assets/fomo/fomo-thesis.avif" type="image/avif" />
-                  <img src="/assets/fomo/fomo-thesis.webp" width="720" height="1466" alt="A trader writing a thesis for a Sagittarius position in Fomo" loading="lazy" decoding="async" />
-                </picture>
-              </div>
-              <figcaption><strong>Write your thesis</strong><span>When you buy, say why. It posts with the trade, so followers get the reasoning.</span></figcaption>
-            </figure>
-          </div>
-          <figure className="campaign-alert">
-            <picture className="campaign-alert__render">
-              <source srcSet="/assets/fomo/fomo-alert-900.avif" type="image/avif" />
-              <img src="/assets/fomo/fomo-alert-900.webp" width="900" height="697" alt="A Fomo notification: Capricorn is up 5.98 percent, and 50 top traders bought $88,203.12." loading="lazy" decoding="async" />
-            </picture>
-            <figcaption><strong>Alerts when your sign moves</strong><span>Fomo sends price alerts like this one for the Zodiacs you watch, so you hear about a move without keeping a chart open.</span></figcaption>
+          <figure className="taps__phone" ref={stageRef}>
+            <div className="campaign-phone__screen" data-playing={playing ? 'true' : 'false'}>
+              <picture>
+                <source srcSet={CAMPAIGN_APP_FOOTAGE.posterAvif} type="image/avif" />
+                <img src={CAMPAIGN_APP_FOOTAGE.posterWebp} width="720" height="1566" alt="The Fomo app listing the twelve Zodiacs in one account, each with its value and change" loading="lazy" decoding="async" />
+              </picture>
+              <video
+                ref={videoRef}
+                className="campaign-phone__video"
+                muted
+                loop
+                playsInline
+                preload="none"
+                disablePictureInPicture
+                tabIndex={-1}
+                aria-hidden="true"
+              >
+                <source data-src={CAMPAIGN_APP_FOOTAGE.av1} type={'video/mp4; codecs="av01.0.08M.08"'} />
+                <source data-src={CAMPAIGN_APP_FOOTAGE.h264} type="video/mp4" />
+              </video>
+            </div>
+            <figcaption>One account’s holdings, recorded in September 2026. Values have changed since.</figcaption>
           </figure>
         </section>
       );
     }
 
-    // The bag follows the selected sign one step below the story: it rests
-    // while the edition holds the screen (ZOD-427), so the first screen
-    // carries no purchase control. On wide screens it also rests while the
-    // runway (where every look has its own button) fills the screen; on
-    // phones the looks carry no buttons, so the bag stays over the runway,
-    // follows the look in view, and its sign opens a sheet of all twelve. It
-    // rests over the closing notice and footer. It is measured before the
-    // first paint, so it never shows on the edition and then slides away.
+    // The market feed leaves a sign out after a day without a trade. The Cup's
+    // record, already in the page, still has that sign's last daily close.
+    let recordedCloses;
+    function recordedCloseFor(sign) {
+      if (recordedCloses === undefined) {
+        try {
+          const record = JSON.parse(document.getElementById('zodiac-cup-record').textContent);
+          const closes = record.days.at(-1)?.closes ?? record.opening;
+          recordedCloses = {
+            day: new Date(`${record.scoredTo}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }),
+            bySign: Object.fromEntries(record.signs.map((slug, i) => [slug, closes[i]])),
+          };
+        } catch {
+          recordedCloses = null;
+        }
+      }
+      const price = toFiniteNumber(recordedCloses?.bySign[sign.asset.sign]);
+      return price ? { price, day: recordedCloses.day } : null;
+    }
+
+    // The bag follows the selected sign. It rests while the opening film and
+    // the Cup hold the screen (the Cup has its own prices and buy button) and
+    // over the closing notice and footer. On phones its sign opens a sheet of
+    // all twelve. It is measured before the first paint, so it never shows on
+    // the opening and then slides away.
     function CampaignBag({ sign, batch, onPick }) {
       const [shown, setShown] = useState(false);
       const phone = useMediaMatch(CAMPAIGN_PHONE_QUERY);
@@ -5888,20 +5303,10 @@
         const paint = () => {
           frame = 0;
           const viewport = window.innerHeight;
-          const stage = campaignStageActive();
-          const edition = document.getElementById('edition');
-          const runway = document.getElementById('the-twelve');
+          const cup = document.getElementById('the-twelve')?.getBoundingClientRect();
           const ending = document.querySelector('.consumer-campaign > .ftr') ?? document.querySelector('#main ~ .zfooter');
           let next = true;
-          // Buying waits until the edition has mostly left the screen.
-          if (edition && edition.getBoundingClientRect().bottom > viewport * 0.4) next = false;
-          if (runway && !matchesMedia(CAMPAIGN_PHONE_QUERY)) {
-            const rect = runway.getBoundingClientRect();
-            const covering = stage
-              ? rect.top < viewport * 0.85 && rect.bottom > viewport * 0.15
-              : rect.top < viewport * 0.55 && rect.bottom > viewport * 0.45;
-            if (covering) next = false;
-          }
+          if (cup && cup.bottom > viewport * 0.45) next = false;
           if (ending && ending.getBoundingClientRect().top < viewport - 24) next = false;
           setShown(next);
         };
@@ -5932,6 +5337,8 @@
       };
       const closeSheet = () => sheetRef.current?.close();
       const quote = batch.status === 'ok' ? batch.quotes[sign.asset.sign] : null;
+      const waiting = batch.status === 'loading' || batch.status === 'idle';
+      const recorded = quote || waiting ? null : recordedCloseFor(sign);
       const change = quote ? toFiniteNumber(quote.priceChange24h) : null;
       const direction = change === null ? 'flat' : change > 0 ? 'up' : change < 0 ? 'down' : 'flat';
       const who = (
@@ -5952,6 +5359,8 @@
                   <span>{formatPriceUsd(quote.priceUsd)}</span>
                   {change !== null && <span className={`campaign-bag__move is-${direction}`}>{formatPercent(change)}</span>}
                 </>
+              ) : recorded ? (
+                <><span>{formatPriceUsd(recorded.price)}</span><span>{recorded.day}</span></>
               ) : <span>{batch.status === 'ok' ? 'Price not indexed' : batch.status === 'unavailable' ? 'Price unavailable' : 'Reading price…'}</span>}
             </small>
           </span>
@@ -7029,27 +6438,17 @@
       );
     }
 
-    function consumerSignDateLabel(sign) {
-      const range = parseDateRange(sign?.asset?.metadata?.dateRange);
-      if (!range) return sign?.asset?.metadata?.dateRange || '';
-      const months = Object.freeze([
-        'January', 'February', 'March', 'April', 'May', 'June',
-        'July', 'August', 'September', 'October', 'November', 'December',
-      ]);
-      const date = (month, day) => `${months[month - 1]} ${day}`;
-      return `${date(range.sm, range.sd)} to ${date(range.em, range.ed)}`;
-    }
-
     function VitrinePrice({ sign, batch, live = true }) {
       const quote = batch.status === 'ok' ? batch.quotes[sign.asset.sign] : null;
       const waiting = batch.status === 'loading' || batch.status === 'idle';
       const change = quote ? toFiniteNumber(quote.priceChange24h) : null;
       const direction = change === null ? 'flat' : change > 0 ? 'up' : change < 0 ? 'down' : 'flat';
-      const price = quote ? formatPriceUsd(quote.priceUsd) : waiting ? 'Loading price…' : 'Price unavailable';
-      const movement = quote ? plainMarketMovement(change) : waiting ? '' : 'Movement unavailable';
+      const recorded = quote || waiting ? null : recordedCloseFor(sign);
+      const price = quote ? formatPriceUsd(quote.priceUsd) : waiting ? 'Loading price…' : recorded ? formatPriceUsd(recorded.price) : 'Price unavailable';
+      const movement = quote ? plainMarketMovement(change) : waiting ? '' : recorded ? `closing price on ${recorded.day}` : 'Movement unavailable';
       return (
         <p
-          className={'vitrine-price' + (quote ? '' : ' is-pending')}
+          className={'vitrine-price' + (quote || recorded ? '' : ' is-pending')}
           role={live ? 'status' : undefined}
           aria-live={live ? 'polite' : undefined}
           aria-atomic={live ? 'true' : undefined}
@@ -7170,34 +6569,39 @@
       );
     }
 
-    function ConsumerStory() {
-      const reveal = useReveal();
+    // "It has outlived everything that carried it": the thesis as a picture.
+    // The visitor's symbol stays put while its carriers change behind it
+    // (src/zodiac-cup/relay.mjs). The headline and the link stand on their own
+    // until, and unless, that arrives.
+    function ConsumerStory({ sign }) {
+      const sectionRef = useRef(null);
+      const slug = sign.asset.sign;
+      const slugRef = useRef(slug);
+      slugRef.current = slug;
+      useEffect(() => {
+        let leave = null;
+        let gone = false;
+        loadZodiacCup().then((bundle) => {
+          if (gone) return;
+          bundle.carry(slugRef.current);
+          leave = bundle.relay(sectionRef.current);
+        }).catch(() => { /* the headline and the link remain */ });
+        return () => { gone = true; leave?.(); };
+      }, []);
+      useEffect(() => { loadZodiacCup().then((bundle) => bundle.carry(slug)).catch(() => {}); }, [slug]);
       return (
-        <section ref={reveal} id="thesis" className="consumer-story reveal" aria-labelledby="consumer-story-title">
-          <article className="consumer-thesis">
-            <a className="consumer-thesis__link" href="/thesis/">
-              <div className="consumer-thesis__visual">
-                <picture>
-                  <source srcSet="/assets/art/zodiac-clock-1280.avif" type="image/avif" />
-                  <img
-                    src="/assets/art/zodiac-clock-1280.jpg"
-                    width="1280"
-                    height="720"
-                    alt="Astronomical clock encircled by the twelve zodiac signs"
-                    loading="lazy"
-                    decoding="async"
-                  />
-                </picture>
-                <span className="consumer-thesis__line" aria-hidden="true">Symbol · record · identity</span>
-              </div>
-              <div className="consumer-purpose__essay">
-                <span className="consumer-eyebrow">The Twelve</span>
-                <h2 id="consumer-story-title">The story behind the collection.</h2>
-                <p>The twelve signs have travelled through calendars, charts, jewellery, and screens. Astrofolio gives their token records one public home.</p>
-                <span className="consumer-purpose__cta consumer-story__cta"><span>Read the story</span><span className="consumer-purpose__arrow" aria-hidden="true">→</span></span>
-              </div>
-            </a>
-          </article>
+        <section id="thesis" className="outlived" aria-labelledby="consumer-story-title" ref={sectionRef}>
+          <div className="outlived__pin">
+            <div className="outlived__tell">
+              <span className="consumer-eyebrow">The story behind the collection</span>
+              <h2 id="consumer-story-title">It has outlived everything that carried&nbsp;it.</h2>
+              <ol className="outlived__forms" />
+              <div className="outlived__ticks" aria-hidden="true" />
+              <p className="outlived__foot"><a className="campaign-button campaign-button--light" href="/thesis/"><span>Read the story</span><span aria-hidden="true">→</span></a></p>
+              <p className="outlived__fine">Today’s symbol is drawn on all eight so you can follow it. The oldest forms were written differently.</p>
+            </div>
+            <div className="outlived__matter" role="img" aria-label="Your sign’s symbol pressed in clay, inked on papyrus, painted on vellum, printed in an almanac and a newspaper, lit on a computer and a phone, and last of all as a token." />
+          </div>
         </section>
       );
     }
@@ -7298,128 +6702,6 @@
               </details>
             ))}
           </div>
-        </section>
-      );
-    }
-
-    function ConsumerMarketGateway({ batch, activeTicker }) {
-      const reveal = useReveal();
-      const live = batch.status === 'ok';
-      const waiting = batch.status === 'loading' || batch.status === 'idle';
-      const indexedCount = live
-        ? SIGNS.filter(item => batch.quotes?.[item.asset.sign]).length
-        : 0;
-      const activeSign = SIGNS.find(item => item.ticker === activeTicker) ?? SIGNS[0];
-      const rows = useMemo(() => SIGNS
-        .map((item) => {
-          const quote = live ? batch.quotes[item.asset.sign] : null;
-          return {
-            item,
-            marketCap: toFiniteNumber(quote?.marketCap),
-            change: toFiniteNumber(quote?.priceChange24h),
-          };
-        })
-        .sort((left, right) => {
-          if (left.marketCap === null && right.marketCap === null) return left.item.order - right.item.order;
-          if (left.marketCap === null) return 1;
-          if (right.marketCap === null) return -1;
-          return right.marketCap - left.marketCap || left.item.order - right.item.order;
-        }), [batch, live]);
-      const leadingCap = rows.find(row => row.marketCap !== null)?.marketCap ?? 0;
-      const observed = batch.observedAt
-        ? new Date(batch.observedAt).toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit' })
-        : '';
-      const coverage = live && indexedCount < SIGNS.length ? ` · ${indexedCount}/12` : '';
-      const status = live
-        ? `${batch.stale ? 'Delayed' : batch.refreshing ? 'Refreshing' : 'Live'}${coverage}${observed ? ` · ${observed}` : ''}`
-        : waiting ? 'Ranking live…' : 'Market data unavailable';
-      return (
-        <section
-          ref={reveal}
-          id="market-layer"
-          className="consumer-market-gateway reveal"
-          aria-labelledby="consumer-market-gateway-title"
-        >
-          <article className="consumer-market-gateway__shell">
-            <div className="consumer-market-gateway__visual">
-              <div className="consumer-market-gateway__status">
-                <span>The Twelve / leaderboard</span>
-                <span role="status" aria-live="polite">{status}</span>
-              </div>
-              <div className="consumer-market-leaderboard">
-                <div className="consumer-market-leaderboard__labels" aria-hidden="true">
-                  <span>Rank</span><span>Sign</span><span>Market cap</span><span>24h</span><span />
-                </div>
-                <ol role="list" aria-label="Zodiac market-cap leaderboard">
-                  {rows.map(({ item, marketCap, change }, index) => {
-                    const active = item.ticker === activeTicker;
-                    const direction = change === null ? 'flat' : change > 0 ? 'up' : change < 0 ? 'down' : 'flat';
-                    const ranked = live && marketCap !== null;
-                    const share = leadingCap > 0 && marketCap !== null ? marketCap / leadingCap : 0;
-                    const rowLabel = ranked
-                      ? `Rank ${index + 1}, ${item.name}, market cap ${formatUsdCompact(marketCap)}${change !== null ? `, 24 hour change ${formatPercent(change)}` : ''}`
-                      : `${item.name}, market data unavailable`;
-                    const rowClass = [active ? 'is-active' : '', ranked && index < 3 ? 'is-podium' : ''].filter(Boolean).join(' ') || undefined;
-                    return (
-                      <li key={item.ticker} className={rowClass}>
-                        <a
-                          href={`/astrofolio/?sign=${item.asset.sign}#consumer-sign-preview`}
-                          style={{ '--market-share': share }}
-                          aria-current={active ? 'true' : undefined}
-                          aria-label={rowLabel}
-                          onClick={() => trackAnalytics('astrofolio_leaderboard_select', { sign: item.asset.sign, rank: live && marketCap !== null ? index + 1 : null })}
-                        >
-                          <span className="consumer-market-leaderboard__rank">{live && marketCap !== null ? String(index + 1).padStart(2, '0') : '—'}</span>
-                          <span className="consumer-market-leaderboard__identity">
-                            <picture className="consumer-market-leaderboard__icon" aria-hidden="true">
-                              <source srcSet={`/assets/zodiac-icons/48/${item.asset.sign}.avif`} type="image/avif" />
-                              <img src={`/assets/zodiac-icons/48/${item.asset.sign}.webp`} width="34" height="34" alt="" decoding="async" />
-                            </picture>
-                            <span><strong>{item.name}</strong><small>{item.ticker}</small></span>
-                          </span>
-                          <span className="consumer-market-leaderboard__metric"><small>Market cap</small><strong>{live ? formatUsdCompact(marketCap) : '—'}</strong></span>
-                          <span className={`consumer-market-leaderboard__move is-${direction}`}><small>24h</small><strong>{live ? formatPercent(change) : '—'}</strong></span>
-                          <span className="consumer-market-leaderboard__arrow" aria-hidden="true">›</span>
-                        </a>
-                      </li>
-                    );
-                  })}
-                </ol>
-              </div>
-              <div className="consumer-market-gateway__routes">
-                <span><small>Ranking</small><strong>Reported market cap</strong></span>
-                <span><small>Source</small><strong>Dex Screener · Solana</strong></span>
-              </div>
-            </div>
-            <div className="consumer-market-gateway__copy">
-              <span className="consumer-market-gateway__eyebrow">{batch.stale ? 'Latest leaderboard' : 'Live leaderboard'}</span>
-              <h2 id="consumer-market-gateway-title">Who&rsquo;s leading today?</h2>
-              <p>{batch.stale ? 'The latest available ranking of the Twelve by reported market cap.' : 'A simple live ranking of the Twelve by reported market cap.'} Tap any row to jump back to that Zodiac.</p>
-              <div className="consumer-market-gateway__actions">
-                <a className="consumer-market-gateway__action is-secondary" href="/registry/technical/#market-transparency">
-                  <span>How ranking works</span><span aria-hidden="true">→</span>
-                </a>
-                <a className={'consumer-market-gateway__action ' + (REGISTRY_EXCHANGE_ENABLED ? 'is-secondary' : 'is-primary')} href="/terminal/?rank=marketCap">
-                  <span>View full market</span><span aria-hidden="true">↗</span>
-                </a>
-                {/* Venue-route discovery entry, authorized by the 2026-08-31
-                    owner addendum: rides the same exchange flag and marker as
-                    the /terminal/ gateway, so committed pages (marker 0) never
-                    render it and the one rollback flag removes it everywhere. */}
-                {REGISTRY_EXCHANGE_ENABLED && (
-                  <a
-                    className="consumer-market-gateway__action is-primary"
-                    href={`${REGISTRY_EXCHANGE_PATH}#${activeSign.asset.sign}`}
-                    aria-label={`Open the Terminal venue route to trade ${activeSign.name}`}
-                    onClick={() => trackAnalytics('astrofolio_venue_route_open', { sign: activeSign.asset.sign })}
-                  >
-                    <span>Trade {activeSign.name}</span><span aria-hidden="true">↗</span>
-                  </a>
-                )}
-              </div>
-              <p className="consumer-market-gateway__note">Market data comes from an independent index and can be delayed, incomplete, unavailable, or wrong. It is context, not a recommendation.</p>
-            </div>
-          </article>
         </section>
       );
     }
@@ -7688,14 +6970,12 @@
       security: 'safety-evidence'
     };
 
-    function openingEditionTicker() {
-      // Keep a disc selected before React mounted, then honour a shared link.
-      const picked = validTerminalSign(document.getElementById('edition')?.dataset.editionPicked);
-      const requested = new URLSearchParams(window.location.search).get('sign');
-      return (picked || validTerminalSign(requested))?.ticker ?? '';
+    function openingSignTicker() {
+      // A shared link opens on its sign.
+      return validTerminalSign(new URLSearchParams(window.location.search).get('sign'))?.ticker ?? '';
     }
 
-    function verifiedEditionSign() {
+    function verifiedSavedSign() {
       // Static wing pages can lack the account coordinator and its root attribute.
       return readProfileSunSign(
         () => window.zodiacsProfileAccess?.canRead() === true,
@@ -7703,7 +6983,7 @@
       );
     }
 
-    function subscribeEditionSign(refresh) {
+    function subscribeSavedSign(refresh) {
       const events = ['zodiacs:profile-access', 'zodiacs:profile-sun-sign', 'storage', 'pageshow'];
       events.forEach((event) => window.addEventListener(event, refresh));
       return () => events.forEach((event) => window.removeEventListener(event, refresh));
@@ -7713,9 +6993,9 @@
       const technical = REGISTRY_VIEW === 'technical';
       const pro = REGISTRY_VIEW === 'terminal-pro';
       const [motionPaused, setMotionPaused] = useState(() => { try { return sessionStorage.getItem('zodiacs:motion-paused') === '1'; } catch { return false; } });
-      const [openingTicker] = useState(openingEditionTicker);
+      const [openingTicker] = useState(openingSignTicker);
       const [pickedTicker, setActiveTicker] = useState('');
-      const savedSign = React.useSyncExternalStore(subscribeEditionSign, verifiedEditionSign);
+      const savedSign = React.useSyncExternalStore(subscribeSavedSign, verifiedSavedSign);
       const [openingSeason] = useState(() => currentSeason()?.sign.ticker ?? SIGNS[0].ticker);
       const anchorTicker = openingTicker || validTerminalSign(savedSign)?.ticker || openingSeason;
       const activeTicker = pickedTicker || anchorTicker;
@@ -7723,10 +7003,9 @@
         () => SIGNS.find(s => s.ticker === activeTicker) ?? SIGNS[0],
         [activeTicker]
       );
-      // The bag's sheet chooses a sign from anywhere on the page; the runway
-      // follows it without moving the page.
-      const pickFromBag = useCallback((ticker) => {
-        const next = SIGNS.find((item) => item.ticker === ticker);
+      // The Cup's stands and the bag's sheet choose a sign; the whole page
+      // follows it without moving, and the address bar keeps it for sharing.
+      const pickSign = useCallback((next, source) => {
         if (!next) return;
         setActiveTicker(next.ticker);
         try {
@@ -7734,10 +7013,12 @@
           url.searchParams.set('sign', next.asset.sign);
           window.history.replaceState(null, '', `${url.pathname}?${url.searchParams}${url.hash}`);
         } catch { /* malformed URL: the choice still stands */ }
-        trackAnalytics('registry_sign_selected', { sign: next.asset.sign, source: 'consumer_bag' });
+        trackAnalytics('registry_sign_selected', { sign: next.asset.sign, source });
       }, []);
+      const pickFromCup = useCallback((slug) => pickSign(SIGNS.find((item) => item.asset.sign === slug), 'consumer_cup'), [pickSign]);
+      const pickFromBag = useCallback((ticker) => pickSign(SIGNS.find((item) => item.ticker === ticker), 'consumer_bag'), [pickSign]);
       const proMarket = useTwelveQuotes(pro);
-      const consumerMarket = useTwelveQuotes(!technical && !pro);
+      const consumerMarket = useTwelveQuotes(!technical && !pro, 0, loadAstrofolioQuotes);
 
       useEffect(() => {
         if (technical) trackAnalytics('registry_technical_visit');
@@ -8004,25 +7285,23 @@
           <div className="grain" aria-hidden="true" />
           <Header />
           <main id="main" className="zd consumer-registry consumer-campaign">
-            <CampaignEdition sign={sign} setActive={setActiveTicker} savedSign={savedSign} />
             <div className="campaign-stack">
               <CampaignHero motionPaused={motionPaused} setMotionPaused={setMotionPaused} />
               <CampaignBag sign={sign} batch={consumerMarket} onPick={pickFromBag} />
-              <CampaignRunway
-                anchorTicker={anchorTicker}
-                motionPaused={motionPaused}
-                active={activeTicker}
-                setActive={setActiveTicker}
+              <CampaignCup
+                sign={sign}
+                chosen={Boolean(pickedTicker || openingTicker || savedSign)}
+                onPick={pickFromCup}
                 batch={consumerMarket}
+                motionPaused={motionPaused}
               />
             </div>
             <CampaignAbout />
-            <CampaignApp />
-            <ConsumerStory />
+            <CampaignApp sign={sign} />
+            <ConsumerStory sign={sign} />
             <ConsumerShop />
             <ConsumerCabinet />
             <ConsumerRegistryGuide sign={sign} />
-            <ConsumerMarketGateway batch={consumerMarket} activeTicker={activeTicker} />
             <ConsumerFaq />
             <span id="market" className="terminal-compat-target" aria-hidden="true" />
             <span id="briefing" className="terminal-compat-target" aria-hidden="true" />

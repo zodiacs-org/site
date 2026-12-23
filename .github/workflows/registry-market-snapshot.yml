@@ -83,12 +83,29 @@ jobs:
           # src/data/registry-research/pause.json says "paused".
           node scripts/check-registry-pairing.mjs
 
+      # Adds each finished UTC day to the Zodiac Cup, from public daily closes
+      # (no key). Daily Sky normally scores the day; this catches up a miss,
+      # riding along with the snapshot, or alone when nothing else changed. A
+      # day it cannot score waits for the next run; the snapshot never does.
+      - name: Score the Zodiac Cup (best effort)
+        id: cup
+        continue-on-error: true
+        timeout-minutes: 6
+        run: node scripts/update-zodiac-cup.mjs
+
       - name: Commit if today's observation changed
         env:
+          CUP_OUTCOME: ${{ steps.cup.outcome }}
           TARGET_BRANCH: ${{ github.event_name == 'workflow_dispatch' && github.ref_name || github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
         run: |
           FILES="public/assets/data/registry-market-history.v1.json public/assets/registry-outlook.json src/data/registry-research/drafts.json src/data/registry-research/publication.json public/assets/registry-research-feed.json public/assets/data/registry-research public/registry"
+          if [ "$CUP_OUTCOME" = "success" ]; then
+            FILES="$FILES public/assets/data/zodiac-cup.v1.json"
+          else
+            git checkout -- public/assets/data/zodiac-cup.v1.json 2>/dev/null || true
+            echo "::warning title=Zodiac Cup not scored::The Cup keeps its last scored day; the next run adds every day it is missing."
+          fi
           if git diff --quiet -- $FILES; then
             echo "Registry market history and outlook unchanged"
             exit 0

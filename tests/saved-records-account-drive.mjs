@@ -201,7 +201,7 @@ try {
     base = baseURL;
     ({ computeKnownTime, waitKeepState, keep, downloadBytes, waitRecordsSettled, recordCount, durableRows } = recordHelpers(base));
 
-    await check('Astrofolio opens public, follows the verified saved sign and restores the opening runway on revocation', async () => {
+    await check('Astrofolio opens public, follows the verified saved sign and returns to the public one on revocation', async () => {
       const { context } = await newContext();
       const page = await context.newPage();
       let resume;
@@ -218,18 +218,23 @@ try {
           await route.continue();
         });
         await page.goto(`${base}/astrofolio/`, { waitUntil: 'commit' });
-        const edition = page.locator('#edition');
-        await edition.locator('button[aria-pressed="true"]').waitFor();
+        // The Cup, the bag and the record all stand on the same sign.
+        const onSign = (sign) => page.waitForFunction((slug) => (
+          document.getElementById(`sign-${slug}`)?.getAttribute('aria-pressed') === 'true'
+            && document.querySelector('.campaign-bag:not(.campaign-bag--static)')?.getAttribute('data-campaign-bag') === slug
+        ), sign);
+        await onSign('sagittarius');
         assert.equal(await page.evaluate(() => window.zodiacsProfileAccess.canRead()), false);
-        assert.equal(await edition.getAttribute('data-edition'), 'sagittarius');
+        assert.equal(await page.locator('#the-twelve .rows li.mine').count(), 0, 'the season sign is never called the visitor\'s own');
         resume();
         await waitGrant(page, 'account');
-        await page.waitForSelector('#edition[data-edition="scorpio"] button[aria-pressed="true"]');
-        assert.equal(await page.locator('#campaign-runway-title').textContent(), 'All twelve, starting with Scorpio.');
+        await onSign('scorpio');
+        assert.equal(await page.locator('#the-twelve .rows li.mine b').textContent(), 'Scorpio');
+        assert.equal(new URL(page.url()).search, '', 'a saved sign never reaches the address');
         await page.evaluate(() => window.dispatchEvent(new Event('zodiacs:profile-lease-revoke')));
-        await page.waitForSelector('#edition[data-edition="sagittarius"] button[aria-pressed="true"]');
-        assert.equal(await page.locator('#campaign-runway-title').textContent(), 'All twelve, starting with Sagittarius.');
-        assert.equal(await edition.locator('[data-edition-story="scorpio"] [data-edition-tag]').textContent(), '');
+        await onSign('sagittarius');
+        assert.equal(await page.locator('#the-twelve .rows li.mine').count(), 0);
+        assert.doesNotMatch(await page.locator('#your-stand .who').textContent(), /Scorpio/u);
       } finally {
         resume();
         await context.close();

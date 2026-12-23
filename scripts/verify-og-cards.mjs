@@ -56,6 +56,9 @@ import {
   SIGN_PAINTING_ART_CARDS_MAX_TOTAL_BYTES,
   SIGN_PAINTING_PAIR_ART_CARD_DIR,
   SIGN_PAINTING_PAIR_ART_CARDS_MAX_TOTAL_BYTES,
+  YEAR_MOMENT_ART_CARD_DIR,
+  YEAR_MOMENT_ART_CARDS,
+  YEAR_MOMENT_ART_CARDS_MAX_TOTAL_BYTES,
 } from '../src/lib/og-art-cards.mjs';
 import { readEventsPublication } from './lib/events-publications.mjs';
 
@@ -293,6 +296,8 @@ await validatePng(wingCard, { unique: false, base: wingOut, label: `historical v
 // pair cards on the earlier sign paintings, kept for links already shared;
 // the pages show the orbit cards in v11, checked below.
 const ART_FAMILIES = [
+  // Each sign's 2027 horoscope card, naming its biggest moment of the year.
+  { label: '2027 horoscope', dir: YEAR_MOMENT_ART_CARD_DIR, cards: YEAR_MOMENT_ART_CARDS, ceiling: YEAR_MOMENT_ART_CARDS_MAX_TOTAL_BYTES, bytes: 0 },
   { label: 'orbit pair', dir: ORBIT_PAIR_DIR, cards: PAIR_ART_CARDS, ceiling: ORBIT_PAIR_MAX_TOTAL_BYTES, bytes: 0 },
   { label: 'earlier sign pair', dir: PAIR_ART_CARD_DIR, cards: REPLACED_PAIR_ART_CARDS, ceiling: PAIR_ART_CARDS_MAX_TOTAL_BYTES, bytes: 0 },
   { label: 'cusp birthday', dir: BIRTHDAY_ART_CARD_DIR, cards: [...BIRTHDAY_ART_CARDS, ...REPLACED_BIRTHDAY_ART_CARDS], ceiling: BIRTHDAY_ART_CARDS_MAX_TOTAL_BYTES, bytes: 0 },
@@ -347,6 +352,7 @@ try {
   };
   await walk(resolve(root, `public${ART_CARD_DIR}`), ART_CARD_DIR);
   await walk(resolve(root, `public${ORBIT_PAIR_DIR}`), ORBIT_PAIR_DIR);
+  await walk(resolve(root, `public${YEAR_MOMENT_ART_CARD_DIR}`), YEAR_MOMENT_ART_CARD_DIR);
   const expectedArt = [...priorGuides, ...ART_CARDS, ...replacedPageCards, ...localizedCards, ...familyCards];
   if (JSON.stringify(artFiles.sort()) !== JSON.stringify(expectedArt.sort())) {
     failures.push(`${ART_CARD_DIR}: expected exactly the ${expectedArt.length} art cards; found ${artFiles.length} files`);
