@@ -14,6 +14,9 @@ export const monthName = (month) =>
 export const dayName = (time) =>
   new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' });
 
+/** The day a price was read, on the visitor's own calendar, as the buy bar says it. A close belongs to a UTC day. */
+export const readDay = (time) => new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' });
+
 const moveMonth = (month, by) => {
   const [year, number] = month.split('-').map(Number);
   return new Date(Date.UTC(year, number - 1 + by, 1)).toISOString().slice(0, 7);

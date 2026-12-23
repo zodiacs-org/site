@@ -553,7 +553,7 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
       await vi.waitFor(() => expect(page.market().status).not.toBe('loading'));
       const first = { quotes: page.market().quotes, after: Date.now() - opened };
       await vi.waitFor(() => expect(page.market().refreshing).toBe(false), { timeout: 10_000 });
-      return { asked, first, read: page.market() };
+      return { asked, first, page, read: page.market() };
     }
     const never = (signal) => new Promise((_resolve, reject) => { signal.addEventListener('abort', () => reject(signal.reason)); });
     const answer = (data) => ({ ok: true, json: async () => ({ data }) });
@@ -568,8 +568,26 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
       for (const sign of GAPS) {
         expect({ ...batch.quotes[sign] }, sign).toEqual({
           priceUsd: 0.0000267015925444648, priceChange24h: '-0.686', marketCap: 26695.92, buys24h: 2,
+          readAt: expect.any(String), kept: false,
         });
       }
+    });
+
+    it('keeps its own time through a refused refresh, and the prices beside it stay live', async () => {
+      let refused = false;
+      const { page, read: before } = await market({ dex: present, gecko: (pools) => (refused ? { ok: false } : answer(pools)) });
+      refused = true;
+      const after = await page.refreshMarket();
+      expect(Date.parse(after.observedAt) - Date.parse(before.observedAt)).toBeGreaterThan(120_000);
+      expect(after.stale).toBe(false);
+      page.selectBag('leo');
+      expect(after.quotes.leo).toMatchObject({ kept: true, readAt: before.quotes.leo.readAt });
+      expect(page.bagPrice(after)).toEqual(['$0.0000267', expect.stringMatching(/^(at \d\d:\d\d|\d+ Dec)$/u)]);
+      page.selectBag('aries');
+      expect(page.bagPrice(after)).toEqual(['$0.00003', '+1.50%']);
+      refused = false;
+      page.selectBag('leo');
+      expect(page.bagPrice(await page.refreshMarket())).toEqual(['$0.0000267', '-0.69%']);
     });
 
     it('is not asked about when DexScreener lists all twelve', async () => {

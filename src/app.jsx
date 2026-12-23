@@ -1485,15 +1485,13 @@
           .filter(([, read]) => read && read.at > asked - GECKO_KEEP_MS);
         const kept = reads.filter(([, read]) => read.at < asked);
         if (reads.length === 0 || (result.status !== 'ok' && kept.length === reads.length)) return result;
-        // One time stands for every price on the page, so it is the oldest one.
-        const observedAt = Math.min(Date.parse(result.observedAt ?? '') || asked, ...reads.map(([, read]) => read.at));
-        return {
-          ...result,
-          status: 'ok',
-          quotes: { ...result.quotes, ...Object.fromEntries(reads.map(([sign, read]) => [sign, read.quote])) },
-          observedAt: new Date(observedAt).toISOString(),
-          stale: kept.length > 0,
-        };
+        // Each of these quotes carries its own time, and `kept` when it is from
+        // an earlier read: a kept price never dates the fresh ones beside it.
+        const quotes = { ...result.quotes };
+        for (const [sign, read] of reads) {
+          quotes[sign] = { ...read.quote, readAt: new Date(read.at).toISOString(), kept: read.at < asked };
+        }
+        return { ...result, status: 'ok', quotes, observedAt: result.observedAt ?? new Date(asked).toISOString() };
       });
     }
 
@@ -1517,7 +1515,7 @@
         load(show).then((result) => {
           if (cancelled) return;
           setState((current) => result.status === 'ok'
-            ? { ...result, refreshing: false, stale: Boolean(result.stale) }
+            ? { ...result, refreshing: false, stale: false }
             : current.status === 'ok'
               ? { ...current, refreshing: false, stale: true }
               : result);
@@ -5366,8 +5364,8 @@
               {quote ? (
                 <>
                   <span>{formatPriceUsd(quote.priceUsd)}</span>
-                  {batch.stale
-                    ? <span>{readWhen(batch.observedAt)}</span>
+                  {batch.stale || quote.kept
+                    ? <span>{readWhen(quote.readAt ?? batch.observedAt)}</span>
                     : change !== null && <span className={`campaign-bag__move is-${direction}`}>{formatPercent(change)}</span>}
                 </>
               ) : recorded ? (
