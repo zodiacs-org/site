@@ -60,7 +60,7 @@ export function mountTable(root, { cup, quotes, onPick }) {
       values: () => SIGNS.map((_, i) => quotes.of(i).cap),
       format: (value) => `$${formatCount(value)}`,
       aside: (i) => movement(quotes.of(i).change),
-      note: () => `What all of each token is worth.${wide.matches ? ' Grey is the 24-hour price change.' : ''} ${reading()}${gaps() ? ` A sign with no trade in a day keeps its close from ${dayName(cup.scoredTo)}.` : ''} <a href="/registry/technical/#market-transparency">How ranking works</a>`,
+      note: () => `What all of each token is worth.${wide.matches ? ' Grey is the 24-hour price change.' : ''} ${reading()}${gaps() ? ` A sign with no live price keeps its close from ${dayName(cup.scoredTo)}.` : ''} <a href="/registry/technical/#market-transparency">How ranking works</a>`,
       next: MARKET,
     },
     buys: {
@@ -68,8 +68,6 @@ export function mountTable(root, { cup, quotes, onPick }) {
       values: () => SIGNS.map((_, i) => quotes.of(i).buys),
       format: formatCount,
       aside: () => '',
-      // A sign missing from a read that arrived had no buys; without a read nobody knows.
-      missing: () => (quotes.market().at ? 'none seen' : 'not read'),
       note: () => `Purchases in the last 24 hours in each token’s main market. ${reading()}`,
       next: MARKET,
     },
@@ -124,7 +122,7 @@ export function mountTable(root, { cup, quotes, onPick }) {
     items.forEach((item, i) => {
       const value = values[i];
       $('.r', item).textContent = value === null ? '' : placeOf(known, i);
-      $('.val', item).textContent = value === null ? view.missing?.() ?? 'not read' : view.format(value);
+      $('.val', item).textContent = value === null ? 'not read' : view.format(value);
       $('.day', item).textContent = value === null ? '' : view.aside(i);
       item.style.setProperty('--w', `${((value ?? 0) / top) * 100}%`);
       item.classList.toggle('unread', value === null);

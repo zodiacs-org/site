@@ -68,6 +68,7 @@ await withPreview({ port: 8787 }, async baseURL => {
         const context = await browser.newContext({ viewport: { width, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
         // No authentication, emails, purchases, or backend mutations.
         await context.route('https://*.supabase.co/**', route => route.abort());
+        await context.route('https://api.geckoterminal.com/**', route => route.fulfill({ status: 503, body: 'Fixture unavailable' }));
         let state = 'unavailable';
         let release = [];
         await context.route('https://api.dexscreener.com/**', async route => {
@@ -170,7 +171,7 @@ await withPreview({ port: 8787 }, async baseURL => {
       for (const reducedMotion of ['no-preference', 'reduce']) {
         const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion, serviceWorkers: 'block' });
         await context.route('https://*.supabase.co/**', route => route.abort());
-        await context.route('https://api.dexscreener.com/**', route => route.fulfill({ status: 503, body: 'Fixture unavailable' }));
+        await context.route(/^https:\/\/api\.(?:dexscreener|geckoterminal)\.com\//, route => route.fulfill({ status: 503, body: 'Fixture unavailable' }));
         const page = await context.newPage();
         await page.goto(`${baseURL}/astrofolio/?sign=leo`, { waitUntil: 'load' });
         // The first screen is the film: no purchase bar, and the Guide
