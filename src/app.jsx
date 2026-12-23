@@ -1291,26 +1291,22 @@
     const MARKET_REFRESH_MS = 120_000;
     let twelveQuotesResult = null;
     let twelveQuotesRequest = null;
-    function fetchWithin(url, ms) {
+    // The answer's JSON, or null when it is refused, unreadable or late. The
+    // deadline covers the body too: an answer can start and then stall.
+    function fetchJsonWithin(url, ms) {
       // Composed by hand — AbortSignal.timeout is still missing from Safari 15.
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), ms);
-      return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer));
+      return fetch(url, { signal: controller.signal })
+        .then((response) => (response.ok ? response.json() : null))
+        .catch(() => null)
+        .finally(() => clearTimeout(timer));
     }
     function fetchDexPairsWithin(url) {
-      return fetchWithin(url, MARKET_DEADLINE_MS)
-        .then(async (response) => {
-          if (!response.ok) return [];
-          let payload;
-          try {
-            payload = await response.json();
-          } catch {
-            return [];
-          }
-          const pairs = Array.isArray(payload) ? payload : payload?.pairs;
-          return Array.isArray(pairs) ? pairs : [];
-        })
-        .catch(() => []);
+      return fetchJsonWithin(url, MARKET_DEADLINE_MS).then((payload) => {
+        const pairs = Array.isArray(payload) ? payload : payload?.pairs;
+        return Array.isArray(pairs) ? pairs : [];
+      });
     }
     function isPinnedPairForSign(pair, sign) {
       const config = ZODIAC_MARKET_PAIRS[sign?.asset?.sign];
@@ -1443,6 +1439,10 @@
     // the missing signs, in one request, for the same pool of record.
     const GECKO_POOLS_URL = 'https://api.geckoterminal.com/api/v2/networks/solana/pools/multi/';
     const GECKO_DEADLINE_MS = 4000;
+    // When a refresh is refused, the last read stands for this long, marked as
+    // not live, before the sign goes back to its recorded close.
+    const GECKO_KEEP_MS = 600_000;
+    const geckoReads = new Map();
     function isPinnedGeckoPoolForSign(pool, sign) {
       const mint = sign?.representations?.solana?.address;
       return Boolean(
@@ -1452,39 +1452,47 @@
         && pool?.relationships?.quote_token?.data?.id === `solana_${SOLANA_WRAPPED_SOL_MINT}`
       );
     }
-    function loadGeckoQuotes(signs) {
+    async function readGeckoPools(signs) {
       const pools = signs.map((sign) => ZODIAC_MARKET_PAIRS[sign.asset.sign]?.pairId).filter(Boolean);
-      return fetchWithin(`${GECKO_POOLS_URL}${pools.join(',')}`, GECKO_DEADLINE_MS)
-        .then((response) => (response.ok ? response.json() : null))
-        .catch(() => null)
-        .then((payload) => {
-          const rows = Array.isArray(payload?.data) ? payload.data : [];
-          const quotes = {};
-          for (const sign of signs) {
-            const read = rows.find((pool) => isPinnedGeckoPoolForSign(pool, sign))?.attributes;
-            const priceUsd = toFiniteNumber(read?.base_token_price_usd);
-            if (!(priceUsd > 0)) continue;
-            quotes[sign.asset.sign] = {
-              priceUsd,
-              priceChange24h: read.price_change_percentage?.h24,
-              marketCap: toNonNegativeNumber(read.market_cap_usd),
-              buys24h: toNonNegativeNumber(read.transactions?.h24?.buys),
-            };
-          }
-          return quotes;
+      const payload = await fetchJsonWithin(`${GECKO_POOLS_URL}${pools.join(',')}`, GECKO_DEADLINE_MS);
+      const rows = Array.isArray(payload?.data) ? payload.data : [];
+      for (const sign of signs) {
+        const pool = rows.find((row) => isPinnedGeckoPoolForSign(row, sign))?.attributes;
+        const priceUsd = toFiniteNumber(pool?.base_token_price_usd);
+        if (!(priceUsd > 0)) continue;
+        geckoReads.set(sign.asset.sign, {
+          at: Date.now(),
+          quote: {
+            priceUsd,
+            priceChange24h: pool.price_change_percentage?.h24,
+            marketCap: toNonNegativeNumber(pool.market_cap_usd),
+            buys24h: toNonNegativeNumber(pool.transactions?.h24?.buys),
+          },
         });
+      }
     }
-    function loadAstrofolioQuotes() {
+    // `show` takes DexScreener's prices at once, so a slow GeckoTerminal never
+    // holds them back.
+    function loadAstrofolioQuotes(show) {
       return loadTwelveMarketQuotes().then(async (result) => {
         const missing = SIGNS.filter((sign) => !(toFiniteNumber(result.quotes?.[sign.asset.sign]?.priceUsd) > 0));
         if (missing.length === 0) return result;
-        const found = await loadGeckoQuotes(missing);
-        if (Object.keys(found).length === 0) return result;
+        show(result);
+        const asked = Date.now();
+        await readGeckoPools(missing);
+        const reads = missing
+          .map((sign) => [sign.asset.sign, geckoReads.get(sign.asset.sign)])
+          .filter(([, read]) => read && read.at > asked - GECKO_KEEP_MS);
+        const kept = reads.filter(([, read]) => read.at < asked);
+        if (reads.length === 0 || (result.status !== 'ok' && kept.length === reads.length)) return result;
+        // One time stands for every price on the page, so it is the oldest one.
+        const observedAt = Math.min(Date.parse(result.observedAt ?? '') || asked, ...reads.map(([, read]) => read.at));
         return {
           ...result,
           status: 'ok',
-          quotes: { ...result.quotes, ...found },
-          observedAt: result.observedAt ?? new Date().toISOString(),
+          quotes: { ...result.quotes, ...Object.fromEntries(reads.map(([sign, read]) => [sign, read.quote])) },
+          observedAt: new Date(observedAt).toISOString(),
+          stale: kept.length > 0,
         };
       });
     }
@@ -1499,10 +1507,17 @@
         setState((current) => current.status === 'ok'
           ? { ...current, refreshing: true }
           : { status: 'loading' });
-        load().then((result) => {
+        // A first answer fills an empty page. A page that already has prices
+        // waits for the whole one.
+        const show = (first) => setState((current) => (
+          cancelled || first.status !== 'ok' || current.status === 'ok'
+            ? current
+            : { ...first, refreshing: true, stale: false }
+        ));
+        load(show).then((result) => {
           if (cancelled) return;
           setState((current) => result.status === 'ok'
-            ? { ...result, refreshing: false, stale: false }
+            ? { ...result, refreshing: false, stale: Boolean(result.stale) }
             : current.status === 'ok'
               ? { ...current, refreshing: false, stale: true }
               : result);

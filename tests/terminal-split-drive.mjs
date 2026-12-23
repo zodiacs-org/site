@@ -978,6 +978,7 @@ try {
     const gaps = ['leo', 'virgo'];
     const listed = (pair) => !gaps.some((sign) => pair.pairAddress === EXCHANGE_POOLS[sign]);
     const filled = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
+    await filled.clock.install();
     await installNetworkHarness(filled);
     await filled.route('https://api.dexscreener.com/**', (route) => {
       const url = route.request().url();
@@ -986,9 +987,10 @@ try {
         : route.fulfill({ json: [] });
     });
     const asked = [];
+    let refused = false;
     await filled.route('https://api.geckoterminal.com/**', (route) => {
       asked.push(route.request().url());
-      return route.fulfill({ json: geckoPoolsPayload(route.request().url()) });
+      return refused ? route.fulfill({ status: 429, json: {} }) : route.fulfill({ json: geckoPoolsPayload(route.request().url()) });
     });
     const filledPage = await filled.newPage();
     const filledErrors = watchErrors(filledPage, 'Astrofolio with two signs left out');
@@ -1005,8 +1007,19 @@ try {
     assert.ok(buys.every(([, value]) => /^\d/u.test(value)), `every sign has a count (${JSON.stringify(buys)})`);
     assert.equal(asked.length, 1, 'the missing signs are read in one request');
     assert.deepEqual(new URL(asked[0]).pathname.split('/').at(-1).split(','), gaps.map((sign) => EXCHANGE_POOLS[sign]));
-    assert.deepEqual(filledErrors, []);
     if (OUT) await filledPage.locator('#your-stand').screenshot({ path: `${OUT}/astrofolio-390-filled-prices.png` });
+    // A refused refresh keeps the last price, no longer called live. After ten
+    // minutes of refusals the sign goes back to its recorded close.
+    refused = true;
+    await filledPage.clock.fastForward(125_000);
+    await filledPage.waitForFunction(() => /Read on \d+ \w+\./u.test(document.querySelector('#your-stand .price')?.textContent ?? ''));
+    assert.match(await filledPage.locator('#your-stand .price b').innerText(), /^\$0\.0000267$/u);
+    assert.match(await filledPage.locator('#cup-panel ~ .under .note').innerText(), /Last read at \d\d:\d\d\./u);
+    await filledPage.clock.fastForward(600_000);
+    await filledPage.waitForFunction(() => /Closing price on \d+ \w+\./u.test(document.querySelector('#your-stand .price')?.textContent ?? ''));
+    assert.match(await filledPage.locator('#your-stand .asof').textContent(), /^Live prices\. Leo and Virgo show their close on \d+ \w+\.$/u);
+    assert.equal(asked.length, 3, 'each refresh asks once');
+    assert.deepEqual(filledErrors, []);
     await filled.close();
 
     const reduced = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });

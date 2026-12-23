@@ -537,21 +537,25 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
       });
       const asked = [];
       const { page } = await openAstrofolio({
-        fetch: async (url) => {
+        fetch: async (url, { signal } = {}) => {
           if (url.startsWith('https://api.dexscreener.com/')) {
             return { ok: dex.length > 0, json: async () => dex.map(pair) };
           }
           if (url.startsWith('https://api.geckoterminal.com/')) {
             const pools = new URL(url).pathname.split('/').at(-1).split(',');
             asked.push(url);
-            return gecko(pools.map((id) => pool(SIGNS.find((sign) => EXCHANGE_POOLS[sign] === id))));
+            return gecko(pools.map((id) => pool(SIGNS.find((sign) => EXCHANGE_POOLS[sign] === id))), signal);
           }
           return new Promise(() => {});
         },
       });
+      const opened = Date.now();
       await vi.waitFor(() => expect(page.market().status).not.toBe('loading'));
-      return { asked, read: page.market() };
+      const first = { quotes: page.market().quotes, after: Date.now() - opened };
+      await vi.waitFor(() => expect(page.market().refreshing).toBe(false), { timeout: 10_000 });
+      return { asked, first, read: page.market() };
     }
+    const never = (signal) => new Promise((_resolve, reject) => { signal.addEventListener('abort', () => reject(signal.reason)); });
     const answer = (data) => ({ ok: true, json: async () => ({ data }) });
     const present = SIGNS.filter((sign) => !GAPS.includes(sign));
 
@@ -580,6 +584,19 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
       expect(batch.status).toBe('ok');
       expect(Date.parse(batch.observedAt)).toBeGreaterThan(0);
       expect(SIGNS.every((sign) => batch.quotes[sign].buys24h === 2)).toBe(true);
+    });
+
+    it.each([
+      ['does not answer', (_pools, signal) => never(signal)],
+      ['starts an answer and stalls', (_pools, signal) => ({ ok: true, json: () => never(signal) })],
+    ])('never waits: the other prices show at once when GeckoTerminal %s', async (_case, gecko) => {
+      const { first, read: batch } = await market({ dex: present, gecko });
+      expect(first.after).toBeLessThan(1000);
+      for (const sign of present) expect(first.quotes[sign].priceUsd, sign).toBe('0.00003');
+      for (const sign of GAPS) expect(first.quotes[sign], sign).toBeNull();
+      // The request ends by itself, so the next refresh is on its way.
+      expect(batch.status).toBe('ok');
+      for (const sign of GAPS) expect(batch.quotes[sign], sign).toBeNull();
     });
 
     it.each([
