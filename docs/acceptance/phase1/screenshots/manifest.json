@@ -6,7 +6,7 @@
     "script": "tests/phase1-acceptance-drive.mjs",
     "contractVersion": 4
   },
-  "capturedAt": "2026-12-23T12:08:12.989Z",
+  "capturedAt": "2026-12-23T14:20:32.579Z",
   "browser": "Chromium 158.0.8127.88",
   "dailyDate": "2026-12-23",
   "publicationCanonicalSha256": "11a410df73022d4551a9aa274f919171ef67bca63396ece712228f79df34992b",
@@ -19,7 +19,7 @@
   },
   "buildReceipt": {
     "schema": "zodiacs.phase1-build-receipt.v1",
-    "builtAt": "2026-12-23T12:07:14.444Z",
+    "builtAt": "2026-12-23T14:16:38.902Z",
     "templateSourceSha256": "652c7da5bc32c5bbfaa86ae2e6fed2f2218579dfc735799cce0384b214d52d3f",
     "dailyDate": "2026-12-23",
     "publicationCanonicalSha256": "11a410df73022d4551a9aa274f919171ef67bca63396ece712228f79df34992b",
