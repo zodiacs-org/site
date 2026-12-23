@@ -33020,9 +33020,13 @@ function passagesOn(window, sign4, focus, date3) {
 function repeatsDayBefore(window, sign4, date3, first2) {
   return passagesOn(window, sign4, "love", addDays(date3, -1))?.[0] === first2;
 }
+function namesOwnMoon(window, sign4, date3) {
+  const edition = window.editions.find((entry) => entry.anchorDate === date3);
+  return edition?.signs[sign4]?.career.passages.some((passage) => passage.evidenceRefs.includes(`fact:${date3}:body:moon:1200z`)) ?? false;
+}
 function distinctDailyReading(window, sign4, focus, date3, paragraphs) {
   if (focus === "career") {
-    const moon = careerMoonSentence(window, sign4, date3);
+    const moon = namesOwnMoon(window, sign4, date3) ? null : careerMoonSentence(window, sign4, date3);
     return moon ? [...paragraphs, { text: moon }] : [...paragraphs];
   }
   if (focus === "love" && paragraphs.length && repeatsDayBefore(window, sign4, date3, paragraphs[0].text)) {

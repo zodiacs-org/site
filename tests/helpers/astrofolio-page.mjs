@@ -1,6 +1,7 @@
-// Shallow-render the shipped app, edition and runway together. Mount effects
-// run once so the actual midnight timers and access subscription can refresh
-// the view while selections and the opening anchor retain their state.
+// Shallow-render the shipped app and read what it hands to the Cup, the bag
+// and the thesis. Mount effects run once so the actual midnight timers and
+// access subscription can refresh the view while selections and the opening
+// sign retain their state.
 import { readFile } from 'node:fs/promises';
 import vm from 'node:vm';
 import { expect, onTestFinished, vi } from 'vitest';
@@ -22,22 +23,20 @@ function findElement(tree, predicate) {
   return null;
 }
 
-function mountEdition(bundle, window, document) {
+function mountPage(bundle, window, document) {
   const state = [];
   const effects = [];
   const cleanup = [];
-  let slot, root, edition, runway, bag;
+  let slot, root, cup, bag, story;
   let mounted = false;
 
   function render() {
     slot = 0;
     const tree = root();
     const component = (name) => findElement(tree, (el) => el.type.name === name);
-    const story = component('CampaignEdition');
-    const looks = component('CampaignRunway');
-    edition = story.type(story.props);
-    runway = looks.type(looks.props);
+    cup = component('CampaignCup');
     bag = component('CampaignBag');
+    story = component('ConsumerStory');
   }
 
   vm.runInNewContext(bundle, {
@@ -75,20 +74,15 @@ function mountEdition(bundle, window, document) {
 
   return {
     render,
-    active: () => edition.props['data-edition'],
-    art: () => findElement(edition, (el) => el.type.name === 'EditionArt'),
-    tag(sign) {
-      const story = findElement(edition, (el) => el.props['data-edition-story'] === sign);
-      return findElement(story, (el) => el.props.className === 'edition__tag').props.children;
+    // The one sign the whole page is on: the Cup, the bag and the thesis agree.
+    active() {
+      const signs = [cup, bag, story].map((part) => part.props.sign.asset.sign);
+      expect(new Set(signs).size).toBe(1);
+      return signs[0];
     },
-    order: () => findElement(runway, (el) => el.props.className === 'campaign-runway__track')
-      .props.children.map((look) => look.props.item.asset.sign),
-    selectEdition(sign) {
-      findElement(edition, (el) => el.props['data-edition-sign'] === sign).props.onClick();
-      render();
-    },
-    selectRunway(sign) {
-      findElement(runway, (el) => el.props['data-consumer-sign'] === sign).props.onClick();
+    chosen: () => cup.props.chosen,
+    selectCup(sign) {
+      cup.props.onPick(sign);
       render();
     },
     selectBag(sign) {
@@ -112,7 +106,7 @@ function storage(entries) {
 
 // Load the scripts named by the static HTML and hold the synthetic auth session
 // until the test releases it. The real bootstrap acquires and revokes the grant.
-export async function openEdition({ picked = '', search = '' } = {}) {
+export async function openAstrofolio({ search = '' } = {}) {
   vi.resetModules();
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-12-21T23:59:59Z'));
@@ -135,7 +129,7 @@ export async function openEdition({ picked = '', search = '' } = {}) {
       hasAttribute: (name) => html.match(/<html [^>]+>/u)[0].includes(' ' + name),
       classList: { contains: () => false },
     },
-    getElementById: (id) => id === 'edition' ? { dataset: { editionPicked: picked } } : null,
+    getElementById: () => null,
     querySelector: () => null,
   });
   vi.stubGlobal('window', win);
@@ -165,9 +159,9 @@ export async function openEdition({ picked = '', search = '' } = {}) {
   expect(loadChunk.mock.calls).toEqual([[PROFILE_ACCESS_DEV_ENTRY]]);
   const entry = await loadChunk.mock.results[0].value;
   const asset = html.match(/<script defer src="(\/assets\/app\.js)\?[^"]+"><\/script>/u)[1];
-  page = mountEdition(await readFile(new URL('../../public' + asset, import.meta.url), 'utf8'), win, doc);
+  page = mountPage(await readFile(new URL('../../public' + asset, import.meta.url), 'utf8'), win, doc);
   return {
-    page, local, session,
+    page, local, session, search: () => win.location.search,
     canRead: () => win.zodiacsProfileAccess.canRead(),
     async grant() {
       verify({ user: { id: accountId } });

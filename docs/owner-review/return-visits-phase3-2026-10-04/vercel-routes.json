@@ -1,7 +1,7 @@
 {
   "recorded": "2026-10-06",
-  "how": "Current header sources and compute rewrites compiled with the official Vercel CLI 50.35.0 routing-utils getTransformedRoutes implementation used by vercel build, on Node 22.23.2. Historical Astro platformHeaders are retained from the unchanged September 29 build receipt via the October 3 routing receipt. The OpenAI domain challenge receives plain text and no-store only on its exact path; no compute route gains calendar caching. On 2026-11-18 the 45 header sources for the 15 owner-authorized protected living profiles were added in the same three shapes the official compiler produced for the 2026-08-16 protected profiles (exact page, asset prefix, share card). On 2026-11-28 the /robots.txt source (one day of Cache-Control for crawlers) was added after the OpenAI domain challenge, its src written by the repository port scripts/lib/vercel-source-pattern.mjs in the exact-path shape the official compiler produced for /feeds/events.json, and not recompiled with the Vercel CLI. On 2026-12-07 the /assets/og/v8/home-20261207.jpg source (the homepage share card, cached as immutable for a year) was added after /assets/og/v8/home-20261019.jpg, its src written by the repository port scripts/lib/vercel-source-pattern.mjs in the exact-path shape the official compiler produced for /feeds/events.json, and not recompiled with the Vercel CLI. On 2026-12-10 the /assets/og/v8/home-20261210.jpg source (the homepage share card cut from the v6 hero poster, cached as immutable for a year) was added after /assets/og/v8/home-20261207.jpg in the same way, its src written by the repository port scripts/lib/vercel-source-pattern.mjs, and not recompiled with the Vercel CLI; the same day the four localized homepage cards on the v6 poster, /assets/og/v8/{es,fr,it,pt}/home-20261210.jpg, were added after it, one source each, in the same way. The five dated Vespro homepage preview paths were added on 2026-12-14 with scripts/lib/vercel-source-pattern.mjs in the same exact-path form. On 2026-12-16 the /((?!embed/).*) source (X-Frame-Options: DENY, moved out of /(.*) so the framed /embed/ widgets send none) was added after /(.*), and the /auth/callback/(.*) source (private, no-store for the sign-in callback) after /c/(.*), their src written by the repository port scripts/lib/vercel-source-pattern.mjs, and not recompiled with the Vercel CLI.",
-  "vercelConfigSha256": "2dc0d0658b5648af372fcf05acfdb12006be891504956345724480a8a7b5cc3a",
+  "how": "Current header sources and compute rewrites compiled with the official Vercel CLI 50.35.0 routing-utils getTransformedRoutes implementation used by vercel build, on Node 22.23.2. Historical Astro platformHeaders are retained from the unchanged September 29 build receipt via the October 3 routing receipt. The OpenAI domain challenge receives plain text and no-store only on its exact path; no compute route gains calendar caching. On 2026-11-18 the 45 header sources for the 15 owner-authorized protected living profiles were added in the same three shapes the official compiler produced for the 2026-08-16 protected profiles (exact page, asset prefix, share card). On 2026-11-28 the /robots.txt source (one day of Cache-Control for crawlers) was added after the OpenAI domain challenge, its src written by the repository port scripts/lib/vercel-source-pattern.mjs in the exact-path shape the official compiler produced for /feeds/events.json, and not recompiled with the Vercel CLI. On 2026-12-07 the /assets/og/v8/home-20261207.jpg source (the homepage share card, cached as immutable for a year) was added after /assets/og/v8/home-20261019.jpg, its src written by the repository port scripts/lib/vercel-source-pattern.mjs in the exact-path shape the official compiler produced for /feeds/events.json, and not recompiled with the Vercel CLI. On 2026-12-10 the /assets/og/v8/home-20261210.jpg source (the homepage share card cut from the v6 hero poster, cached as immutable for a year) was added after /assets/og/v8/home-20261207.jpg in the same way, its src written by the repository port scripts/lib/vercel-source-pattern.mjs, and not recompiled with the Vercel CLI; the same day the four localized homepage cards on the v6 poster, /assets/og/v8/{es,fr,it,pt}/home-20261210.jpg, were added after it, one source each, in the same way. The five dated Vespro homepage preview paths were added on 2026-12-14 with scripts/lib/vercel-source-pattern.mjs in the same exact-path form. On 2026-12-16 the /((?!embed/).*) source (X-Frame-Options: DENY, moved out of /(.*) so the framed /embed/ widgets send none) was added after /(.*), and the /auth/callback/(.*) source (private, no-store for the sign-in callback) after /c/(.*), their src written by the repository port scripts/lib/vercel-source-pattern.mjs, and not recompiled with the Vercel CLI. On 2026-12-23 the /assets/data/zodiac-cup.v1.json source (public, max-age=0, must-revalidate, as the market history) was added after /assets/data/registry-market-history.v1.json, followed by /assets/zodiac-cup.js and /assets/zodiac-cup.css (the same caching) and /assets/zodiac-cup/v1/(.*) (one year, immutable, as the zodiac icons), their src written by the repository port scripts/lib/vercel-source-pattern.mjs, and not recompiled with the Vercel CLI.",
+  "vercelConfigSha256": "7f5b96a7ec25ef3387c3d56178895eab3564636d6792500d7cadab614c5a9b9f",
   "platformHeaders": [
     {
       "src": "^/assets/(.*)$",
@@ -364,6 +364,22 @@
     {
       "source": "/assets/data/registry-market-history.v1.json",
       "src": "^/assets/data/registry-market-history\\.v1\\.json$"
+    },
+    {
+      "source": "/assets/data/zodiac-cup.v1.json",
+      "src": "^/assets/data/zodiac-cup\\.v1\\.json$"
+    },
+    {
+      "source": "/assets/zodiac-cup.js",
+      "src": "^/assets/zodiac-cup\\.js$"
+    },
+    {
+      "source": "/assets/zodiac-cup.css",
+      "src": "^/assets/zodiac-cup\\.css$"
+    },
+    {
+      "source": "/assets/zodiac-cup/v1/(.*)",
+      "src": "^/assets/zodiac-cup/v1(?:/(.*))$"
     },
     {
       "source": "/assets/gallery.js",
