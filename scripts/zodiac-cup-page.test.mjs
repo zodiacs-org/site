@@ -14,7 +14,7 @@ import {
 } from '../src/zodiac-cup/record.mjs';
 import { boast, stake } from '../src/zodiac-cup/boast.mjs';
 import { MEDIA, SIGNS } from '../src/zodiac-cup/signs.mjs';
-import { CUP_SIGNS, addDay, dayAfter } from './zodiac-cup-lib.mjs';
+import { CUP_SIGNS, addDay, dayAfter, openCup } from './zodiac-cup-lib.mjs';
 import {
   CUP_RECORD_REGION, CUP_REGION, recordIn, regionOf, renderCupRecord, renderStaticCup, stampZodiacCup,
 } from './zodiac-cup-page.mjs';
@@ -41,9 +41,10 @@ describe('what a sign can be proud of', () => {
 });
 
 describe('where the race stands', () => {
-  /** The real record carried forward to `date`, every price still but one, so the scores are known. */
+  // An invented cup from 1 November. Never the live record: the daily job adds to that, and a test that expects a date would fail once it is past.
+  const opened = openCup({ month: '2026-11', opening: Array(12).fill(1), firstOfficialMonth: '2027-01' });
   const played = (date) => {
-    let cup = record;
+    let cup = opened;
     while (cup.scoredTo < date) {
       const day = dayAfter(cup.scoredTo);
       const last = cup.days.at(-1)?.closes ?? cup.opening;
