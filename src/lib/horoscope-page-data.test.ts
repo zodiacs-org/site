@@ -287,6 +287,49 @@ describe('horoscope page sky strip', () => {
     expect(row?.value).toMatch(/^\d{1,2}°\d{2}′$/u);
   });
 
+  // Editions by hand, one paragraph for each list of planets, so these hold whichever day is committed.
+  const position = (body: string, sign: string, degree: number): HoroscopeEvidenceReceipt => ({
+    id: `fixture:2027-01-02:position:${body.toLowerCase()}`,
+    kind: 'body-position',
+    sourceId: 'fixture',
+    label: `${body} at 12:00 UTC`,
+    at: '2027-01-02T12:00:00.000Z',
+    body,
+    sign,
+    degree,
+  });
+  const readingCiting = (surface: 'love' | 'career', paragraphs: HoroscopeEvidenceReceipt[][]) => pageReadingFromProgram({
+    ...program,
+    anchorDate: '2027-01-02',
+    evidence: paragraphs.flat(),
+    signs: program.signs.map((entry) => (entry.sign === 'aries' ? {
+      ...entry,
+      readings: {
+        ...entry.readings,
+        [surface]: {
+          ...entry.readings[surface],
+          status: 'publishable',
+          period: { from: '2027-01-02', through: '2027-01-02', utcBasis: true },
+          passages: paragraphs.map((receipts, index) => ({ text: `Fixture passage ${index + 1}.`, evidenceRefs: receipts.map(({ id }) => id) })),
+        },
+      },
+    } : entry)),
+  }, 'aries', surface);
+  const [moon, venus, sun, mars] = [position('Moon', 'libra', 20), position('Venus', 'scorpio', 26), position('Sun', 'capricorn', 11.5), position('Mars', 'virgo', 9)];
+
+  it('heads the love reading’s second paragraph by the planet it is about', () => {
+    expect(readingCiting('love', [[moon], [venus]]).sections.map(({ heading }) => heading)).toEqual(['How to connect', 'What helps over time']);
+    // An edition dated before MOON_LED_LINES_FROM has Venus first and the Moon second.
+    expect(readingCiting('love', [[venus], [moon]]).sections.map(({ heading }) => heading)).toEqual(['How to connect', 'What you need emotionally']);
+  });
+
+  it('lists every planet a career reading draws on, the work planet cited beside the Sun included', () => {
+    const planets = (paragraphs: HoroscopeEvidenceReceipt[][]) => readingCiting('career', paragraphs).sky?.map(({ title }) => title);
+    expect(planets([[moon], [sun, mars]])).toEqual(['Moon in Libra', 'Sun in Capricorn', 'Mars in Virgo']);
+    expect(planets([[mars], [sun]])).toEqual(['Mars in Virgo', 'Sun in Capricorn']);
+    expect(readingCiting('career', [[moon], [sun, mars]]).sections.map(({ planet }) => planet?.body)).toEqual(['Moon', 'Sun']);
+  });
+
   it('keeps weekly publication metadata stable until the next Monday edition', () => {
     const reading = pageReadingFromProgram(program, 'aries', 'weekly');
     const weekFrom = program.signs[0].readings.weekly.period.from;

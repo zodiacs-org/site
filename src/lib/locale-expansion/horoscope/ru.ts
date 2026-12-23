@@ -13,7 +13,7 @@
 import { SIGNS, signBySlug, signName } from '../../signs';
 import { planetLabel } from '../../i18n/astrology';
 import { aspectMeaning } from './fresh';
-import { cap, dayMonth, dayMonthYear, pick, utcClock } from './format';
+import { cap, dayMonth, dayMonthYear, loveByPlanet, pick, utcClock, workSky } from './format';
 import type {
   EventFact,
   Fact,
@@ -683,10 +683,10 @@ const LOVE_CLOSE = [
 function love(ctx: PeriodContext): LocalizedPassage[] {
   const s = ctx.sign;
   const used = new Set<string>();
-  return ctx.passages.map(({ facts, index }) => {
+  return loveByPlanet(ctx.passages, (facts, venus) => {
     const h = firstHouse(facts);
     const sentences = facts.map((fact) => factSentence(fact, false, used)).join(' ');
-    if (index === 0) return { text: `${sentences} ${fresh(used, LOVE[h])} ${KIND_LOVE[s]}` };
+    if (venus) return { text: `${sentences} ${fresh(used, LOVE[h])} ${KIND_LOVE[s]}` };
     return { text: `${sentences} Чувства сейчас тянутся к темам ${THEME_GEN[h]}. ${fresh(used, pick(LOVE_CLOSE, idx(s)), LOVE[h])}` };
   });
 }
@@ -702,7 +702,9 @@ function career(ctx: PeriodContext): LocalizedPassage[] {
   const used = new Set<string>();
   return ctx.passages.map(({ facts, index }) => {
     const h = firstHouse(facts);
-    const sentences = facts.map((fact) => factSentence(fact, false, used)).join(' ');
+    // Рядом с Солнцем бывают Меркурий, Марс и Сатурн, все мужского рода.
+    const sentences = workSky(facts, (fact) => factSentence(fact, false, used), (sun, other) =>
+      `Солнце и ${other.retrograde ? 'ретроградный ' : ''}${planet(other.body)} находятся ${inSign(sun.sign)}, ${inHouse(sun.house)}.`);
     if (index === 0) return { text: `${sentences} ${fresh(used, WORK[h], WORK2[h])} ${KIND_WORK[s]}` };
     return { text: `${sentences} Ещё одна сфера, которая требует внимания: ${THEME[h]}. ${fresh(used, WORK2[h], WORK[h])} ${pick(WORK_CLOSE, idx(s))}` };
   });
