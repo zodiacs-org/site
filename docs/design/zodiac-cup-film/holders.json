@@ -1,0 +1,41 @@
+{
+ "readAt": "2026-12-22T16:14:04Z",
+ "signs": {
+  "aries": {
+   "holders": 2410
+  },
+  "taurus": {
+   "holders": 2549
+  },
+  "gemini": {
+   "holders": 3331
+  },
+  "cancer": {
+   "holders": 2468
+  },
+  "leo": {
+   "holders": 2793
+  },
+  "virgo": {
+   "holders": 2422
+  },
+  "libra": {
+   "holders": 6648
+  },
+  "scorpio": {
+   "holders": 2948
+  },
+  "sagittarius": {
+   "holders": 2844
+  },
+  "capricorn": {
+   "holders": 2939
+  },
+  "aquarius": {
+   "holders": 2790
+  },
+  "pisces": {
+   "holders": 2314
+  }
+ }
+}

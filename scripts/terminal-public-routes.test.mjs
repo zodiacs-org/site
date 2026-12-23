@@ -130,7 +130,7 @@ describe('Terminal public-route split', () => {
     expect(feed).toContain("home_page_url: 'https://zodiacs.org/terminal/research/'");
     expect(sitemap).toContain("'/terminal/research/'");
     // Re-dated when Astrofolio opened on the story-first sign edition (ZOD-427).
-    expect(sitemap).toContain("['/astrofolio/', '2026-12-04']");
+    expect(sitemap).toContain("['/astrofolio/', '2026-12-23']");
     expect(sitemap).toContain("['/terminal/', AUDIT_REMEDIATION_LASTMOD]");
     expect(legacyUrls).toContain("{ path: '/astrofolio/', priority: 0.8 }");
     expect(legacyUrls).toContain("{ path: '/terminal/', priority: 0.78 }");
