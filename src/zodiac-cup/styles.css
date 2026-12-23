@@ -733,6 +733,11 @@
     grid-template-columns: repeat(4, minmax(0, 1fr));
     gap: 4px 2px;
   }
+  /* Two rows are kept, out of the space below, so a longer line moves nothing. */
+  .cup .asof {
+    min-height: 2lh;
+    margin-bottom: 4px;
+  }
   .cup .pick button {
     padding-inline: 0;
   }
