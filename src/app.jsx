@@ -1437,7 +1437,59 @@
       twelveQuotesRequest = request.finally(() => { twelveQuotesRequest = null; });
       return twelveQuotesRequest;
     }
-    function useTwelveQuotes(enabled, retryKey = 0) {
+
+    // DexScreener's answer can leave a token out, even on a day it traded.
+    // Astrofolio shows all twelve side by side, so it asks GeckoTerminal about
+    // the missing signs, in one request, for the same pool of record.
+    const GECKO_POOLS_URL = 'https://api.geckoterminal.com/api/v2/networks/solana/pools/multi/';
+    const GECKO_DEADLINE_MS = 4000;
+    function isPinnedGeckoPoolForSign(pool, sign) {
+      const mint = sign?.representations?.solana?.address;
+      return Boolean(
+        mint
+        && pool?.attributes?.address === ZODIAC_MARKET_PAIRS[sign.asset.sign]?.pairId
+        && pool?.relationships?.base_token?.data?.id === `solana_${mint}`
+        && pool?.relationships?.quote_token?.data?.id === `solana_${SOLANA_WRAPPED_SOL_MINT}`
+      );
+    }
+    function loadGeckoQuotes(signs) {
+      const pools = signs.map((sign) => ZODIAC_MARKET_PAIRS[sign.asset.sign]?.pairId).filter(Boolean);
+      return fetchWithin(`${GECKO_POOLS_URL}${pools.join(',')}`, GECKO_DEADLINE_MS)
+        .then((response) => (response.ok ? response.json() : null))
+        .catch(() => null)
+        .then((payload) => {
+          const rows = Array.isArray(payload?.data) ? payload.data : [];
+          const quotes = {};
+          for (const sign of signs) {
+            const read = rows.find((pool) => isPinnedGeckoPoolForSign(pool, sign))?.attributes;
+            const priceUsd = toFiniteNumber(read?.base_token_price_usd);
+            if (!(priceUsd > 0)) continue;
+            quotes[sign.asset.sign] = {
+              priceUsd,
+              priceChange24h: read.price_change_percentage?.h24,
+              marketCap: toNonNegativeNumber(read.market_cap_usd),
+              buys24h: toNonNegativeNumber(read.transactions?.h24?.buys),
+            };
+          }
+          return quotes;
+        });
+    }
+    function loadAstrofolioQuotes() {
+      return loadTwelveMarketQuotes().then(async (result) => {
+        const missing = SIGNS.filter((sign) => !(toFiniteNumber(result.quotes?.[sign.asset.sign]?.priceUsd) > 0));
+        if (missing.length === 0) return result;
+        const found = await loadGeckoQuotes(missing);
+        if (Object.keys(found).length === 0) return result;
+        return {
+          ...result,
+          status: 'ok',
+          quotes: { ...result.quotes, ...found },
+          observedAt: result.observedAt ?? new Date().toISOString(),
+        };
+      });
+    }
+
+    function useTwelveQuotes(enabled, retryKey = 0, load = loadTwelveMarketQuotes) {
       const [state, setState] = useState({ status: 'idle' });
       const [attempt, setAttempt] = useState(0);
       useEffect(() => {
@@ -1447,7 +1499,7 @@
         setState((current) => current.status === 'ok'
           ? { ...current, refreshing: true }
           : { status: 'loading' });
-        loadTwelveMarketQuotes().then((result) => {
+        load().then((result) => {
           if (cancelled) return;
           setState((current) => result.status === 'ok'
             ? { ...result, refreshing: false, stale: false }
@@ -1463,7 +1515,7 @@
           cancelled = true;
           window.clearTimeout(retryTimer);
         };
-      }, [enabled, retryKey, attempt]);
+      }, [enabled, retryKey, load, attempt]);
       return state;
     }
 
@@ -6951,7 +7003,7 @@
       const pickFromCup = useCallback((slug) => pickSign(SIGNS.find((item) => item.asset.sign === slug), 'consumer_cup'), [pickSign]);
       const pickFromBag = useCallback((ticker) => pickSign(SIGNS.find((item) => item.ticker === ticker), 'consumer_bag'), [pickSign]);
       const proMarket = useTwelveQuotes(pro);
-      const consumerMarket = useTwelveQuotes(!technical && !pro);
+      const consumerMarket = useTwelveQuotes(!technical && !pro, 0, loadAstrofolioQuotes);
 
       useEffect(() => {
         if (technical) trackAnalytics('registry_technical_visit');

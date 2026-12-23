@@ -23,7 +23,7 @@ function findElement(tree, predicate) {
   return null;
 }
 
-function mountPage(bundle, window, document) {
+function mountPage(bundle, window, document, fetch) {
   const state = [];
   const effects = [];
   const cleanup = [];
@@ -42,7 +42,7 @@ function mountPage(bundle, window, document) {
   vm.runInNewContext(bundle, {
     window, document, Date, URL, URLSearchParams, AbortController, setTimeout, clearTimeout,
     localStorage: window.localStorage,
-    sessionStorage: window.sessionStorage, fetch: () => new Promise(() => {}),
+    sessionStorage: window.sessionStorage, fetch,
     ReactDOM: { createRoot: () => ({ render(el) { root = el.type; } }) },
     React: {
       ...React,
@@ -81,6 +81,12 @@ function mountPage(bundle, window, document) {
       return signs[0];
     },
     chosen: () => cup.props.chosen,
+    // The one market read behind every price on the page.
+    market() {
+      render();
+      expect(bag.props.batch).toBe(cup.props.batch);
+      return cup.props.batch;
+    },
     selectCup(sign) {
       cup.props.onPick(sign);
       render();
@@ -106,7 +112,7 @@ function storage(entries) {
 
 // Load the scripts named by the static HTML and hold the synthetic auth session
 // until the test releases it. The real bootstrap acquires and revokes the grant.
-export async function openAstrofolio({ search = '' } = {}) {
+export async function openAstrofolio({ search = '', fetch = () => new Promise(() => {}) } = {}) {
   vi.resetModules();
   vi.useFakeTimers();
   vi.setSystemTime(new Date('2026-12-21T23:59:59Z'));
@@ -159,7 +165,7 @@ export async function openAstrofolio({ search = '' } = {}) {
   expect(loadChunk.mock.calls).toEqual([[PROFILE_ACCESS_DEV_ENTRY]]);
   const entry = await loadChunk.mock.results[0].value;
   const asset = html.match(/<script defer src="(\/assets\/app\.js)\?[^"]+"><\/script>/u)[1];
-  page = mountPage(await readFile(new URL('../../public' + asset, import.meta.url), 'utf8'), win, doc);
+  page = mountPage(await readFile(new URL('../../public' + asset, import.meta.url), 'utf8'), win, doc, fetch);
   return {
     page, local, session, search: () => win.location.search,
     canRead: () => win.zodiacsProfileAccess.canRead(),

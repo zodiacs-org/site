@@ -42,7 +42,7 @@ export function sources(cup) {
   return [
     cup.year[0].ym < cup.official.ym && `The first official month is ${cup.official.name}. Everything before it is worked out from the price record, as if the cup had started in ${cup.start}.`,
     'A place in the table says nothing about what a price will do next.',
-    'Points come from daily closing prices on GeckoTerminal. Prices, market cap and buys come from DexScreener.',
+    'Points come from daily closing prices on GeckoTerminal. Prices, market cap and buys come from DexScreener, or from GeckoTerminal for a sign DexScreener leaves out.',
     cup.crowd && 'Wallet counts and token supply come from Jupiter, once a day.',
   ].filter(Boolean).join(' ');
 }

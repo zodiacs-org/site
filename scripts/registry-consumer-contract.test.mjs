@@ -3,6 +3,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it, vi } from 'vitest';
 import { PROFILE_SUN_SIGN_KEY } from '../src/lib/profile/sun-sign-reader.mjs';
+import { EXCHANGE_POOLS } from '../src/exchange/pools.mjs';
 import { openAstrofolio } from '../tests/helpers/astrofolio-page.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
@@ -501,13 +502,107 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     expect(search()).toBe('?sign=leo');
   });
 
+  describe('a sign DexScreener leaves out', () => {
+    const WSOL = 'So11111111111111111111111111111111111111112';
+    const GAPS = ['leo', 'virgo', 'sagittarius'];
+
+    // Both price services over invented markets. `dex` lists the signs
+    // DexScreener returns; `gecko` turns a requested pool into its answer.
+    async function market({ dex, gecko }) {
+      const { assets } = JSON.parse(await read('public/registry/zodiacs.registry.json'));
+      const mints = Object.fromEntries(assets.map((asset) => [asset.sign, asset.native.address]));
+      const pair = (sign) => ({
+        chainId: 'solana',
+        pairAddress: EXCHANGE_POOLS[sign],
+        baseToken: { address: mints[sign] },
+        quoteToken: { address: WSOL },
+        priceUsd: '0.00003',
+        priceChange: { h24: 1.5 },
+        marketCap: 30_000,
+        txns: { h24: { buys: 4 } },
+      });
+      const pool = (sign) => ({
+        attributes: {
+          address: EXCHANGE_POOLS[sign],
+          base_token_price_usd: '0.0000267015925444648',
+          price_change_percentage: { h24: '-0.686' },
+          market_cap_usd: '26695.92',
+          fdv_usd: '99999',
+          transactions: { h24: { buys: 2, sells: 0 } },
+        },
+        relationships: {
+          base_token: { data: { id: `solana_${mints[sign]}` } },
+          quote_token: { data: { id: `solana_${WSOL}` } },
+        },
+      });
+      const asked = [];
+      const { page } = await openAstrofolio({
+        fetch: async (url) => {
+          if (url.startsWith('https://api.dexscreener.com/')) {
+            return { ok: dex.length > 0, json: async () => dex.map(pair) };
+          }
+          if (url.startsWith('https://api.geckoterminal.com/')) {
+            const pools = new URL(url).pathname.split('/').at(-1).split(',');
+            asked.push(url);
+            return gecko(pools.map((id) => pool(SIGNS.find((sign) => EXCHANGE_POOLS[sign] === id))));
+          }
+          return new Promise(() => {});
+        },
+      });
+      await vi.waitFor(() => expect(page.market().status).not.toBe('loading'));
+      return { asked, read: page.market() };
+    }
+    const answer = (data) => ({ ok: true, json: async () => ({ data }) });
+    const present = SIGNS.filter((sign) => !GAPS.includes(sign));
+
+    it('takes its price from the same pool on GeckoTerminal, in one request for the missing signs', async () => {
+      const { asked, read: batch } = await market({ dex: present, gecko: answer });
+      expect(asked).toEqual([
+        `https://api.geckoterminal.com/api/v2/networks/solana/pools/multi/${GAPS.map((sign) => EXCHANGE_POOLS[sign]).join(',')}`,
+      ]);
+      for (const sign of present) expect(batch.quotes[sign].priceUsd, sign).toBe('0.00003');
+      for (const sign of GAPS) {
+        expect({ ...batch.quotes[sign] }, sign).toEqual({
+          priceUsd: 0.0000267015925444648, priceChange24h: '-0.686', marketCap: 26695.92, buys24h: 2,
+        });
+      }
+    });
+
+    it('is not asked about when DexScreener lists all twelve', async () => {
+      const { asked, read: batch } = await market({ dex: SIGNS, gecko: answer });
+      expect(asked).toEqual([]);
+      expect(SIGNS.every((sign) => batch.quotes[sign].priceUsd === '0.00003')).toBe(true);
+    });
+
+    it('covers all twelve when DexScreener does not answer', async () => {
+      const { asked, read: batch } = await market({ dex: [], gecko: answer });
+      expect(asked).toHaveLength(1);
+      expect(batch.status).toBe('ok');
+      expect(Date.parse(batch.observedAt)).toBeGreaterThan(0);
+      expect(SIGNS.every((sign) => batch.quotes[sign].buys24h === 2)).toBe(true);
+    });
+
+    it.each([
+      ['turns the request away', () => ({ ok: false, json: async () => ({ status: { error_code: 429 } }) })],
+      ['cannot be reached', () => Promise.reject(new TypeError('Failed to fetch'))],
+      ['answers with something unreadable', () => ({ ok: true, json: async () => { throw new SyntaxError('not JSON'); } })],
+      ['answers for a different token', (pools) => answer(pools.map((pool) => ({ ...pool, relationships: { ...pool.relationships, base_token: { data: { id: 'solana_other' } } } })))],
+      ['prices the pool in another currency', (pools) => answer(pools.map((pool) => ({ ...pool, relationships: { ...pool.relationships, quote_token: { data: { id: 'solana_other' } } } })))],
+      ['has no price', (pools) => answer(pools.map((pool) => ({ ...pool, attributes: { ...pool.attributes, base_token_price_usd: null } })))],
+    ])('keeps its last recorded close when GeckoTerminal %s', async (_case, gecko) => {
+      const { read: batch } = await market({ dex: present, gecko });
+      expect(batch.status).toBe('ok');
+      for (const sign of GAPS) expect(batch.quotes[sign], sign).toBeNull();
+      for (const sign of present) expect(batch.quotes[sign].priceUsd, sign).toBe('0.00003');
+    });
+  });
+
   it('uses one market read shared by the bag and the Cup', async () => {
     const source = await read('src/app.jsx');
     const rootBlock = functionBlock(source, 'Zodiacs');
     const cup = functionBlock(source, 'CampaignCup');
     const bag = functionBlock(source, 'CampaignBag');
-    expect(rootBlock).toContain('const consumerMarket = useTwelveQuotes(!technical && !pro);');
-    expect(rootBlock.match(/const consumerMarket = useTwelveQuotes\(!technical && !pro\);/gu)).toHaveLength(1);
+    expect(rootBlock.match(/const consumerMarket = useTwelveQuotes\(!technical && !pro, 0, loadAstrofolioQuotes\);/gu)).toHaveLength(1);
     expect(rootBlock.match(/batch=\{consumerMarket\}/gu)).toHaveLength(2);
     for (const block of [cup, bag]) expect(block).not.toContain('useTwelveQuotes(');
     // The Cup reads no market of its own: only the record beside it, and that
