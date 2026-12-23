@@ -19,6 +19,7 @@ import { distinctDailyReading, nextDayPreview, yearlyGrammar } from './horoscope
 import { horoscopeExtras } from './answer-delight';
 import { cuspContrast } from './features/natal-chart';
 import { NUMEROLOGY_METHOD } from './features/numerology';
+import { MOON_LED_LINES_FROM } from '../lib/horoscope-program';
 import type { HoroscopeProgram } from '../lib/horoscope-program-types';
 
 const NOW = new Date('2026-12-03T12:00:00.000Z');
@@ -320,6 +321,8 @@ describe('horoscopes read day after day', () => {
   const loveOf = (source: HoroscopeWindow, date: string, sign: string) => source.editions.find((edition) => edition.anchorDate === date)!.signs[sign as 'leo'].love;
   const openingOn = (source: HoroscopeWindow, date: string, sign: string) =>
     distinctDailyReading(source, sign, 'love', date, loveOf(source, date, sign).passages.map((passage) => ({ text: passage.text })))[0].text;
+  // A love reading's first paragraph as editions dated before MOON_LED_LINES_FROM have it: on Venus, for weeks at a time.
+  const venusOpening = (sign: string) => `Treat reciprocity as an observable practice. For ${sign.charAt(0).toUpperCase()}${sign.slice(1)}, warmth lands best when admiration travels in both directions. Venus brings partners and one-to-one relationships into the relationship foreground.`;
   const LOVE_SECOND = /^Venus is still bringing .+ into the relationship foreground, so carry the last conversation forward rather than starting it over\. For [A-Z][a-z]+, [^.]+\.$/u;
   const loveStays = (sign: string) => new RegExp(`^Venus is still bringing .+ into the relationship foreground while the Moon stays in ${sign}, so carry the last conversation forward rather than starting it over\\. For [A-Z][a-z]+, [^.]+\\.$`, 'u');
   const LOVE_PLAIN = /^Venus holds .+ in the relationship foreground for another day, so build on what is already understood rather than asking for it again\. For [A-Z][a-z]+, [^.]+\.$/u;
@@ -333,6 +336,12 @@ describe('horoscopes read day after day', () => {
       const days = career.focusReadings.map((day: { paragraphs: { text: string }[] }) => day.paragraphs.map((paragraph) => paragraph.text).join(' '));
       expect(new Set(days).size, sign).toBe(days.length);
       for (const day of career.focusReadings) {
+        if (day.date >= MOON_LED_LINES_FROM) {
+          // The published reading opens with the day's Moon, so the answer names it once and adds nothing.
+          expect(day.paragraphs[0].text, `${sign} ${day.date}`).toMatch(/\bThe [a-z ]+ [Mm]oon\b/u);
+          expect(day.paragraphs.map((paragraph: { text: string }) => paragraph.text).join(' '), `${sign} ${day.date}`).not.toMatch(/The Moon, at \d+°/u);
+          continue;
+        }
         expect(day.paragraphs.at(-1).text, sign).toMatch(/^The Moon, at \d+° [A-Z][a-z]+ in your [a-z]+ solar house, brings .+ into the day's work\.$/u);
         expect(day.paragraphs.at(-1).text, sign).not.toMatch(/\b(?:intimacy|romance|children)\b/u);
       }
@@ -370,14 +379,27 @@ describe('horoscopes read day after day', () => {
     if (odd(date)) return LOVE_PLAIN;
     return today && before ? loveStays(moonAt(source, date)!.replace(/^\d+° /u, '')) : LOVE_SECOND;
   };
-  /** Every day of the window opening with its centre's Venus paragraph, as when Venus stays in one sign all three days. */
+  it('adds the day\'s Moon to a career reading that does not speak of it, and to no other', () => {
+    const moon = `fact:${centre}:body:moon:1200z`;
+    const withRefs = (evidenceRefs: string[]): HoroscopeWindow => ({
+      ...window,
+      editions: window.editions.map((edition) => (edition.anchorDate === centre
+        ? { ...edition, signs: { ...edition.signs, leo: { ...edition.signs.leo, career: { ...edition.signs.leo.career, passages: [{ text: 'A first paragraph.', evidenceRefs }] } } } }
+        : edition)),
+    });
+    const answer = (refs: string[]) => distinctDailyReading(withRefs(refs), 'leo', 'career', centre, [{ text: 'A first paragraph.' }]).map(({ text }) => text);
+    expect(answer([`fact:${centre}:body:mars:1200z`])).toEqual(['A first paragraph.', expect.stringMatching(/^The Moon, at \d+° /u)]);
+    expect(answer([moon])).toEqual(['A first paragraph.']);
+  });
+
+  /** Every day of the window opening with the same Venus paragraph, as when Venus stays in one sign all three days. */
   const withSameVenus = (source: HoroscopeWindow): HoroscopeWindow => ({
     ...source,
     editions: source.editions.map((edition) => ({
       ...edition,
       signs: Object.fromEntries(Object.entries(edition.signs).map(([sign, readings]) => [sign, {
         ...readings,
-        love: { ...readings.love, status: 'publishable', passages: [loveOf(window, centre, sign).passages[0], ...readings.love.passages.slice(1)] },
+        love: { ...readings.love, status: 'publishable', passages: [{ ...readings.love.passages[0], text: venusOpening(sign) }, ...readings.love.passages.slice(1)] },
       }])) as typeof edition.signs,
     })),
   });
@@ -387,7 +409,7 @@ describe('horoscopes read day after day', () => {
     for (const sign of SIGNS) {
       const openings = dates.map((date) => openingOn(sameVenus, date, sign));
       expect(new Set(openings).size, sign).toBe(3);
-      expect(openings[0], sign).toBe(loveOf(window, centre, sign).passages[0].text);
+      expect(openings[0], sign).toBe(venusOpening(sign));
       for (const [index, date] of dates.slice(1).entries()) {
         expect(openings[index + 1], `${sign} ${date}`).toMatch(expectedForm(sameVenus, date));
         // Any Moon an opening names is that day's own, never the day before's or after's.
@@ -428,7 +450,7 @@ describe('horoscopes read day after day', () => {
   });
 
   it('names each repeat day by its own Moon or the sign it stays in, so no two days of a long run open alike', () => {
-    const opening = loveOf(window, centre, 'leo').passages[0].text;
+    const opening = venusOpening('leo');
     // Twenty days with the Moon moving 13.2° a day from 3.4° Aries: every day of the run repeats the same Venus paragraph.
     const days = Array.from({ length: 20 }, (_, index) => addDays(centre, index));
     const longitude = (index: number) => (3.4 + 13.2 * index) % 360;

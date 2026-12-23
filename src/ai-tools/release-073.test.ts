@@ -364,9 +364,9 @@ describe('Zodiacs 0.7.3', () => {
     const packages = new URL('../../integrations/packages/', import.meta.url);
     const manifest = JSON.parse(readFileSync(new URL('manifest.json', packages), 'utf8')) as { packages: { name: string; version: string; file: string; bytes: number }[] };
     // The current candidates keep the earlier package pairs beside them.
-    expect(manifest.packages.map((entry) => [entry.name, entry.version])).toEqual([['zodiacs-sky', '0.7.5'], ['zodiacs-developer', '0.3.71']]);
+    expect(manifest.packages.map((entry) => [entry.name, entry.version])).toEqual([['zodiacs-sky', '0.7.5'], ['zodiacs-developer', '0.3.72']]);
     for (const entry of manifest.packages) expect(statSync(new URL(entry.file, packages)).size, entry.file).toBe(entry.bytes);
-    for (const earlier of ['zodiacs-developer-0.3.70.zip', 'zodiacs-sky-0.7.4.zip', 'zodiacs-developer-0.3.69.zip', 'zodiacs-sky-0.7.3.zip', 'zodiacs-developer-0.3.68.zip', 'zodiacs-sky-0.7.2.zip', 'zodiacs-developer-0.3.67.zip', 'zodiacs-developer-0.3.66.zip', 'zodiacs-sky-0.7.1.zip']) expect(existsSync(new URL(earlier, packages)), earlier).toBe(true);
+    for (const earlier of ['zodiacs-developer-0.3.71.zip', 'zodiacs-developer-0.3.70.zip', 'zodiacs-sky-0.7.4.zip', 'zodiacs-developer-0.3.69.zip', 'zodiacs-sky-0.7.3.zip', 'zodiacs-developer-0.3.68.zip', 'zodiacs-sky-0.7.2.zip', 'zodiacs-developer-0.3.67.zip', 'zodiacs-developer-0.3.66.zip', 'zodiacs-sky-0.7.1.zip']) expect(existsSync(new URL(earlier, packages)), earlier).toBe(true);
     for (const piece of ['mercury-retrograde', 'retrograde', 'moon-phase']) expect(FEATURES_HTML).toContain(`https://zodiacs.org/assets/card-art/photo/${piece}-1200.webp`);
     expect(FEATURES_HTML).not.toContain('https://zodiacs.org/assets/card-art/photo/sky-calendar-1200.webp');
     expect(FEATURES_HTML).toContain('Copy the check');

@@ -164,6 +164,9 @@ function days(month: string, reader: HoroscopeSign): Array<{ surface: PeriodSurf
     out.push({ surface: 'tomorrow', day, passages: parts([[moon], [planet], [moon, planet]]) });
     out.push({ surface: 'love', day, passages: parts([[venus], [moon]]) });
     out.push({ surface: 'career', day, passages: parts([[planet, ...(event ? [event] : [])], [sun]]) });
+    // From MOON_LED_LINES_FROM the English love and career readings are led by the Moon.
+    out.push({ surface: 'love', day, passages: parts([[moon], [venus]]) });
+    out.push({ surface: 'career', day, passages: parts([[moon], [sun, planet]]) });
   }
   return out;
 }
