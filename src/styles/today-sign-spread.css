@@ -6,6 +6,8 @@
  * with heading. A remembered sign reads first and the twelve follow; a sign
  * just picked opens where the twelve notes were.
  */
+/* On a phone the first sentence and the rest stay in the card's own layout. */
+.today-cards__text { display: contents; }
 @media screen and (min-width: 919.51px) {
   /* The way down from the Moon stops with the heading just under the bar, so a whole spread fits a laptop's window. */
   .today-sec.today-signs { scroll-margin-top: 14px; }
@@ -27,8 +29,8 @@
     position: relative;
     display: none;
     grid-template-columns: minmax(0, 5fr) repeat(2, minmax(0, 4fr));
-    /* The first passage; then a heading, a fact, a first sentence, the rest and the reason, side by side. */
-    grid-template-rows: auto repeat(3, auto) 1fr auto;
+    /* The first passage; then a heading, a fact, the words and the reason, side by side. */
+    grid-template-rows: auto repeat(2, auto) 1fr auto;
     column-gap: var(--gap);
     min-height: 540px;
     padding: 0 var(--gap) 22px 0;
@@ -55,10 +57,19 @@
     mask-composite: intersect;
   }
 
-  .today-cards__card { min-width: 0; grid-template-columns: minmax(0, 1fr); }
+  .today-cards__card {
+    --lead-size: 1.375rem;
+    --lead-leading: 1.27;
+    --rest-size: 0.9375rem;
+    --lead-lines: 3;
+    --rest-lines: 5;
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .today-cards__card:first-child { --lead-size: clamp(1.75rem, 2.5vw, 2.125rem); --lead-leading: 1.2; --lead-lines: 2; --rest-lines: 3; }
   .today-cards__card:first-child { grid-area: 1 / 2 / 2 / -1; padding: 32px 0 22px; border-bottom: 1px solid var(--hair-1); }
   .today-cards__card:nth-child(2),
-  .today-cards__card:nth-child(3) { display: grid; grid-row: 2 / -1; grid-template-rows: auto auto auto 1fr auto; padding-top: 24px; }
+  .today-cards__card:nth-child(3) { display: grid; grid-row: 2 / -1; grid-template-rows: auto auto 1fr auto; padding-top: 24px; }
   @supports (grid-template-rows: subgrid) {
     .today-cards__card:nth-child(2),
     .today-cards__card:nth-child(3) { grid-template-rows: subgrid; }
@@ -89,16 +100,22 @@
   .today-cards__planet--glyph::before { content: none; }
   .today-cards__planet svg { flex: none; width: 20px; height: 20px; padding: 3px; border: 1px solid var(--hair-2); border-radius: 50%; }
   .today-cards__confidence { color: var(--faint); font-size: 12.5px; }
-  .today-cards__lead { display: grid; align-self: start; align-content: start; margin: 12px 0 0; padding: 0; border: 0; background: none; color: var(--ink-0); font-family: var(--font-serif); font-size: 1.375rem; font-weight: 400; line-height: 1.27; text-align: left; text-wrap: pretty; }
-  .today-cards__card:first-child .today-cards__lead { max-width: 20em; font-size: clamp(1.75rem, 2.5vw, 2.125rem); line-height: 1.2; letter-spacing: -0.01em; text-wrap: balance; }
+  .today-cards__lead { display: grid; align-self: start; align-content: start; margin: 12px 0 0; padding: 0; border: 0; background: none; color: var(--ink-0); font-family: var(--font-serif); font-size: var(--lead-size); font-weight: 400; line-height: var(--lead-leading); text-align: left; text-wrap: pretty; }
+  .today-cards__card:first-child .today-cards__lead { max-width: 20em; letter-spacing: -0.01em; text-wrap: balance; }
   button.today-cards__lead { cursor: pointer; }
-  .today-cards__rest { margin: 10px 0 0; color: color-mix(in oklab, var(--ink-1), var(--ink-2)); font-size: 0.9375rem; line-height: 1.55; text-wrap: pretty; }
+  .today-cards__rest { margin: 10px 0 0; color: color-mix(in oklab, var(--ink-1), var(--ink-2)); font-size: var(--rest-size); line-height: 1.55; text-wrap: pretty; }
   .today-cards__card:first-child .today-cards__rest { max-width: 62ch; }
-  /* The lines nearly every sign's passages take, kept for all: another sign, or the typefaces a moment late, moves nothing. */
-  .today-cards__lead { min-height: 3lh; }
-  .today-cards__rest { min-height: 5lh; }
-  .today-cards__card:first-child .today-cards__lead { min-height: 2lh; }
-  .today-cards__card:first-child .today-cards__rest { min-height: 3lh; }
+  /* One room for a passage's first sentence and its rest together, with the lines nearly every sign's passages take, so
+     another sign moves nothing, and a long first sentence can take a line the rest leaves free; a lower passage's room
+     has 10px more, enough for a first sentence of five lines over a rest of three. When the typefaces come a moment late
+     the room and all after it stay put, but a first sentence that breaks otherwise in the stand-in face moves its rest
+     by a line inside the room. */
+  .today-cards__text {
+    display: flow-root;
+    min-width: 0;
+    min-height: calc(var(--lead-lines) * var(--lead-size) * var(--lead-leading) + var(--rest-lines) * var(--rest-size) * 1.55 + 32px);
+  }
+  .today-cards__card:first-child .today-cards__text { min-height: calc(var(--lead-lines) * var(--lead-size) * var(--lead-leading) + var(--rest-lines) * var(--rest-size) * 1.55 + 22px); }
   .today-cards__card .card-why { margin: 8px 0 0; color: var(--ink-1); font-size: 0.875rem; line-height: 1.5; }
   .card-why summary { display: inline-flex; align-items: center; gap: 8px; min-height: 28px; color: var(--ink-2); cursor: pointer; list-style: none; }
   .card-why summary::-webkit-details-marker { display: none; }
@@ -117,11 +134,11 @@
   /* The words are kept unpainted until all of them have arrived: a later passage can still make the spread taller. */
   :root[data-today-stream-pending] .today-cards__card { visibility: hidden; }
 }
-@media screen and (min-width: 919.51px) and (max-width: 1179.5px) {
-  .today-cards__card:not(:first-child) .today-cards__lead { min-height: 4lh; }
+/* Narrower columns wrap a first sentence onto one more line. */
+@media screen and (min-width: 919.51px) and (max-width: 1279.5px) {
+  .today-cards__card:not(:first-child) { --lead-lines: 4; }
 }
 @media screen and (min-width: 919.51px) and (max-width: 1099.5px) {
-  .today-cards__card:first-child .today-cards__lead { font-size: 1.5rem; }
-  .today-cards__card:not(:first-child) .today-cards__lead { font-size: 1.1875rem; }
-  .today-cards__card:not(:first-child) .today-cards__rest { font-size: 0.875rem; min-height: 6lh; }
+  .today-cards__card:first-child { --lead-size: 1.5rem; }
+  .today-cards__card:not(:first-child) { --lead-size: 1.1875rem; --rest-size: 0.875rem; --rest-lines: 6; }
 }

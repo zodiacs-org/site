@@ -92,7 +92,7 @@ export const SEASON_UI_ES: SeasonUi = {
   cardDownload: 'Descargar',
   cardPreparing: 'Creando la imagen…',
   cardError: 'Este navegador no pudo dibujar la imagen.',
-  cardPrivacy: 'No se envía nada a ningún sitio hasta que la compartes.',
+  cardPrivacy: 'La tarjeta no se envía a ningún sitio hasta que la compartes.',
   datesHeading: 'Año por año',
   datesLede: 'Los instantes exactos en que el Sol entra y sale del signo, en UTC. Las fechas de los signos que se suelen citar son promedios; el cruce real se mueve hasta un día de un año a otro.',
   datesSeason: 'Temporada',

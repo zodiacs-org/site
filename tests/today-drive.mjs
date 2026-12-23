@@ -659,10 +659,11 @@ async function drive(BASE, browser) {
   await empty.locator('a[href="#today-sun-sign-virgo"]').click();
   await rested('virgo');
   const nextSpread = await spreadOf(empty);
-  // On a day whose words for the next sign need more room its spread is taller, and the page may move to show all of it.
+  // On a day whose words for the next sign need more room its spread is taller, and the page may move to show all of it:
+  // it must still open under the twelve and whole in the window.
   const taller = Boolean(nextSpread && pickedSpread) && nextSpread.bottom - nextSpread.top > pickedSpread.bottom - pickedSpread.top;
   check('the next sign takes its place without moving the page', spreadIs(nextSpread, 'virgo')
-    && (taller ? nextSpread.underPicker : await empty.evaluate(() => scrollY) === beforeNext && nextSpread.top === pickedSpread.top),
+    && (taller ? nextSpread.underPicker && nextSpread.bottom <= 1400 : await empty.evaluate(() => scrollY) === beforeNext && nextSpread.top === pickedSpread.top),
     JSON.stringify({ nextSpread, beforeNext, taller }));
   await empty.locator('a[href="#today-sun-sign-leo"]').click();
   await rested('leo');
@@ -1012,8 +1013,8 @@ async function drive(BASE, browser) {
   await laptop.waitForTimeout(200);
   const whole = await laptop.locator('.today-cards__row[data-sign="leo"]').evaluate((row) => {
     const [reading, bar, title] = [row, document.querySelector('.nav'), document.querySelector('#signs h2')].map((node) => node.getBoundingClientRect());
-    // A day whose words outgrow the lines kept for them makes the spread taller: then only where it stops is checked.
-    const longer = [...row.querySelectorAll('.today-cards__lead, .today-cards__rest')].filter((node) => node.checkVisibility())
+    // A day whose words outgrow the room kept for them makes the spread taller: then only where it stops is checked.
+    const longer = [...row.querySelectorAll('.today-cards__text')].filter((node) => node.checkVisibility())
       .some((node) => node.getBoundingClientRect().height > parseFloat(getComputedStyle(node).minHeight) + 0.5);
     return { title: title.top - bar.bottom, end: innerHeight - reading.bottom, longer };
   });
@@ -1057,11 +1058,13 @@ async function drive(BASE, browser) {
       const row = document.querySelector('.today-cards__row[data-sign="leo"]');
       const label = document.querySelector('.moon-days__day.is-today [data-edition-text]').getBoundingClientRect();
       const inside = [...document.querySelectorAll('.moon-days__go .btn')].every((node) => node.scrollWidth <= node.clientWidth);
-      // Words that outgrow the lines kept for them make their spread taller in one face or both: such a spread is left
-      // out, so that a day with longer words can never fail this check.
-      const kept = (spread) => [...spread.querySelectorAll('.today-cards__lead, .today-cards__rest')].filter((node) => node.checkVisibility())
+      // Words that outgrow the room kept for them make their spread taller in one face or both: such a spread is left
+      // out, so that a day with longer words can never fail this check. A first sentence and its rest share one room:
+      // the room, its first sentence and all that follows it keep their places. The rest is not held: when its first
+      // sentence breaks otherwise in the stand-in face, it moves by a line inside the room.
+      const kept = (spread) => [...spread.querySelectorAll('.today-cards__text')].filter((node) => node.checkVisibility())
         .every((node) => node.getBoundingClientRect().height <= parseFloat(getComputedStyle(node).minHeight) + 0.5);
-      const passages = kept(row) ? [...row.querySelectorAll('.today-cards__part, .today-cards__lead, .today-cards__rest')].filter((node) => node.checkVisibility()) : [];
+      const passages = kept(row) ? [...row.querySelectorAll('.today-cards__part, .today-cards__text, .today-cards__lead, .card-why')].filter((node) => node.checkVisibility()) : [];
       const buttons = [...document.querySelectorAll('.moon-days__go .btn')].map(box);
       const spread = passages.length ? [row, ...passages].map(box) : null;
       const heights = Object.fromEntries([...document.querySelectorAll('.today-cards__row')].map((other) => {
@@ -1695,6 +1698,24 @@ async function drive(BASE, browser) {
       shortCard.art >= 0.25 * shortCard.width && shortCard.art <= 0.65 * shortCard.width && shortCard.art < 128,
       JSON.stringify(shortCard),
     );
+    // A passage's first sentence and its rest sit in a wrapper that a phone lays out as part of the card: they line up
+    // with the card's heading, and a word too long for the line leaves the card's other parts inside it.
+    const lined = await shortPhone.evaluate((long) => {
+      const card = document.querySelector('.today-cards__row[data-sign="leo"] .today-cards__card');
+      const edges = ['.today-cards__part', '.today-cards__lead', '.today-cards__rest'].map((selector) => Math.round(card.querySelector(selector).getBoundingClientRect().left));
+      if (!long) return { edges };
+      card.querySelector('.today-cards__lead').textContent = 'Today, Kommunikationsschwierigkeiten ask for patience.';
+      const { right } = card.getBoundingClientRect();
+      const out = ['.today-cards__part', '.today-cards__confidence', '.today-cards__rest', '.today-cards__go']
+        .map((selector) => Math.round(card.querySelector(selector).getBoundingClientRect().right - right));
+      return { edges, out };
+    }, shortWidth < 350 && state === 'current');
+    check(`${shortSize} ${state} edition: card 1's first sentence and its rest line up with its heading`,
+      lined.edges.every((edge) => edge === lined.edges[0]), JSON.stringify(lined));
+    if (lined.out) {
+      check(`${shortSize}: a word too long for the line keeps card 1's heading, confidence, rest and Next inside the card`,
+        lined.out.every((overflow) => overflow <= 0), JSON.stringify(lined));
+    }
     await shortPhone.close();
   }
 
