@@ -1,12 +1,10 @@
 {
   "version": 1,
-  "id": "astrofolio-zodiac-cup-page-966ec36b3ca2",
-  "baseCommit": "966ec36b3ca20abe98439fa858cb955d372b08ad",
+  "id": "astrofolio-fill-missing-prices-6eade3cafde1",
+  "baseCommit": "6eade3cafde1042a3be2d0f56e8f39cfd0300e9f",
   "protectedPaths": [
     "public/assets/app.js",
     "scripts/registry-consumer-contract.test.mjs",
-    "scripts/registry-gallery-band.test.mjs",
-    "scripts/registry-pastel-polish.test.mjs",
     "src/app.jsx"
   ]
 }

@@ -20,6 +20,10 @@ export const SHARED_HOROSCOPE_TEMPLATE_LASTMOD = '2026-12-03';
 // localized counterparts use their own templates and keep the shared date.
 export const HOROSCOPE_TEMPLATE_LASTMOD = '2026-12-22';
 
+// The English 2027 pages open on the moment their share cards name
+// (src/components/HoroscopeYearMoment.astro). Only these twelve pages changed.
+export const YEAR_2027_PAGES_LASTMOD = '2026-12-23';
+
 /**
  * The last day a sign's painting (src/lib/sign-art.ts) changed what the pages
  * that show it say, by sign. The Vespro paintings and their descriptions
