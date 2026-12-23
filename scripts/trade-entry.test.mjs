@@ -81,49 +81,46 @@ describe('the landing', () => {
     const html = await hub();
     expect(html).not.toContain('zodiacs-registry-trade-enabled');
     // Owner addendum 2026-08-31: the exchange marker is present, committed
-    // off, for the flag-gated market-gateway venue-route entry. The trade
+    // off, for the flag-gated venue-route entry beside the leaderboard. The trade
     // flag and panel stay off this surface.
     expect(html).toContain('<meta name="zodiacs-registry-exchange-enabled" content="0" />');
     expect(html).not.toContain('data-trade-panel');
     expect(html).not.toContain('/assets/trade.js');
   });
 
-  it('offers Registry, beginner-guide, and same-origin market handoffs across twelve no-JS sign states', async () => {
+  it('offers Registry, beginner-guide, and same-origin market handoffs across twelve no-JS sign rows', async () => {
     const html = await hub();
-    const runway = html.match(/<section\b[^>]*\bid="the-twelve"[^>]*>([\s\S]*?)<\/section>/)?.[1];
-    expect(runway).toBeDefined();
+    const cup = html.match(/<section\b[^>]*\bid="the-twelve"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+    expect(cup).toBeDefined();
 
-    // Without JavaScript the runway is one swipeable row: all twelve looks
-    // are present in zodiac order, and exactly one carries the season mark
-    // (stamped with the real season at release by stamp-astrofolio-season).
-    const looks = [...runway.matchAll(
-      /<article\b[^>]*\bdata-static-sign="([a-z]+)"[^>]*>([\s\S]*?)<\/article>/g,
+    // Without JavaScript the Cup is its table: all twelve signs in order of
+    // points, and exactly one carries the season mark (stamped with the real
+    // season at release by stamp-astrofolio-season).
+    const rows = [...cup.matchAll(
+      /<li\b[^>]*\bdata-static-sign="([a-z]+)"[^>]*>([\s\S]*?)<\/li>/g,
     )];
-    expect(looks.map(([, sign]) => sign)).toEqual(SIGNS);
-    expect(runway.match(/<article class="campaign-look is-season"/g)).toHaveLength(1);
-    for (const [, sign, look] of looks) {
-      const records = [...look.matchAll(/href="\/registry\/([a-z]+)\/"/g)];
-      const guides = [...look.matchAll(/href="\/astrofolio\/how-to-buy\/([a-z]+)\/"/g)];
-      const fomo = [...look.matchAll(/data-fomo-buy="([a-z]+)"/g)];
+    expect(rows.map(([, sign]) => sign).sort()).toEqual([...SIGNS].sort());
+    expect(cup.match(/<li class="cup-static__row is-season"/g)).toHaveLength(1);
+    for (const [, sign, row] of rows) {
+      const records = [...row.matchAll(/href="\/registry\/([a-z]+)\/"/g)];
+      const guides = [...row.matchAll(/href="\/astrofolio\/how-to-buy\/([a-z]+)\/"/g)];
+      const fomo = [...row.matchAll(/data-fomo-buy="([a-z]+)"/g)];
       expect(records, sign).toHaveLength(1);
       expect(records[0][1], sign).toBe(sign);
       expect(guides, sign).toHaveLength(1);
       expect(guides[0][1], sign).toBe(sign);
       expect(fomo, sign).toHaveLength(1);
       expect(fomo[0][1], sign).toBe(sign);
+      // Sign-level handoffs stay educational: no row links to the market.
+      expect(row, sign).not.toContain('href="/terminal/');
     }
-    expect(html).toMatch(/\.campaign-runway\[data-mode="carousel"\] \.campaign-runway__track \{[^}]*overflow-x: auto;/);
 
-    // Sign-level handoffs stay educational. Market discovery is consolidated
-    // into the leaderboard gateway rather than repeated in each panel, while
-    // the executable venue route remains out of the Consumer landing.
-    expect(runway).not.toContain('href="/terminal/');
-    const gateway = html.match(/<section\b[^>]*\bid="market-layer"[^>]*>([\s\S]*?)<\/section>/)?.[1];
-    expect(gateway).toBeDefined();
-    expect(gateway.match(/href="\/astrofolio\/\?sign=[a-z]+#consumer-sign-preview"/g)).toHaveLength(12);
-    expect(gateway.match(/href="\/registry\/technical\/#market-transparency"/g)).toHaveLength(1);
-    expect(gateway.match(/href="\/terminal\/\?rank=marketCap"/g)).toHaveLength(1);
-    expect(gateway).not.toContain('href="/terminal/markets/');
+    // Market discovery is one pair of links under the table rather than one in
+    // each row, and the executable venue route stays out of the static page.
+    expect(cup.match(/href="\/registry\/technical\/#market-transparency"/g)).toHaveLength(1);
+    expect(cup.match(/href="\/terminal\/\?rank=marketCap"/g)).toHaveLength(1);
+    expect(cup.match(/href="\/terminal\//g)).toHaveLength(1);
+    expect(html).not.toContain('href="/terminal/markets/');
     expect(html).not.toMatch(/href="https:\/\/(?:[^"/]+\.)?jup\.ag\//);
     expect(html).not.toContain('data-trade-panel');
   });

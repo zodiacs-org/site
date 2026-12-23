@@ -155,9 +155,10 @@ jobs:
           node scripts/check-registry-pairing.mjs
 
       # Adds each finished UTC day to the Zodiac Cup, from public daily closes
-      # (no key). It rides along with this publication, so it never opens one
-      # of its own or moves the default branch under an edition in flight. A
-      # day it cannot score waits for the next run; the edition never does.
+      # (no key). It rides along with this publication. A day it cannot score
+      # waits for the next run; the edition never does. In a second run of the
+      # day the record can be the only change, and is then published alone, in
+      # this workflow's own turn on the default branch.
       - name: Score the Zodiac Cup (best effort)
         id: cup
         continue-on-error: true
