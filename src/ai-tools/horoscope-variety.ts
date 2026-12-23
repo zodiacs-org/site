@@ -11,7 +11,8 @@
  * two days running. Days alternate: on one the opening leads with that day's Moon, its degree and solar house, and on
  * the next it carries the last conversation forward, naming the sign the Moon stays in; a day the Moon has changed sign
  * since the day before always leads with the Moon. The rest of each reading is the published text. The site's pages
- * keep theirs.
+ * keep theirs. Readings dated 1 January 2027 or later are led by the day's own Moon already (MOON_LED_LINES_FROM in
+ * src/lib/horoscope-program.ts), so they come back as published.
  *
  * The same receipts give a daily answer its look at the next day's Moon, and the module keeps the hosted answers' other
  * horoscope wording in one place: the welcome when no sign is chosen yet, the dates that can be opened when a reading
@@ -95,14 +96,21 @@ function repeatsDayBefore(window: HoroscopeWindow, sign: string, date: string, f
   return passagesOn(window, sign, 'love', addDays(date, -1))?.[0] === first;
 }
 
+/** Whether a day's published career reading already speaks of that day's own Moon, by the receipts it cites. */
+function namesOwnMoon(window: HoroscopeWindow, sign: string, date: string): boolean {
+  const edition = window.editions.find((entry) => entry.anchorDate === date);
+  return edition?.signs[sign as WindowSign]?.career.passages.some((passage) => passage.evidenceRefs.includes(`fact:${date}:body:moon:1200z`)) ?? false;
+}
+
 /**
- * One day's love or career paragraphs, as published, made distinct from the days before: a career day gains its Moon
- * sentence, and a love day's first paragraph, when the day before opened with the same words, says Venus is still
- * there, in words of that day's own (loveStillParagraph). Any other focus comes back as it is.
+ * One day's love or career paragraphs, as published, made distinct from the days before: a career day that does not
+ * speak of its own Moon gains its Moon sentence, and a love day's first paragraph, when the day before opened with the
+ * same words, says Venus is still there, in words of that day's own (loveStillParagraph). Any other focus comes back
+ * as it is.
  */
 export function distinctDailyReading(window: HoroscopeWindow, sign: string, focus: string, date: string, paragraphs: readonly Paragraph[]): Paragraph[] {
   if (focus === 'career') {
-    const moon = careerMoonSentence(window, sign, date);
+    const moon = namesOwnMoon(window, sign, date) ? null : careerMoonSentence(window, sign, date);
     return moon ? [...paragraphs, { text: moon }] : [...paragraphs];
   }
   if (focus === 'love' && paragraphs.length && repeatsDayBefore(window, sign, date, paragraphs[0].text)) {
