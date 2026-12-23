@@ -298,7 +298,10 @@
     display: grid;
     grid-template-columns: repeat(12, minmax(0, 1fr));
     gap: 6px;
-    margin: 24px 0 32px;
+    margin: 24px 0 8px;
+  }
+  .asof {
+    margin: 0 0 24px;
   }
   .pick button {
     display: grid;

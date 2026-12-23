@@ -1,10 +1,9 @@
 import { $ } from './dom.mjs';
-import { halfOr, many } from './boast.mjs';
+import { stake } from './boast.mjs';
 import { formatPoints } from './record.mjs';
 import { MEDIA, SIGNS } from './signs.mjs';
 import { icon } from './table.mjs';
 
-const DAY = 86_400_000;
 const bySlug = (slug) => SIGNS.find((sign) => sign.slug === slug);
 
 /** The trophy: who holds it, who is about to take it, and one place for each month of the cup's year. */
@@ -13,9 +12,6 @@ export function mountTrophy(root, { cup }) {
   const holder = bySlug(held.winner);
   const [first, second] = cup.order.map((i) => SIGNS[i]);
   const gap = cup.total[first.i] - cup.total[second.i];
-  const left = cup.days - cup.daily.length;
-  // Scores arrive a day after they are made; past that the month is over whatever the table says.
-  const counting = !cup.final && Date.now() >= Date.parse(cup.scoredTo) + (left + 2) * DAY;
 
   // The base carries this cup year's winners, the newest in front. Only the sides that face you are drawn.
   const sides = [[0, 0], [1, -1], [2, -2], [10, 2], [11, 1]].filter(([k]) => cup.marks[k]);
@@ -28,24 +24,8 @@ export function mountTrophy(root, { cup }) {
     if (first === holder) return `${holder.name} holds the trophy and leads again.`;
     return `${holder.name} holds the trophy. ${first.name} is coming for it.`;
   };
-  const stake = () => {
-    if (cup.final) {
-      const finish = gap
-        ? `${second.name} finished ${halfOr(gap)} behind.`
-        : `${second.name} finished level on points, so the better single days decided it.`;
-      return `${finish} ${cup.nextMonth} starts with every sign on zero.`;
-    }
-    if (counting) return `The last days of ${cup.month} are still being counted.`;
-    const race = gap === 0
-      ? 'and nothing between them'
-      // Eleven points is the most a sign can gain on another in a day.
-      : gap > 11 * left
-        ? `and nobody can catch ${first.name} now`
-        : `and ${second.name} is ${gap <= 12 ? 'only ' : ''}${halfOr(gap)} behind`;
-    return `${many(left, 'day')} left in ${cup.month}, ${race}.`;
-  };
   $('.holds', root).textContent = heading();
-  $('.stake', root).textContent = `${stake()} The winner’s symbol goes into the glass, and onto the base.`;
+  $('.stake', root).textContent = `${stake(cup)} The winner’s symbol goes into the glass, and onto the base.`;
 
   $('.past', root).innerHTML = cup.year.map(({ ym, month }) => {
     const won = cup.past.find((entry) => entry.ym === ym);

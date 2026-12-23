@@ -40,7 +40,7 @@ export function mountTable(root, { cup, quotes, onPick }) {
 
   const MODES = {
     month: {
-      tab: 'This month',
+      tab: cup.month,
       values: () => (shown < played ? upTo(shown) : cup.total),
       format: formatPoints,
       aside: (i) => (shown ? `+${formatPoints(cup.daily[shown - 1][i])}` : ''),
@@ -68,7 +68,8 @@ export function mountTable(root, { cup, quotes, onPick }) {
       values: () => SIGNS.map((_, i) => quotes.of(i).buys),
       format: formatCount,
       aside: () => '',
-      missing: 'none seen',
+      // A sign missing from a read that arrived had no buys; without a read nobody knows.
+      missing: () => (quotes.market().at ? 'none seen' : 'not read'),
       note: () => `Purchases in the last 24 hours in each token’s main market. ${reading()}`,
       next: MARKET,
     },
@@ -123,7 +124,7 @@ export function mountTable(root, { cup, quotes, onPick }) {
     items.forEach((item, i) => {
       const value = values[i];
       $('.r', item).textContent = value === null ? '' : placeOf(known, i);
-      $('.val', item).textContent = value === null ? view.missing ?? 'not read' : view.format(value);
+      $('.val', item).textContent = value === null ? view.missing?.() ?? 'not read' : view.format(value);
       $('.day', item).textContent = value === null ? '' : view.aside(i);
       item.style.setProperty('--w', `${((value ?? 0) / top) * 100}%`);
       item.classList.toggle('unread', value === null);

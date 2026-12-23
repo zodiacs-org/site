@@ -1,5 +1,5 @@
 import { placeOn } from '../../scripts/zodiac-cup-lib.mjs';
-import { formatPoints } from './record.mjs';
+import { dayName, formatPoints } from './record.mjs';
 import { SIGNS } from './signs.mjs';
 
 const NTH = ['', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth'];
@@ -9,11 +9,40 @@ export const halfOr = (gap) => (gap === 0.5 ? 'half a point' : gap === 1 ? 'one 
 export const placeOf = placeOn;
 export const placeWord = (cup, i) => nth(cup.final ? cup.order.indexOf(i) + 1 : placeOf(cup.total, i));
 
+/**
+ * Where the race for the trophy stands, dated by the last day in the table.
+ * Points arrive some hours after a day ends, so it counts the days still to
+ * be scored and never says how many are left on the calendar. The clock only
+ * decides whether the month is over.
+ */
+export function stake(cup, now = Date.now()) {
+  const [first, second] = cup.order;
+  const gap = cup.total[first] - cup.total[second];
+  const chaser = SIGNS[second].name;
+  if (cup.final) {
+    const finish = gap
+      ? `${chaser} finished ${halfOr(gap)} behind.`
+      : `${chaser} finished level on points, so the better single days decided it.`;
+    return `${finish} ${cup.nextMonth} starts with every sign on zero.`;
+  }
+  const left = cup.days - cup.daily.length;
+  if (now >= Date.parse(`${cup.ym}-${cup.days}`) + 86_400_000) {
+    return `The last ${left === 1 ? 'day' : 'days'} of ${cup.month} ${left === 1 ? 'is' : 'are'} still being counted.`;
+  }
+  const race = gap === 0
+    ? 'nothing separates them'
+    // Eleven points is the most a sign can gain on another in a day.
+    : gap > 11 * left
+      ? `nobody can catch ${SIGNS[first].name}`
+      : `${chaser} is ${gap <= 12 ? 'only ' : ''}${halfOr(gap)} behind ${SIGNS[first].name}`;
+  return `After ${dayName(cup.scoredTo)}, ${race}, with ${many(left, 'day')} still to be scored.`;
+}
+
 /** Each sign's rival is the one straight across the wheel. */
 export const rivalOf = (i) => (i + 6) % 12;
 
 /**
- * One true thing a sign's holders can be proud of this month: whichever of
+ * One true thing a sign's holders can be proud of in the month on show: whichever of
  * these the sign ranks highest in. Signs that tie share the lower place, so
  * nobody is called the best at something two signs did.
  */
@@ -44,10 +73,10 @@ export function boast(cup, i, caps) {
   if (played > 7) claims.push([shared(late), best('The best last seven days of anyone.', (n) => `The ${n} best last seven days.`)]);
   if (played > 2) {
     const times = wins[i] === 1 ? 'once' : wins[i] === 2 ? 'twice' : `${wins[i]} times`;
-    claims.push([shared(wins), (n) => (n === 1 ? `More days won than anyone this month: ${wins[i]}.` : `Won the day ${times} this month.`)]);
-    claims.push([shared(podium), (n) => `${many(podium[i], 'day')} in the top three this month${n === 1 ? ', the most of anyone' : ''}.`]);
+    claims.push([shared(wins), (n) => (n === 1 ? `More days won than anyone in ${month}: ${wins[i]}.` : `Won the day ${times} in ${month}.`)]);
+    claims.push([shared(podium), (n) => `${many(podium[i], 'day')} in the top three in ${month}${n === 1 ? ', the most of anyone' : ''}.`]);
   }
-  if (played > 7) claims.push([shared(week), best('The best week anyone has had this month.', (n) => `The ${n} best week anyone has had this month.`)]);
+  if (played > 7) claims.push([shared(week), best(`The best week anyone has had in ${month}.`, (n) => `The ${n} best week anyone has had in ${month}.`)]);
   const [rank, say] = claims.sort((a, b) => a[0] - b[0])[0];
 
   const rival = rivalOf(i);

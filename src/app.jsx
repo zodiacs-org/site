@@ -5036,7 +5036,7 @@
       return (
         <div className="cup-plain">
           <h2>The Zodiac Cup</h2>
-          <p>The stadium could not load just now. All twelve signs are here.</p>
+          <p>The stadium could not load just now. All twelve signs are here. Prices can swing sharply and may fall to zero. Buy only what you can afford to lose.</p>
           <ul>
             {SIGNS.map((item) => (
               <li key={item.ticker}>

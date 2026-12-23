@@ -544,8 +544,8 @@ try {
     await openTable(page);
     assert.deepEqual(await tableOrder(page), monthOrder);
     assert.equal(await board.locator('.rows li.mine b').innerText(), 'Pisces');
-    assert.deepEqual(await board.locator('[role="tab"]').allInnerTexts(), ['This month', 'Market cap', 'Buys', 'Holders']);
-    assert.equal(await board.locator('[role="tab"][aria-selected="true"]').innerText(), 'This month');
+    assert.deepEqual(await board.locator('[role="tab"]').allInnerTexts(), [cup.month, 'Market cap', 'Buys', 'Holders']);
+    assert.equal(await board.locator('[role="tab"][aria-selected="true"]').innerText(), cup.month);
     const tableLayout = await board.evaluate((node) => ({
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
       rows: [...node.querySelectorAll('.rows button')].map((row) => row.getBoundingClientRect().height),
@@ -588,6 +588,7 @@ try {
     assert.match(await stand.locator('.get').innerText(), /Prices can swing sharply and may fall to zero\. Buy only what you can afford to lose\./u);
     assert.deepEqual(await stand.locator('.more a').evaluateAll((links) => links.map((link) => link.getAttribute('href'))), ['/astrofolio/how-to-buy/pisces/', '/registry/pisces/', '/pisces/']);
     await assertSignPicker(page, { width: 390, height: 844 });
+    assert.match(await stand.locator('.asof').innerText(), /^Live prices\./u);
 
     // Choosing a sign hands the stand, the table, the bag, the record and the
     // address bar the choice, and writes nothing to the device.

@@ -12,6 +12,7 @@ export const STAND = `<div class="yours wrap" id="your-stand">
   <h2>Which stand is yours?</h2>
   <div class="pick num" role="group" aria-label="Choose your sign">${SIGNS.map((sign, i) =>
     `<button type="button" id="sign-${sign.slug}" data-i="${i}" aria-pressed="false" style="--h:${sign.hue}">${icon(sign, 54, 128)}<b>${sign.name}</b><span class="cost"></span></button>`).join('')}</div>
+  <p class="fine asof"></p>
   <div class="stand">
     <div class="show"><img class="lit" width="1204" height="1204" loading="lazy" decoding="async" alt=""><video muted playsinline preload="none" aria-hidden="true" tabindex="-1"></video><button class="reel" type="button"></button></div>
     <div class="me"><h3 class="who"></h3><p class="brag"></p></div>
@@ -53,12 +54,24 @@ export function mountStand(root, { cup, quotes, page, onPick }) {
     return `<figure><svg viewBox="0 0 196 48" role="img" aria-label="${sign.name} price over the last ${days} days, from ${page.price(prices[0])} to ${page.price(prices.at(-1))}"><polyline points="${xy.map((point) => point.join(',')).join(' ')}" fill="none" stroke="${sign.hue}" stroke-width="1.6" stroke-linejoin="round" stroke-linecap="round"/><circle cx="${x}" cy="${y}" r="2.8" fill="${sign.hue}"/></svg><figcaption>Last ${days} days</figcaption></figure>`;
   }
 
+  /** When the twelve prices above are from. A sign without a live price shows its last close. */
+  function dated() {
+    const { at, stale } = quotes.market();
+    const closed = SIGNS.filter((_, i) => quotes.of(i).closed).map((sign) => sign.name);
+    const close = dayName(cup.scoredTo);
+    if (closed.length === SIGNS.length) return `Closing prices on ${close}.`;
+    const read = stale ? `Prices read on ${dayName(at)}.` : 'Live prices.';
+    if (!closed.length) return read;
+    return `${read} ${new Intl.ListFormat('en-GB').format(closed)} ${closed.length === 1 ? 'shows its' : 'show their'} close on ${close}.`;
+  }
+
   function prices() {
     const { waiting } = quotes.market();
     picks.forEach((button, i) => {
       const { usd } = quotes.of(i);
       $('.cost', button).textContent = usd ? page.price(usd) : waiting ? '' : 'No price';
     });
+    $('.asof', root).textContent = dated();
     if (me === null) return;
     const quote = quotes.of(me);
     const change = quote.change === null

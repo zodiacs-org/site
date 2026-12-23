@@ -12,9 +12,9 @@ import { build } from 'esbuild';
 import {
   RISK, RULE, countedTo, cupYear, formatPoints, readCup,
 } from '../src/zodiac-cup/record.mjs';
-import { boast } from '../src/zodiac-cup/boast.mjs';
+import { boast, stake } from '../src/zodiac-cup/boast.mjs';
 import { MEDIA, SIGNS } from '../src/zodiac-cup/signs.mjs';
-import { CUP_SIGNS } from './zodiac-cup-lib.mjs';
+import { CUP_SIGNS, addDay, dayAfter } from './zodiac-cup-lib.mjs';
 import {
   CUP_RECORD_REGION, CUP_REGION, recordIn, regionOf, renderCupRecord, renderStaticCup, stampZodiacCup,
 } from './zodiac-cup-page.mjs';
@@ -36,7 +36,58 @@ describe('what a sign can be proud of', () => {
     const daily = [top('pisces'), top('aquarius'), top('pisces')];
     const cup = { daily, total: Array(12).fill(20), month: 'January', final: false, order: CUP_SIGNS.map((_, i) => i), crowd: null };
     cup.total[0] = 30; cup.total[1] = 29; cup.total[2] = 28;
-    expect(boast(cup, CUP_SIGNS.indexOf('capricorn'))).toBe('More days won than anyone this month: 3.');
+    expect(boast(cup, CUP_SIGNS.indexOf('capricorn'))).toBe('More days won than anyone in January: 3.');
+  });
+});
+
+describe('where the race stands', () => {
+  /** The real record carried forward to `date`, every price still but one, so the scores are known. */
+  const played = (date) => {
+    let cup = record;
+    while (cup.scoredTo < date) {
+      const day = dayAfter(cup.scoredTo);
+      const last = cup.days.at(-1)?.closes ?? cup.opening;
+      cup = addDay(cup, day, last.map((price, i) => price * (1 + ((i * 5 + Number(day.slice(8))) % 12) / 1000)));
+    }
+    return readCup(cup);
+  };
+  const at = (time) => Date.parse(time);
+
+  it('says how many days are still to be scored, never how many are left on the calendar', () => {
+    const cup = played('2026-12-28');
+    const said = stake(cup, at('2026-12-29T05:00:00Z'));
+    expect(said).toMatch(/^After 28 December, .+, with 3 days still to be scored\.$/u);
+    // A late or missed run changes nothing: the sentence is about the table it sits under.
+    expect(stake(cup, at('2026-12-31T23:59:59Z'))).toBe(said);
+  });
+
+  it('never speaks of a race in a month that is over', () => {
+    const newYear = at('2027-01-01T00:00:00Z');
+    expect(stake(played('2026-12-30'), newYear - 1)).toMatch(/, with 1 day still to be scored\.$/u);
+    expect(stake(played('2026-12-30'), newYear)).toBe('The last day of December is still being counted.');
+    expect(stake(played('2026-12-29'), at('2027-01-01T06:00:00Z'))).toBe('The last days of December are still being counted.');
+    expect(stake(played('2026-12-31'), at('2027-01-01T09:00:00Z'))).toMatch(/ January starts with every sign on zero\.$/u);
+    expect(stake(played('2027-01-30'), at('2027-02-01T05:00:00Z'))).toBe('The last day of January is still being counted.');
+    expect(stake(played('2027-01-01'), at('2027-01-02T05:00:00Z'))).toMatch(/^After 1 January, .+, with 30 days still to be scored\.$/u);
+  });
+
+  it('says nobody can catch the leader only when nobody can', () => {
+    const cup = { ...played('2026-12-29'), order: CUP_SIGNS.map((_, i) => i) };
+    const gap = (points) => ({ ...cup, total: [100 + points, 100, ...Array(10).fill(0)] });
+    const now = at('2026-12-30T05:00:00Z');
+    expect(stake(gap(22), now)).toBe('After 29 December, Taurus is 22 points behind Aries, with 2 days still to be scored.');
+    expect(stake(gap(22.5), now)).toBe('After 29 December, nobody can catch Aries, with 2 days still to be scored.');
+    expect(stake(gap(0.5), now)).toBe('After 29 December, Taurus is only half a point behind Aries, with 2 days still to be scored.');
+    expect(stake(gap(0), now)).toBe('After 29 December, nothing separates them, with 2 days still to be scored.');
+  });
+});
+
+describe('the risk line', () => {
+  it('stands beside the buy buttons when the stadium cannot load', async () => {
+    const app = await read('src/app.jsx');
+    const plain = app.slice(app.indexOf('function CampaignCupPlain'), app.indexOf('function CampaignCup('));
+    expect(plain).toContain('<FomoBuyButton');
+    expect(plain).toContain(RISK);
   });
 });
 
