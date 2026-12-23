@@ -19,9 +19,12 @@ import programData from '../data/horoscope-program.json';
 import { HOUSE_THEME, type Daily } from '../lib/daily';
 import { HOROSCOPE_WHEEL_SIZE, horoscopeWheelFocus, horoscopeWheelStory } from '../lib/horoscope-wheel';
 import HoroscopeWheelStory from './HoroscopeWheelStory.astro';
+import HoroscopeYearMoment from './HoroscopeYearMoment.astro';
 import { datedEditionText, editionDateLabel } from '../lib/edition-freshness';
 import { EDITOR_AUTHOR } from '../lib/editorial';
 import { horoscopeArtCard, signArtCard } from '../lib/og-art-cards.mjs';
+import { YEAR_2027_PAGES_LASTMOD } from '../lib/horoscope-template-revision.mjs';
+import { yearMomentCardAlt } from '../lib/year-moment-2027.mjs';
 import { PLANET_GLYPH } from '../lib/glyphs/paths';
 import { currentHoroscopeMonth, utcMonth } from '../lib/horoscope-month.mjs';
 import { monthLabel } from '../lib/horoscopes';
@@ -243,7 +246,8 @@ const jsonLd = [
     description: displayText(reading.description),
     url: canonicalUrl,
     datePublished: reading.datePublished,
-    dateModified: reading.dateModified,
+    // The English 2027 pages changed on a day of their own; the reading keeps its dates.
+    dateModified: surface === 'year' ? `${YEAR_2027_PAGES_LASTMOD}T00:00:00.000Z` : reading.dateModified,
     author: EDITOR_AUTHOR,
     publisher: { '@id': 'https://zodiacs.org/#org' },
     mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
@@ -383,7 +387,7 @@ const ctaLede = edgeMoon && moonHouse
   description={displayText(reading.description)}
   path={path}
   image={ogImage}
-  imageAlt={`${sign.name} ${meta.nav.toLowerCase()} horoscope | Zodiacs.org`}
+  imageAlt={surface === 'year' ? yearMomentCardAlt(sign.slug) : `${sign.name} ${meta.nav.toLowerCase()} horoscope | Zodiacs.org`}
   type="article"
   jsonLd={jsonLd}
   editionDate={editionDate ?? undefined}
@@ -447,7 +451,7 @@ const ctaLede = edgeMoon && moonHouse
     style={`--sign:${sign.hue};--hue:${sign.hue}`}
     data-edition-content={editionDate ? 'true' : undefined}
   >
-    <header class="program__hero hz-hero">
+    <header class="program__hero hz-hero" data-year-moment={surface === 'year' ? true : undefined}>
       <ArtFrame
         sign={sign.slug}
         class="hz-hero__art"
@@ -478,9 +482,11 @@ const ctaLede = edgeMoon && moonHouse
           </div>
         )}
         <div class="hz-hero__copy">
-          <span class="kicker hz-hero__kicker">{heroKicker}</span>
+          {surface !== 'year' && <span class="kicker hz-hero__kicker">{heroKicker}</span>}
           <h1 class="hz-hero__title">{heroTitle}</h1>
-          <p class="program__description hz-hero__cap">{heroCaption}</p>
+          {surface === 'year'
+            ? <HoroscopeYearMoment sign={sign.slug} />
+            : <p class="program__description hz-hero__cap">{heroCaption}</p>}
           <p class="kfacts hz-hero__facts">
             {heroFacts.map((fact) => (
               <span class={fact.class}>{fact.disc && <SignIcon sign={sign.slug} size={20} webpOnly class="hz-hero__disc" />}{fact.label}</span>

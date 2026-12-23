@@ -1,0 +1,96 @@
+---
+/**
+ * The sign's biggest moment of 2027, in the hero of its 2027 horoscope: the
+ * words on the page's share card (src/lib/year-moment-2027.mjs), so a reader
+ * who tapped the card lands on what it said, with the exact time beside the
+ * date. The hero carries `data-year-moment` when it holds this block.
+ */
+import { yearMomentAt, yearMomentCardCopy } from '../lib/year-moment-2027.mjs';
+
+interface Props {
+  sign: string;
+}
+
+const { sign } = Astro.props;
+const copy = yearMomentCardCopy(sign);
+const at = yearMomentAt(sign);
+---
+<div class="ymoment">
+  <p class="kicker ymoment__kicker">{copy.kicker}</p>
+  <p class="ymoment__date"><time datetime={at}>{copy.date}</time> <span class="ymoment__time">{at.slice(11, 16)} UTC</span></p>
+  <p class="ymoment__line">{copy.line}</p>
+  <p class="ymoment__sub">{copy.sub}</p>
+</div>
+
+<style>
+  .ymoment { margin-top: 26px; }
+  .ymoment p { margin: 0; }
+  .ymoment__kicker { color: var(--ink-1); }
+  .ymoment__date {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 2px 12px;
+    margin-top: 2px;
+  }
+  .ymoment__date time {
+    color: var(--sign);
+    font-family: var(--font-serif);
+    font-weight: 500;
+    font-size: clamp(2.3rem, 1.5rem + 1.5vw, 2.85rem);
+    line-height: 1.08;
+    letter-spacing: -0.005em;
+  }
+  .ymoment__time {
+    color: var(--muted);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    letter-spacing: 0.04em;
+  }
+  .ymoment .ymoment__line {
+    margin-top: 10px;
+    max-width: 30ch;
+    color: var(--ink-0);
+    font-size: var(--text-lg);
+    line-height: 1.38;
+    text-wrap: balance;
+  }
+  .ymoment .ymoment__sub {
+    margin-top: 6px;
+    color: var(--ink-2);
+    font-size: 1rem;
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+
+  @media (min-width: 919.51px) {
+    /* One line for every sign, clear of the path above it and the painting beside it. */
+    :global(.program__hero.hz-hero[data-year-moment] .hz-hero__title) { font-size: clamp(2.3rem, 0.9rem + 2.7vw, 3.4rem); }
+  }
+  @media (max-width: 919.5px) {
+    /* The words set the frame's height here, so the longest sentence fits at every width. */
+    :global(.program__hero.hz-hero[data-year-moment]) { height: auto; }
+    :global(.program__hero.hz-hero[data-year-moment] .hz-hero__body) {
+      position: relative;
+      inset: auto;
+      max-width: none;
+      margin: 0 20px;
+      padding: 216px 0 20px;
+    }
+    /* The other horoscopes' shade, measured from the top: the painting keeps its place above the words. */
+    :global(.program__hero.hz-hero[data-year-moment])::before {
+      background:
+        linear-gradient(180deg, transparent 161px, rgb(10 12 17 / 0.5) 212px, var(--void-1) 245px),
+        linear-gradient(180deg, var(--void-1) 34px, transparent 108px);
+    }
+    .ymoment { margin-top: 14px; }
+    .ymoment .ymoment__line { margin-top: 8px; font-size: 1.125rem; }
+    .ymoment .ymoment__sub { margin-top: 4px; font-size: 0.9375rem; }
+  }
+  @media (761px <= width < 920px) {
+    :global(.program__hero.hz-hero[data-year-moment] .hz-hero__body) { margin-right: 44%; padding-top: 118px; }
+    :global(.program__hero.hz-hero[data-year-moment])::before {
+      background: linear-gradient(90deg, var(--void-1) 50%, transparent 73%), linear-gradient(0deg, var(--void-1), transparent 32%);
+    }
+  }
+</style>
