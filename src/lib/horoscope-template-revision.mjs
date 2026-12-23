@@ -15,10 +15,11 @@ import { OG_SIGNS } from '../strings/seo.signs.mjs';
  */
 export const SHARED_HOROSCOPE_TEMPLATE_LASTMOD = '2026-12-03';
 
-// The English HoroscopeProgramPage opens a phone on the reading itself, under one
-// way back; before that (2026-12-11) it drew its chart action arrow inline. Its
-// localized counterparts use their own templates and keep the shared date.
-export const HOROSCOPE_TEMPLATE_LASTMOD = '2026-12-22';
+// The English HoroscopeProgramPage says what a reading is based on before its
+// confidence label (2026-12-23); before that (2026-12-22) it opened a phone on the
+// reading itself, under one way back. Its localized counterparts use their own
+// templates and keep the shared date.
+export const HOROSCOPE_TEMPLATE_LASTMOD = '2026-12-23';
 
 /**
  * The last day a sign's painting (src/lib/sign-art.ts) changed what the pages
