@@ -154,12 +154,23 @@ jobs:
           # market archive and catalogue pages still update.
           node scripts/check-registry-pairing.mjs
 
+      # Adds each finished UTC day to the Zodiac Cup, from public daily closes
+      # (no key). It rides along with this publication, so it never opens one
+      # of its own or moves the default branch under an edition in flight. A
+      # day it cannot score waits for the next run; the edition never does.
+      - name: Score the Zodiac Cup (best effort)
+        id: cup
+        continue-on-error: true
+        timeout-minutes: 6
+        run: node scripts/update-zodiac-cup.mjs
+
       - name: Commit if changed
         id: commit
         env:
           DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           PAIRING_OUTCOME: ${{ steps.pairing.outcome }}
           WINDOW_OUTCOME: ${{ steps.window.outcome }}
+          CUP_OUTCOME: ${{ steps.cup.outcome }}
           GH_TOKEN: ${{ github.token }}
         run: |
           FILES=(
@@ -191,6 +202,12 @@ jobs:
             echo "::warning title=Registry pairing skipped::No outlook pairing in this run (it failed, or the edition is pre-staged); committing the daily package alone. The Registry Market Snapshot backstop repairs the pairing later."
             git checkout -- "${REGISTRY_FILES[@]}" 2>/dev/null || true
             git clean -fdq -- "${REGISTRY_FILES[@]}" 2>/dev/null || true
+          fi
+          if [ "$CUP_OUTCOME" = "success" ]; then
+            FILES+=("public/assets/data/zodiac-cup.v1.json")
+          else
+            git checkout -- public/assets/data/zodiac-cup.v1.json 2>/dev/null || true
+            echo "::warning title=Zodiac Cup not scored::The Cup keeps its last scored day; the next run adds every day it is missing."
           fi
           changed=false
           if git diff --quiet -- "${FILES[@]}"; then
