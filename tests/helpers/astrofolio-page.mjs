@@ -87,6 +87,15 @@ function mountPage(bundle, window, document, fetch) {
       expect(bag.props.batch).toBe(cup.props.batch);
       return cup.props.batch;
     },
+    // The words beside the bag's button, for a given market read.
+    bagPrice(batch) {
+      render();
+      const small = findElement(bag.type({ ...bag.props, batch }), (el) => el.type === 'small');
+      const words = (node) => (React.isValidElement(node)
+        ? React.Children.toArray(node.props.children).flatMap(words)
+        : [String(node)]);
+      return words(small);
+    },
     selectCup(sign) {
       cup.props.onPick(sign);
       render();

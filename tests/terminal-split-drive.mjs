@@ -1010,11 +1010,39 @@ try {
     if (OUT) await filledPage.locator('#your-stand').screenshot({ path: `${OUT}/astrofolio-390-filled-prices.png` });
     // A refused refresh keeps the last price, no longer called live. After ten
     // minutes of refusals the sign goes back to its recorded close.
+    const bar = (width) => filledPage.setViewportSize({ width, height: 844 }).then(() => filledPage.evaluate(() => {
+      const bag = document.querySelector('.campaign-bag');
+      const small = bag.querySelector('small');
+      return {
+        text: small.textContent,
+        height: bag.offsetHeight,
+        cut: small.scrollWidth > small.clientWidth + 1 || small.getBoundingClientRect().right > bag.querySelector('.btn--fomo').getBoundingClientRect().left,
+      };
+    }));
+    const widths = [320, 360, 390, 768, 1440];
+    const measure = async () => {
+      const rows = [];
+      for (const width of widths) rows.push(await bar(width));
+      await bar(390);
+      return rows;
+    };
+    const liveBar = await measure();
     refused = true;
     await filledPage.clock.fastForward(125_000);
     await filledPage.waitForFunction(() => /Read on \d+ \w+\./u.test(document.querySelector('#your-stand .price')?.textContent ?? ''));
     assert.match(await filledPage.locator('#your-stand .price b').innerText(), /^\$0\.0000267$/u);
     assert.match(await filledPage.locator('#cup-panel ~ .under .note').innerText(), /Last read at \d\d:\d\d\./u);
+    // The buy bar says when, in the place of the daily change, at every width.
+    (await measure()).forEach((row, i) => {
+      assert.match(row.text, /^\$0\.0000267at \d\d:\d\d$/u, `${widths[i]}: the bar dates its price`);
+      assert.equal(row.cut, false, `${widths[i]}: the time fits`);
+      assert.equal(row.height, liveBar[i].height, `${widths[i]}: the time does not resize the bar`);
+    });
+    if (OUT) {
+      await scrollToId(filledPage, 'about');
+      await bagShown(filledPage);
+      await filledPage.locator('.campaign-bag').screenshot({ path: `${OUT}/astrofolio-390-bar-read-at.png` });
+    }
     await filledPage.clock.fastForward(600_000);
     await filledPage.waitForFunction(() => /Closing price on \d+ \w+\./u.test(document.querySelector('#your-stand .price')?.textContent ?? ''));
     assert.match(await filledPage.locator('#your-stand .asof').textContent(), /^Live prices\. Leo and Virgo show their close on \d+ \w+\.$/u);

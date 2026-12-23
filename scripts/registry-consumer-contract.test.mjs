@@ -614,6 +614,20 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     });
   });
 
+  it('says when the price in the bag was read, once it is no longer live', async () => {
+    const { page } = await openAstrofolio({ search: '?sign=leo' });
+    const read = (stale, observedAt) => page.bagPrice({
+      status: 'ok', stale, observedAt, quotes: { leo: { priceUsd: '0.0000267', priceChange24h: '-0.686' } },
+    });
+    const now = new Date();
+    const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+    expect(read(false, now.toISOString())).toEqual(['$0.0000267', '-0.69%']);
+    // The daily change is as old as the price, so the time takes its place.
+    expect(read(true, now.toISOString())).toEqual(['$0.0000267', `at ${clock}`]);
+    // A page left open overnight: an hour alone would read as today's.
+    expect(read(true, new Date(2026, 11, 19, 12).toISOString())).toEqual(['$0.0000267', '19 Dec']);
+  });
+
   it('uses one market read shared by the bag and the Cup', async () => {
     const source = await read('src/app.jsx');
     const rootBlock = functionBlock(source, 'Zodiacs');
