@@ -1,3 +1,4 @@
+import { placeOn } from '../../scripts/zodiac-cup-lib.mjs';
 import { formatPoints } from './record.mjs';
 import { SIGNS } from './signs.mjs';
 
@@ -5,7 +6,7 @@ const NTH = ['', 'First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Sevent
 const nth = (n) => NTH[n].toLowerCase();
 export const many = (n, one, more = `${one}s`) => `${n} ${n === 1 ? one : more}`;
 export const halfOr = (gap) => (gap === 0.5 ? 'half a point' : gap === 1 ? 'one point' : `${formatPoints(gap)} points`);
-export const placeOf = (values, i) => 1 + values.filter((value) => value > values[i]).length;
+export const placeOf = placeOn;
 export const placeWord = (cup, i) => nth(cup.final ? cup.order.indexOf(i) + 1 : placeOf(cup.total, i));
 
 /** Each sign's rival is the one straight across the wheel. */
@@ -21,8 +22,8 @@ export function boast(cup, i, caps) {
   const played = daily.length;
   const sum = (rows, k) => rows.reduce((points, day) => points + day[k], 0);
   const each = (count) => SIGNS.map((_, k) => count(k));
-  const wins = each((k) => daily.filter((day) => day[k] === 12).length);
-  const podium = each((k) => daily.filter((day) => day[k] >= 10).length);
+  const wins = each((k) => daily.filter((day) => placeOf(day, k) === 1).length);
+  const podium = each((k) => daily.filter((day) => placeOf(day, k) <= 3).length);
   const late = each((k) => sum(daily.slice(-7), k));
   const week = each((k) => Math.max(...daily.map((_, day) => (day < 6 ? 0 : sum(daily.slice(day - 6, day + 1), k)))));
 

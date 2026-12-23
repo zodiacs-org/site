@@ -12,6 +12,7 @@ import { build } from 'esbuild';
 import {
   RISK, RULE, countedTo, cupYear, formatPoints, readCup,
 } from '../src/zodiac-cup/record.mjs';
+import { boast } from '../src/zodiac-cup/boast.mjs';
 import { MEDIA, SIGNS } from '../src/zodiac-cup/signs.mjs';
 import { CUP_SIGNS } from './zodiac-cup-lib.mjs';
 import {
@@ -27,6 +28,17 @@ const [html, registry, record] = await Promise.all([
 ]);
 const committed = recordIn(html);
 const text = (value) => value.replace(/<[^>]+>/gu, ' ').replace(/\s+/gu, ' ').trim();
+
+describe('what a sign can be proud of', () => {
+  it('counts a shared first place as a day won, as the countback does', () => {
+    // Capricorn shares first on every day with Pisces, then Aquarius, then Pisces. Nobody else wins twice as often.
+    const top = (partner) => CUP_SIGNS.map((sign, i) => (sign === 'capricorn' || sign === partner ? 11.5 : 1 + (i % 10)));
+    const daily = [top('pisces'), top('aquarius'), top('pisces')];
+    const cup = { daily, total: Array(12).fill(20), month: 'January', final: false, order: CUP_SIGNS.map((_, i) => i), crowd: null };
+    cup.total[0] = 30; cup.total[1] = 29; cup.total[2] = 28;
+    expect(boast(cup, CUP_SIGNS.indexOf('capricorn'))).toBe('More days won than anyone this month: 3.');
+  });
+});
 
 describe('the Cup without JavaScript', () => {
   it('is exactly what the renderer writes for the record the page carries', () => {
