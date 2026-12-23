@@ -977,8 +977,11 @@ try {
     // all twelve are live and nothing on the page says otherwise.
     const gaps = ['leo', 'virgo'];
     const listed = (pair) => !gaps.some((sign) => pair.pairAddress === EXCHANGE_POOLS[sign]);
-    const filled = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
-    await filled.clock.install();
+    // An evening in Los Angeles, when UTC is already on the next day.
+    const filled = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', timezoneId: 'America/Los_Angeles' });
+    const evening = new Date(`${new Date().toISOString().slice(0, 10)}T02:18:00Z`);
+    const local = (options) => evening.toLocaleString('en-GB', { timeZone: 'America/Los_Angeles', ...options });
+    await filled.clock.install({ time: evening });
     await installNetworkHarness(filled);
     await filled.route('https://api.dexscreener.com/**', (route) => {
       const url = route.request().url();
@@ -1010,11 +1013,48 @@ try {
     if (OUT) await filledPage.locator('#your-stand').screenshot({ path: `${OUT}/astrofolio-390-filled-prices.png` });
     // A refused refresh keeps the last price, no longer called live. After ten
     // minutes of refusals the sign goes back to its recorded close.
+    const bar = (width) => filledPage.setViewportSize({ width, height: 844 }).then(() => filledPage.evaluate(() => {
+      const bag = document.querySelector('.campaign-bag');
+      const small = bag.querySelector('small');
+      return {
+        text: small.textContent,
+        height: bag.offsetHeight,
+        cut: small.scrollWidth > small.clientWidth + 1 || small.getBoundingClientRect().right > bag.querySelector('.btn--fomo').getBoundingClientRect().left,
+      };
+    }));
+    const widths = [320, 360, 390, 768, 1440];
+    const measure = async () => {
+      const rows = [];
+      for (const width of widths) rows.push(await bar(width));
+      await bar(390);
+      return rows;
+    };
+    const liveBar = await measure();
     refused = true;
     await filledPage.clock.fastForward(125_000);
     await filledPage.waitForFunction(() => /Read on \d+ \w+\./u.test(document.querySelector('#your-stand .price')?.textContent ?? ''));
     assert.match(await filledPage.locator('#your-stand .price b').innerText(), /^\$0\.0000267$/u);
     assert.match(await filledPage.locator('#cup-panel ~ .under .note').innerText(), /Last read at \d\d:\d\d\./u);
+    // The buy bar says when, in the place of the daily change, at every width.
+    (await measure()).forEach((row, i) => {
+      assert.ok(row.text.startsWith(`$0.0000267at ${local({ hour: '2-digit' })}:`), `${widths[i]}: the bar dates its price (${row.text})`);
+      assert.equal(row.cut, false, `${widths[i]}: the time fits`);
+      assert.equal(row.height, liveBar[i].height, `${widths[i]}: the time does not resize the bar`);
+    });
+    const readOn = `Read on ${local({ day: 'numeric', month: 'long' })}.`;
+    assert.ok((await filledPage.locator('#your-stand .price').innerText()).includes(readOn), `the panel is on the same day as the bar: ${readOn}`);
+    if (OUT) {
+      await scrollToId(filledPage, 'about');
+      await bagShown(filledPage);
+      await filledPage.locator('.campaign-bag').screenshot({ path: `${OUT}/astrofolio-390-bar-read-at.png` });
+    }
+    // DexScreener answered that refresh, so the signs it lists are still live.
+    await filledPage.locator('.pick button', { hasText: 'Aries' }).click();
+    await filledPage.waitForFunction(() => document.querySelector('.campaign-bag').dataset.campaignBag === 'aries');
+    assert.match(await filledPage.locator('.campaign-bag__who small').textContent(), /^\$\S+%$/u, 'a fresh price keeps its daily change and no time');
+    assert.match(await filledPage.locator('#your-stand .price').innerText(), /in 24 hours\. Live price\./u);
+    await filledPage.locator('.pick button', { hasText: 'Leo' }).click();
+    await filledPage.waitForFunction(() => document.querySelector('.campaign-bag').dataset.campaignBag === 'leo');
     await filledPage.clock.fastForward(600_000);
     await filledPage.waitForFunction(() => /Closing price on \d+ \w+\./u.test(document.querySelector('#your-stand .price')?.textContent ?? ''));
     assert.match(await filledPage.locator('#your-stand .asof').textContent(), /^Live prices\. Leo and Virgo show their close on \d+ \w+\.$/u);
