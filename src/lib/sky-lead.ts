@@ -280,15 +280,34 @@ function linesFor(event: HoroscopeProgramEvent): { tone: LeadTone; exact?: strin
   return { tone: 'join', exact: ECLIPSE[event.type ?? ''] };
 }
 
-/** The event a today reading opens with, or null on a day with none exact on it or the next. */
+/**
+ * The body already standing, today, in the sign tomorrow's new or full Moon falls in. The Moon
+ * itself on most days. When it has yet to enter that sign, the Sun, which a new Moon always joins.
+ * A full Moon has no one there yet, so like an ingress it has nothing to read until its own day.
+ */
+export function lunationHolder(
+  event: HoroscopeProgramEvent,
+  bodies: readonly { body: string; sign: string }[],
+): 'Moon' | 'Sun' | undefined {
+  return (['Moon', 'Sun'] as const).find((name) => (
+    bodies.some((item) => item.body === name && item.sign === event.sign)
+  ));
+}
+
+/**
+ * The event a today reading opens with, or null on a day with none exact on it or the next.
+ * `bodies` are today's positions, which say whether tomorrow's lunation can be read already.
+ */
 export function skyLead(
   today: readonly HoroscopeProgramEvent[],
   tomorrow: readonly HoroscopeProgramEvent[] = [],
+  bodies: readonly { body: string; sign: string }[] = [],
 ): SkyLead | null {
   let best: (SkyLead & { score: number }) | null = null;
   const consider = (event: HoroscopeProgramEvent, when: SkyLead['when']) => {
     const { tone, [when]: text } = linesFor(event);
     if (!text) return;
+    if (when === 'before' && event.kind === 'lunation' && !lunationHolder(event, bodies)) return;
     const score = weight(event) - (when === 'before' ? BUILDING : 0);
     if (!best || score > best.score) best = { event, when, tone, line: text, score };
   };

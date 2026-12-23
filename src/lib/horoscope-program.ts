@@ -20,7 +20,7 @@ import {
 import { validateDailyFacts } from './daily-publication';
 import { editionMoonPhase } from './edition-moon';
 import { SIGN_SLUGS } from './signs';
-import { skyLead, type SkyLead } from './sky-lead';
+import { lunationHolder, skyLead, type SkyLead } from './sky-lead';
 import type {
   BuildHoroscopeProgramInput,
   HoroscopeEvidenceReceipt,
@@ -1808,7 +1808,7 @@ function dailySurface(
   daily: Daily,
   catalog: EvidenceCatalog,
   alternate = false,
-  next?: Daily,
+  lead: SkyLead | null = null,
 ): HoroscopeReading {
   const profile = SIGN_REGISTER[sign];
   const moon = body(daily, 'Moon');
@@ -1823,10 +1823,7 @@ function dailySurface(
   });
   const period = { from: daily.date, through: daily.date };
   const title = `${cap(sign)} horoscope for ${surface === 'today' ? dateLabel(daily.date) : `tomorrow, ${dateLabel(daily.date)}`}`;
-  if (surface === 'today' && daily.date >= SKY_FIRST_FROM) {
-    const lead = skyLead(daily.events as HoroscopeProgramEvent[], next?.events as HoroscopeProgramEvent[] | undefined);
-    if (lead) return skyFirstReading(sign, daily, lead, catalog, period, title, alternate);
-  }
+  if (lead) return skyFirstReading(sign, daily, lead, catalog, period, title, alternate);
   if (alternate) {
     return reading(surface, sign, period, title, alternateDailyPassages(
       surface, sign, daily, catalog, { moon, secondary, moonHouse, secondaryHouse, exact, lines },
@@ -1947,7 +1944,9 @@ function leadPassage(
     };
   }
   const bodies = event.kind === 'aspect' ? [event.a!, event.b!] : [event.planet ?? 'Moon'];
-  const placed = bodies.map((name) => body(daily, name));
+  // A lunation is read where it will fall, which can be one sign past where the Moon is today.
+  const readFrom = event.kind === 'lunation' ? [lunationHolder(event, daily.bodies)!] : bodies;
+  const placed = readFrom.map((name) => body(daily, name));
   const houses = [...new Set(placed.map((item) => solarHouse(item.sign, sign)))];
   const name = event.kind === 'aspect'
     ? `${bodies.map(skyName).join(' and ')} ${TONE_BUILDING[tone]}, exact tomorrow`
@@ -1955,7 +1954,11 @@ function leadPassage(
       ? `${event.planet} slowing down to turn ${event.type} tomorrow`
       : `the Moon, ${event.type} tomorrow`;
   return {
-    passage: passage(say(name, houses), placed.flatMap((item) => catalog.position(daily, item, sign))),
+    passage: passage(say(name, houses), [
+      ...placed.flatMap((item) => catalog.position(daily, item, sign)),
+      // Named here but read elsewhere: cite where it is, not the area it is still in.
+      ...bodies.filter((item) => !readFrom.includes(item)).map((item) => catalog.position(daily, body(daily, item), sign)[0]),
+    ]),
     houses,
     bodies,
   };
@@ -2099,7 +2102,7 @@ function separateSimilarDailyReadings(
   signs: HoroscopeSignProgram[],
   daily: Daily,
   catalog: EvidenceCatalog,
-  next?: Daily,
+  lead: SkyLead | null = null,
 ): void {
   const limit = HOROSCOPE_DISTINCTNESS_LIMITS[surface];
   signs.forEach((entry, index) => {
@@ -2107,7 +2110,7 @@ function separateSimilarDailyReadings(
       horoscopeShingleJaccard(earlier.readings[surface].text, candidate.text, 3) > limit
     ));
     if (!tooSimilar(entry.readings[surface])) return;
-    const alternate = dailySurface(surface, entry.sign, daily, catalog, true, next);
+    const alternate = dailySurface(surface, entry.sign, daily, catalog, true, lead);
     if (!tooSimilar(alternate)) entry.readings[surface] = alternate;
   });
 }
@@ -2701,10 +2704,16 @@ export function buildHoroscopeProgram(input: BuildHoroscopeProgramInput): Horosc
   });
   const yearComplete = (year: YearlyEdition) => yearlyCatalogs.some((entry) => entry.year === year && entry.complete);
   const catalog = new EvidenceCatalog();
+  // A snapshot lists a day's new and full Moons but not its eclipses; the yearly events do.
+  const eclipses = yearlyCatalogs.flatMap(({ events }) => events)
+    .filter((event) => event.kind === 'eclipse' && event.at.startsWith(input.anchorDate));
+  const lead = today && today.date >= SKY_FIRST_FROM
+    ? skyLead([...today.events as HoroscopeProgramEvent[], ...eclipses], tomorrow?.events as HoroscopeProgramEvent[] | undefined, today.bodies)
+    : null;
 
   const signs: HoroscopeSignProgram[] = SIGN_SLUGS.map((sign) => {
     const todayReading = today
-      ? dailySurface('today', sign, today, catalog, false, tomorrow)
+      ? dailySurface('today', sign, today, catalog, false, lead)
       : fallbackReading('today', sign, { from: input.anchorDate, through: input.anchorDate }, `the ${input.anchorDate} noon UTC snapshot was not supplied`);
     const tomorrowReading = tomorrow
       ? dailySurface('tomorrow', sign, tomorrow, catalog)
@@ -2734,7 +2743,7 @@ export function buildHoroscopeProgram(input: BuildHoroscopeProgramInput): Horosc
       },
     };
   });
-  if (today) separateSimilarDailyReadings('today', signs, today, catalog, tomorrow);
+  if (today) separateSimilarDailyReadings('today', signs, today, catalog, lead);
   if (tomorrow) separateSimilarDailyReadings('tomorrow', signs, tomorrow, catalog);
 
   return {

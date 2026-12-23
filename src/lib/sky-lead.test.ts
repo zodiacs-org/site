@@ -1,12 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { HoroscopeProgramEvent } from './horoscope-program-types';
-import { LEAD_LINE_MAX, allLeadLines, skyLead } from './sky-lead';
+import { LEAD_LINE_MAX, allLeadLines, lunationHolder, skyLead } from './sky-lead';
 
 const at = '2027-01-02T09:00:00.000Z';
 const aspect = (a: string, type: string, b: string): HoroscopeProgramEvent => ({ kind: 'aspect', a, type, b, at, orb: 0 });
 const ingress = (planet: string, retrograde = false): HoroscopeProgramEvent => ({ kind: 'ingress', planet, sign: 'aries', retrograde, at });
 const station = (planet: string, type: string): HoroscopeProgramEvent => ({ kind: 'station', planet, type, sign: 'aries', at });
 const lunation = (type: string): HoroscopeProgramEvent => ({ kind: 'lunation', type, sign: 'aries', at });
+const eclipse = (type: string): HoroscopeProgramEvent => ({ kind: 'eclipse', type, sign: 'aries', at });
+const sky = (Moon: string, Sun: string) => [{ body: 'Sun', sign: Sun }, { body: 'Moon', sign: Moon }];
 
 describe('the line a today reading opens with', () => {
   it('fits the phone dial, says one thing once, and has no dash or shouting', () => {
@@ -36,7 +38,11 @@ describe('the line a today reading opens with', () => {
         expect(skyLead([], [station(planet, type)]), `${planet} ${type}`).not.toBeNull();
       }
     }
-    for (const type of ['new', 'full']) expect(skyLead([lunation(type)])).not.toBeNull();
+    for (const type of ['new', 'full']) {
+      expect(skyLead([lunation(type)])?.when).toBe('exact');
+      expect(skyLead([], [lunation(type)], sky('aries', 'aries'))?.when).toBe('before');
+    }
+    for (const type of ['solar', 'lunar']) expect(skyLead([eclipse(type)])?.when).toBe('exact');
   });
 
   it('leads with the bigger event, and with today before tomorrow unless tomorrow is much bigger', () => {
@@ -44,8 +50,18 @@ describe('the line a today reading opens with', () => {
     const trine = aspect('Mercury', 'trine', 'Jupiter');
     expect(skyLead([trine, square])?.event).toBe(square);
     expect(skyLead([trine], [square])).toMatchObject({ event: trine, when: 'exact' });
-    expect(skyLead([trine], [lunation('full')])).toMatchObject({ when: 'before', event: { kind: 'lunation' } });
+    expect(skyLead([trine], [lunation('full')], sky('aries', 'libra'))).toMatchObject({ when: 'before', event: { kind: 'lunation' } });
     expect(skyLead([square, lunation('full')])?.event.kind).toBe('lunation');
+    // An eclipse is a new or full Moon as well, and is the bigger way to say it.
+    expect(skyLead([lunation('new'), eclipse('solar')])?.event.kind).toBe('eclipse');
+  });
+
+  it('reads tomorrow\u2019s new or full Moon only from a body already in its sign', () => {
+    expect(lunationHolder(lunation('new'), sky('aries', 'aries'))).toBe('Moon');
+    expect(lunationHolder(lunation('new'), sky('pisces', 'aries'))).toBe('Sun');
+    expect(lunationHolder(lunation('full'), sky('pisces', 'libra'))).toBeUndefined();
+    expect(skyLead([], [lunation('new')], sky('pisces', 'aries'))?.when).toBe('before');
+    expect(skyLead([], [lunation('full')], sky('pisces', 'libra'))).toBeNull();
   });
 
   it('leaves a quiet day to the Moon, and says nothing about a planet that has not changed sign yet', () => {
