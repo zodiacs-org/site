@@ -1,84 +1,109 @@
 {
   "schema": "zodiacs.daily-facts.v1",
-  "date": "2026-12-22",
-  "snapshotAt": "2026-12-22T12:00:00.000Z",
+  "date": "2026-12-23",
+  "snapshotAt": "2026-12-23T12:00:00.000Z",
   "bodies": [
     {
       "body": "Moon",
-      "lon": 68.45313929275473,
+      "lon": 83.64156222859992,
       "sign": "gemini",
-      "degree": 8.453139292754713,
+      "degree": 23.641562228599923,
       "retrograde": false
     },
     {
       "body": "Sun",
-      "lon": 270.64317835573496,
+      "lon": 271.66131036261874,
       "sign": "capricorn",
-      "degree": 0.6431783557350172,
+      "degree": 1.6613103626186785,
       "retrograde": false
     },
     {
       "body": "Mercury",
-      "lon": 264.87716567931443,
+      "lon": 266.4420084856644,
       "sign": "sagittarius",
-      "degree": 24.87716567931443,
+      "degree": 26.442008485664473,
       "retrograde": false
     },
     {
       "body": "Venus",
-      "lon": 224.37343263999367,
+      "lon": 225.29301530398047,
       "sign": "scorpio",
-      "degree": 14.373432639993666,
+      "degree": 15.293015303980496,
       "retrograde": false
     },
     {
       "body": "Mars",
-      "lon": 158.31276292974636,
+      "lon": 158.51870010307115,
       "sign": "virgo",
-      "degree": 8.312762929746327,
+      "degree": 8.518700103071183,
       "retrograde": false
     },
     {
       "body": "Jupiter",
-      "lon": 146.87815479471868,
+      "lon": 146.84576816659444,
       "sign": "leo",
-      "degree": 26.878154794718682,
+      "degree": 26.84576816659444,
       "retrograde": true
     },
     {
       "body": "Saturn",
-      "lon": 8.052299383310716,
+      "lon": 8.07424940485208,
       "sign": "aries",
-      "degree": 8.052299383310697,
+      "degree": 8.074249404852083,
       "retrograde": false
     },
     {
       "body": "Uranus",
-      "lon": 62.61674278520502,
+      "lon": 62.58145643407552,
       "sign": "gemini",
-      "degree": 2.6167427852050196,
+      "degree": 2.5814564340755055,
       "retrograde": true
     },
     {
       "body": "Neptune",
-      "lon": 1.6394205937239628,
+      "lon": 1.645311628973632,
       "sign": "aries",
-      "degree": 1.639420593723969,
+      "degree": 1.6453116289736158,
       "retrograde": false
     },
     {
       "body": "Pluto",
-      "lon": 304.08031246434797,
+      "lon": 304.10794548530833,
       "sign": "aquarius",
-      "degree": 4.080312464348026,
+      "degree": 4.107945485308392,
       "retrograde": false
     }
   ],
   "moon": {
     "phase": "Full Moon",
-    "illumination": 0.963
+    "illumination": 0.995
   },
   "eventsCoverage": "complete",
   "eventsSource": "src/data/transits-2026-12.json",
-  "events": []
+  "events": [
+    {
+      "kind": "aspect",
+      "a": "Sun",
+      "b": "Neptune",
+      "type": "square",
+      "orb": 0,
+      "at": "2026-12-23T11:37:14.179Z",
+      "aSign": "capricorn",
+      "aDegree": 1.6452147424830628,
+      "bSign": "aries",
+      "bDegree": 1.645213951222388
+    },
+    {
+      "kind": "aspect",
+      "a": "Mercury",
+      "b": "Jupiter",
+      "type": "trine",
+      "orb": 0,
+      "at": "2026-12-23T18:03:05.639Z",
+      "aSign": "sagittarius",
+      "aDegree": 26.837097731216204,
+      "bSign": "leo",
+      "bDegree": 26.837097022418106
+    }
+  ]
 }
