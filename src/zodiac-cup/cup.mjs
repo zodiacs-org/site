@@ -27,7 +27,13 @@ function reader(state, cup) {
     market() {
       const { batch } = state();
       const ok = batch?.status === 'ok';
-      return { waiting: !batch || ['idle', 'loading'].includes(batch.status), at: ok ? Date.parse(batch.observedAt) : null, stale: ok && Boolean(batch.stale) };
+      // One time for all twelve is the oldest of them, and one kept price makes it a past read.
+      const quotes = ok ? SIGNS.map(({ slug }) => batch.quotes?.[slug]).filter(Boolean) : [];
+      return {
+        waiting: !batch || ['idle', 'loading'].includes(batch.status),
+        at: ok ? Math.min(...[batch.observedAt, ...quotes.map((quote) => quote.readAt ?? batch.observedAt)].map((time) => Date.parse(time))) : null,
+        stale: ok && (Boolean(batch.stale) || quotes.some((quote) => quote.kept)),
+      };
     },
     of(i) {
       const { batch } = state();
@@ -38,8 +44,8 @@ function reader(state, cup) {
           change: number(quote.priceChange24h),
           cap: number(quote.marketCap) ?? worth(number(quote.priceUsd), i),
           buys: number(quote.buys24h),
-          at: Date.parse(batch.observedAt),
-          live: !batch.stale,
+          at: Date.parse(quote.readAt ?? batch.observedAt),
+          live: !batch.stale && !quote.kept,
         };
       }
       const usd = cup.closes[i];
