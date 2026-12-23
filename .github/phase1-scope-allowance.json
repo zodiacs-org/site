@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "astrofolio-fill-missing-prices-6eade3cafde1",
-  "baseCommit": "6eade3cafde1042a3be2d0f56e8f39cfd0300e9f",
+  "id": "astrofolio-buy-bar-price-time-1586b696e3df",
+  "baseCommit": "1586b696e3dfb0fd8d7a4e3ccd13df3cc79785af",
   "protectedPaths": [
     "public/assets/app.js",
     "scripts/registry-consumer-contract.test.mjs",
