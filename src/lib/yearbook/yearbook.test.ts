@@ -840,7 +840,7 @@ describe('the checkout switch', () => {
     it('reads every switched word on both pages from the switch, never from the page itself', () => {
       const page = readFileSync(resolve('src/components/yearbook/AlmanacPage.astro'), 'utf8');
       expect(page).toContain("const page = almanacPage(import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1', locale);");
-      for (const use of ['description={page.description}', 'jsonLd={page.jsonLd}', '{page.heroLede}', 'href={page.cta.href} data-yearbook-start', '{page.cta.label}', '{page.chaptersLede}', 'page.chapterTags[index]', '<Faq items={page.faq} />']) {
+      for (const use of ['description={page.description}', 'jsonLd={page.jsonLd}', '{page.heroLede}', 'href={page.cta.href} data-yearbook-start', '{page.cta.label}', '{page.chaptersLede}', 'page.chapterTags[index]', '<Faq items={page.faq} heading={W.faqTitle} />']) {
         expect(page).toContain(use);
       }
       const yearScore = readFileSync(resolve('src/pages/year-score/index.astro'), 'utf8');

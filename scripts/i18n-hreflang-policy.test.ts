@@ -34,7 +34,7 @@ describe('hreflang release policy', () => {
     expect(STAGED_NOINDEX_LOCALES).toEqual([]);
     expect(ABSENT_LOCALES).toEqual(['ar']);
     expect(X_DEFAULT_HREFLANG).toEqual({
-      hreflang: 'x-default', locale: 'en', expectedBlocks: 1224 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnEs + (released['x-default'] ?? 0),
+      hreflang: 'x-default', locale: 'en', expectedBlocks: 1229 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnEs + (released['x-default'] ?? 0),
     });
     expect(hreflangRouteFamily('/fr/tools/')).toBe('core');
     expect(hreflangRouteFamily('/birthday/february-29/')).toBe('birthday');
@@ -54,6 +54,8 @@ describe('hreflang release policy', () => {
     expect(hreflangRouteFamily('/it/seasons/leo/')).toBe('new-pages');
     expect(hreflangRouteFamily('/seasons/ophiuchus/')).toBe(null);
     expect([...expectedHreflangsForPath('/es/your-2027-sky/')]).toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'x-default']);
+    expect(hreflangRouteFamily('/es/2027-yearbook/')).toBe('new-pages');
+    expect([...expectedHreflangsForPath('/es/2027-yearbook/')]).toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'x-default']);
     expect([...expectedHreflangsForPath('/moon-journal/')]).toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'x-default']);
     expect([...expectedHreflangsForPath('/compatibility/pisces-pisces/')]).toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'x-default']);
     expect([...expectedHreflangsForPath('/retrogrades/')]).toEqual(['en', 'es', 'pt-BR', 'fr', 'it', 'x-default']);
@@ -94,11 +96,11 @@ describe('hreflang release policy', () => {
     }
     // Fourteen daily families, four sharing tools, three indexed return tools, twelve rising-sign profiles in
     // five languages, four sky calendars in five languages, the Chinese zodiac guide's 13 pages in its two
-    // Chinese editions, the 15 pages of Your 2027 sky, the Moon journal and the sign seasons in five
+    // Chinese editions, the 16 pages of Your 2027 sky, the 2027 almanac, the Moon journal and the sign seasons in five
     // languages, and owner-approved dated editions.
-    expect(HREFLANG_LOCALE_POLICY.find(({ locale }) => locale === 'en')?.expectedBlocks).toBe(569 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnEs + (released.en ?? 0));
-    expect(HREFLANG_LOCALE_POLICY.find((entry) => entry.locale === 'es')?.expectedBlocks).toBe(203 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnEs + (released.es ?? 0));
-    expect(HREFLANG_LOCALE_POLICY.find((entry) => entry.locale === 'pt')?.expectedBlocks).toBe(203 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 15 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + (released['pt-BR'] ?? 0));
+    expect(HREFLANG_LOCALE_POLICY.find(({ locale }) => locale === 'en')?.expectedBlocks).toBe(569 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 16 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnEs + (released.en ?? 0));
+    expect(HREFLANG_LOCALE_POLICY.find((entry) => entry.locale === 'es')?.expectedBlocks).toBe(203 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 16 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + learnEs + (released.es ?? 0));
+    expect(HREFLANG_LOCALE_POLICY.find((entry) => entry.locale === 'pt')?.expectedBlocks).toBe(203 + 13 * 2 + 14 * 3 + 24 + 18 + 12 * 5 + 4 * 5 + 78 * 5 + 16 * 5 + (dailyEditions.length + (dailyEditions.length ? 1 : 0)) * 6 + (released['pt-BR'] ?? 0));
   });
 });
 
