@@ -1,8 +1,9 @@
 {
   "version": 1,
-  "id": "yearbook-2027-locales-2026-12-14",
-  "baseCommit": "bcaf4d3e70f961a16f97779116e0ed965b90affe",
+  "id": "yearbook-2027-locales-release-2026-12-24",
+  "baseCommit": "52d19397d99f7b7545f5795a2d65f8b856251a75",
   "protectedPaths": [
+    "src/lib/i18n/index.ts",
     "src/pages/es/2027-yearbook/index.astro",
     "src/pages/fr/2027-yearbook/index.astro",
     "src/pages/it/2027-yearbook/index.astro",

@@ -545,6 +545,7 @@ const WORDS: AlmanacWords = {
     'As suas próprias datas, pontuações e dias são calculados neste aparelho pelo motor de mapas do site, a partir das posições planetárias do seu mapa.',
     'O ritmo de um mês vem dos planetas lentos, de Júpiter a Plutão, ao encontrarem o seu Sol, Lua, Mercúrio, Vênus e Marte; os dias de foco e de pausa vêm da fase e do signo da Lua, da Lua fora de curso, das retrogradações, dos eclipses e dos contatos da Lua naquele dia, com o seu próprio mapa somado.',
   ],
+  faqTitle: 'Perguntas e respostas',
   moreTitle: 'Mais sobre 2027',
   moreLinks: {
     yearSky: 'Seu céu de 2027: os grandes momentos do ano para o seu mapa',

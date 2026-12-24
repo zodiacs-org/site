@@ -268,8 +268,9 @@ describe('the almanac’s languages', () => {
     expect(template).toContain('image={image} imageAlt={imageAlt}');
     expect(template).toContain('<slot name="method-more">{W.methodMore.map((line) => <p>{line}</p>)}</slot>');
     expect(template).not.toContain('OG_EN');
-    // A translated page is built but held back from search until its release step (docs/YEARBOOK_2027.md).
-    expect(template).toContain('noindex={!english}');
+    // Every language's page is open to search, and its questions carry a heading in its own words.
+    expect(template).not.toMatch(/\bnoindex\b/u);
+    expect(template).toContain('<Faq items={page.faq} heading={W.faqTitle} />');
     expect(template).toContain('<Yearbook2027 client:load {...island} />');
     const island = readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8');
     expect(island).toContain("{locale === 'en' ? <StoryCardShare {...panel} /> : <CoverShare {...panel} words={W.shareCard!} />}");
@@ -747,7 +748,7 @@ describe.skipIf(!TRANSLATED.every((locale) => existsSync(resolve(`dist/${locale}
   const prices = (value: unknown): unknown[] => (Array.isArray(value) ? value.flatMap(prices)
     : value && typeof value === 'object' ? Object.entries(value).flatMap(([key, item]) => (key === 'price' ? [item] : prices(item))) : []);
 
-  it.each(TRANSLATED)('prints /%s/2027-yearbook/ with no price, no checkout and nothing locked, and holds it back from search', (locale: Translated) => {
+  it.each(TRANSLATED)('prints /%s/2027-yearbook/ with no price, no checkout and nothing locked, and opens it to search', (locale: Translated) => {
     const W = almanacWords(locale);
     const html = readFileSync(resolve(`dist/${locale}/2027-yearbook/index.html`), 'utf8');
     const jsonLd = [...html.matchAll(/<script\b[^>]*\btype=["']?application\/ld\+json["']?[^>]*>([\s\S]*?)<\/script>/giu)].map((match) => match[1]);
@@ -762,13 +763,17 @@ describe.skipIf(!TRANSLATED.every((locale) => existsSync(resolve(`dist/${locale}
     // Nothing of the offer is drawn: no code box, no gift card, no locked month.
     expect(readable).not.toMatch(/data-yearbook-(?:unlock|offer|gift|locked)/u);
     expect(readable).not.toMatch(SELLING[locale]);
-    // Its own language and address, and held back from search until it is released (docs/YEARBOOK_2027.md).
+    // Its own language and address, open to search, and offered beside the English page.
     expect(html).toMatch(new RegExp(`<html[^>]*\\blang="${ALMANAC_LANGUAGE_TAGS[locale]}"`, 'u'));
     expect(html).toContain(`<link rel="canonical" href="${almanacUrl(locale)}"`);
-    expect(html).toMatch(/<meta name="robots" content="noindex[^"]*"/u);
+    expect(html).not.toMatch(/<meta name="robots" content="[^"]*noindex/u);
+    expect(html).toContain(W.faqTitle);
+    expect(html).not.toContain(ALMANAC_WORDS.faqTitle);
     expect(html).toContain(W.heroTitle);
     const english = readFileSync(resolve('dist/2027-yearbook/index.html'), 'utf8');
-    expect(english).not.toContain(`/${locale}/2027-yearbook/`);
+    for (const page of [html, english]) {
+      expect(page).toMatch(new RegExp(`<link rel="alternate" hreflang="${ALMANAC_LANGUAGE_TAGS[locale]}" href="${almanacUrl(locale)}"`, 'iu'));
+    }
     expect(existsSync(resolve('dist/de/2027-yearbook/index.html'))).toBe(false);
   });
 });

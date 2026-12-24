@@ -598,6 +598,7 @@ const WORDS: AlmanacWords = {
     'Deine eigenen Termine, Werte und Tage werden auf diesem Gerät vom Rechenkern der Website berechnet, aus den Planetenpositionen deines Horoskops.',
     'Das Tempo eines Monats ergibt sich aus den langsamen Planeten, von Jupiter bis Pluto, wenn sie auf deine Sonne, deinen Mond, Merkur, Venus und Mars treffen; Fokus- und Pausentage ergeben sich aus Phase und Zeichen des Mondes, dem Mond im Leerlauf, Rückläufigkeiten, Finsternissen und den Kontakten des Mondes an diesem Tag, ergänzt um dein eigenes Horoskop.',
   ],
+  faqTitle: 'Fragen und Antworten',
   moreTitle: 'Mehr zu 2027',
   moreLinks: {
     yearSky: 'Dein Himmel 2027: die großen Momente des Jahres für dein Horoskop',

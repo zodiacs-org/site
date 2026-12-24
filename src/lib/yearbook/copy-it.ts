@@ -574,6 +574,7 @@ const WORDS: AlmanacWords = {
     'Le tue date, i tuoi punteggi e i tuoi giorni vengono calcolati su questo dispositivo dal motore di calcolo del sito, a partire dalle posizioni planetarie del tuo tema.',
     'Il ritmo di un mese viene dai pianeti lenti, da Giove a Plutone, quando incontrano Sole, Luna, Mercurio, Venere e Marte del tuo tema; i giorni di slancio e di pausa vengono dalla fase e dal segno della Luna, dalla Luna vuota di corso, dai moti retrogradi, dalle eclissi e dai contatti della Luna in quel giorno, con l’aggiunta del tuo tema.',
   ],
+  faqTitle: 'Domande e risposte',
   moreTitle: 'Altro sul 2027',
   moreLinks: {
     yearSky: 'Il tuo cielo del 2027: i grandi momenti dell’anno per il tuo tema',

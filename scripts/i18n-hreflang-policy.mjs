@@ -76,11 +76,11 @@ const EXPANSION_DELTA = expansionBlockDeltas();
 const withExpansion = (entry) => ({ ...entry, expectedBlocks: entry.expectedBlocks + (EXPANSION_DELTA[entry.hreflang] ?? 0) });
 
 export const HREFLANG_LOCALE_POLICY = Object.freeze([
-  { locale: 'en', hreflang: 'en', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'birthday', 'daily-reading', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages'], expectedBlocks: 1224 + dailyBlocks + learnPagesFor('en') },
-  { locale: 'es', hreflang: 'es', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'daily-reading', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages'], expectedBlocks: 858 + dailyBlocks + learnPagesFor('es') },
-  { locale: 'pt', hreflang: 'pt-BR', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'daily-reading', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages'], expectedBlocks: 858 + dailyBlocks },
-  { locale: 'fr', hreflang: 'fr', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages'], expectedBlocks: 816 + dailyBlocks },
-  { locale: 'it', hreflang: 'it', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages'], expectedBlocks: 816 + dailyBlocks },
+  { locale: 'en', hreflang: 'en', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'birthday', 'daily-reading', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages'], expectedBlocks: 1229 + dailyBlocks + learnPagesFor('en') },
+  { locale: 'es', hreflang: 'es', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'daily-reading', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages'], expectedBlocks: 863 + dailyBlocks + learnPagesFor('es') },
+  { locale: 'pt', hreflang: 'pt-BR', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'daily-reading', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages'], expectedBlocks: 863 + dailyBlocks },
+  { locale: 'fr', hreflang: 'fr', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages'], expectedBlocks: 821 + dailyBlocks },
+  { locale: 'it', hreflang: 'it', indexEligible: true, routeFamilies: ['core', 'sign-guide', 'chinese-zodiac', 'rising-profile', 'sky-calendar', 'compatibility-pair', 'new-pages'], expectedBlocks: 821 + dailyBlocks },
   { locale: 'ru', hreflang: 'ru', indexEligible: true, routeFamilies: ['core'], expectedBlocks: 120 + dailyBlocks },
   { locale: 'ar', hreflang: 'ar', indexEligible: false, routeFamilies: [], expectedBlocks: 0 },
   // The Chinese zodiac guide alone: its 13 pages in each of the seven locales that publish it.
@@ -91,7 +91,7 @@ export const HREFLANG_LOCALE_POLICY = Object.freeze([
 export const X_DEFAULT_HREFLANG = Object.freeze({
   hreflang: 'x-default',
   locale: 'en',
-  expectedBlocks: 1224 + dailyBlocks + learnPagesFor('en') + (EXPANSION_DELTA['x-default'] ?? 0),
+  expectedBlocks: 1229 + dailyBlocks + learnPagesFor('en') + (EXPANSION_DELTA['x-default'] ?? 0),
 });
 
 export const ACTIVE_HREFLANGS = Object.freeze(
@@ -129,10 +129,10 @@ const SKY_CALENDAR_PATHS = new Set(['/full-moon-calendar/', '/eclipses/', '/merc
 const RISING_PROFILE_PATHS = new Set(SIGN_SLUGS.map((slug) => `/rising-sign/${slug}/`));
 // The 78 pairs in zodiac order, translated in src/content/pairs-i18n for es, pt, fr and it.
 const COMPATIBILITY_PAIR_PATHS = new Set(SIGN_SLUGS.flatMap((a, i) => SIGN_SLUGS.slice(i).map((b) => `/compatibility/${a}-${b}/`)));
-// Your 2027 sky, the Moon journal and the sign-season hub with its twelve season pages, translated in their
-// own copy modules (src/lib/year-sky, src/lib/moon-journal, src/lib/seasons) for es, pt, fr and it: 15 pages,
-// each listed in five languages, so 75 more blocks for each of the five and for x-default.
-const NEW_PAGE_PATHS = new Set(['/your-2027-sky/', '/moon-journal/', '/seasons/', ...SIGN_SLUGS.map((slug) => `/seasons/${slug}/`)]);
+// Your 2027 sky, the 2027 almanac, the Moon journal and the sign-season hub with its twelve season pages, translated in their
+// own copy modules (src/lib/year-sky, src/lib/yearbook, src/lib/moon-journal, src/lib/seasons) for es, pt, fr and it: 16 pages,
+// each listed in five languages, so 80 more blocks for each of the five and for x-default.
+const NEW_PAGE_PATHS = new Set(['/your-2027-sky/', '/2027-yearbook/', '/moon-journal/', '/seasons/', ...SIGN_SLUGS.map((slug) => `/seasons/${slug}/`)]);
 const DAILY_READING_PATHS = new Set([
   '/today/', '/horoscopes/', ...SIGN_SLUGS.map((slug) => `/horoscopes/${slug}/`),
 ]);

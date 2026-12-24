@@ -483,6 +483,8 @@ export const ALMANAC_WORDS = {
    * (docs/claims/ledger.json); every other language's are here.
    */
   methodMore: [] as readonly string[],
+  /** The heading over the page's questions. English's is the site's own (src/components/Faq.astro). */
+  faqTitle: 'Questions, answered',
   moreTitle: 'More on 2027',
   moreLinks: {
     yearSky: 'Your 2027 sky: the big moments of the year for your chart',

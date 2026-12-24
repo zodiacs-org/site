@@ -1442,6 +1442,13 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_TOOLS_TODAY_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-21');
   }
+  // The 2027 almanac's Spanish, Portuguese, French and Italian January editions were released to search, with the
+  // heading over their questions in each language (ALMANAC_TRANSLATIONS_RELEASED is the daily edition of that day).
+  const ALMANAC_TRANSLATIONS_RELEASED = '2026-12-24';
+  const TRANSLATED_ALMANAC_PAGES = new Set(['es', 'pt', 'fr', 'it'].map((locale) => `/${locale}/2027-yearbook/`));
+  for (const url of [...urls, ...localizedUrls]) {
+    if (TRANSLATED_ALMANAC_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, ALMANAC_TRANSLATIONS_RELEASED);
+  }
   // French and Italian daily horoscopes were released (ZOD-419, 2026-12-03): the season pages' and the released
   // full Moon pages' horoscope links now go to the translated pages, without the English-only cue. French dates
   // print the first of a month as "1er" (formatDate, src/lib/i18n/dates.ts), on the eclipse, full Moon calendar

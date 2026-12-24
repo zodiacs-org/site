@@ -507,6 +507,7 @@ const WORDS: AlmanacWords = {
     'Tus propias fechas, puntuaciones y días se calculan en este dispositivo con el motor de cartas del sitio, a partir de las posiciones planetarias de tu carta.',
     'El ritmo de un mes sale de los planetas lentos, de Júpiter a Plutón, al encontrarse con tu Sol, Luna, Mercurio, Venus y Marte; los días de enfoque y de pausa salen de la fase y el signo de la Luna, la Luna vacía de curso, las retrogradaciones, los eclipses y los contactos de la Luna ese día, con tu propia carta añadida.',
   ],
+  faqTitle: 'Preguntas y respuestas',
   moreTitle: 'Más sobre 2027',
   moreLinks: {
     yearSky: 'Tu cielo de 2027: los grandes momentos del año para tu carta',

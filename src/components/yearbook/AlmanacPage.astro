@@ -36,11 +36,10 @@
  * the month the reader can open, is drawn larger with its own way in. The
  * three calculations behind the almanac have a card each.
  *
- * A translated page is held out of search until its language is released
- * for this route (noindex, its own canonical, no alternates): the route
- * registry, the sitemap and the navigation's language switch are the site's
- * own files, changed in that release (docs/YEARBOOK_2027.md, "Languages").
- * A link from it to a page that exists only in English says so and carries
+ * Every language's page is open to search (released 2026-12-24 with Dias's
+ * yes): the route registry (src/lib/i18n/index.ts) gives the language switch
+ * and the alternates, and the sitemap lists all five.
+ * A link from a translated page to a page that exists only in English says so and carries
  * hreflang="en", as every translated page does (src/lib/i18n/english-only.ts).
  */
 import Base from '../../layouts/Base.astro';
@@ -154,7 +153,7 @@ const moreLinks = [
   { path: '/transits/', label: W.moreLinks.transits },
 ].map((link) => ({ label: link.label, ...linkTo(link.path) }));
 ---
-<Base privateSurface clientUi stableTypography locale={locale} path={path} noindex={!english} title={`${W.pageTitle} | Zodiacs.org`} description={page.description} image={image} imageAlt={imageAlt} jsonLd={page.jsonLd}>
+<Base privateSurface clientUi stableTypography locale={locale} path={path} title={`${W.pageTitle} | Zodiacs.org`} description={page.description} image={image} imageAlt={imageAlt} jsonLd={page.jsonLd}>
   {/* Match return-visits.css before the browser reaches the discovery links at the end of the page. */}
   <section class="section--tight container yb-page" style="padding-block: 0">
     <header class="yb-hero">
@@ -243,7 +242,7 @@ const moreLinks = [
     </section>
 
     <section class="yb-faq">
-      <Faq items={page.faq} />
+      <Faq items={page.faq} heading={W.faqTitle} />
     </section>
 
     <nav class="return-discovery" aria-label={W.moreTitle}>

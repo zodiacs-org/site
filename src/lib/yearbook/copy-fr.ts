@@ -571,6 +571,7 @@ const WORDS: AlmanacWords = {
     'Tes propres dates, scores et jours sont calculés sur cet appareil par le moteur de thèmes du site, à partir des positions planétaires de ton thème.',
     'Le rythme d’un mois vient des planètes lentes, de Jupiter à Pluton, quand elles rencontrent ton Soleil, ta Lune, Mercure, Vénus et Mars\u202F; les jours porteurs et les jours de pause viennent de la phase et du signe de la Lune, de la Lune vide de course, des rétrogradations, des éclipses et des contacts de la Lune ce jour-là, auxquels s’ajoute ton propre thème.',
   ],
+  faqTitle: 'Questions et réponses',
   moreTitle: 'Plus sur 2027',
   moreLinks: {
     yearSky: 'Ton ciel de 2027\u202F: les grands moments de l’année pour ton thème',

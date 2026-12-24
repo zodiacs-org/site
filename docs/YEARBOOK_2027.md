@@ -117,7 +117,7 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
 - `src/pages/sitemap.xml.ts` (the page and both pages that link to it,
   2026-12-08, ZOD-461 on 2026-12-10, the cover update on 2026-12-17 and the
   page's redesign on 2026-12-18, the terms 2026-12-07; the privacy page
-  2026-12-07 and 2026-12-08), `scripts/check-dist.mjs` (sitemap total 1541,
+  2026-12-07 and 2026-12-08), `scripts/check-dist.mjs` (sitemap total 1541 then,
   and the checkout-off guard on the built page),
   `api/_assistant/context.ts` (regenerated from the checkout-off description),
   `docs/claims/ledger.json` (claims `priv.yearbook-2027` and
@@ -131,10 +131,10 @@ are translated pages; German is staged.
 | Language | Words | Page | State |
 | --- | --- | --- | --- |
 | English | `copy.ts` (`ALMANAC_WORDS`) | `/2027-yearbook/` | live, unchanged |
-| Spanish | `copy-es.ts` | `/es/2027-yearbook/` | built, held back from search |
-| Portuguese (Brazil) | `copy-pt.ts` | `/pt/2027-yearbook/` | built, held back from search |
-| French | `copy-fr.ts` | `/fr/2027-yearbook/` | built, held back from search |
-| Italian | `copy-it.ts` | `/it/2027-yearbook/` | built, held back from search |
+| Spanish | `copy-es.ts` | `/es/2027-yearbook/` | live, open to search |
+| Portuguese (Brazil) | `copy-pt.ts` | `/pt/2027-yearbook/` | live, open to search |
+| French | `copy-fr.ts` | `/fr/2027-yearbook/` | live, open to search |
+| Italian | `copy-it.ts` | `/it/2027-yearbook/` | live, open to search |
 | German | `copy-de.ts` | none | staged: words and tests only |
 
 **How a language is added.** `ALMANAC_WORDS` in `copy.ts` is the shape
@@ -220,33 +220,24 @@ holds an unlock reads all twelve months on a translated page too. Translating
 the checkout or the code panel means new price and payment wording, which
 needs Dias's yes.
 `locales.test.ts` holds each language to this, in its own words for price,
-payment, purchase and unlock. `scripts/check-dist.mjs` reads the English page
-only, so the same file reads the four built pages when a build is there (CI
-builds before it runs the tests) and holds them to that script's rule: no
+payment, purchase and unlock. `scripts/check-dist.mjs` reads all five built
+pages, and the same test file reads the four translated ones when a build is
+there (CI builds before it runs the tests): no
 `$12` and no "checkout" in the page or its structured data, no price but the
 zero one `SEO.astro` gives every free application, nothing of the offer drawn,
-and the page still `noindex`. To run it by hand:
+and the page open to search. To run it by hand:
 
 ```bash
 npm run build && npx vitest run src/lib/yearbook/locales.test.ts -t "built translated pages"
 ```
 
-**Held back from search (release step, needs Dias's yes).** The four pages
-are built and reachable by their address, but each is `noindex`, canonical to
-itself, absent from the sitemap, and not offered by the language switch or as
-an alternate of the English page. Releasing them means, in one change:
-
-1. Add `/2027-yearbook/` to the routes each language has
-   (`availableLocalesForPath`, `src/lib/i18n/index.ts`), which gives the
-   language switch and the `hreflang` alternates.
-2. Remove `noindex={!english}` from `AlmanacPage.astro`.
-3. Add the four addresses to `src/pages/sitemap.xml.ts` and raise the totals
-   in `scripts/check-dist.mjs`; extend its checkout-off guard to the four pages,
-   and change the `noindex` line of the built-pages test in `locales.test.ts`.
-4. Rerun `npx vite-node --script scripts/build-ai-local-pages.ts`, so the
-   assistant's cards may link to them.
-5. Give each page a share card in its language (the English card is used
-   until then, and only the English page names one).
+**Open to search.** Dias approved the release of the four translated pages on
+24 December 2026. The route registry (`src/lib/i18n/index.ts`) gives the
+language switch and the `hreflang` alternates, and the sitemap lists the four
+addresses. No assistant card links to the almanac, so
+`src/data/ai-local-pages.json` does not list it. Still to do: a share card in each language.
+Until then a translated page shows the site's own card, and only the English
+page names one.
 
 Links from a translated page to a tool that is English only (the Year Ahead
 Score, the good day finder) carry `hreflang="en"` and the site's own cue,
