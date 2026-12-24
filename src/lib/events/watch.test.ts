@@ -1,4 +1,6 @@
+import { Observer, SearchLocalSolarEclipse } from 'astronomy-engine';
 import { describe, expect, it } from 'vitest';
+import '../../../scripts/lib/deltat-install.mjs';
 import { eventsCatalog } from './catalog';
 import { eventsPublication } from './publication';
 import { countdownParts, lastMoment, localMomentLabel, nextMoment, pad2, sinceLabel } from './countdown';
@@ -66,6 +68,21 @@ describe('watch plans', () => {
       const event = catalog.byId.get(page.id)!;
       expect(watchPlan(event.facts)!.visibility).toBe(SOLAR_ECLIPSE_VISIBILITY[page.anchor.slice(0, 10)]);
     }
+  });
+
+  it('name the corner of North America that sees the 2 August 2027 eclipse at sunrise', () => {
+    expect(SOLAR_ECLIPSE_VISIBILITY['2027-08-02'])
+      .toMatch(/The far east of Canada and Maine see a little of it at sunrise\.$/);
+    // Whether the eclipse is still under way when the Sun comes up; if not, the search moves on to a later one.
+    const seen = (latitude: number, longitude: number) => {
+      const eclipse = SearchLocalSolarEclipse(new Date('2027-07-20T00:00:00Z'), new Observer(latitude, longitude, 0));
+      return eclipse.peak.time.date.toISOString().startsWith('2027-08-02');
+    };
+    expect(seen(47.56, -52.71), 'St. John’s, Newfoundland').toBe(true);
+    expect(seen(44.65, -63.57), 'Halifax, Nova Scotia').toBe(true);
+    expect(seen(44.9, -66.98), 'Eastport, Maine').toBe(true);
+    expect(seen(43.66, -70.26), 'Portland, Maine').toBe(false);
+    expect(seen(45.5, -73.57), 'Montreal').toBe(false);
   });
 
   it('give the February 2027 eclipses their own sky notes', () => {
