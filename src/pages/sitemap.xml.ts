@@ -1049,7 +1049,7 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ...(launchFlagOn('PUBLIC_TAROT_ENABLED') ? [['/tarot/', '2026-12-22'] as const] : []),
   // The birth chart page answers why another site can put your planets in different houses, and the methodology page
   // says how to check our math, on the day of the daily edition they were built with, last so they win.
-  ...['/birth-chart/', '/methodology/'].map((loc) => [loc, '2026-12-23'] as const),
+  ...['/birth-chart/', '/methodology/'].map((loc) => [loc, '2026-12-24'] as const),
 ]);
 
 function getLastmod(loc: string): string {

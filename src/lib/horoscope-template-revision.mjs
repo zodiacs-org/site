@@ -16,10 +16,10 @@ import { OG_SIGNS } from '../strings/seo.signs.mjs';
 export const SHARED_HOROSCOPE_TEMPLATE_LASTMOD = '2026-12-03';
 
 // The English HoroscopeProgramPage says what a reading is based on before its
-// confidence label (2026-12-23); before that (2026-12-22) it opened a phone on the
+// confidence label (2026-12-24); before that (2026-12-22) it opened a phone on the
 // reading itself, under one way back. Its localized counterparts use their own
 // templates and keep the shared date.
-export const HOROSCOPE_TEMPLATE_LASTMOD = '2026-12-23';
+export const HOROSCOPE_TEMPLATE_LASTMOD = '2026-12-24';
 
 // The English 2027 pages open on the moment their share cards name
 // (src/components/HoroscopeYearMoment.astro). Only these twelve pages changed.
