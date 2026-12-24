@@ -4,6 +4,13 @@
  * words on the page's share card (src/lib/year-moment-2027.mjs), so a reader
  * who tapped the card lands on what it said, with the exact time beside the
  * date. The hero carries `data-year-moment` when it holds this block.
+ *
+ * Under the UTC date and time, once the page loads, the same instant on the
+ * reader's own clock (src/lib/year-moment-local.ts), read from the <time>
+ * above it so the two can never name different instants. Its box has its
+ * height from the first paint and keeps it whatever the line says, so nothing
+ * moves when it is written; without JavaScript the box is not drawn at all and
+ * the block reads as it always has.
  */
 import { yearMomentAt, yearMomentCardCopy } from '../lib/year-moment-2027.mjs';
 
@@ -18,9 +25,43 @@ const at = yearMomentAt(sign);
 <div class="ymoment">
   <p class="kicker ymoment__kicker">{copy.kicker}</p>
   <p class="ymoment__date"><time datetime={at}>{copy.date}</time> <span class="ymoment__time">{at.slice(11, 16)} UTC</span></p>
+  <p class="ymoment__local" data-year-moment-local></p>
+  <noscript><style>.ymoment__local{display:none!important}</style></noscript>
   <p class="ymoment__line">{copy.line}</p>
   <p class="ymoment__sub">{copy.sub}</p>
 </div>
+
+<script>
+  import { yearMomentLocalLine } from '../lib/year-moment-local';
+
+  // The reader's time zone, read once and used for nothing else. Without a
+  // name, Intl reads the browser's own zone for the line all the same.
+  let zone: string | undefined;
+  try {
+    zone = Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+  } catch {
+    zone = undefined;
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-year-moment-local]').forEach((box) => {
+    // The instant of the UTC line above, so both lines name the same one.
+    const at = box.parentElement?.querySelector<HTMLTimeElement>('.ymoment__date time')?.dateTime;
+    if (!at) return;
+    const overflows = () => box.scrollHeight > box.clientHeight + 1;
+    try {
+      box.textContent = yearMomentLocalLine(at, zone);
+      // A long zone name on a narrow screen: the same line without the name,
+      // so the box keeps its height. Checked again once the fonts are in.
+      const fit = () => {
+        if (overflows()) box.textContent = yearMomentLocalLine(at, zone, { zone: false });
+      };
+      fit();
+      document.fonts?.ready.then(fit, () => {});
+    } catch {
+      box.textContent = '';
+    }
+  });
+</script>
 
 <style>
   .ymoment { margin-top: 26px; }
@@ -46,6 +87,27 @@ const at = yearMomentAt(sign);
     font-family: var(--font-mono);
     font-size: 13px;
     letter-spacing: 0.04em;
+  }
+  /* Lines held for the reader's time before it is written: enough for the
+     longest zone names at each width, so writing it never moves the page. Its
+     words sit in the middle of the box; a shorter line leaves even space
+     above and below. */
+  .ymoment .ymoment__local {
+    --local-lines: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    /* As wide as the block's own words, clear of the painting beside them;
+       a set width, so writing the line never widens the hero's text. */
+    width: 34em;
+    max-width: 100%;
+    height: calc(var(--local-lines) * 1.45em);
+    margin-top: 6px;
+    overflow: hidden;
+    color: var(--muted);
+    font-size: var(--text-sm);
+    line-height: 1.45;
+    text-wrap: pretty;
   }
   .ymoment .ymoment__line {
     margin-top: 10px;
@@ -84,8 +146,13 @@ const at = yearMomentAt(sign);
         linear-gradient(180deg, var(--void-1) 34px, transparent 108px);
     }
     .ymoment { margin-top: 14px; }
+    .ymoment .ymoment__local { --local-lines: 3; margin-top: 4px; }
     .ymoment .ymoment__line { margin-top: 8px; font-size: 1.125rem; }
     .ymoment .ymoment__sub { margin-top: 4px; font-size: 0.9375rem; }
+  }
+  @media (600px <= width < 761px) {
+    /* One column as wide as the page: two lines hold any zone's name. */
+    .ymoment .ymoment__local { --local-lines: 2; }
   }
   @media (761px <= width < 920px) {
     :global(.program__hero.hz-hero[data-year-moment] .hz-hero__body) { margin-right: 44%; padding-top: 118px; }
