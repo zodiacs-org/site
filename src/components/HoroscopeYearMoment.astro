@@ -10,9 +10,10 @@
  * above it so the two can never name different instants. Its box holds the
  * lines it needs from the first paint, so nothing moves when it is written;
  * with larger text it grows rather than cut a word. Its script imports
- * nothing and goes into the page itself. If the line cannot be written, the
- * box is taken away; without JavaScript it is not drawn at all, and the block
- * reads as it always has.
+ * nothing and goes into the page itself. If the browser gives no time zone it
+ * can write a time in, or the line cannot be written, the box is taken away;
+ * without JavaScript it is not drawn at all, and the block reads as it always
+ * has.
  */
 import { yearMomentAt, yearMomentCardCopy } from '../lib/year-moment-2027.mjs';
 
@@ -36,32 +37,29 @@ const at = yearMomentAt(sign);
 <script>
   import { yearMomentLocalLine } from '../lib/year-moment-local';
 
-  // The reader's time zone, read once and used for nothing else. Without a
-  // name, Intl reads the browser's own zone for the line all the same.
-  let zone: string | undefined;
+  // The reader's time zone, read once and used for nothing else.
+  let zone = '';
   try {
-    zone = Intl.DateTimeFormat().resolvedOptions().timeZone || undefined;
+    zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
   } catch {
-    zone = undefined;
+    zone = '';
   }
 
   document.querySelectorAll<HTMLElement>('[data-year-moment-local]').forEach((box) => {
     try {
+      // A browser that gives no zone keeps UTC for its clock, so a time
+      // written without one would be the UTC line again under another name.
+      if (!zone) throw new RangeError('no time zone');
       // The instant of the UTC line above, so both lines name the same one.
       const at = box.parentElement?.querySelector<HTMLTimeElement>('.ymoment__date time')?.dateTime;
       if (!at) throw new RangeError('no instant above the box');
       // The box's height while it is empty: the lines held for it.
       const held = box.getBoundingClientRect().height;
+      // A zone the browser names but will not write a time in throws here.
+      box.textContent = yearMomentLocalLine(at, zone);
       let named = true;
-      try {
-        box.textContent = yearMomentLocalLine(at, zone);
-      } catch {
-        // A zone the browser names but will not format in: its own clock, unnamed.
-        named = false;
-        box.textContent = yearMomentLocalLine(at, undefined, { zone: false });
-      }
-      // More lines than were held: the same line without the zone's name.
-      // Checked again once the fonts are in.
+      // More lines than were held: the same time in the same zone, without
+      // the zone's name. Checked again once the fonts are in.
       const fit = () => {
         if (named && box.getBoundingClientRect().height > held + 0.5) {
           named = false;
@@ -144,20 +142,30 @@ const at = yearMomentAt(sign);
   @media (min-width: 919.51px) {
     /* One line for every sign, clear of the path above it and the painting beside it. */
     :global(.program__hero.hz-hero[data-year-moment] .hz-hero__title) { font-size: clamp(2.3rem, 0.9rem + 2.7vw, 3.4rem); }
-    /* The frame's own height at the usual text size; with larger text it
-       grows with the words, so the title stays clear of the path above it. */
-    :global(.program__hero.hz-hero[data-year-moment]) { height: max(548px, 34.25rem); }
-    /* Beside the painting, 476px: 34em of the line at the site's own 16px.
-       The painting and its shade are placed by the window's width, not the
-       text size, so with larger text the box narrows and takes more lines
-       rather than reach into the painting. */
-    .ymoment .ymoment__local { width: calc(476px - 6 * (1rem - 16px)); }
+    /* The words stand in the frame's flow, from the bottom up, below room
+       kept for the path above them. The frame is 548px at the usual text
+       size and as tall as the words need with larger text, so the title
+       never reaches the path. */
+    :global(.program__hero.hz-hero[data-year-moment]) { height: auto; min-height: 548px; display: flex; align-items: flex-end; }
+    :global(.program__hero.hz-hero[data-year-moment] .hz-hero__body) {
+      position: relative;
+      left: auto;
+      bottom: auto;
+      margin-left: clamp(28px, 5vw, 72px);
+      padding: calc(92px + 2.2rem) 0 50px;
+    }
+    /* Beside the painting, 466px at the site's own 16px: ten less than the
+       34em first approved, for the few pixels a classic scroll bar moves the
+       painting toward the words. The painting and its shade are placed by the
+       window's width, not the text size, so with larger text the box narrows
+       and takes more lines rather than reach into the painting. */
+    .ymoment .ymoment__local { width: calc(466px - 6 * (1rem - 16px)); }
   }
-  /* Where the painting comes closest to the words, a narrower box (26em, then
-     28em, at 16px) keeps the reader's time off it; a zone name that no longer
-     fits is left out. */
+  /* Where the painting comes closest to the words, a narrower box (354px,
+     then 392px, at 16px) keeps the reader's time off it; a zone name that no
+     longer fits is left out. */
   @media (919.5px < width < 1024px) {
-    .ymoment .ymoment__local { width: calc(364px - 6 * (1rem - 16px)); }
+    .ymoment .ymoment__local { width: calc(354px - 6 * (1rem - 16px)); }
   }
   @media (1024px <= width < 1120px) {
     .ymoment .ymoment__local { width: calc(392px - 6 * (1rem - 16px)); }

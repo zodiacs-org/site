@@ -146,9 +146,14 @@ function standIn(at: string | null, fits: (text: string) => boolean = () => true
   };
 }
 
-function runOn(boxes: StandIn[], zone: string | undefined, line: typeof yearMomentLocalLine = yearMomentLocalLine) {
+/** The script run on the boxes, with the zone the browser gives (an Error: reading it throws) and a formatter. */
+function runOn(boxes: StandIn[], zone: string | undefined | Error, line: typeof yearMomentLocalLine = yearMomentLocalLine) {
   const page = { querySelectorAll: (selector: string) => (selector === '[data-year-moment-local]' ? boxes : []), fonts: { ready: Promise.resolve() } };
-  const intl = { DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone: zone }) }) };
+  const resolvedOptions = () => {
+    if (zone instanceof Error) throw zone;
+    return { timeZone: zone };
+  };
+  const intl = { DateTimeFormat: () => ({ resolvedOptions }) };
   blockScript()(page, intl, line);
 }
 
@@ -167,7 +172,9 @@ describe('the 2027 block on the page', () => {
     const box = standIn(at, (text) => !text.includes('('));
     runOn([box], 'America/Argentina/Buenos_Aires');
     expect(box.textContent).toBe(yearMomentLocalLine(at, 'America/Argentina/Buenos_Aires', { zone: false }));
+    // Still the time in Buenos Aires, three hours behind UTC, and still shown.
     expect(box.textContent).toMatch(/^Your time: Thu, December 23, 2027(,| at) 11:46\sPM\. That is a day earlier than the UTC date\.$/u);
+    expect(box.hidden).toBe(false);
     await Promise.resolve();
     expect(box.textContent).not.toContain('(');
     // A line that needs more lines even without the name keeps all its words.
@@ -177,16 +184,21 @@ describe('the 2027 block on the page', () => {
     expect(larger.hidden).toBe(false);
   });
 
-  it('writes the line on the browser\'s own clock, unnamed, when the browser names a zone it will not format in', async () => {
+  it('takes the box away when the browser gives no zone, or one it will not write a time in', async () => {
     const at = yearMomentAt('aries');
+    // Chrome gives no zone when the device's own cannot be read, and Etc/Unknown when it is empty; its clock is then UTC.
     expect(() => yearMomentLocalLine(at, 'Mars/Olympus_Mons')).toThrow(RangeError);
-    const box = standIn(at);
-    runOn([box], 'Mars/Olympus_Mons');
-    expect(box.textContent).toBe(yearMomentLocalLine(at, undefined, { zone: false }));
-    expect(box.textContent).toMatch(/^Your time: \w{3}, December 2[34], 2027(,| at) \d{1,2}:\d{2}\s[AP]M\.( That is a day (earlier|later) than the UTC date\.)?$/u);
-    expect(box.hidden).toBe(false);
+    expect(() => yearMomentLocalLine(at, 'Etc/Unknown')).toThrow(RangeError);
+    const boxes = [undefined, '', 'Etc/Unknown', 'Mars/Olympus_Mons', new TypeError('no Intl')].map((zone) => {
+      const box = standIn(at);
+      runOn([box], zone);
+      return [String(zone), box] as const;
+    });
     await Promise.resolve();
-    expect(box.textContent).not.toContain('(');
+    for (const [zone, box] of boxes) {
+      expect(box.textContent, zone).toBe('');
+      expect(box.hidden, zone).toBe(true);
+    }
   });
 
   it('takes the box away, leaving no gap, when the line cannot be written', async () => {
@@ -196,14 +208,14 @@ describe('the 2027 block on the page', () => {
     runOn([failing], 'America/New_York', () => { throw new RangeError('no formatter'); });
     expect(failing.textContent).toBe('');
     expect(failing.hidden).toBe(true);
-    // A formatter that throws only when it is given a zone: the line without one.
+    // A formatter that refuses the reader's zone: no line in the browser's own clock instead.
     const zoned = standIn(at);
     runOn([zoned], 'America/New_York', (atIso, timeZone, options) => {
       if (timeZone) throw new RangeError('no formatter for this zone');
       return yearMomentLocalLine(atIso, timeZone, options);
     });
-    expect(zoned.textContent).toBe(yearMomentLocalLine(at, undefined, { zone: false }));
-    expect(zoned.hidden).toBe(false);
+    expect(zoned.textContent).toBe('');
+    expect(zoned.hidden).toBe(true);
     // No instant above the box to read.
     const nothing = standIn(null);
     runOn([nothing], 'America/New_York');
@@ -212,6 +224,7 @@ describe('the 2027 block on the page', () => {
     // Nothing comes back once the fonts are in.
     await Promise.resolve();
     expect(failing.hidden).toBe(true);
+    expect(zoned.hidden).toBe(true);
     expect(nothing.hidden).toBe(true);
   });
 
@@ -229,12 +242,22 @@ describe('the 2027 block on the page', () => {
     expect(rule).not.toContain('overflow');
     expect(block).toContain('.ymoment .ymoment__local[hidden] { display: none; }');
     expect(block).toContain('.ymoment .ymoment__local { --local-lines: 3; margin-top: 4px; }');
-    // Beside the painting 34em of the line at 16px, narrower where it comes closest to the words, and narrower still with larger text.
-    expect(block).toContain('.ymoment .ymoment__local { width: calc(476px - 6 * (1rem - 16px)); }');
-    expect(block).toMatch(/@media \(919\.5px < width < 1024px\) \{\s*\.ymoment \.ymoment__local \{ width: calc\(364px - 6 \* \(1rem - 16px\)\); \}\s*\}/u);
+    // Beside the painting 466px at 16px, narrower where it comes closest to the words, and narrower still with larger text.
+    expect(block).toContain('.ymoment .ymoment__local { width: calc(466px - 6 * (1rem - 16px)); }');
+    expect(block).toMatch(/@media \(919\.5px < width < 1024px\) \{\s*\.ymoment \.ymoment__local \{ width: calc\(354px - 6 \* \(1rem - 16px\)\); \}\s*\}/u);
     expect(block).toMatch(/@media \(1024px <= width < 1120px\) \{\s*\.ymoment \.ymoment__local \{ width: calc\(392px - 6 \* \(1rem - 16px\)\); \}\s*\}/u);
     expect(read('src/styles/tokens.css')).toContain('--text-sm: 0.875rem;');
-    // The frame is 548 px at the usual text size and grows with larger text.
-    expect(block).toContain(':global(.program__hero.hz-hero[data-year-moment]) { height: max(548px, 34.25rem); }');
+    // From 920px the frame is 548px at the usual text size and grows with its words, which keep clear of the path above them.
+    const wide = block.slice(block.indexOf('@media (min-width: 919.51px) {'), block.indexOf('@media (919.5px < width < 1024px)'));
+    expect(wide).toContain(':global(.program__hero.hz-hero[data-year-moment]) { height: auto; min-height: 548px; display: flex; align-items: flex-end; }');
+    const body = wide.match(/:global\(\.program__hero\.hz-hero\[data-year-moment\] \.hz-hero__body\) \{[^}]+\}/u)?.[0] ?? '';
+    for (const declaration of ['position: relative;', 'left: auto;', 'bottom: auto;', 'margin-left: clamp(28px, 5vw, 72px);', 'padding: calc(92px + 2.2rem) 0 50px;']) {
+      expect(body, declaration).toContain(declaration);
+    }
+    // The same place as the path and the other heroes' words (HoroscopeProgramPage.astro).
+    const program = read('src/components/HoroscopeProgramPage.astro');
+    expect(program).toMatch(/\.program__crumbs \{\s*position: absolute;\s*top: 92px;\s*left: clamp\(28px, 5vw, 72px\);/u);
+    expect(program).toMatch(/\.hz-hero__body \{\s*position: absolute;\s*left: clamp\(28px, 5vw, 72px\);\s*bottom: 50px;/u);
+    expect(program).toMatch(/\.hz-hero \{\s*position: relative;\s*height: 548px;/u);
   });
 });
