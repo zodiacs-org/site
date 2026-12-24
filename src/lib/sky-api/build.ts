@@ -5,6 +5,7 @@
  * so the API can never disagree with the pages built from the same files.
  */
 import { SIGNS } from '../signs';
+import { editionMoonPhase } from '../edition-moon';
 import {
   API_BASE, API_ORIGIN, CONVENTIONS, PLANET_NAMES, PLANET_SLUGS,
   envelope, schemaUrl,
@@ -321,7 +322,7 @@ export function buildToday(
     `${formatDayLong(daily.date)}, snapshot at ${formatClock(daily.snapshotAt)}.`,
     sun ? `The Sun is at ${formatPosition(sun.lon)}.` : '',
     moon
-      ? `The Moon is ${daily.moon.phase.toLowerCase()}, ${percent(daily.moon.illumination)}% illuminated, at ${formatPosition(moon.lon)}.`
+      ? `The Moon is ${editionMoonPhase(daily).toLowerCase()}, ${percent(daily.moon.illumination)}% illuminated, at ${formatPosition(moon.lon)}.`
       : '',
     retroNames.length
       ? `${listPhrase(retroNames)} ${retroNames.length === 1 ? 'is' : 'are'} retrograde.`
@@ -342,6 +343,7 @@ export function buildToday(
     bodies,
     moon: {
       ...daily.moon,
+      phase: editionMoonPhase(daily),
       illuminationPercent: percent(daily.moon.illumination),
       nextFullMoon: nextFull ? describeLunation(nextFull, daily.snapshotAt) : null,
       nextNewMoon: nextNew ? describeLunation(nextNew, daily.snapshotAt) : null,

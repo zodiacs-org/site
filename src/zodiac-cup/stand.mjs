@@ -1,6 +1,6 @@
 import { $, $$, calm, sparing } from './dom.mjs';
 import { boast, placeWord, rivalOf } from './boast.mjs';
-import { RISK, dayName, formatCount, formatPoints } from './record.mjs';
+import { RISK, dayName, formatCount, formatPoints, readDay } from './record.mjs';
 import { MEDIA, SIGNS } from './signs.mjs';
 import { icon, movement } from './table.mjs';
 
@@ -60,7 +60,7 @@ export function mountStand(root, { cup, quotes, page, onPick }) {
     const closed = SIGNS.filter((_, i) => quotes.of(i).closed).map((sign) => sign.name);
     const close = dayName(cup.scoredTo);
     if (closed.length === SIGNS.length) return `Closing prices on ${close}.`;
-    const read = stale ? `Prices read on ${dayName(at)}.` : 'Live prices.';
+    const read = stale ? `Prices read on ${readDay(at)}.` : 'Live prices.';
     if (!closed.length) return read;
     return `${read} ${new Intl.ListFormat('en-GB').format(closed)} ${closed.length === 1 ? 'shows its' : 'show their'} close on ${close}.`;
   }
@@ -77,7 +77,7 @@ export function mountStand(root, { cup, quotes, page, onPick }) {
     const change = quote.change === null
       ? ''
       : `<em class="${quote.change > 0 ? 'up' : quote.change < 0 ? 'down' : ''}">${movement(quote.change)}</em> in 24 hours. `;
-    const when = quote.live ? 'Live price.' : `${quote.closed ? 'Closing price' : 'Read'} on ${dayName(quote.at)}.`;
+    const when = quote.live ? 'Live price.' : quote.closed ? `Closing price on ${dayName(quote.at)}.` : `Read on ${readDay(quote.at)}.`;
     $('.price', root).innerHTML = quote.usd
       ? `<div><b>${page.price(quote.usd)}</b><span class="fine">${change}${when}</span></div>${line(me)}`
       : `<div><b>${waiting ? 'Reading the price' : 'Price unavailable'}</b><span class="fine">Fomo shows it before you buy.</span></div>`;
