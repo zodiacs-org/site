@@ -17,11 +17,16 @@
  *
  * Static HTML, rendered at build time. The reading's confidence sits in the
  * foot beside the chart it is read from, never beside the month's pace.
+ *
+ * A translated page shows the same chart's January in its own language
+ * (src/lib/yearbook/specimen-locales.json, the composer's output for each
+ * language, held byte for byte by specimen.test.ts).
  */
 import specimenData from '../../data/yearbook-specimen.json';
-import type { YearbookSpecimen } from '../../lib/yearbook/specimen';
-import { ALMANAC_WORDS as W, dayList, dayName } from '../../lib/yearbook/copy';
-import { MONTH_NAMES, MONTH_SEASON_SIGNS } from '../../lib/yearbook/edition';
+import localSpecimens from '../../lib/yearbook/specimen-locales.json';
+import type { LocalSpecimens, YearbookSpecimen } from '../../lib/yearbook/specimen';
+import { almanacWords } from '../../lib/yearbook/copy';
+import { MONTH_SEASON_SIGNS, type AlmanacPageLocale } from '../../lib/yearbook/edition';
 import { PLANET_SIGN } from '../../lib/yearbook/sky-marks';
 import { signIcon } from '../../lib/sign-icon';
 import PlanetGlyph from '../PlanetGlyph';
@@ -29,13 +34,16 @@ import TiltedRing from '../TiltedRing.astro';
 import PaceMeter from './PaceMeter';
 import RhythmStrip from './RhythmStrip';
 
-const specimen = specimenData as YearbookSpecimen;
+interface Props { locale?: AlmanacPageLocale }
+const { locale = 'en' } = Astro.props;
+const W = almanacWords(locale);
+const specimen = locale === 'en' ? specimenData as YearbookSpecimen : (localSpecimens as LocalSpecimens)[locale];
 const lead = specimen.lead === null ? null : specimen.turns[specimen.lead];
-const name = MONTH_NAMES[specimen.month];
+const name = W.monthNames[specimen.month];
 const season = MONTH_SEASON_SIGNS[specimen.month];
 const focus = specimen.focus.map((day) => day.date);
 const reset = specimen.reset.map((day) => day.date);
-// The composer's sentences as written, without the last one, which lists the days the groups print.
+// The composer's sentences as written, without the last one, which lists the days the groups print (in every language: its three sentences come in the same order).
 const sentences = specimen.takeaway.split(/(?<=\.)\s+/u);
 const takeaway = (focus.length || reset.length ? sentences.slice(0, -1) : sentences).join(' ');
 ---
@@ -54,26 +62,26 @@ const takeaway = (focus.length || reset.length ? sentences.slice(0, -1) : senten
       {focus.length > 0 && <li>
         <span class="yb-mark yb-mark--focus" aria-hidden="true" />
         <p class="yb-folio__name">{W.focusTitle}</p>
-        <p class="yb-folio__dates">{dayList(focus)}</p>
+        <p class="yb-folio__dates">{W.dayList(focus)}</p>
         <p class="yb-folio__why">{W.specimenFocus}</p>
       </li>}
       {reset.length > 0 && <li>
         <span class="yb-mark yb-mark--reset" aria-hidden="true" />
         <p class="yb-folio__name">{W.resetTitle}</p>
-        <p class="yb-folio__dates">{dayList(reset)}</p>
+        <p class="yb-folio__dates">{W.dayList(reset)}</p>
         <p class="yb-folio__why">{W.specimenReset}</p>
       </li>}
       {lead && lead.date && <li style={`--turn:var(--sign-${PLANET_SIGN[lead.body] ?? 'libra'})`}>
         <span class="yb-mark yb-mark--turn" aria-hidden="true"><PlanetGlyph body={lead.body} size={16} /></span>
         <p class="yb-folio__name">{W.specimenTurn}</p>
-        <p class="yb-folio__dates">{dayName(lead.date)}</p>
+        <p class="yb-folio__dates">{W.dayName(lead.date)}</p>
         <p class="yb-folio__why">{lead.title}.</p>
       </li>}
     </ul>
   </div>
   <div class="yb-folio__read">
     <p class="yb-folio__take">{takeaway}</p>
-    <p class="yb-folio__pace"><span>{W.pace(specimen.score.toFixed(1))}</span><PaceMeter score={specimen.score} /></p>
+    <p class="yb-folio__pace"><span>{W.pace(W.decimal(specimen.score.toFixed(1)))}</span><PaceMeter score={specimen.score} /></p>
   </div>
   <div class="yb-folio__foot">
     <span>{W.specimenBasis(specimen.signs, specimen.confidence)}</span>
