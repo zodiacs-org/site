@@ -138,6 +138,24 @@ describe('the birth chart intro while its web faces load', () => {
     expect(page.faces()).toEqual(LOCAL);
   });
 
+  it('takes the web faces after the first paint when the height differs by less than half a pixel, as WebKit can measure the same lines', async () => {
+    const page = intro(webFaces(), { web: 57.063, local: 57.047 });
+    page.before();
+    page.after();
+    page.paint();
+    await page.arrive();
+    expect(page.faces()).toEqual(['', '']);
+  });
+
+  it('keeps the local faces after the first paint when the web faces would move the page by a pixel, far less than a line', async () => {
+    const page = intro(webFaces(), { web: 63, local: 62 });
+    page.before();
+    page.after();
+    page.paint();
+    await page.arrive();
+    expect(page.faces()).toEqual(LOCAL);
+  });
+
   it('leaves alone a face that is already loaded, a local face and a face that does not swap', () => {
     const loaded = intro(webFaces().map((face) => ({ ...face, loaded: true })), { web: 31, local: 62 });
     loaded.before();

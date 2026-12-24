@@ -13,7 +13,10 @@
  * screen, so nothing changes. When the face has loaded, the element takes it
  * at once if nothing has been painted yet, or if it keeps its height in the
  * web face. Otherwise it keeps the local face for this visit: at that width the
- * swap would move the page. The script before the title marks the box in the
+ * swap would move the page. Heights less than half a pixel apart count as the
+ * same: WebKit can measure the same lines a 64th of a pixel apart in the two
+ * faces, while a line more or less changes the height of each of these
+ * elements by more than 20 px. The script before the title marks the box in the
  * first frame after it runs, so that frame has marked it before it paints the
  * intro. A face that is already loaded, a local face and a face that does not
  * swap are left alone; without JavaScript the browser swaps as before.
@@ -55,7 +58,7 @@ const { part } = Astro.props;
         return fonts.load(face, node.textContent).then(function () {
           var height = head.hasAttribute('data-painted') && node.getBoundingClientRect().height;
           node.style.fontFamily = '';
-          if (height && node.getBoundingClientRect().height !== height) node.style.fontFamily = local;
+          if (height && Math.abs(node.getBoundingClientRect().height - height) >= 0.5) node.style.fontFamily = local;
         }, function () {});
       }
       var loading = [];
