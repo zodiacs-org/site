@@ -11,6 +11,11 @@
   line-height: 1.03;
   text-wrap: balance;
 }
+/* Two lines from the first paint: in the stand-in typeface the headline fits one on a narrow iPhone,
+   and the page dropped by a line when the real one arrived. */
+@media (max-width: 396.5px) {
+  .eclipse-hero h1 { max-width: 7.5em; }
+}
 .eclipse-hero .event-hero__when { margin-bottom: 14px; }
 .eclipse-hero__clock { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 4px; }
 /* The drawing keeps its size when a reader asks for larger text, so the words

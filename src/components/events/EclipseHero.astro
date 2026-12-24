@@ -111,7 +111,8 @@ const corona = Array.from({ length: RAYS }, (_, i) => {
   const local = find('[data-countdown-local]');
   const zone = find('[data-countdown-zone]');
   const spoken = find('[data-countdown-spoken]');
-  let shown = '';
+  let shown = false;
+  let word = '';
 
   const paint = () => {
     const [days, hours, minutes, secs] = ['days', 'hours', 'minutes', 'seconds'].map((unit) => Number(cell(unit)?.textContent || NaN));
@@ -120,16 +121,17 @@ const corona = Array.from({ length: RAYS }, (_, i) => {
     if (headline && unit && !Number.isNaN(days + hours + minutes + secs)) {
       const big = countdownHeadline({ days, hours, minutes, seconds: secs });
       headline.textContent = String(big.value);
-      unit.textContent = big.unit;
+      // Written only when the word changes, so a translation of it stands.
+      if (big.unit !== word) unit.textContent = word = big.unit;
       hero?.querySelectorAll<HTMLElement>('[data-rest]').forEach((node) => {
         node.hidden = !(big.rest as readonly string[]).includes(node.dataset.rest ?? '');
       });
     }
-    // The zone has a line of its own, so a long zone name never adds one.
-    const text = local?.textContent?.trim() ?? '';
-    const split = text === shown ? null : splitLocalMoment(text);
+    // The zone has a line of its own, so a long zone name never adds one. Once only: a browser
+    // that translates the page rewrites these lines, and its words must not be split again.
+    const split = shown ? null : splitLocalMoment(local?.textContent?.trim() ?? '');
     if (split && local && zone) {
-      shown = split.moment;
+      shown = true;
       local.textContent = split.moment;
       zone.textContent = split.zone;
     }
