@@ -76,6 +76,27 @@ function pinnedQuotePayload(url) {
   return { schemaVersion: '1.0.0', pairs };
 }
 
+function geckoPoolsPayload(url) {
+  const ids = decodeURIComponent(new URL(url).pathname.split('/').at(-1) || '').split(',');
+  return { data: ids.map((address) => {
+    const sign = Object.entries(EXCHANGE_POOLS).find(([, id]) => id === address)?.[0];
+    const mint = registry.assets.find((asset) => asset.sign === sign)?.native.address;
+    return {
+      attributes: {
+        address,
+        base_token_price_usd: '0.0000267015925444648',
+        price_change_percentage: { h24: '-0.686' },
+        market_cap_usd: '26695.92',
+        transactions: { h24: { buys: 2, sells: 0 } },
+      },
+      relationships: {
+        base_token: { data: { id: `solana_${mint}` } },
+        quote_token: { data: { id: 'solana_So11111111111111111111111111111111111111112' } },
+      },
+    };
+  }) };
+}
+
 function hourlyPayload() {
   const hour = 60 * 60;
   const end = Math.floor(Date.now() / (hour * 1000)) * hour;
@@ -722,7 +743,10 @@ try {
       return { cut: strong.scrollWidth > strong.clientWidth + 0.5, caret: Boolean(document.querySelector('.campaign-bag__name .campaign-bag__caret')) };
     });
     assert.deepEqual(bagName, { cut: false, caret: true }, 'the bag shows the whole name, with its caret beside it');
-    const pickFrom = await page.evaluate(() => window.scrollY);
+    // Measured on what is on screen: a choice can change the length of a
+    // sentence above it, and the browser then scrolls to keep the view still.
+    const aboutTop = () => page.evaluate(() => document.getElementById('about').getBoundingClientRect().top);
+    const pickFrom = await aboutTop();
     await page.locator('.campaign-bag__pick').click();
     await page.waitForFunction(() => document.querySelector('.campaign-sheet')?.open === true);
     assert.equal(await page.locator('.campaign-sheet__sign').count(), 12);
@@ -735,7 +759,7 @@ try {
     assert.equal(new URL(page.url()).searchParams.get('sign'), 'leo');
     await page.waitForFunction(() => document.getElementById('sign-leo')?.getAttribute('aria-pressed') === 'true');
     assert.match(await page.locator('.taps').innerText(), /straight to Leo\./u);
-    assert.ok(Math.abs(await page.evaluate(() => window.scrollY) - pickFrom) <= 2, 'a pick never moves the page');
+    assert.ok(Math.abs(await aboutTop() - pickFrom) <= 2, 'a pick never moves the page');
     assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('campaign-bag__pick')), 'focus returns to the bag');
     await page.locator('.campaign-bag__pick').click();
     await page.waitForFunction(() => document.querySelector('.campaign-sheet')?.open === true);
@@ -939,7 +963,7 @@ try {
     // A market that never answers: the last recorded closes stand in, dated.
     const silent = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await installNetworkHarness(silent);
-    await silent.route('https://api.dexscreener.com/**', (route) => route.fulfill({ status: 503, body: 'Fixture unavailable' }));
+    await silent.route(/^https:\/\/api\.(?:dexscreener|geckoterminal)\.com\//u, (route) => route.fulfill({ status: 503, body: 'Fixture unavailable' }));
     const silentPage = await silent.newPage();
     await silentPage.goto(`${baseURL}/astrofolio/?sign=leo`, { waitUntil: 'load' });
     await waitForTerminal(silentPage, '#campaign-hero-title');
@@ -948,6 +972,95 @@ try {
     assert.match(await silentPage.locator('#your-stand .price b').innerText(), /^\$/u);
     assert.match(await silentPage.locator('.campaign-bag__who small').textContent(), /\$[\s\S]*\d+ \w{3}/u);
     await silent.close();
+
+    // DexScreener leaves two signs out: GeckoTerminal has the same pools, so
+    // all twelve are live and nothing on the page says otherwise.
+    const gaps = ['leo', 'virgo'];
+    const listed = (pair) => !gaps.some((sign) => pair.pairAddress === EXCHANGE_POOLS[sign]);
+    // An evening in Los Angeles, when UTC is already on the next day.
+    const filled = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', timezoneId: 'America/Los_Angeles' });
+    const evening = new Date(`${new Date().toISOString().slice(0, 10)}T02:18:00Z`);
+    const local = (options) => evening.toLocaleString('en-GB', { timeZone: 'America/Los_Angeles', ...options });
+    await filled.clock.install({ time: evening });
+    await installNetworkHarness(filled);
+    await filled.route('https://api.dexscreener.com/**', (route) => {
+      const url = route.request().url();
+      return url.includes('/latest/dex/pairs/solana/')
+        ? route.fulfill({ json: { pairs: pinnedQuotePayload(url).pairs.filter(listed) } })
+        : route.fulfill({ json: [] });
+    });
+    const asked = [];
+    let refused = false;
+    await filled.route('https://api.geckoterminal.com/**', (route) => {
+      asked.push(route.request().url());
+      return refused ? route.fulfill({ status: 429, json: {} }) : route.fulfill({ json: geckoPoolsPayload(route.request().url()) });
+    });
+    const filledPage = await filled.newPage();
+    const filledErrors = watchErrors(filledPage, 'Astrofolio with two signs left out');
+    await filledPage.goto(`${baseURL}/astrofolio/?sign=leo`, { waitUntil: 'load' });
+    await waitForTerminal(filledPage, '#campaign-hero-title');
+    await waitForCup(filledPage);
+    await filledPage.waitForFunction(() => /Live price\./u.test(document.querySelector('#your-stand .price')?.textContent ?? ''), null, { timeout: 30_000 });
+    assert.match(await filledPage.locator('#your-stand .price').innerText(), /\$0\.0000267[\s\S]*0\.7% in 24 hours\. Live price\./u);
+    assert.equal(await filledPage.locator('#your-stand .asof').textContent(), 'Live prices.');
+    assert.match(await filledPage.locator('.campaign-bag__who small').textContent(), /^\$0\.0000267-0\.69%$/u);
+    await filledPage.locator('#cup-tab-buys').click();
+    const buys = await filledPage.locator('#cup-panel li').evaluateAll((rows) => rows.map((row) => [row.querySelector('b').textContent, row.querySelector('.val').textContent]));
+    assert.deepEqual(gaps.map((sign) => buys.find(([name]) => name.toLowerCase() === sign)?.[1]), ['2', '2'], 'a sign left out still counts its buys');
+    assert.ok(buys.every(([, value]) => /^\d/u.test(value)), `every sign has a count (${JSON.stringify(buys)})`);
+    assert.equal(asked.length, 1, 'the missing signs are read in one request');
+    assert.deepEqual(new URL(asked[0]).pathname.split('/').at(-1).split(','), gaps.map((sign) => EXCHANGE_POOLS[sign]));
+    if (OUT) await filledPage.locator('#your-stand').screenshot({ path: `${OUT}/astrofolio-390-filled-prices.png` });
+    // A refused refresh keeps the last price, no longer called live. After ten
+    // minutes of refusals the sign goes back to its recorded close.
+    const bar = (width) => filledPage.setViewportSize({ width, height: 844 }).then(() => filledPage.evaluate(() => {
+      const bag = document.querySelector('.campaign-bag');
+      const small = bag.querySelector('small');
+      return {
+        text: small.textContent,
+        height: bag.offsetHeight,
+        cut: small.scrollWidth > small.clientWidth + 1 || small.getBoundingClientRect().right > bag.querySelector('.btn--fomo').getBoundingClientRect().left,
+      };
+    }));
+    const widths = [320, 360, 390, 768, 1440];
+    const measure = async () => {
+      const rows = [];
+      for (const width of widths) rows.push(await bar(width));
+      await bar(390);
+      return rows;
+    };
+    const liveBar = await measure();
+    refused = true;
+    await filledPage.clock.fastForward(125_000);
+    await filledPage.waitForFunction(() => /Read on \d+ \w+\./u.test(document.querySelector('#your-stand .price')?.textContent ?? ''));
+    assert.match(await filledPage.locator('#your-stand .price b').innerText(), /^\$0\.0000267$/u);
+    assert.match(await filledPage.locator('#cup-panel ~ .under .note').innerText(), /Last read at \d\d:\d\d\./u);
+    // The buy bar says when, in the place of the daily change, at every width.
+    (await measure()).forEach((row, i) => {
+      assert.ok(row.text.startsWith(`$0.0000267at ${local({ hour: '2-digit' })}:`), `${widths[i]}: the bar dates its price (${row.text})`);
+      assert.equal(row.cut, false, `${widths[i]}: the time fits`);
+      assert.equal(row.height, liveBar[i].height, `${widths[i]}: the time does not resize the bar`);
+    });
+    const readOn = `Read on ${local({ day: 'numeric', month: 'long' })}.`;
+    assert.ok((await filledPage.locator('#your-stand .price').innerText()).includes(readOn), `the panel is on the same day as the bar: ${readOn}`);
+    if (OUT) {
+      await scrollToId(filledPage, 'about');
+      await bagShown(filledPage);
+      await filledPage.locator('.campaign-bag').screenshot({ path: `${OUT}/astrofolio-390-bar-read-at.png` });
+    }
+    // DexScreener answered that refresh, so the signs it lists are still live.
+    await filledPage.locator('.pick button', { hasText: 'Aries' }).click();
+    await filledPage.waitForFunction(() => document.querySelector('.campaign-bag').dataset.campaignBag === 'aries');
+    assert.match(await filledPage.locator('.campaign-bag__who small').textContent(), /^\$\S+%$/u, 'a fresh price keeps its daily change and no time');
+    assert.match(await filledPage.locator('#your-stand .price').innerText(), /in 24 hours\. Live price\./u);
+    await filledPage.locator('.pick button', { hasText: 'Leo' }).click();
+    await filledPage.waitForFunction(() => document.querySelector('.campaign-bag').dataset.campaignBag === 'leo');
+    await filledPage.clock.fastForward(600_000);
+    await filledPage.waitForFunction(() => /Closing price on \d+ \w+\./u.test(document.querySelector('#your-stand .price')?.textContent ?? ''));
+    assert.match(await filledPage.locator('#your-stand .asof').textContent(), /^Live prices\. Leo and Virgo show their close on \d+ \w+\.$/u);
+    assert.equal(asked.length, 3, 'each refresh asks once');
+    assert.deepEqual(filledErrors, []);
+    await filled.close();
 
     const reduced = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce' });
     await installNetworkHarness(reduced);

@@ -17,7 +17,7 @@ import type { MapEclipse, MapLabels } from '../eclipse-visibility';
 export const ECLIPSE_2027_08_02_ID = 'eclipse-2027-08-02';
 
 /** The day the page gained its countdown and these readings: its "Updated" date and its sitemap date. */
-export const ECLIPSE_2027_08_02_UPDATED = '2026-12-23';
+export const ECLIPSE_2027_08_02_UPDATED = '2026-12-24';
 
 export interface EclipseSignReading {
   sign: string;

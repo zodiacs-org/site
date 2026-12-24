@@ -1291,26 +1291,22 @@
     const MARKET_REFRESH_MS = 120_000;
     let twelveQuotesResult = null;
     let twelveQuotesRequest = null;
-    function fetchWithin(url, ms) {
+    // The answer's JSON, or null when it is refused, unreadable or late. The
+    // deadline covers the body too: an answer can start and then stall.
+    function fetchJsonWithin(url, ms) {
       // Composed by hand — AbortSignal.timeout is still missing from Safari 15.
       const controller = new AbortController();
       const timer = setTimeout(() => controller.abort(), ms);
-      return fetch(url, { signal: controller.signal }).finally(() => clearTimeout(timer));
+      return fetch(url, { signal: controller.signal })
+        .then((response) => (response.ok ? response.json() : null))
+        .catch(() => null)
+        .finally(() => clearTimeout(timer));
     }
     function fetchDexPairsWithin(url) {
-      return fetchWithin(url, MARKET_DEADLINE_MS)
-        .then(async (response) => {
-          if (!response.ok) return [];
-          let payload;
-          try {
-            payload = await response.json();
-          } catch {
-            return [];
-          }
-          const pairs = Array.isArray(payload) ? payload : payload?.pairs;
-          return Array.isArray(pairs) ? pairs : [];
-        })
-        .catch(() => []);
+      return fetchJsonWithin(url, MARKET_DEADLINE_MS).then((payload) => {
+        const pairs = Array.isArray(payload) ? payload : payload?.pairs;
+        return Array.isArray(pairs) ? pairs : [];
+      });
     }
     function isPinnedPairForSign(pair, sign) {
       const config = ZODIAC_MARKET_PAIRS[sign?.asset?.sign];
@@ -1437,7 +1433,69 @@
       twelveQuotesRequest = request.finally(() => { twelveQuotesRequest = null; });
       return twelveQuotesRequest;
     }
-    function useTwelveQuotes(enabled, retryKey = 0) {
+
+    // DexScreener's answer can leave a token out, even on a day it traded.
+    // Astrofolio shows all twelve side by side, so it asks GeckoTerminal about
+    // the missing signs, in one request, for the same pool of record.
+    const GECKO_POOLS_URL = 'https://api.geckoterminal.com/api/v2/networks/solana/pools/multi/';
+    const GECKO_DEADLINE_MS = 4000;
+    // When a refresh is refused, the last read stands for this long, marked as
+    // not live, before the sign goes back to its recorded close.
+    const GECKO_KEEP_MS = 600_000;
+    const geckoReads = new Map();
+    function isPinnedGeckoPoolForSign(pool, sign) {
+      const mint = sign?.representations?.solana?.address;
+      return Boolean(
+        mint
+        && pool?.attributes?.address === ZODIAC_MARKET_PAIRS[sign.asset.sign]?.pairId
+        && pool?.relationships?.base_token?.data?.id === `solana_${mint}`
+        && pool?.relationships?.quote_token?.data?.id === `solana_${SOLANA_WRAPPED_SOL_MINT}`
+      );
+    }
+    async function readGeckoPools(signs) {
+      const pools = signs.map((sign) => ZODIAC_MARKET_PAIRS[sign.asset.sign]?.pairId).filter(Boolean);
+      const payload = await fetchJsonWithin(`${GECKO_POOLS_URL}${pools.join(',')}`, GECKO_DEADLINE_MS);
+      const rows = Array.isArray(payload?.data) ? payload.data : [];
+      for (const sign of signs) {
+        const pool = rows.find((row) => isPinnedGeckoPoolForSign(row, sign))?.attributes;
+        const priceUsd = toFiniteNumber(pool?.base_token_price_usd);
+        if (!(priceUsd > 0)) continue;
+        geckoReads.set(sign.asset.sign, {
+          at: Date.now(),
+          quote: {
+            priceUsd,
+            priceChange24h: pool.price_change_percentage?.h24,
+            marketCap: toNonNegativeNumber(pool.market_cap_usd),
+            buys24h: toNonNegativeNumber(pool.transactions?.h24?.buys),
+          },
+        });
+      }
+    }
+    // `show` takes DexScreener's prices at once, so a slow GeckoTerminal never
+    // holds them back.
+    function loadAstrofolioQuotes(show) {
+      return loadTwelveMarketQuotes().then(async (result) => {
+        const missing = SIGNS.filter((sign) => !(toFiniteNumber(result.quotes?.[sign.asset.sign]?.priceUsd) > 0));
+        if (missing.length === 0) return result;
+        show(result);
+        const asked = Date.now();
+        await readGeckoPools(missing);
+        const reads = missing
+          .map((sign) => [sign.asset.sign, geckoReads.get(sign.asset.sign)])
+          .filter(([, read]) => read && read.at > asked - GECKO_KEEP_MS);
+        const kept = reads.filter(([, read]) => read.at < asked);
+        if (reads.length === 0 || (result.status !== 'ok' && kept.length === reads.length)) return result;
+        // Each of these quotes carries its own time, and `kept` when it is from
+        // an earlier read: a kept price never dates the fresh ones beside it.
+        const quotes = { ...result.quotes };
+        for (const [sign, read] of reads) {
+          quotes[sign] = { ...read.quote, readAt: new Date(read.at).toISOString(), kept: read.at < asked };
+        }
+        return { ...result, status: 'ok', quotes, observedAt: result.observedAt ?? new Date(asked).toISOString() };
+      });
+    }
+
+    function useTwelveQuotes(enabled, retryKey = 0, load = loadTwelveMarketQuotes) {
       const [state, setState] = useState({ status: 'idle' });
       const [attempt, setAttempt] = useState(0);
       useEffect(() => {
@@ -1447,7 +1505,14 @@
         setState((current) => current.status === 'ok'
           ? { ...current, refreshing: true }
           : { status: 'loading' });
-        loadTwelveMarketQuotes().then((result) => {
+        // A first answer fills an empty page. A page that already has prices
+        // waits for the whole one.
+        const show = (first) => setState((current) => (
+          cancelled || first.status !== 'ok' || current.status === 'ok'
+            ? current
+            : { ...first, refreshing: true, stale: false }
+        ));
+        load(show).then((result) => {
           if (cancelled) return;
           setState((current) => result.status === 'ok'
             ? { ...result, refreshing: false, stale: false }
@@ -1463,7 +1528,7 @@
           cancelled = true;
           window.clearTimeout(retryTimer);
         };
-      }, [enabled, retryKey, attempt]);
+      }, [enabled, retryKey, load, attempt]);
       return state;
     }
 
@@ -5201,8 +5266,8 @@
       );
     }
 
-    // The market feed leaves a sign out after a day without a trade. The Cup's
-    // record, already in the page, still has that sign's last daily close.
+    // Both price services can leave a sign out. The Cup's record, already in
+    // the page, still has that sign's last daily close.
     let recordedCloses;
     function recordedCloseFor(sign) {
       if (recordedCloses === undefined) {
@@ -5219,6 +5284,15 @@
       }
       const price = toFiniteNumber(recordedCloses?.bySign[sign.asset.sign]);
       return price ? { price, day: recordedCloses.day } : null;
+    }
+
+    // When a price that is no longer live was read, on the visitor's clock: the
+    // time for today, the day for anything older.
+    function readWhen(observedAt) {
+      const at = new Date(observedAt);
+      return at.toDateString() === new Date().toDateString()
+        ? `at ${at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
+        : at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
     }
 
     // The bag follows the selected sign. It rests while the opening film and
@@ -5290,7 +5364,9 @@
               {quote ? (
                 <>
                   <span>{formatPriceUsd(quote.priceUsd)}</span>
-                  {change !== null && <span className={`campaign-bag__move is-${direction}`}>{formatPercent(change)}</span>}
+                  {batch.stale || quote.kept
+                    ? <span>{readWhen(quote.readAt ?? batch.observedAt)}</span>
+                    : change !== null && <span className={`campaign-bag__move is-${direction}`}>{formatPercent(change)}</span>}
                 </>
               ) : recorded ? (
                 <><span>{formatPriceUsd(recorded.price)}</span><span>{recorded.day}</span></>
@@ -6951,7 +7027,7 @@
       const pickFromCup = useCallback((slug) => pickSign(SIGNS.find((item) => item.asset.sign === slug), 'consumer_cup'), [pickSign]);
       const pickFromBag = useCallback((ticker) => pickSign(SIGNS.find((item) => item.ticker === ticker), 'consumer_bag'), [pickSign]);
       const proMarket = useTwelveQuotes(pro);
-      const consumerMarket = useTwelveQuotes(!technical && !pro);
+      const consumerMarket = useTwelveQuotes(!technical && !pro, 0, loadAstrofolioQuotes);
 
       useEffect(() => {
         if (technical) trackAnalytics('registry_technical_visit');

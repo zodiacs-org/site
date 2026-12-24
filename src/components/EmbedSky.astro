@@ -7,6 +7,7 @@
  * nothing else. The backlink is the license.
  */
 import daily from '../data/daily.json';
+import { editionMoonPhase } from '../lib/edition-moon';
 import { signBySlug } from '../lib/signs';
 import { WIDGET_THEME_SCRIPT } from '../lib/widget-theme';
 import {
@@ -45,7 +46,7 @@ const retro = daily.bodies.filter((b) => b.retrograde).map((b) => widgetPlanetNa
     <div style="padding:14px 16px;display:flex;flex-direction:column;gap:10px;min-height:calc(100vh - 28px);box-sizing:border-box;">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;">
         <strong style="font-size:13px;letter-spacing:-0.01em;">{WIDGET_EN.skyTitle}</strong>
-        <span style="font-family:ui-monospace,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--w-mut);">{daily.date} · {widgetPhaseName(daily.moon.phase)}</span>
+        <span style="font-family:ui-monospace,monospace;font-size:10px;letter-spacing:0.08em;text-transform:uppercase;color:var(--w-mut);">{daily.date} · {widgetPhaseName(editionMoonPhase(daily))}</span>
       </div>
       <div style="display:flex;flex-wrap:wrap;gap:4px 14px;">
         {positions.map((p) => (

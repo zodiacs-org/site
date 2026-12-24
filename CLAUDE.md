@@ -448,8 +448,12 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   and today readings from 2026-12-26 turn their lines with the Moon's place in
   its sign, so none repeats the day before's (`NEW_DAILY_LINES_FROM`). Tomorrow,
   love and career readings dated 2027-01-01 or later do the same, and the Moon
-  leads the first paragraph of love and career (`MOON_LED_LINES_FROM`);
-  earlier editions keep their words. `npx vite-node --script
+  leads the first paragraph of love and career (`MOON_LED_LINES_FROM`). From the
+  same date a today reading opens with the day's biggest sky event, exact that day
+  or the next, in one plain sentence to the reader (`SKY_FIRST_FROM`; every opening
+  line is in `src/lib/sky-lead.ts`), and the edition names the Moon's phase by the
+  site's own rule (`src/lib/edition-moon.ts`), while `daily.json` keeps the engine's
+  name. Earlier editions keep their words. `npx vite-node --script
   scripts/verify-horoscope-range.ts -- --from <date> --through <date>` replays
   and checks any span of editions.
 - `api/_ai/runtime.mjs`, `plugins/zodiacs-developer/mcp/server.mjs` and the
@@ -543,7 +547,16 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `npx vite-node --script scripts/build-og-art-card-copy.ts --check`.
 - `public/assets/og/v10/` holds 120 sign and horoscope cards and 78 archived
   pair cards. Run `npm run data:og -- --only-v10-art-cards` for the sign and
-  horoscope cards. Keep the earlier pair images for shared links.
+  horoscope cards. Keep the earlier pair images for shared links. The twelve
+  `-2027.jpg` cards there are replaced ones (`REPLACED_YEAR_ART_CARDS`): no
+  run draws them again.
+- `public/assets/og/v12/horoscope/{sign}-2027.jpg` holds the twelve 2027
+  horoscope cards, each naming its sign's biggest moment of the year. The page
+  opens on the same words (`src/components/HoroscopeYearMoment.astro`). Run
+  `npm run data:og -- --only-year-moment-cards`, then `npm run
+  data:og:verify`. The rule and the words are in
+  `src/lib/year-moment-2027.mjs`; its test works the rule out again from the
+  site's sky data and holds each card to the date its page names.
 - `public/assets/og/v11/pair/` holds the 78 active compatibility previews.
   Run `npm run data:og -- --only-pair-art-cards`, then `npm run data:og:verify`.
   Pages and previews share `src/lib/pair-orbits.mjs`. Each sign appears once,

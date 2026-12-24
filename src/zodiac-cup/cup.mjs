@@ -11,12 +11,14 @@ const number = (value) => {
 };
 
 /**
- * The page's one market read. It leaves a sign out after a day without a
- * trade, so each gap is filled with the last daily close from the Cup's own
- * record, which has all twelve on the same day.
+ * The page's one market read. When it has no price for a sign, the last daily
+ * close from the Cup's own record stands in, which has all twelve on the same
+ * day.
  */
 function reader(state, cup) {
   const closed = Date.parse(`${cup.scoredTo}T00:00:00Z`);
+  // A price with no reported market cap still has one: the price times the supply.
+  const worth = (usd, i) => (cup.crowd ? usd * cup.crowd.supply[i] : null);
   const history = (i) => (state().lines?.[SIGNS[i].slug] ?? [])
     .map((entry) => ({ at: Date.parse(entry.observedAt || entry.date), usd: Number(entry.priceUsd) }))
     .filter(({ at, usd }) => at > 0 && usd > 0);
@@ -25,7 +27,13 @@ function reader(state, cup) {
     market() {
       const { batch } = state();
       const ok = batch?.status === 'ok';
-      return { waiting: !batch || ['idle', 'loading'].includes(batch.status), at: ok ? Date.parse(batch.observedAt) : null, stale: ok && Boolean(batch.stale) };
+      // One time for all twelve is the oldest of them, and one kept price makes it a past read.
+      const quotes = ok ? SIGNS.map(({ slug }) => batch.quotes?.[slug]).filter(Boolean) : [];
+      return {
+        waiting: !batch || ['idle', 'loading'].includes(batch.status),
+        at: ok ? Math.min(...[batch.observedAt, ...quotes.map((quote) => quote.readAt ?? batch.observedAt)].map((time) => Date.parse(time))) : null,
+        stale: ok && (Boolean(batch.stale) || quotes.some((quote) => quote.kept)),
+      };
     },
     of(i) {
       const { batch } = state();
@@ -34,15 +42,14 @@ function reader(state, cup) {
         return {
           usd: number(quote.priceUsd),
           change: number(quote.priceChange24h),
-          cap: number(quote.marketCap),
+          cap: number(quote.marketCap) ?? worth(number(quote.priceUsd), i),
           buys: number(quote.buys24h),
-          at: Date.parse(batch.observedAt),
-          live: !batch.stale,
+          at: Date.parse(quote.readAt ?? batch.observedAt),
+          live: !batch.stale && !quote.kept,
         };
       }
       const usd = cup.closes[i];
-      const cap = cup.crowd ? usd * cup.crowd.supply[i] : null;
-      return { usd, at: closed, closed: true, change: null, cap, buys: null, live: false };
+      return { usd, at: closed, closed: true, change: null, cap: worth(usd, i), buys: null, live: false };
     },
   };
 }
