@@ -16,6 +16,7 @@ import ArtFrame from '../ArtFrame.astro';
 import AskGuideLine from '../AskGuideLine.astro';
 import ChartOpening from '../ChartOpening.astro';
 import EmailCapture from '../EmailCapture.astro';
+import IntroFaceHold from '../IntroFaceHold.astro';
 import PlanetGlyph from '../PlanetGlyph';
 import ToolIcon from '../ToolIcon.astro';
 import LocalizedSignTitles from './LocalizedSignTitles.astro';
@@ -564,9 +565,11 @@ const nextCards = [
   <section class="bc-hero">
     <div class="kwrap bc-grid">
       <div class="bc-head">
+        <IntroFaceHold part="before" />
         <nav class="bc-crumbs" aria-label={c.crumbs}><a href={href('/tools/')}>{t(locale, 'navTools')}</a><span aria-hidden="true">/</span><span aria-current="page">{t(locale, 'birthChart')}</span></nav>
         <h1 class="bc-title">{c.heading}</h1>
         <p class="bc-lede">{c.lede}</p>
+        <IntroFaceHold part="after" />
       </div>
 
       <ChartOpening locale={locale} />

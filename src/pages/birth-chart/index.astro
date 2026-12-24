@@ -6,6 +6,7 @@ import PlanetGlyph from '../../components/PlanetGlyph';
 import ToolIcon from '../../components/ToolIcon.astro';
 import ChartCalculator from '../../islands/ChartCalculator';
 import ChartOpening from '../../components/ChartOpening.astro';
+import IntroFaceHold from '../../components/IntroFaceHold.astro';
 import LevelSwitch from '../../components/LevelSwitch.astro';
 import SkyTicker from '../../islands/SkyTicker';
 import { PostChartDailyBrief } from '../../islands/PostChartDailyBrief';
@@ -232,7 +233,9 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
     font-variant-numeric: oldstyle-figures;
     text-wrap: balance;
   }
-  .bc-lede { margin: 10px 0 0; max-width: 64ch; color: var(--text-2); font-size: var(--text-lg); line-height: 1.48; text-wrap: pretty; }
+  /* The measure is 64ch of the web face, in em: ch follows the face on screen,
+     so the fallback's narrower ch re-wrapped the line when the face arrived. */
+  .bc-lede { margin: 10px 0 0; max-width: 42.624em; color: var(--text-2); font-size: var(--text-lg); line-height: 1.48; text-wrap: pretty; }
   /* A new result scrolls in below the floating navigation. */
   .bc-main .calc__result { scroll-margin-top: calc(var(--nav-space, 96px) + 12px); }
 
@@ -619,7 +622,7 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
   @media (641px <= width < 920px) {
     .bc-hero .bc-grid { max-width: 700px; }
     .bc-title { font-size: 2.5rem; }
-    .bc-lede { max-width: 52ch; font-size: 1.06rem; }
+    .bc-lede { max-width: 34.632em; font-size: 1.06rem; }
     .bc-main .calc .calc__form.shell > .calc__core { padding: 24px; }
     .bc-main .calc__submit { width: 100%; }
     .bc-main .chart-glance { gap: 12px; }
@@ -633,9 +636,11 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
   <section class="bc-hero">
     <div class="kwrap bc-grid">
       <div class="bc-head">
+        <IntroFaceHold part="before" />
         <nav class="bc-crumbs" aria-label="Breadcrumb"><a href="/tools/">Tools</a><span aria-hidden="true">/</span><span aria-current="page">Birth chart</span></nav>
         <h1 class="bc-title">Get your free birth chart.</h1>
         <p class="bc-lede">Your Sun, Moon and rising sign, every planet and house, and what each one means.</p>
+        <IntroFaceHold part="after" />
       </div>
 
       <ChartOpening locale="en" />

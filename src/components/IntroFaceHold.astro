@@ -1,0 +1,84 @@
+---
+/**
+ * Keeps the birth chart page's intro (its h1.bc-title and p.bc-lede) from
+ * moving the page when a web face arrives after the first paint. Put
+ * <IntroFaceHold part="before" /> first in the intro's box, before the title,
+ * and <IntroFaceHold part="after" /> after the lede, in the same box.
+ *
+ * Until a web face has loaded, the browser shows its metric-matched local
+ * fallback. The two are close in width but not equal, so at a few widths the
+ * swap gives the title or the lede a line more or less, and everything below
+ * it moves. While the face is loading, the script after the lede sets each of
+ * the two in its own stack without the web face, which is the face already on
+ * screen, so nothing changes. When the face has loaded, the element takes it
+ * at once if nothing has been painted yet, or if it keeps its height in the
+ * web face. Otherwise it keeps the local face for this visit: at that width the
+ * swap would move the page. Heights less than half a pixel apart count as the
+ * same: WebKit can measure the same lines a 64th of a pixel apart in the two
+ * faces, while a line more or less changes the height of each of these
+ * elements by more than 20 px. The script before the title marks the box in the
+ * first frame after it runs, so that frame has marked it before it paints the
+ * intro. A face that is already loaded, a local face and a face that does not
+ * swap are left alone; without JavaScript the browser swaps as before.
+ *
+ * The calculator draws one more line in the lede's face later: the notice above
+ * the form when a link asks for a saved chart that this page cannot open. While
+ * the intro waits for a face, the script holds that notice the same way when it
+ * appears, so a face arriving under it cannot move the form either.
+ */
+interface Props {
+  part: 'before' | 'after';
+}
+const { part } = Astro.props;
+---
+{part === 'before' ? (
+  <script is:inline>
+    (function (head) {
+      if (head && window.requestAnimationFrame) requestAnimationFrame(function () { head.setAttribute('data-painted', ''); });
+    })(document.currentScript && document.currentScript.parentElement);
+  </script>
+) : (
+  <script is:inline>
+    (function (head) {
+      var fonts = document.fonts;
+      if (!head || !fonts || !fonts.check || !fonts.load || !fonts.forEach) return;
+      function unquote(name) { return name.trim().replace(/^["']|["']$/g, ''); }
+      function hold(node) {
+        var style = getComputedStyle(node);
+        var families = style.fontFamily.split(',');
+        var family = unquote(families[0]);
+        var face = style.fontStyle + ' ' + style.fontWeight + ' 1em "' + family + '"';
+        var swaps = false;
+        fonts.forEach(function (candidate) {
+          if (unquote(candidate.family) === family && candidate.display === 'swap') swaps = true;
+        });
+        if (!swaps || families.length < 2 || fonts.check(face, node.textContent)) return;
+        var local = families.slice(1).join(',');
+        node.style.fontFamily = local;
+        return fonts.load(face, node.textContent).then(function () {
+          var height = head.hasAttribute('data-painted') && node.getBoundingClientRect().height;
+          node.style.fontFamily = '';
+          if (height && Math.abs(node.getBoundingClientRect().height - height) >= 0.5) node.style.fontFamily = local;
+        }, function () {});
+      }
+      var loading = [];
+      function holdAll(nodes) {
+        [].forEach.call(nodes, function (node) {
+          try { var held = hold(node); if (held) loading.push(held); } catch (error) {}
+        });
+      }
+      holdAll(head.querySelectorAll('.bc-title, .bc-lede'));
+      var grid = head.parentElement, notice = '.calc > .notice[role="alert"]';
+      if (!loading.length || !grid || !window.MutationObserver) return;
+      var watch = new MutationObserver(function (records) {
+        records.forEach(function (record) {
+          [].forEach.call(record.addedNodes, function (node) {
+            if (node.nodeType === 1) holdAll(node.matches(notice) ? [node] : node.querySelectorAll(notice));
+          });
+        });
+      });
+      watch.observe(grid, { childList: true, subtree: true });
+      Promise.all(loading).then(function () { watch.disconnect(); });
+    })(document.currentScript && document.currentScript.parentElement);
+  </script>
+)}
