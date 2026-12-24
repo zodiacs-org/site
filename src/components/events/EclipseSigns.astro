@@ -3,7 +3,8 @@
  * What a solar eclipse means for each sign: twelve signs to tap, then twelve
  * short readings. The taps are plain links to each reading (#for-leo), so
  * they work without JavaScript and a reading can be shared by its address.
- * The words are in src/lib/events/eclipse-2027-08-02.ts.
+ * The words are in src/lib/events/eclipse-2027-08-02.ts, the styles in
+ * eclipse-page.css, which EclipseHero.astro inlines.
  */
 import SignIcon from '../SignIcon.astro';
 import { signBySlug } from '../../lib/signs';
@@ -46,42 +47,3 @@ import { EVENT_READING_CONFIDENCE } from '../../lib/events/watch';
     that one too.
   </p>
 </section>
-
-<style>
-  .eclipse-signs__lead { margin: 0 0 18px; max-width: 62ch; color: var(--text-2); line-height: 1.6; }
-  .eclipse-signs__pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 22px; }
-  .eclipse-signs__pick a {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    min-height: 46px;
-    padding: 0 8px;
-    border: 1px solid var(--hair-2);
-    border-radius: 12px;
-    color: var(--text-2);
-    font-size: 13px;
-    text-decoration: none;
-  }
-  .eclipse-signs__pick a:hover { border-color: var(--hair-3); color: var(--text); }
-  .eclipse-signs__list { display: grid; gap: 10px; }
-  .eclipse-sign {
-    padding: 20px;
-    border: 1px solid var(--hair-1);
-    border-radius: var(--r-lg);
-    background: color-mix(in oklab, var(--sign) 5%, var(--void-1));
-  }
-  .eclipse-sign:target { border-color: var(--sign); }
-  .eclipse-sign p { margin: 10px 0 0; color: var(--text-2); font-size: 0.9375rem; line-height: 1.58; text-wrap: pretty; }
-  .eclipse-sign__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
-  .eclipse-sign h3 { margin: 0; font-family: var(--font-sans); font-size: var(--text-base); font-weight: 600; color: var(--text); }
-  .eclipse-sign__tag { color: var(--sign); font-size: 13px; }
-  .eclipse-sign .eclipse-sign__advice { margin-top: 14px; color: var(--ink-0); font-family: var(--font-serif); font-size: 1.5rem; line-height: 1.18; text-wrap: balance; }
-  .eclipse-sign__more { display: inline-flex; align-items: center; min-height: 44px; margin: 4px 0 -10px; color: var(--muted); font-size: var(--text-sm); text-underline-offset: 3px; }
-  .eclipse-sign__more:hover { color: var(--text); }
-  .eclipse-signs .event-confidence { margin-top: 18px; }
-  @media (min-width: 760px) {
-    .eclipse-signs__pick { grid-template-columns: repeat(6, minmax(0, 1fr)); }
-    .eclipse-signs__list { grid-template-columns: 1fr 1fr; gap: 12px; }
-    .eclipse-sign { padding: 24px; }
-  }
-</style>

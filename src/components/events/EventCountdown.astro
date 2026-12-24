@@ -6,6 +6,7 @@
  * browser's clock and zone and fills the same boxes, which are sized in
  * advance so nothing moves when it does. Nothing is fetched or sent.
  */
+import CountdownScript from './CountdownScript.astro';
 import { eventClock, eventDayLong } from '../../lib/events/format';
 import type { CountdownMoment } from '../../lib/events/countdown';
 
@@ -70,6 +71,4 @@ const units = [
   </section>
 )}
 
-<script>
-  import '../../lib/events/countdown-client';
-</script>
+<CountdownScript />

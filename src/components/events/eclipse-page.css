@@ -1,0 +1,138 @@
+/*
+ * The first screen, the twelve readings and the map of an eclipse's own page
+ * (EclipseHero.astro, EclipseSigns.astro, EclipseVisibilityMap.astro).
+ * EclipseHero inlines this file, and only that page has an EclipseHero: a
+ * bundled stylesheet would reach every page EventPageLayout draws.
+ */
+.eclipse-hero { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.eclipse-hero h1 {
+  margin: 12px 0 10px;
+  font-size: clamp(2.3rem, 1.6rem + 3vw, 3.4rem);
+  line-height: 1.03;
+  text-wrap: balance;
+}
+.eclipse-hero .event-hero__when { margin-bottom: 14px; }
+.eclipse-hero__clock { display: grid; grid-template-columns: minmax(0, 1fr); justify-items: center; gap: 4px; }
+/* The drawing keeps its size when a reader asks for larger text, so the words
+   over it grow only as far as the Moon's edge (cqi: hundredths of its width). */
+.eclipse-hero__sky { position: relative; container-type: inline-size; width: min(100%, 344px); aspect-ratio: 1; }
+.eclipse-hero__sky svg { display: block; width: 100%; height: 100%; }
+.eclipse-hero__disc { position: absolute; inset: 22%; display: grid; place-items: center; text-align: center; }
+.eclipse-hero__disc > * { grid-area: 1 / 1; margin: 0; }
+/* Full-width boxes with centred text: the numbers arrive without moving a box. */
+.eclipse-hero__days { display: grid; width: 100%; }
+.eclipse-hero__n {
+  font-family: var(--font-serif);
+  font-size: min(5rem, 25cqi);
+  font-weight: 500;
+  line-height: 0.95;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--ink-0);
+}
+.eclipse-hero__unit { color: var(--ink-1); font-size: min(0.9375rem, 4.7cqi); line-height: 1.4; }
+.eclipse-hero__rest {
+  display: flex;
+  justify-content: center;
+  gap: 9px;
+  margin-top: 10px;
+  color: var(--muted);
+  font-size: min(0.75rem, 3.75cqi);
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.eclipse-hero__rest [hidden] { display: none; }
+.eclipse-hero__rest b {
+  font-family: var(--font-mono);
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-0);
+}
+.eclipse-hero__disc > noscript { grid-area: 1 / 1; }
+.eclipse-hero__past { margin: 0; max-width: 10ch; font-family: var(--font-serif); font-size: min(var(--text-xl), 9.8cqi); line-height: 1.15; color: var(--ink-0); }
+.eclipse-hero__past[hidden] { display: none; }
+.eclipse-hero__local {
+  margin: 0;
+  width: 100%;
+  min-block-size: 4.5em;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.5;
+  text-align: center;
+}
+.eclipse-hero__local span, .eclipse-hero__local time { display: block; }
+.eclipse-hero__local time { color: var(--text-2); }
+/* On the narrowest phones the longest zone names need the page's margins to stay on one line. */
+@media (max-width: 389.5px) {
+  .eclipse-hero__local [data-countdown-zone] { margin-inline: -20px; }
+}
+.eclipse-hero__save {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  text-underline-offset: 3px;
+}
+.eclipse-hero__save:hover { color: var(--text); }
+
+/* On a phone the countdown comes straight after the date, before the advice. */
+@media (max-width: 759.5px) {
+  .eclipse-hero__words { display: contents; }
+  .eclipse-hero h1 { margin: 0; }
+  .eclipse-hero .event-hero__when { margin: -6px 0 0; }
+  .eclipse-hero__clock { order: 1; margin-top: -10px; }
+  /* The smallest phones give it the full width of the screen. */
+  .eclipse-hero__sky { width: min(100vw, 320px); }
+  .eclipse-hero .event-hero__lead { order: 2; }
+  .eclipse-hero__words > [data-after-lead] { order: 3; }
+}
+@media (min-width: 760px) {
+  .eclipse-hero { grid-template-columns: minmax(0, 1fr) 344px; align-items: center; gap: 28px; }
+}
+
+.eclipse-signs__lead { margin: 0 0 18px; max-width: 62ch; color: var(--text-2); line-height: 1.6; }
+.eclipse-signs__pick { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 0 22px; }
+.eclipse-signs__pick a {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 46px;
+  padding: 0 8px;
+  border: 1px solid var(--hair-2);
+  border-radius: 12px;
+  color: var(--text-2);
+  font-size: 13px;
+  text-decoration: none;
+}
+/* Three to a row need a 390px phone: on a narrower one Sagittarius runs out of its tap. */
+@media (max-width: 389.5px) {
+  .eclipse-signs__pick { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+.eclipse-signs__pick a:hover { border-color: var(--hair-3); color: var(--text); }
+.eclipse-signs__list { display: grid; gap: 10px; }
+.eclipse-sign {
+  padding: 20px;
+  border: 1px solid var(--hair-1);
+  border-radius: var(--r-lg);
+  background: color-mix(in oklab, var(--sign) 5%, var(--void-1));
+}
+.eclipse-sign:target { border-color: var(--sign); }
+.eclipse-sign p { margin: 10px 0 0; color: var(--text-2); font-size: 0.9375rem; line-height: 1.58; text-wrap: pretty; }
+.eclipse-sign__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+.eclipse-sign h3 { margin: 0; font-family: var(--font-sans); font-size: var(--text-base); font-weight: 600; color: var(--text); }
+.eclipse-sign__tag { color: var(--sign); font-size: 13px; }
+.eclipse-sign .eclipse-sign__advice { margin-top: 14px; color: var(--ink-0); font-family: var(--font-serif); font-size: 1.5rem; line-height: 1.18; text-wrap: balance; }
+.eclipse-sign__more { display: inline-flex; align-items: center; min-height: 44px; margin: 4px 0 -10px; color: var(--muted); font-size: var(--text-sm); text-underline-offset: 3px; }
+.eclipse-sign__more:hover { color: var(--text); }
+.eclipse-signs .event-confidence { margin-top: 18px; }
+@media (min-width: 760px) {
+  .eclipse-signs__pick { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .eclipse-signs__list { grid-template-columns: 1fr 1fr; gap: 12px; }
+  .eclipse-sign { padding: 24px; }
+}
+
+/* The map brings its own page section; inside this article it lines up with the rest. */
+.event-map { margin-block: clamp(34px, 6vw, 56px); }
+.event-map > .ev { width: 100%; max-width: none; padding: 0; margin: 0; }
+.event-map .section-head { margin: 0 0 16px; }
+.event-map .section-head h2 { margin: 0; font-size: var(--text-xl); font-weight: 500; letter-spacing: 0.002em; line-height: 1.1; }

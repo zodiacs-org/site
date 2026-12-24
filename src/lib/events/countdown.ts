@@ -46,24 +46,6 @@ export function countdownParts(atMs: number, nowMs: number): CountdownParts {
   };
 }
 
-export interface CountdownHeadline {
-  value: number;
-  /** The words under the number: 'days to go', '1' reads 'day to go'. */
-  unit: string;
-  /** The smaller units still worth printing beside it. */
-  rest: readonly ('hours' | 'minutes' | 'seconds')[];
-}
-
-/** The one large number of a big countdown: days, then hours on the last day, then minutes, then seconds. */
-export function countdownHeadline({ days, hours, minutes, seconds }: CountdownParts): CountdownHeadline {
-  const say = (value: number, name: string, rest: CountdownHeadline['rest']): CountdownHeadline =>
-    ({ value, unit: `${name}${value === 1 ? '' : 's'} to go`, rest });
-  if (days > 0) return say(days, 'day', ['hours', 'minutes', 'seconds']);
-  if (hours > 0) return say(hours, 'hour', ['minutes', 'seconds']);
-  if (minutes > 0) return say(minutes, 'minute', ['seconds']);
-  return say(seconds, 'second', []);
-}
-
 /** The first moment still ahead of now, or null when every one has passed. */
 export function nextMoment<T extends CountdownMoment>(moments: readonly T[], nowMs: number): T | null {
   const ahead = moments

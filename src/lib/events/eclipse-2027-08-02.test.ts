@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { SIGNS } from '../signs';
 import { eclipseVisibility } from '../eclipse-visibility';
 import { eventsCatalog } from './catalog';
-import { countdownHeadline, countdownParts } from './countdown';
+import { readFileSync } from 'node:fs';
+import { countdownParts, localMomentLabel } from './countdown';
+import { countdownHeadline, singularUnits, splitLocalMoment } from './countdown-headline';
 import { watchPlan } from './watch';
 import {
   AREAS, BIGGEST_MOMENT_SIGNS, ECLIPSE_2027_08_02_DESCRIPTION, ECLIPSE_2027_08_02_ID, ECLIPSE_2027_08_02_MAP,
@@ -86,5 +88,27 @@ describe('the 2 August 2027 eclipse page', () => {
     expect(at(hour)).toMatchObject({ value: 1, unit: 'hour to go' });
     expect(at(7 * minute)).toEqual({ value: 7, unit: 'minutes to go', rest: ['seconds'] });
     expect(at(second)).toEqual({ value: 1, unit: 'second to go', rest: [] });
+  });
+
+  it('gives the reader\u2019s time and zone a line each, and never calls it universal time', () => {
+    const label = localMomentLabel(event.facts.at!, 'America/New_York');
+    expect(splitLocalMoment(label)).toEqual({ moment: 'Mon, August 2, 2027 at 6:06 AM', zone: 'Your time, America/New York' });
+    // A browser that gives no zone name.
+    expect(splitLocalMoment('Mon, August 2, 2027 at 6:06 AM')).toEqual({ moment: 'Mon, August 2, 2027 at 6:06 AM', zone: 'Your time' });
+    // The server's line, before any script has run.
+    expect(splitLocalMoment('Monday, August 2, 2027 at 10:06 UTC')).toBeNull();
+  });
+
+  it('says one day, not one days, to a screen reader', () => {
+    expect(singularUnits('1 days, 1 hours and 1 minutes to go.')).toBe('1 day, 1 hour and 1 minute to go.');
+    expect(singularUnits('21 days, 11 hours and 0 minutes to go.')).toBe('21 days, 11 hours and 0 minutes to go.');
+  });
+
+  it('shares no code with the countdown every event page prints inline', () => {
+    const read = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
+    // A second importer of countdown.ts splits the inline script into files that load one after the other.
+    expect(read('./countdown-headline.ts')).not.toMatch(/^import (?!type )/mu);
+    const script = read('../../components/events/EclipseHero.astro').split('<script>')[1];
+    expect([...script.matchAll(/from '([^']+)'/gu)].map(([, from]) => from)).toEqual(['../../lib/events/countdown-headline']);
   });
 });
