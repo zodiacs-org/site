@@ -8,6 +8,8 @@
  * scale (ALMANAC_WORDS.coverTier, true of either edition). The reading's
  * confidence sits in the basis line under them, beside what the reading is
  * read from, never beside the score or the tier (docs/positioning/site.md).
+ * Its words are its edition's language (almanacWords); the note under the basis
+ * is the site's own (src/lib/reading-confidence-note.ts) in English.
  *
  * It arrives as the almanac's own arrival, "locking your 2027 sky", in five
  * beats inside 700 ms while it is new (data-settle): the inner rule draws
@@ -17,10 +19,8 @@
  * stroke-dashoffset only; drawn finished under reduced motion and in print.
  */
 import { signIcon } from '../../lib/sign-icon';
-import { signBySlug } from '../../lib/signs';
-import { CONTACT_CONFIDENCE_NOTE } from '../../lib/reading-confidence-note';
 import type { AlmanacEdition } from '../../lib/yearbook/compose';
-import { ALMANAC_WORDS as W } from '../../lib/yearbook/copy';
+import { almanacWords } from '../../lib/yearbook/copy';
 import AlmanacEmblemPrint, { type EmblemMarks } from './AlmanacEmblemPrint';
 
 interface Props {
@@ -32,8 +32,9 @@ interface Props {
 }
 
 export default function CoverPlate({ edition, paces, dedication, marks }: Props) {
+  const W = almanacWords(edition.locale);
   const signs = W.coverSigns(edition.signs);
-  const placements = [['Sun', edition.signs.sun], ['Moon', edition.signs.moon], ['Rising', edition.signs.rising]] as const;
+  const placements = [[W.coverPlacements.sun, edition.signs.sun], [W.coverPlacements.moon, edition.signs.moon], [W.coverPlacements.rising, edition.signs.rising]] as const;
   const line = dedication.trim();
   return (
     <header class="yb-cover" data-settle>
@@ -49,15 +50,15 @@ export default function CoverPlate({ edition, paces, dedication, marks }: Props)
         {placements.map(([label, slug]) => slug && (
           <span key={label} class="yb-cover__sign" aria-hidden="true">
             <img src={signIcon(128, slug)} alt="" width="40" height="40" />
-            <span><small>{label}</small>{signBySlug(slug).name}</span>
+            <span><small>{label}</small>{W.signName(slug)}</span>
           </span>
         ))}
       </p>}
       {line && <p class="yb-cover__dedication yb-cover__t" style="--k:2">{line}</p>}
-      <p class="yb-cover__score yb-cover__t" style="--k:3"><span class="yb-cover__label">{W.yearScoreLabel}</span> <span class="yb-cover__number">{edition.score.toFixed(1)}</span> <span class="yb-cover__outof">{W.outOfTen}</span></p>
+      <p class="yb-cover__score yb-cover__t" style="--k:3"><span class="yb-cover__label">{W.yearScoreLabel}</span> <span class="yb-cover__number">{W.decimal(edition.score.toFixed(1))}</span> <span class="yb-cover__outof">{W.outOfTen}</span></p>
       <p class="yb-cover__tier yb-cover__t" style="--k:4">{edition.tier.label}</p>
       <p class="yb-cover__summary yb-cover__t" style="--k:4">{W.coverTier[edition.tier.key]} {W.yearScoreNote}</p>
-      <p class="yb-cover__basis yb-cover__t" style="--k:5">{W.coverBasis(edition.confidence, edition.timeKnown)} <small>{CONTACT_CONFIDENCE_NOTE}</small></p>
+      <p class="yb-cover__basis yb-cover__t" style="--k:5">{W.coverBasis(edition.confidence, edition.timeKnown)} <small>{W.confidenceNote}</small></p>
       {!edition.timeKnown && <p class="notice yb-cover__notice">{W.unknownTime}</p>}
     </header>
   );

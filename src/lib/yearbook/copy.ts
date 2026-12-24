@@ -1,6 +1,14 @@
 /**
  * The words of the 2027 almanac (src/pages/2027-yearbook/, the
- * Yearbook2027 island). English only. Engine-free and storage-free.
+ * Yearbook2027 island), one object per language. English lives here and is
+ * the shape every other language fills (AlmanacWords); Spanish, Brazilian
+ * Portuguese, French, Italian and German live in ./copy-{es,pt,fr,it,de}.ts
+ * and register themselves with defineAlmanacWords when imported, so a page
+ * and its island carry only the language they show. almanacWords(locale)
+ * hands back a language's words and refuses one that was never imported,
+ * rather than let English stand in on another language's page.
+ * Engine-free and storage-free, and free of imports that run: the share
+ * function loads this file as it is (./share.ts).
  *
  * House rules for this copy: plain, calm and specific, in the register of
  * src/lib/interpretations.ts; no em or en dashes; no health, money, betting
@@ -17,6 +25,8 @@
 import type { DriverTone } from '../year-score/reading';
 import type { ScoreTier } from '../year-score/tier';
 import type { ScorePoint, SlowPlanet } from '../year-score/core';
+import type { DayTemplates } from './day-words';
+import type { AlmanacLocale } from './edition';
 
 export type MonthCharacter = 'focus' | 'balanced' | 'reset';
 
@@ -35,6 +45,38 @@ export function list(items: readonly string[]): string {
 
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/** The month's strongest slow-planet contact, as the sentences about it take it. */
+/** The share panel's words on a translated page (src/components/yearbook/CoverShare.tsx). */
+export interface AlmanacShareWords {
+  /** Under the preview before a card is made: where it is made and what it leaves out. */
+  note: string;
+  make: string;
+  making: string;
+  share: string;
+  save: string;
+  copyLink: string;
+  preparing: string;
+  ready: string;
+  failed: string;
+  shared: string;
+  saved: string;
+  notShared: string;
+  linkShared: string;
+  linkCopied: string;
+  /** Said when the link can be neither shared nor copied. */
+  linkIs: (url: string) => string;
+}
+
+export interface AlmanacLead {
+  planet: SlowPlanet;
+  aspect: string;
+  point: ScorePoint;
+  tone: DriverTone;
+}
+
+/** A run of words on the page with links in it: plain text, or the words of a link to one of the site's three calculations. */
+export type AlmanacLinkedText = readonly (string | { to: 'year-score' | 'year-sky' | 'good-days'; text: string })[];
 
 /** "January 12" for 2027-01-12. */
 export function dayName(date: string): string {
@@ -118,6 +160,9 @@ const REFLECTION: Record<ScorePoint | 'none', Record<DriverTone, string>> = {
 
 const CHARACTER_TONE: Record<MonthCharacter, DriverTone> = { focus: 'support', balanced: 'mixed', reset: 'pressure' };
 
+/** The Year Ahead Score's word for each aspect in a contact's name (src/lib/year-score/reading.ts). */
+const DRIVER_ASPECT: Record<string, string> = { conjunction: 'conjunct', sextile: 'sextile', square: 'square', trine: 'trine', opposition: 'opposite' };
+
 /** As Your 2027 sky says it (src/lib/year-sky/copy.ts, unknownTime), kept here so the island does not load that copy up front. */
 const UNKNOWN_TIME = 'Without a birth time the chart is set for noon on the birth date, so dates can be a day out, and the Moon, rising degree and houses are left out.';
 
@@ -163,6 +208,10 @@ export const ALMANAC_WORDS = {
     signs.moon ? `Moon in ${cap(signs.moon)}` : '',
     signs.rising ? `${cap(signs.rising)} rising` : '',
   ].filter(Boolean).join(' · '),
+  /** The three placements, each beside its sign's disc on the cover and on the story card. */
+  coverPlacements: { sun: 'Sun', moon: 'Moon', rising: 'Rising' },
+  /** The story card's caption over the year's eclipses. Mercury's caption is ribbonKey.mercury. */
+  coverEclipses: 'Eclipses',
   yearScoreLabel: 'Year score',
   outOfTen: 'of 10',
   /**
@@ -217,16 +266,16 @@ export const ALMANAC_WORDS = {
 
   // ── Calendar and print ───────────────────────────────────────────────
   toolsTitle: 'Calendar and print',
-  calendarButton: (full: boolean) => (full ? 'Add 2027 to my calendar' : 'Add January to my calendar'),
+  calendarButton: (full: boolean): string => (full ? 'Add 2027 to my calendar' : 'Add January to my calendar'),
   printButton: 'Print or save as PDF',
   /** As the file is written (src/lib/yearbook/calendar.ts): the month notes on the 1st carry no reminder. */
   calendarNote: (filename: string) => `The file is called ${filename}. Most calendar apps import it with a double tap or from their import menu. Focus days, reset days and turning points each have a reminder the day before.`,
   calendarDone: 'Calendar file saved. Open it to add the events to your calendar app.',
   /** Both follow the edition in hand: the January edition holds January alone. */
-  toolsWaiting: (full: boolean) => (full
+  toolsWaiting: (full: boolean): string => (full
     ? 'The calendar file and the print edition are ready once every month’s days are worked out.'
     : 'The calendar file and the print edition are ready once January’s days are worked out.'),
-  printNote: (full: boolean) => (full
+  printNote: (full: boolean): string => (full
     ? 'The print edition is set for white paper: the cover, then each month on a page of its own.'
     : 'The print edition is set for white paper: the cover, then January on a page of its own, then the dates the rest of the year shares.'),
   fileNote: 'Neither the calendar file nor the print edition carries a birth date, time or place, and the cover line is printed only if you write one.',
@@ -263,6 +312,8 @@ export const ALMANAC_WORDS = {
   reflectionTitle: 'A question for the month',
   mechanicsTitle: (name: string) => `The sky behind ${name}`,
   underWay: 'Under way as the year opens',
+  /** A shared date with a label of its own, such as a station: "Mercury turns retrograde". `title` is the moment's own. */
+  sharedTitle: (body: string, label: string, _title: string) => `${body} ${label}`,
   /** The print edition's running head, over each month's page. */
   runningHead: 'Your 2027 almanac',
 
@@ -328,7 +379,160 @@ export const ALMANAC_WORDS = {
   mechanicsPersonal: 'Your chart adds the Moon’s sign against your Sun sign, and the exact contacts of Venus, Mars, Jupiter and Saturn to your Sun and Venus, and to your Moon when the birth time is known.',
   mechanicsZone: (zone: string) => `Days are counted on your own clock, in the ${zone} time zone.`,
   mechanicsTurns: 'Slow planets stay close for weeks on either side of an exact date, so read each turning point as a season with a peak.',
+
+  // ── The language itself ──────────────────────────────────────────────
+  locale: 'en' as AlmanacLocale,
+  monthNames: MONTHS as readonly string[],
+  /** "Jan": the ribbon's axis, the lens lines and the plate's cursor. */
+  monthShort: MONTHS.map((month) => month.slice(0, 3)) as readonly string[],
+  /** "J": the plate's bezel and the cover card's strip. */
+  monthInitials: MONTHS.map((month) => month.charAt(0)) as readonly string[],
+  dayName,
+  weekdayName,
+  dayList,
+  list,
+  /** "Jan 10": a lens line's day, before its title. */
+  shortDay: (date: string) => `${MONTHS[Number(date.slice(5, 7)) - 1].slice(0, 3)} ${Number(date.slice(8, 10))}`,
+  /** "6 Feb": the date under the plate's cursor, as a pattern the plate fills from the short months. */
+  cursorPattern: '{day} {month}',
+  /** "6.4" as the language writes a decimal. */
+  decimal: (value: string) => value,
+  signName: (sign: string) => cap(sign),
+
+  // ── The reading's own sentences ──────────────────────────────────────
+  characterSentence,
+  leadSentence,
+  daysSentence,
+  reflection,
+  /** The strongest contact, as the Year Ahead Score names it (src/lib/year-score/reading.ts, driverTitle): "Saturn square your Sun". */
+  driverTitle: (lead: Pick<AlmanacLead, 'planet' | 'aspect' | 'point'>) => `${lead.planet} ${DRIVER_ASPECT[lead.aspect] ?? lead.aspect} your ${lead.point}`,
+  /** The year's tier, as the Year Ahead Score names it (src/lib/year-score/tier.ts); yearbook.test.ts holds the two equal. */
+  tierLabel: {
+    open: 'A wide open year',
+    supportive: 'A supportive year',
+    balanced: 'A balanced year',
+    pressure: 'A year of steady pressure',
+    'heavy-pressure': 'A year of heavy pressure',
+  } as Record<ScoreTier['key'], string>,
+  /** The tier inside a sentence: "My 2027 almanac: 6.6 of 10, a supportive year". */
+  tierInline: {
+    open: 'a wide open year',
+    supportive: 'a supportive year',
+    balanced: 'a balanced year',
+    pressure: 'a year of steady pressure',
+    'heavy-pressure': 'a year of heavy pressure',
+  } as Record<ScoreTier['key'], string>,
+  /** A month's character inside the ribbon's spoken label: "January: pace 6.4 of 10, a focus month". */
+  characterInline: { focus: 'a focus month', balanced: 'an even month', reset: 'a reset month' } as Record<MonthCharacter, string>,
+  /** "Reading confidence 70%", exactly as src/ai-tools/reading-confidence.ts writes it. */
+  confidence: (value: number) => `Reading confidence ${value}%`,
+  /** What the label means (src/lib/reading-confidence-note.ts, CONTACT_CONFIDENCE_NOTE; held equal by yearbook.test.ts). */
+  confidenceNote: 'Reading confidence says how much birth detail the reading used: 40% for a Sun sign alone, 55% for a date alone, 70% for a date, time and place. It is not the chance that anything happens. A contact within one degree adds five.',
+  confidenceQuestion: 'What does reading confidence mean?',
+
+  // ── The good day finder's sentences ──────────────────────────────────
+  /** The finder's word for a focus day with a caution (GOOD_DAY_VERDICTS.mixed in src/lib/good-days/find.ts). */
+  focusCaution: 'A mixed day',
+  /** src/lib/good-days/goals.ts, GOOD_DAYS_NOTE. */
+  goodDaysNote: 'Days read by the traditional rules of electional astrology: the Moon, the void-of-course Moon, retrogrades, eclipses and the Moon\'s aspects that day.',
+  /**
+   * A day's reason, a period line and a note, as the finder writes them.
+   * English prints them as they are; every other language says them again
+   * from its own templates (./day-words.ts), which `days` holds.
+   */
+  dayReason: (reason: string, _kind: 'focus' | 'reset') => reason,
+  dayPeriod: (line: string) => line,
+  dayMessage: (message: string) => message,
+  days: null as DayTemplates | null,
+  /**
+   * Romantic wording a reading for someone under 18 leaves out, as [found,
+   * said instead] pairs for this language. English is softened by the site's
+   * own rule (src/lib/reading-guards.ts) in ./guards.ts, so its list is empty.
+   */
+  minorRules: [] as readonly (readonly [string, string])[],
+  /** A staged language whose turning points still arrive in English is softened by the English rule too. */
+  minorRulesAlsoEnglish: false as boolean,
+
+  // ── The page around the almanac ──────────────────────────────────────
+  chaptersTitle: 'The twelve chapters',
+  methodTitle: 'How the almanac is made',
+  methodLede: 'Three calculations the site already publishes, read against one chart. Each month opens with a plain takeaway, and the planets behind it sit one tap further in.',
+  /** The three calculations, one card each: what it gives the almanac, then the page it comes from (linked while that page is live). */
+  methodSteps: [
+    {
+      title: 'Each month’s pace',
+      text: 'From 0 to 10, how much of the sky helps your chart that month and how much presses on it.',
+      from: ['From ', { to: 'year-score', text: 'the Year Ahead Score' }],
+    },
+    {
+      title: 'Your turning points',
+      text: 'The dates when the year’s slower planets reach the places in your own birth chart.',
+      from: ['From ', { to: 'year-sky', text: 'Your 2027 sky' }],
+    },
+    {
+      title: 'Focus and reset days',
+      text: 'The days tradition favors for a start, and the days it keeps for finishing and rest.',
+      from: ['From ', { to: 'good-days', text: 'the good day finder' }],
+    },
+  ] as readonly { title: string; text: string; from: AlmanacLinkedText }[],
+  methodMoreTitle: 'Where the dates come from',
+  /**
+   * "Where the dates come from", line by line. English's three lines are
+   * written on its own page (src/pages/2027-yearbook/index.astro, the
+   * template's `method-more` slot), where the claims ledger lists them
+   * (docs/claims/ledger.json); every other language's are here.
+   */
+  methodMore: [] as readonly string[],
+  moreTitle: 'More on 2027',
+  moreLinks: {
+    yearSky: 'Your 2027 sky: the big moments of the year for your chart',
+    yearScore: 'Year Ahead Score for the next twelve months',
+    goodDays: 'The good day finder',
+    eclipses: 'The eclipses of 2027',
+    mercury: 'Mercury retrograde in 2027',
+    transits: 'Transit tracker, day by day',
+  },
+  /** The browser tab's name while the almanac prints, which a saved PDF takes as its file name. */
+  printTitle: 'Zodiacs.org 2027 Almanac',
+  printGiftTitle: 'Zodiacs.org 2027 Almanac gift card',
+
+  // ── The cover card's own buttons and notes ───────────────────────────
+  /**
+   * The share panel's words. The English page draws the site's own share
+   * panel (src/components/StoryCardShare.tsx), which says these itself, so
+   * English has none here; every other language's page draws the almanac's
+   * panel (CoverShare.tsx) from its own.
+   */
+  shareCard: null as AlmanacShareWords | null,
 };
+
+/** The shape every language's words fill: English's own. */
+export type AlmanacWords = typeof ALMANAC_WORDS;
+
+const REGISTRY = new Map<AlmanacLocale, AlmanacWords>([['en', ALMANAC_WORDS]]);
+
+/** Registers a language's words; ./copy-{es,pt,fr,it,de}.ts call it as they load. */
+export function defineAlmanacWords(words: AlmanacWords): AlmanacWords {
+  REGISTRY.set(words.locale, words);
+  return words;
+}
+
+/**
+ * A language's words. English is always here; another language's are here
+ * once its module has been imported, and asking for one that was not is an
+ * error, so a page can never show English in its place without anyone
+ * noticing.
+ */
+export function almanacWords(locale: AlmanacLocale = 'en'): AlmanacWords {
+  const words = REGISTRY.get(locale);
+  if (!words) throw new RangeError(`The almanac’s ${locale} words are not loaded. Import src/lib/yearbook/copy-${locale}.ts first.`);
+  return words;
+}
+
+/** Whether a language's words have been loaded. */
+export function almanacWordsLoaded(locale: AlmanacLocale): boolean {
+  return REGISTRY.has(locale);
+}
 
 /**
  * The month's opening sentence. A month no slow planet touches is called
@@ -343,7 +547,7 @@ export function characterSentence(month: string, character: MonthCharacter, quie
 }
 
 /** The month's strongest slow-planet contact in plain words; empty for a quiet month, which its opening already says. */
-export function leadSentence(lead: { planet: SlowPlanet; aspect: string; point: ScorePoint; tone: DriverTone } | null): string {
+export function leadSentence(lead: AlmanacLead | null): string {
   if (!lead) return '';
   const verb = LEAD_VERB[lead.tone][lead.aspect] ?? 'meets';
   return `${lead.planet} ${verb} your ${POINT_WORDS[lead.point]}: ${LEAD_PHRASE[lead.planet][lead.tone]}.`;

@@ -1,6 +1,6 @@
 /** The two story renderers share one set of coordinates and only the public cover data. */
-import { MONTH_NAMES, MONTH_SEASON_SIGNS } from './edition.js';
-import { ALMANAC_WORDS as W } from './copy.js';
+import { MONTH_SEASON_SIGNS, type AlmanacLocale } from './edition.js';
+import { almanacWords } from './copy.js';
 import { PLATE, horizonLean, plateEclipses, plateLoops, platePaces, plateRays, type PlateEclipse, type PlateLoop, type PlateRay, type PlateSkyMarks } from './emblem.js';
 import { plateAngle, splinePath } from './sky-marks.js';
 import { yearbookCoverBasis, type YearbookCover } from './share.js';
@@ -96,9 +96,11 @@ export const stripAt = (position: number) => COVER_STRIP.left + Math.min(Math.ma
 /**
  * What the card draws, worked out apart from the drawing so a test can read
  * it. It reads the cover's signs, score, paces and reading confidence, and
- * nothing else from it.
+ * nothing else from it. Its words are the language asked for; the server's
+ * pictures ask for none and stay English.
  */
-export function yearbookCoverCardModel(cover: YearbookCover, marks: PlateSkyMarks | null): CoverCardModel {
+export function yearbookCoverCardModel(cover: YearbookCover, marks: PlateSkyMarks | null, locale: AlmanacLocale = 'en'): CoverCardModel {
+  const W = almanacWords(locale);
   const sun = isSign(cover.sun) ? cover.sun : null;
   const moon = sun && isSign(cover.moon) ? cover.moon : null;
   const rising = moon && isSign(cover.rising) ? cover.rising : null;
@@ -106,7 +108,7 @@ export function yearbookCoverCardModel(cover: YearbookCover, marks: PlateSkyMark
   const paces = platePaces(cover.paces.length === 12 ? cover.paces : cover.paces.slice(0, 1));
   const months: CoverStripMonth[] = MONTH_SEASON_SIGNS.map((sign, index) => {
     const pace = paces[index];
-    return { index, initial: MONTH_NAMES[index].charAt(0), sign, x: stripX(index), pace, y: pace === null ? null : stripY(pace) };
+    return { index, initial: W.monthInitials[index], sign, x: stripX(index), pace, y: pace === null ? null : stripY(pace) };
   });
   const held = months.filter((month) => month.pace !== null);
   const path = held.length === 12
@@ -118,15 +120,16 @@ export function yearbookCoverCardModel(cover: YearbookCover, marks: PlateSkyMark
     kicker: W.kicker,
     title: W.shareImageTitle,
     signs: [
-      ...(sun ? [{ label: 'Sun', slug: sun }] : []),
-      ...(moon ? [{ label: 'Moon', slug: moon }] : []),
-      ...(rising ? [{ label: 'Rising', slug: rising }] : []),
+      ...(sun ? [{ label: W.coverPlacements.sun, slug: sun }] : []),
+      ...(moon ? [{ label: W.coverPlacements.moon, slug: moon }] : []),
+      ...(rising ? [{ label: W.coverPlacements.rising, slug: rising }] : []),
     ],
     scoreLabel: W.yearScoreLabel,
-    score: score.toFixed(1),
+    score: W.decimal(score.toFixed(1)),
     outOf: W.outOfTen,
-    tier: scoreTier(score).label,
-    basis: yearbookCoverBasis(cover.confidence),
+    // English keeps the Year Ahead Score's own name for the tier; every other language says it in its own words.
+    tier: locale === 'en' ? scoreTier(score).label : W.tierLabel[scoreTier(score).key],
+    basis: yearbookCoverBasis(cover.confidence, locale),
     filename: YEARBOOK_COVER_FILENAME,
     front: sun,
     seed: 2027 + (sun ? SHARE_SIGNS.indexOf(sun) + 1 : 0) * 7919 + Math.round(score * 10),
