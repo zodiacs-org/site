@@ -1265,7 +1265,10 @@ jobs:
     # WebKit's Ubuntu dependencies used almost the previous 20-minute job
     # allowance before either browser drive started. Individual drive limits
     # remain unchanged; allow installation plus both acceptance drives.
-    timeout-minutes: 40
+    # When the browser packages are not restored, installing them takes about
+    # 20 minutes, the build 6 and the drives 18 with the navigation drive, so
+    # the allowance covers that slow run too.
+    timeout-minutes: 50
     env:
       PUBLIC_COMPAT_INVITES_ENABLED: "1"
       PUBLIC_REGISTRY_AURA_ENABLED: "1"
@@ -1389,6 +1392,16 @@ jobs:
         run: |
           node tests/profile-appearance-drive.mjs
           node tests/profile-navigation-drive.mjs
+
+      # The navigation's layout at every tested width, on site and wing pages,
+      # in both browsers: the desktop tracks, the phone bar, and no control
+      # painting inside another's box. It ran by hand only and went stale
+      # twice. About five minutes for Chromium and WebKit together.
+      - name: Navigation layout at every width, site and wing
+        timeout-minutes: 15
+        env:
+          OUT_DIR: tests/visual/artifacts/navigation-responsive
+        run: node tests/navigation-responsive-drive.mjs
 
       - name: Discovery links and Guide introduction
         timeout-minutes: 6
