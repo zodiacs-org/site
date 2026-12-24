@@ -1,10 +1,11 @@
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
+import { localMomentLabel } from './events/countdown';
 import { SIGNS } from './signs';
 import { prepareLocalTime, resolveLocalToUtc } from './time/localToUtc';
 import { yearMomentAt } from './year-moment-2027.mjs';
-import { YEAR_MOMENT_DATE_NOTES, localDayShift, yearMomentLocalLine } from './year-moment-local';
+import { YEAR_MOMENT_DATE_NOTES, localDayShift, yearMomentLabel, yearMomentLocalLine } from './year-moment-local';
 
 const DASHES = /[‒-―−]/u;
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -93,6 +94,21 @@ describe('the biggest moment of 2027 on the reader\'s own clock', () => {
       .toBe(full.replace(' (America/Argentina/Buenos Aires)', ''));
     expect(() => yearMomentLocalLine('not an instant', 'UTC')).toThrow(RangeError);
   });
+
+  it('says the date and time in the event pages\' own words, and imports nothing to do it', () => {
+    const zones = [...ZONES, 'America/North_Dakota/New_Salem', 'America/Argentina/Rio_Gallegos', 'Antarctica/DumontDUrville', undefined];
+    for (const sign of SIGNS) {
+      const at = yearMomentAt(sign.slug);
+      for (const zone of zones) {
+        const words = localMomentLabel(at, zone);
+        expect(yearMomentLabel(at, zone), `${sign.slug} ${zone}`).toBe(words);
+        expect(yearMomentLabel(at, zone, { zone: false }), `${sign.slug} ${zone}`).toBe(words.replace(/ \([^)]*\)$/u, ''));
+      }
+    }
+    // Nothing for the bundler to share with the event pages' countdown, so
+    // the block's script goes into the page and theirs stays in theirs.
+    expect(read('src/lib/year-moment-local.ts')).not.toMatch(/^\s*(import|export \* from|export \{[^}]*\} from)\b/mu);
+  });
 });
 
 /** The block's own script, with its one import handed in, run against a stand-in for the page. */
@@ -108,23 +124,32 @@ function blockScript(): (document: unknown, intl: unknown, line: typeof yearMome
   return new Function('document', 'Intl', 'yearMomentLocalLine', js) as never;
 }
 
-interface StandIn { parentElement: unknown; textContent: string; scrollHeight: number; clientHeight: number }
+interface StandIn {
+  parentElement: unknown;
+  textContent: string;
+  hidden: boolean;
+  getBoundingClientRect(): { height: number };
+}
 
-/** A block whose UTC line names `at`, and whose box holds what `fits` lets through. */
+/**
+ * A block whose UTC line names `at`, and whose box holds the two lines held
+ * for it (41 px) while it is empty or what `fits` lets through, and grows to
+ * three (61 px) for a line that does not fit.
+ */
 function standIn(at: string | null, fits: (text: string) => boolean = () => true): StandIn {
   const time = at ? { dateTime: at } : null;
   return {
     parentElement: { querySelector: (selector: string) => (selector === '.ymoment__date time' ? time : null) },
     textContent: '',
-    get scrollHeight() { return fits(this.textContent) ? 41 : 61; },
-    clientHeight: 41,
+    hidden: false,
+    getBoundingClientRect() { return { height: this.textContent === '' || fits(this.textContent) ? 41 : 61 }; },
   };
 }
 
-function runOn(boxes: StandIn[], zone: string | undefined) {
+function runOn(boxes: StandIn[], zone: string | undefined, line: typeof yearMomentLocalLine = yearMomentLocalLine) {
   const page = { querySelectorAll: (selector: string) => (selector === '[data-year-moment-local]' ? boxes : []), fonts: { ready: Promise.resolve() } };
   const intl = { DateTimeFormat: () => ({ resolvedOptions: () => ({ timeZone: zone }) }) };
-  blockScript()(page, intl, yearMomentLocalLine);
+  blockScript()(page, intl, line);
 }
 
 describe('the 2027 block on the page', () => {
@@ -133,10 +158,8 @@ describe('the 2027 block on the page', () => {
     runOn(boxes, 'America/New_York');
     SIGNS.forEach((sign, index) => {
       expect(boxes[index].textContent, sign.slug).toBe(yearMomentLocalLine(yearMomentAt(sign.slug), 'America/New_York'));
+      expect(boxes[index].hidden, sign.slug).toBe(false);
     });
-    const nothing = standIn(null);
-    runOn([nothing], 'America/New_York');
-    expect(nothing.textContent).toBe('');
   });
 
   it('keeps the box\'s height: a line too long for it loses only the zone\'s name', async () => {
@@ -147,6 +170,49 @@ describe('the 2027 block on the page', () => {
     expect(box.textContent).toMatch(/^Your time: Thu, December 23, 2027(,| at) 11:46\sPM\. That is a day earlier than the UTC date\.$/u);
     await Promise.resolve();
     expect(box.textContent).not.toContain('(');
+    // A line that needs more lines even without the name keeps all its words.
+    const larger = standIn(at, () => false);
+    runOn([larger], 'America/New_York');
+    expect(larger.textContent).toBe(yearMomentLocalLine(at, 'America/New_York', { zone: false }));
+    expect(larger.hidden).toBe(false);
+  });
+
+  it('writes the line on the browser\'s own clock, unnamed, when the browser names a zone it will not format in', async () => {
+    const at = yearMomentAt('aries');
+    expect(() => yearMomentLocalLine(at, 'Mars/Olympus_Mons')).toThrow(RangeError);
+    const box = standIn(at);
+    runOn([box], 'Mars/Olympus_Mons');
+    expect(box.textContent).toBe(yearMomentLocalLine(at, undefined, { zone: false }));
+    expect(box.textContent).toMatch(/^Your time: \w{3}, December 2[34], 2027(,| at) \d{1,2}:\d{2}\s[AP]M\.( That is a day (earlier|later) than the UTC date\.)?$/u);
+    expect(box.hidden).toBe(false);
+    await Promise.resolve();
+    expect(box.textContent).not.toContain('(');
+  });
+
+  it('takes the box away, leaving no gap, when the line cannot be written', async () => {
+    const at = yearMomentAt('aries');
+    // A formatter that throws whatever it is given.
+    const failing = standIn(at);
+    runOn([failing], 'America/New_York', () => { throw new RangeError('no formatter'); });
+    expect(failing.textContent).toBe('');
+    expect(failing.hidden).toBe(true);
+    // A formatter that throws only when it is given a zone: the line without one.
+    const zoned = standIn(at);
+    runOn([zoned], 'America/New_York', (atIso, timeZone, options) => {
+      if (timeZone) throw new RangeError('no formatter for this zone');
+      return yearMomentLocalLine(atIso, timeZone, options);
+    });
+    expect(zoned.textContent).toBe(yearMomentLocalLine(at, undefined, { zone: false }));
+    expect(zoned.hidden).toBe(false);
+    // No instant above the box to read.
+    const nothing = standIn(null);
+    runOn([nothing], 'America/New_York');
+    expect(nothing.textContent).toBe('');
+    expect(nothing.hidden).toBe(true);
+    // Nothing comes back once the fonts are in.
+    await Promise.resolve();
+    expect(failing.hidden).toBe(true);
+    expect(nothing.hidden).toBe(true);
   });
 
   it('holds the box from the first paint, draws nothing without JavaScript and keeps it clear of the painting', () => {
@@ -155,9 +221,20 @@ describe('the 2027 block on the page', () => {
     // Under the UTC date and time, empty until the script writes it, so the page's own words are unchanged.
     expect(markup).toMatch(/<\/p>\n {2}<p class="ymoment__local" data-year-moment-local><\/p>\n {2}<noscript><style>\.ymoment__local\{display:none!important\}<\/style><\/noscript>\n {2}<p class="ymoment__line">/u);
     const rule = block.match(/\.ymoment \.ymoment__local \{[^}]+\}/u)?.[0] ?? '';
-    for (const declaration of ['--local-lines: 2;', 'width: 34em;', 'max-width: 100%;', 'height: calc(var(--local-lines) * 1.45em);', 'overflow: hidden;', 'line-height: 1.45;']) {
+    for (const declaration of ['--local-lines: 2;', 'width: 34em;', 'max-width: 100%;', 'min-height: calc(var(--local-lines) * 1.45em);', 'line-height: 1.45;']) {
       expect(rule, declaration).toContain(declaration);
     }
+    // It grows with larger text rather than cut a word.
+    expect(rule).not.toMatch(/(^|[\s;{])height:/u);
+    expect(rule).not.toContain('overflow');
+    expect(block).toContain('.ymoment .ymoment__local[hidden] { display: none; }');
     expect(block).toContain('.ymoment .ymoment__local { --local-lines: 3; margin-top: 4px; }');
+    // Beside the painting 34em of the line at 16px, narrower where it comes closest to the words, and narrower still with larger text.
+    expect(block).toContain('.ymoment .ymoment__local { width: calc(476px - 6 * (1rem - 16px)); }');
+    expect(block).toMatch(/@media \(919\.5px < width < 1024px\) \{\s*\.ymoment \.ymoment__local \{ width: calc\(364px - 6 \* \(1rem - 16px\)\); \}\s*\}/u);
+    expect(block).toMatch(/@media \(1024px <= width < 1120px\) \{\s*\.ymoment \.ymoment__local \{ width: calc\(392px - 6 \* \(1rem - 16px\)\); \}\s*\}/u);
+    expect(read('src/styles/tokens.css')).toContain('--text-sm: 0.875rem;');
+    // The frame is 548 px at the usual text size and grows with larger text.
+    expect(block).toContain(':global(.program__hero.hz-hero[data-year-moment]) { height: max(548px, 34.25rem); }');
   });
 });

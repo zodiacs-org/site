@@ -3,16 +3,16 @@
  * date and time at the top of its English 2027 horoscope
  * (src/components/HoroscopeYearMoment.astro). The page prints the moment in
  * UTC, as its share card does; once it loads, a small script reads the
- * browser's time zone and writes this line under it, with the event pages'
- * own label for an instant (localMomentLabel, src/lib/events/countdown.ts).
+ * browser's time zone and writes this line under it, in the words the event
+ * pages use for an instant (localMomentLabel, src/lib/events/countdown.ts).
  * When the reader's calendar date is not the UTC one, the line says so.
  *
  * Intl reads the time zone database for both; nothing here adds or subtracts
  * an offset. The zone is read in the browser and goes nowhere else: it is not
- * stored, logged or put in a link. Imports only that label, so the script
- * stays small.
+ * stored, logged or put in a link. This file imports nothing, so the block's
+ * script is small enough to go into the page itself, and the event pages'
+ * own script stays in theirs.
  */
-import { localMomentLabel } from './events/countdown';
 
 const DAY_MS = 86_400_000;
 
@@ -21,6 +21,29 @@ export const YEAR_MOMENT_DATE_NOTES = Object.freeze({
   earlier: 'That is a day earlier than the UTC date.',
   later: 'That is a day later than the UTC date.',
 });
+
+/**
+ * An instant's date and time in a time zone (the reader's when none is given),
+ * with the zone's name in brackets unless `zone` is false: "Thu, December 23,
+ * 2027 at 9:46 PM (America/New York)". The words of the event pages'
+ * localMomentLabel, written out here so this file imports nothing; a test
+ * holds the two to the same words.
+ */
+export function yearMomentLabel(atIso: string, timeZone?: string, { zone = true }: { zone?: boolean } = {}): string {
+  const text = new Intl.DateTimeFormat('en-US', {
+    weekday: 'short', month: 'long', day: 'numeric', year: 'numeric',
+    hour: 'numeric', minute: '2-digit',
+    ...(timeZone ? { timeZone } : {}),
+  }).format(new Date(atIso));
+  if (!zone) return text;
+  let name = timeZone;
+  try {
+    name = name ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  } catch {
+    name = undefined;
+  }
+  return name ? `${text} (${name.replace(/_/g, ' ')})` : text;
+}
 
 /** Midnight UTC of the calendar date an instant falls on in a time zone (the reader's when none is given), as Intl reads it. */
 function calendarDayIn(at: Date, timeZone?: string): number {
@@ -52,8 +75,7 @@ export function localDayShift(atIso: string, timeZone?: string): number {
  * narrow for a long one; the date, the time and the note stay.
  */
 export function yearMomentLocalLine(atIso: string, timeZone?: string, { zone = true }: { zone?: boolean } = {}): string {
-  const label = localMomentLabel(atIso, timeZone);
-  const when = zone ? label : label.replace(/ \([^)]*\)$/u, '');
+  const when = yearMomentLabel(atIso, timeZone, { zone });
   const shift = localDayShift(atIso, timeZone);
   const note = shift < 0 ? ` ${YEAR_MOMENT_DATE_NOTES.earlier}` : shift > 0 ? ` ${YEAR_MOMENT_DATE_NOTES.later}` : '';
   return `Your time: ${when}.${note}`;
