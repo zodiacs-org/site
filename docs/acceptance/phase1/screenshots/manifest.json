@@ -6,11 +6,11 @@
     "script": "tests/phase1-acceptance-drive.mjs",
     "contractVersion": 4
   },
-  "capturedAt": "2026-12-24T06:14:37.263Z",
+  "capturedAt": "2026-12-24T12:51:12.654Z",
   "browser": "Chromium 149.0.7827.55",
   "dailyDate": "2026-12-24",
   "publicationCanonicalSha256": "348d9579ab0a51170e0fd8590fb14d85da271bfa6510f369dfc44315c4b404f9",
-  "templateSourceSha256": "d5af2150cb47ad4abd552175ef4c5e971ccbb29430aa2f815b2d873c9577eb86",
+  "templateSourceSha256": "c9d083ffe17e045469107b701458fe2b42e7c1d9c797c1ba6dddb25a621844c9",
   "renderPayloadSha256": {
     "daily": "9964061d5037a682ed3456e934068fe7ce5559cebaea960763b77dc3f6da1770",
     "dailyPublication": "fc76aa75aee01760b508a8bef373edc4ad17a8b155fed430bdacaf9d09db5092",
@@ -19,8 +19,8 @@
   },
   "buildReceipt": {
     "schema": "zodiacs.phase1-build-receipt.v1",
-    "builtAt": "2026-12-24T06:13:59.667Z",
-    "templateSourceSha256": "d5af2150cb47ad4abd552175ef4c5e971ccbb29430aa2f815b2d873c9577eb86",
+    "builtAt": "2026-12-24T12:50:36.951Z",
+    "templateSourceSha256": "c9d083ffe17e045469107b701458fe2b42e7c1d9c797c1ba6dddb25a621844c9",
     "dailyDate": "2026-12-24",
     "publicationCanonicalSha256": "348d9579ab0a51170e0fd8590fb14d85da271bfa6510f369dfc44315c4b404f9",
     "renderPayloadSha256": {
@@ -425,14 +425,14 @@
       "screenshot": {
         "file": "yearly-360.png",
         "width": 360,
-        "height": 16759,
-        "sha256": "313aa3627a0b83f1314c4d769fda15ea3e4af406b40afe05d8385be51863c43f"
+        "height": 16824,
+        "sha256": "b26dc1e92cad0938ce892a860c3e4c3ba40ed8d13fd0aad95283f81b75ec9353"
       },
       "layout": {
         "clientWidth": 360,
         "scrollWidth": 360,
-        "scrollHeight": 16759,
-        "contentLength": 15720,
+        "scrollHeight": 16824,
+        "contentLength": 15773,
         "overlay": false,
         "guideLauncher": true
       },
@@ -450,13 +450,13 @@
         "file": "yearly-1280.png",
         "width": 1280,
         "height": 10967,
-        "sha256": "3677246da3a38addd41df911d53f36fcc132497682757f5dc1119411615f0103"
+        "sha256": "0a3e91d2d5da1a751ae30a230226d616136383f96f200523a50516db7e7d56d8"
       },
       "layout": {
         "clientWidth": 1280,
         "scrollWidth": 1280,
         "scrollHeight": 10967,
-        "contentLength": 16457,
+        "contentLength": 16510,
         "overlay": false,
         "guideLauncher": true
       },
