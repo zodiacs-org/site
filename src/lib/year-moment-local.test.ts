@@ -242,10 +242,13 @@ describe('the 2027 block on the page', () => {
     expect(rule).not.toContain('overflow');
     expect(block).toContain('.ymoment .ymoment__local[hidden] { display: none; }');
     expect(block).toContain('.ymoment .ymoment__local { --local-lines: 3; margin-top: 4px; }');
-    // Beside the painting 466px at 16px, narrower where it comes closest to the words, and narrower still with larger text.
-    expect(block).toContain('.ymoment .ymoment__local { width: calc(466px - 6 * (1rem - 16px)); }');
+    // Beside the painting 476px at 16px, narrower where it comes closest to the words, and narrower still with larger text.
+    expect(block).toContain('.ymoment .ymoment__local { width: calc(476px - 6 * (1rem - 16px)); }');
     expect(block).toMatch(/@media \(919\.5px < width < 1024px\) \{\s*\.ymoment \.ymoment__local \{ width: calc\(354px - 6 \* \(1rem - 16px\)\); \}\s*\}/u);
     expect(block).toMatch(/@media \(1024px <= width < 1120px\) \{\s*\.ymoment \.ymoment__local \{ width: calc\(392px - 6 \* \(1rem - 16px\)\); \}\s*\}/u);
+    expect(block).toMatch(/@media \(1120px <= width < 1200px\) \{\s*\.ymoment \.ymoment__local \{ width: calc\(442px - 6 \* \(1rem - 16px\)\); \}\s*\}/u);
+    // The path's links stay above the words at every width, so they answer a click.
+    expect(block.slice(0, block.indexOf('@media'))).toContain(':global(.program__hero.hz-hero[data-year-moment] .program__crumbs) { z-index: 1; }');
     expect(read('src/styles/tokens.css')).toContain('--text-sm: 0.875rem;');
     // From 920px the frame is 548px at the usual text size and grows with its words, which keep clear of the path above them.
     const wide = block.slice(block.indexOf('@media (min-width: 919.51px) {'), block.indexOf('@media (919.5px < width < 1024px)'));

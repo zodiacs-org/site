@@ -138,6 +138,10 @@ const at = yearMomentAt(sign);
     line-height: 1.45;
     text-wrap: pretty;
   }
+  /* The path above the words is drawn over them: from 920px the words' room
+     reaches up behind it, and on phones the words lie over the back link, so
+     its links answer a click. */
+  :global(.program__hero.hz-hero[data-year-moment] .program__crumbs) { z-index: 1; }
 
   @media (min-width: 919.51px) {
     /* One line for every sign, clear of the path above it and the painting beside it. */
@@ -154,21 +158,24 @@ const at = yearMomentAt(sign);
       margin-left: clamp(28px, 5vw, 72px);
       padding: calc(92px + 2.2rem) 0 50px;
     }
-    /* Beside the painting, 466px at the site's own 16px: ten less than the
-       34em first approved, for the few pixels a classic scroll bar moves the
-       painting toward the words. The painting and its shade are placed by the
-       window's width, not the text size, so with larger text the box narrows
-       and takes more lines rather than reach into the painting. */
-    .ymoment .ymoment__local { width: calc(466px - 6 * (1rem - 16px)); }
+    /* Beside the painting, 476px at the site's own 16px, as first approved.
+       The painting and its shade are placed by the window's width, not the
+       text size, so with larger text the box narrows and takes more lines
+       rather than reach into the painting. */
+    .ymoment .ymoment__local { width: calc(476px - 6 * (1rem - 16px)); }
   }
   /* Where the painting comes closest to the words, a narrower box (354px,
-     then 392px, at 16px) keeps the reader's time off it; a zone name that no
-     longer fits is left out. */
+     392px, then 442px, at 16px) keeps the reader's time off it, also when a
+     classic scroll bar moves the painting a few pixels toward the words; a
+     zone name that no longer fits is left out. */
   @media (919.5px < width < 1024px) {
     .ymoment .ymoment__local { width: calc(354px - 6 * (1rem - 16px)); }
   }
   @media (1024px <= width < 1120px) {
     .ymoment .ymoment__local { width: calc(392px - 6 * (1rem - 16px)); }
+  }
+  @media (1120px <= width < 1200px) {
+    .ymoment .ymoment__local { width: calc(442px - 6 * (1rem - 16px)); }
   }
   @media (max-width: 919.5px) {
     /* The words set the frame's height here, so the longest sentence fits at every width. */
