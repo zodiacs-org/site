@@ -4,6 +4,16 @@
  * words on the page's share card (src/lib/year-moment-2027.mjs), so a reader
  * who tapped the card lands on what it said, with the exact time beside the
  * date. The hero carries `data-year-moment` when it holds this block.
+ *
+ * Under the UTC date and time, once the page loads, the same instant on the
+ * reader's own clock (src/lib/year-moment-local.ts), read from the <time>
+ * above it so the two can never name different instants. Its box holds the
+ * lines it needs from the first paint, so nothing moves when it is written;
+ * with larger text it grows rather than cut a word. Its script imports
+ * nothing and goes into the page itself. If the browser gives no time zone it
+ * can write a time in, or the line cannot be written, the box is taken away;
+ * without JavaScript it is not drawn at all, and the block reads as it always
+ * has.
  */
 import { yearMomentAt, yearMomentCardCopy } from '../lib/year-moment-2027.mjs';
 
@@ -18,9 +28,53 @@ const at = yearMomentAt(sign);
 <div class="ymoment">
   <p class="kicker ymoment__kicker">{copy.kicker}</p>
   <p class="ymoment__date"><time datetime={at}>{copy.date}</time> <span class="ymoment__time">{at.slice(11, 16)} UTC</span></p>
+  <p class="ymoment__local" data-year-moment-local></p>
+  <noscript><style>.ymoment__local{display:none!important}</style></noscript>
   <p class="ymoment__line">{copy.line}</p>
   <p class="ymoment__sub">{copy.sub}</p>
 </div>
+
+<script>
+  import { yearMomentLocalLine } from '../lib/year-moment-local';
+
+  // The reader's time zone, read once and used for nothing else.
+  let zone = '';
+  try {
+    zone = Intl.DateTimeFormat().resolvedOptions().timeZone || '';
+  } catch {
+    zone = '';
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-year-moment-local]').forEach((box) => {
+    try {
+      // A browser that gives no zone keeps UTC for its clock, so a time
+      // written without one would be the UTC line again under another name.
+      if (!zone) throw new RangeError('no time zone');
+      // The instant of the UTC line above, so both lines name the same one.
+      const at = box.parentElement?.querySelector<HTMLTimeElement>('.ymoment__date time')?.dateTime;
+      if (!at) throw new RangeError('no instant above the box');
+      // The box's height while it is empty: the lines held for it.
+      const held = box.getBoundingClientRect().height;
+      // A zone the browser names but will not write a time in throws here.
+      box.textContent = yearMomentLocalLine(at, zone);
+      let named = true;
+      // More lines than were held: the same time in the same zone, without
+      // the zone's name. Checked again once the fonts are in.
+      const fit = () => {
+        if (named && box.getBoundingClientRect().height > held + 0.5) {
+          named = false;
+          box.textContent = yearMomentLocalLine(at, zone, { zone: false });
+        }
+      };
+      fit();
+      document.fonts?.ready.then(fit).catch(() => {});
+    } catch {
+      // No line: no empty box either.
+      box.textContent = '';
+      box.hidden = true;
+    }
+  });
+</script>
 
 <style>
   .ymoment { margin-top: 26px; }
@@ -47,6 +101,28 @@ const at = yearMomentAt(sign);
     font-size: 13px;
     letter-spacing: 0.04em;
   }
+  /* Lines held for the reader's time before it is written: enough for the
+     longest zone names at each width, so writing it never moves the page. Its
+     words sit in the middle of the box; a shorter line leaves even space
+     above and below. With larger text the box grows to the line rather than
+     cut it. */
+  .ymoment .ymoment__local {
+    --local-lines: 2;
+    display: flex;
+    flex-direction: column;
+    justify-content: safe center;
+    /* As wide as the block's own words, clear of the painting beside them;
+       a set width, so writing the line never widens the hero's text. */
+    width: 34em;
+    max-width: 100%;
+    min-height: calc(var(--local-lines) * 1.45em);
+    margin-top: 6px;
+    color: var(--muted);
+    font-size: var(--text-sm);
+    line-height: 1.45;
+    text-wrap: pretty;
+  }
+  .ymoment .ymoment__local[hidden] { display: none; }
   .ymoment .ymoment__line {
     margin-top: 10px;
     max-width: 30ch;
@@ -62,10 +138,44 @@ const at = yearMomentAt(sign);
     line-height: 1.45;
     text-wrap: pretty;
   }
+  /* The path above the words is drawn over them: from 920px the words' room
+     reaches up behind it, and on phones the words lie over the back link, so
+     its links answer a click. */
+  :global(.program__hero.hz-hero[data-year-moment] .program__crumbs) { z-index: 1; }
 
   @media (min-width: 919.51px) {
     /* One line for every sign, clear of the path above it and the painting beside it. */
     :global(.program__hero.hz-hero[data-year-moment] .hz-hero__title) { font-size: clamp(2.3rem, 0.9rem + 2.7vw, 3.4rem); }
+    /* The words stand in the frame's flow, from the bottom up, below room
+       kept for the path above them. The frame is 548px at the usual text
+       size and as tall as the words need with larger text, so the title
+       never reaches the path. */
+    :global(.program__hero.hz-hero[data-year-moment]) { height: auto; min-height: 548px; display: flex; align-items: flex-end; }
+    :global(.program__hero.hz-hero[data-year-moment] .hz-hero__body) {
+      position: relative;
+      left: auto;
+      bottom: auto;
+      margin-left: clamp(28px, 5vw, 72px);
+      padding: calc(92px + 2.2rem) 0 50px;
+    }
+    /* Beside the painting, 476px at the site's own 16px, as first approved.
+       The painting and its shade are placed by the window's width, not the
+       text size, so with larger text the box narrows and takes more lines
+       rather than reach into the painting. */
+    .ymoment .ymoment__local { width: calc(476px - 6 * (1rem - 16px)); }
+  }
+  /* Where the painting comes closest to the words, a narrower box (354px,
+     392px, then 442px, at 16px) keeps the reader's time off it, also when a
+     classic scroll bar moves the painting a few pixels toward the words; a
+     zone name that no longer fits is left out. */
+  @media (919.5px < width < 1024px) {
+    .ymoment .ymoment__local { width: calc(354px - 6 * (1rem - 16px)); }
+  }
+  @media (1024px <= width < 1120px) {
+    .ymoment .ymoment__local { width: calc(392px - 6 * (1rem - 16px)); }
+  }
+  @media (1120px <= width < 1200px) {
+    .ymoment .ymoment__local { width: calc(442px - 6 * (1rem - 16px)); }
   }
   @media (max-width: 919.5px) {
     /* The words set the frame's height here, so the longest sentence fits at every width. */
@@ -84,8 +194,13 @@ const at = yearMomentAt(sign);
         linear-gradient(180deg, var(--void-1) 34px, transparent 108px);
     }
     .ymoment { margin-top: 14px; }
+    .ymoment .ymoment__local { --local-lines: 3; margin-top: 4px; }
     .ymoment .ymoment__line { margin-top: 8px; font-size: 1.125rem; }
     .ymoment .ymoment__sub { margin-top: 4px; font-size: 0.9375rem; }
+  }
+  @media (600px <= width < 761px) {
+    /* One column as wide as the page: two lines hold any zone's name. */
+    .ymoment .ymoment__local { --local-lines: 2; }
   }
   @media (761px <= width < 920px) {
     :global(.program__hero.hz-hero[data-year-moment] .hz-hero__body) { margin-right: 44%; padding-top: 118px; }
