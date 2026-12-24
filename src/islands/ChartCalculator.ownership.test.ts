@@ -28,6 +28,7 @@ const names = [
 const declarations = new Map<string, string>();
 const tables = new Map<string, string>();
 let cleanupExpression = '', revokeExpression = '', initializeExpression = '', formReturnsExpression = '', linkLineCondition = '', savedCountExpression = '';
+let saveLabelExpression = '', savedLineExpression = '';
 function visit(node: ts.Node): void {
   if (ts.isFunctionDeclaration(node) && node.name && names.includes(node.name.text)) {
     declarations.set(node.name.text, node.getText(ast));
@@ -47,6 +48,12 @@ function visit(node: ts.Node): void {
   }
   if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
     && node.right.getText(ast).includes("'fromLinkNotice'")) linkLineCondition = node.left.getText(ast);
+  // The dock's save button, and the line that says where a saved chart went.
+  if (ts.isJsxAttribute(node) && node.name.getText(ast) === 'saveLabel' && node.initializer && ts.isJsxExpression(node.initializer)) {
+    saveLabelExpression = node.initializer.expression!.getText(ast);
+  }
+  if (ts.isJsxExpression(node) && node.expression && node.expression.getText(ast).startsWith("saved === 'saved' &&")
+    && node.expression.getText(ast).includes('data-your-page-ready')) savedLineExpression = node.expression.getText(ast);
   ts.forEachChild(node, visit);
 }
 visit(ast);
@@ -56,6 +63,10 @@ function deferred<T = any>() {
   return { promise, resolve, reject };
 }
 const flush = async () => { for (let i = 0; i < 12; i++) await Promise.resolve(); };
+/** The words an element tree shows. */
+const textOf = (node: unknown): string => typeof node === 'string' || typeof node === 'number' ? String(node)
+  : Array.isArray(node) ? node.map(textOf).join('')
+  : node && typeof node === 'object' && 'children' in node ? textOf((node as { children: unknown[] }).children) : '';
 const input = (date = '1990-06-15') => ({ date, time: '14:30', timeKnown: true,
   city: { name: 'Synthetic place', admin1: '', country: '', tz: 'UTC', lat: 0, lon: 0, pop: 0 }, houseSystem: 'whole' });
 function harness() {
@@ -104,10 +115,12 @@ function harness() {
     autoNameLocales: RELEASED_LOCALES, signName, signPrepositional, signInRu, russianCopy: null,
     ...Object.fromEntries([...tables].map(([table, text]) => [table, new Function(ts.transpile(`return (${text});`, { target: ts.ScriptTarget.ES2022 }))()])),
     countsFunnel: false, countFunnel: (event: string) => { calls.push(event); },
+    jsx: (type: unknown, props: unknown, ...children: unknown[]) => ({ type, props, children }),
+    localizePath: (_locale: string, path: string) => path,
   };
   for (const name of ['inputRevision', 'runChartId', 'chartContextId', 'profileAccessGeneration', 'profileHandoffId', 'savePromptGeneration']) context[name + (name === 'profileAccessGeneration' ? '' : 'Ref')] = { current: 0 };
   for (const name of ['primaryProfileOrigin', 'mineProfileOrigin', 'focusAfterCompute', 'practiceArrival', 'arrivalSaid', 'savedArrival']) context[name + 'Ref'] = { current: false };
-  for (const name of ['resultOwner', 'receiptExport', 'primaryProfileChartId', 'result', 'shareReturn', 'saveReturn', 'wheelbox']) context[name + 'Ref'] = { current: null };
+  for (const name of ['resultOwner', 'receiptExport', 'primaryProfileChartId', 'selfChartId', 'result', 'shareReturn', 'saveReturn', 'wheelbox']) context[name + 'Ref'] = { current: null };
   context.shareRuntimeRef = { current: {} }; context.saveOriginRef = { current: 'free' };
   const setterNames = [...source.matchAll(/\b(set(?!Timeout\b)[A-Z]\w*)\b/g)].map((match) => match[1]);
   for (const setter of new Set(setterNames)) {
@@ -143,6 +156,8 @@ function harness() {
   context.unmount = bind(cleanupExpression)(); context.revoke = bind(revokeExpression); context.initialize = bind(initializeExpression);
   context.showsForm = () => { bind(formReturnsExpression)(); }; context.linkLineShown = () => Boolean(bind(linkLineCondition));
   context.countSave = () => { bind(savedCountExpression)(); };
+  context.saveLabel = () => bind(saveLabelExpression);
+  context.savedLine = () => textOf(new Function('context', `with(context){return (${ts.transpile(savedLineExpression, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React, jsxFactory: 'jsx' }, 'saved-line.tsx').trim().replace(/;$/, '')});}`)(context));
   return { context, state, calls, modules, frames, engine };
 }
 function expectEmpty(context: Record<string, any>) {
@@ -456,7 +471,7 @@ describe('ChartCalculator result ownership', () => {
       h.context.resultRef.current = { ...place('the result'), querySelector: () => null };
       h.context.window.location.hash = `#${profileChartHandoffFragment(id, { practice })}`;
       h.context.window.addEventListener = () => {};
-      h.modules.set('../lib/profile/profile-chart-handoff', Promise.resolve({ loadProfileChartRunInput: () => input() }));
+      h.modules.set('../lib/profile/profile-chart-handoff', Promise.resolve({ loadProfileChartRunInput: () => input(), loadSelfChartId: () => null }));
       prepare(h);
       h.context.initialize();
       return { ...h, went, frame: () => { for (const callback of h.frames.splice(0)) callback(); } };
@@ -555,15 +570,19 @@ describe('ChartCalculator result ownership', () => {
 
   describe('a chart that Saved charts opens', () => {
     const id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
-    /** Opens a saved chart by its id, as a link on the profile's Saved charts does. */
-    async function open(kept: { subjectMode?: 'self' | 'other'; name?: string }) {
+    /**
+     * Opens a saved chart by its id, as a link on the profile's Saved charts does.
+     * `today` is the one chart marked as the reader's own, which Today reads, or null
+     * while two are marked so, as account sync can leave them.
+     */
+    async function open(kept: { subjectMode?: 'self' | 'other'; name?: string }, today: string | null = id) {
       const h = harness();
       // The real sign and an English page that counts, so the names and the counter are the page's own.
       h.context.signForLongitude = signForLongitude; h.context.countsFunnel = true;
       h.context.window.location.hash = `#${profileChartHandoffFragment(id)}`;
       h.context.window.addEventListener = () => {};
       h.modules.set('../lib/profile/profile-chart-handoff', Promise.resolve({
-        loadProfileChartRunInput: () => ({ ...input(), fromSavedChart: true, ...kept }), loadSelfChartId: () => null,
+        loadProfileChartRunInput: () => ({ ...input(), fromSavedChart: true, ...kept }), loadSelfChartId: () => today,
       }));
       h.context.initialize();
       await vi.waitFor(() => expect(h.context.chart).not.toBeNull());
@@ -579,7 +598,22 @@ describe('ChartCalculator result ownership', () => {
     ])('counts the reader’s own chart saved %s, and counts no new save', async (_, kept) => {
       const h = await open({ subjectMode: 'self', ...kept });
       expect(h.context.saved).toBe('saved');
+      expect(h.context.saveLabel()).not.toBe('Save my chart for Today');
+      expect(h.context.savedLine()).toContain('Saved as your chart on this device.');
       expect(h.calls).not.toContain('chart_saved_local');
+    });
+
+    it.each([
+      ['without a name', {}],
+      ['under the name the page gave it', { name: 'Aries Sun · 1990-06-15' }],
+    ])('keeps the save button on the reader’s own chart saved %s while Today reads no chart', async (_, kept) => {
+      // Two charts marked as the reader's own: saving this one again makes it theirs, and Today reads it.
+      const h = await open({ subjectMode: 'self', ...kept }, null);
+      expect(h.context.saved).toBe('idle');
+      expect(h.context.saveLabel()).toBe('Save my chart for Today');
+      expect(h.context.savedLine()).toBe('');
+      h.context.setSaved('saved');
+      expect(h.context.savedLine()).toContain('Saved as your chart on this device.');
     });
 
     it.each([
@@ -588,8 +622,10 @@ describe('ChartCalculator result ownership', () => {
       ['a friend’s chart under an automatic name', { subjectMode: 'other' as const, name: 'Aries Sun · 1990-06-15' }],
       ['an automatic name from another birth date', { subjectMode: 'self' as const, name: 'Aries Sun · 1990-06-16' }],
     ])('leaves %s with its save button', async (_, kept) => {
+      // Each is opened as the chart Today reads, so the name and whose chart it is decide by themselves.
       const h = await open(kept);
       expect(h.context.saved).toBe('idle');
+      expect(h.context.savedLine()).toBe('');
     });
 
     it('still counts a save the reader makes of a chart typed here', async () => {
@@ -750,7 +786,7 @@ describe('ChartCalculator result ownership', () => {
       const h = follow(savedChart, { prepare: locked(decision.promise, ({ modules }) => { modules.set('../lib/profile/profile-chart-handoff', module.promise); }) });
       await settle(); h.decide(true); decision.resolve('allowed'); await settle();
       expect(h.story()).toEqual([]);
-      module.resolve({ loadProfileChartRunInput: () => input() });
+      module.resolve({ loadProfileChartRunInput: () => input(), loadSelfChartId: () => null });
       await vi.waitFor(() => expect(h.context.chart).not.toBeNull());
       expect(h.story()).toEqual(['place given up']);
     });

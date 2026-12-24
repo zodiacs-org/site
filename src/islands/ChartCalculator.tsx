@@ -557,6 +557,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   }
   const primaryProfileOriginRef = useRef(false);
   const primaryProfileChartIdRef = useRef<string | null>(null);
+  /** When a saved chart opened: the one chart marked as the reader's own, which Today reads, or null while two are marked so. */
+  const selfChartIdRef = useRef<string | null>(null);
   const practiceArrivalRef = useRef(false);
   /** The reader came from the Learn page to practise with the saved chart on show. */
   function practising() {
@@ -1581,6 +1583,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           const linkCity = input.city;
           primaryProfileOriginRef.current = true;
           primaryProfileChartIdRef.current = profileChartId;
+          selfChartIdRef.current = loadSelfChartId();
           mineProfileOriginRef.current = false;
           if (input.writtenJulianDate) {
             setDate(input.writtenJulianDate);
@@ -1909,9 +1912,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       setChart(result);
       setOnMeanTime(resolved.localMeanTime !== undefined);
       // The reader's own chart is saved already when the Chart tab reopens it,
-      // and when Saved charts opens it unnamed. Charts saved under a person's
-      // name, and other people's, keep their save button.
-      const reopened = resuming || (Boolean(primaryProfileChartIdRef.current) && input.subjectMode === 'self'
+      // and when Saved charts opens it unnamed, as long as it is the one chart
+      // marked as theirs, which Today reads. Charts saved under a person's
+      // name, other people's, and either of two charts marked as the reader's
+      // keep their save button: saving one makes it the chart Today reads.
+      const reopened = resuming || (Boolean(primaryProfileChartIdRef.current)
+        && primaryProfileChartIdRef.current === selfChartIdRef.current && input.subjectMode === 'self'
         && (!input.name || automaticNames(computedSun ? signForLongitude(computedSun.lon) : null, input.date).includes(input.name)));
       setResumed(reopened);
       if (reopened && primaryProfileChartIdRef.current) setSaved('saved');
