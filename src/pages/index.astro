@@ -1,5 +1,6 @@
 ---
 import ActionArrow from '../components/ActionArrow';
+import { editionMoonPhase } from '../lib/edition-moon';
 import Base from '../layouts/Base.astro';
 import { homeTrustFaq } from '../lib/home-trust';
 import ArtFrame from '../components/ArtFrame.astro';
@@ -104,7 +105,7 @@ const also = [
 const sunNow = signForLongitude(daily.bodies.find((body) => body.body === 'Sun')!.lon).slug;
 const editionStamp = `${formatDate('en', `${daily.date}T12:00:00Z`, {
   year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC',
-})} · ${moonPhaseLabel('en', daily.moon.phase)}`;
+})} · ${moonPhaseLabel('en', editionMoonPhase(daily))}`;
 /** 'Mar 21 · Apr 19': the two edge days of a sign, compact enough for a twelve-column row. */
 const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · ');
 ---
