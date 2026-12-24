@@ -6,6 +6,7 @@
  * with one line. Pure arithmetic over committed data: no ephemeris loads.
  */
 import daily from '../../data/daily.json';
+import { editionMoonPhase } from '../edition-moon';
 import { isCurrentUtcEdition } from '../edition-freshness';
 import { findInterAspects } from '../engine/synastry';
 import { TRANSIT_ORB, transitLine } from '../transits';
@@ -72,7 +73,7 @@ export function todayLead(chart: SavedChart, now: Date = new Date()): TodayLead 
     hasPlace: chart.birth.place != null || chart.summary.angles != null,
   });
   const labelled = (text: string, confidence: number): TodayLead => (
-    { date: daily.date, phase: daily.moon.phase, text, confidence, confidenceLabel: readingConfidenceText(confidence) });
+    { date: daily.date, phase: editionMoonPhase(daily), text, confidence, confidenceLabel: readingConfidenceText(confidence) });
   if (moon) return labelled(moon.text, readingConfidence(detail));
   const hit = hits[0];
   if (!hit) return null;

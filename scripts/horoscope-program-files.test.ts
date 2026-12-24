@@ -3,14 +3,14 @@ import ingressData from '../src/data/ingresses.json';
 import skyData from '../src/data/sky.json';
 import julyTransits from '../src/data/transits-2026-07.json';
 import augustTransits from '../src/data/transits-2026-08.json';
-import type { Daily } from '../src/lib/daily';
+import { HOUSE_THEME, type Daily } from '../src/lib/daily';
 import {
   HOROSCOPE_WORD_BOUNDS,
   buildHoroscopeProgram,
   validateHoroscopeProgramAgainstInput,
 } from '../src/lib/horoscope-program';
 import { computeDailySnapshot } from './daily-snapshot-lib.mjs';
-import { HOROSCOPE_REPO_ROOT, expectedHoroscopeProgram, yearlyEvents } from './horoscope-program-files';
+import { HOROSCOPE_REPO_ROOT, computeHoroscopeEdition, expectedHoroscopeProgram, yearlyEvents } from './horoscope-program-files';
 import { verifyHoroscopeProgramCopy } from './independent-copy-verifier';
 
 interface IngressWindow {
@@ -175,5 +175,41 @@ describe('computed daily horoscope editions', () => {
     const program = buildHoroscopeProgram(input);
     expect(validateHoroscopeProgramAgainstInput(input, program)).toEqual([]);
     expect(verifyHoroscopeProgramCopy(program)).toEqual([]);
+  });
+});
+
+describe('new Moons, full Moons and eclipses in the 2027 today readings', () => {
+  const lead = async (date: string, sign: string) => {
+    const { program, violations } = await computeHoroscopeEdition(date);
+    expect(violations).toEqual([]);
+    expect(verifyHoroscopeProgramCopy(program)).toEqual([]);
+    const [first] = program.signs.find((entry) => entry.sign === sign)!.readings.today.passages;
+    return { text: first.text, cited: program.evidence.filter(({ id }) => first.evidenceRefs.includes(id)) };
+  };
+
+  it('names the same area the day before a new Moon as on the day, though the Moon is still a sign short', async () => {
+    const [before, day] = [await lead('2027-08-01', 'aries'), await lead('2027-08-02', 'aries')];
+    expect(before.text).toBe('Aries, clear the table tonight, a fresh start comes tomorrow. '
+      + `Behind it: the Moon, new tomorrow, which puts the focus on ${HOUSE_THEME[5]}.`);
+    expect(day.text).toContain(`which puts the focus on ${HOUSE_THEME[5]}.`);
+    // At noon the Moon is in Cancer, so the area comes from the Sun, already in Leo.
+    expect(before.cited.map(({ kind, body, sign }) => `${kind} ${body} ${sign}`).sort())
+      .toEqual(['body-position Moon cancer', 'body-position Sun leo', 'solar-house Sun leo']);
+  });
+
+  it('leaves a full Moon to its own day while no body is in its sign yet', async () => {
+    // Full in Leo on 22 January at 12:17 UTC. At noon on the 21st the Moon is in Cancer and the Sun in Aquarius.
+    expect((await lead('2027-01-21', 'aries')).text).not.toContain('full tomorrow');
+    expect((await lead('2027-01-22', 'aries')).text).toContain('the Full Moon in Leo today');
+  });
+
+  it.each([
+    ['2027-02-06', 'solar', 'Aquarius'], ['2027-02-20', 'lunar', 'Virgo'], ['2027-07-18', 'lunar', 'Capricorn'],
+    ['2027-08-02', 'solar', 'Leo'], ['2027-08-17', 'lunar', 'Aquarius'],
+  ])('opens %s on its %s eclipse in %s', async (date, type, sign) => {
+    const { text, cited } = await lead(date, 'aries');
+    expect(text).toContain(type === 'solar' ? 'one door closes today and another opens' : 'something is ready to be let go today');
+    expect(text).toContain(`the ${type} eclipse in ${sign} today`);
+    expect(cited.find(({ kind }) => kind === 'sky-event')?.sourceId).toBe('src/data/eclipses.json');
   });
 });

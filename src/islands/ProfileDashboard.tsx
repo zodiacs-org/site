@@ -7,6 +7,7 @@
  * chart id + calculation inputs + engine version, refreshed every two weeks.
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { editionMoonPhase } from '../lib/edition-moon';
 import { useEngine } from '../lib/hooks/useEngine';
 import { visitReading } from '../lib/profile/visit-chart';
 import { useProfile } from '../lib/hooks/useProfile';
@@ -262,7 +263,7 @@ export default function ProfileDashboard({ locale: rawLocale = 'en' }: Props) {
           <div class="pfd__head">
             <h2>{t(locale, 'pfdToday')}</h2>
             <span class="mono pfd__stamp">
-              {daily.date} · {moonPhaseLabel(locale, daily.moon.phase)}
+              {daily.date} · {moonPhaseLabel(locale, editionMoonPhase(daily))}
             </span>
           </div>
           {chart.birth.timeKnown !== true && <p class="pfd__quiet">{t(locale, 'unknownTimeSunReference')}</p>}

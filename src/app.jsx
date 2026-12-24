@@ -1485,15 +1485,13 @@
           .filter(([, read]) => read && read.at > asked - GECKO_KEEP_MS);
         const kept = reads.filter(([, read]) => read.at < asked);
         if (reads.length === 0 || (result.status !== 'ok' && kept.length === reads.length)) return result;
-        // One time stands for every price on the page, so it is the oldest one.
-        const observedAt = Math.min(Date.parse(result.observedAt ?? '') || asked, ...reads.map(([, read]) => read.at));
-        return {
-          ...result,
-          status: 'ok',
-          quotes: { ...result.quotes, ...Object.fromEntries(reads.map(([sign, read]) => [sign, read.quote])) },
-          observedAt: new Date(observedAt).toISOString(),
-          stale: kept.length > 0,
-        };
+        // Each of these quotes carries its own time, and `kept` when it is from
+        // an earlier read: a kept price never dates the fresh ones beside it.
+        const quotes = { ...result.quotes };
+        for (const [sign, read] of reads) {
+          quotes[sign] = { ...read.quote, readAt: new Date(read.at).toISOString(), kept: read.at < asked };
+        }
+        return { ...result, status: 'ok', quotes, observedAt: result.observedAt ?? new Date(asked).toISOString() };
       });
     }
 
@@ -1517,7 +1515,7 @@
         load(show).then((result) => {
           if (cancelled) return;
           setState((current) => result.status === 'ok'
-            ? { ...result, refreshing: false, stale: Boolean(result.stale) }
+            ? { ...result, refreshing: false, stale: false }
             : current.status === 'ok'
               ? { ...current, refreshing: false, stale: true }
               : result);
@@ -5268,8 +5266,8 @@
       );
     }
 
-    // The market feed leaves a sign out after a day without a trade. The Cup's
-    // record, already in the page, still has that sign's last daily close.
+    // Both price services can leave a sign out. The Cup's record, already in
+    // the page, still has that sign's last daily close.
     let recordedCloses;
     function recordedCloseFor(sign) {
       if (recordedCloses === undefined) {
@@ -5286,6 +5284,15 @@
       }
       const price = toFiniteNumber(recordedCloses?.bySign[sign.asset.sign]);
       return price ? { price, day: recordedCloses.day } : null;
+    }
+
+    // When a price that is no longer live was read, on the visitor's clock: the
+    // time for today, the day for anything older.
+    function readWhen(observedAt) {
+      const at = new Date(observedAt);
+      return at.toDateString() === new Date().toDateString()
+        ? `at ${at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
+        : at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
     }
 
     // The bag follows the selected sign. It rests while the opening film and
@@ -5357,7 +5364,9 @@
               {quote ? (
                 <>
                   <span>{formatPriceUsd(quote.priceUsd)}</span>
-                  {change !== null && <span className={`campaign-bag__move is-${direction}`}>{formatPercent(change)}</span>}
+                  {batch.stale || quote.kept
+                    ? <span>{readWhen(quote.readAt ?? batch.observedAt)}</span>
+                    : change !== null && <span className={`campaign-bag__move is-${direction}`}>{formatPercent(change)}</span>}
                 </>
               ) : recorded ? (
                 <><span>{formatPriceUsd(recorded.price)}</span><span>{recorded.day}</span></>

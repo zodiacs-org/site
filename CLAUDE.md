@@ -448,8 +448,12 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   and today readings from 2026-12-26 turn their lines with the Moon's place in
   its sign, so none repeats the day before's (`NEW_DAILY_LINES_FROM`). Tomorrow,
   love and career readings dated 2027-01-01 or later do the same, and the Moon
-  leads the first paragraph of love and career (`MOON_LED_LINES_FROM`);
-  earlier editions keep their words. `npx vite-node --script
+  leads the first paragraph of love and career (`MOON_LED_LINES_FROM`). From the
+  same date a today reading opens with the day's biggest sky event, exact that day
+  or the next, in one plain sentence to the reader (`SKY_FIRST_FROM`; every opening
+  line is in `src/lib/sky-lead.ts`), and the edition names the Moon's phase by the
+  site's own rule (`src/lib/edition-moon.ts`), while `daily.json` keeps the engine's
+  name. Earlier editions keep their words. `npx vite-node --script
   scripts/verify-horoscope-range.ts -- --from <date> --through <date>` replays
   and checks any span of editions.
 - `api/_ai/runtime.mjs`, `plugins/zodiacs-developer/mcp/server.mjs` and the

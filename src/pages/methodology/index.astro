@@ -9,7 +9,7 @@ const jsonLd = [
     headline: 'How zodiacs.org computes your chart',
     url: 'https://zodiacs.org/methodology/',
     datePublished: '2026-07-05T10:36:57Z',
-    dateModified: '2026-11-18T00:00:00Z',
+    dateModified: '2026-12-24T00:00:00Z',
     author: EDITOR_AUTHOR,
     publisher: { '@id': 'https://zodiacs.org/#org' },
     mainEntityOfPage: { '@type': 'WebPage', '@id': 'https://zodiacs.org/methodology/' },
@@ -130,6 +130,31 @@ const jsonLd = [
         their agreement on the sampled dates. The exact requests, engine
         archive digest and comparison figures are in the{' '}
         <a href="https://github.com/zodiacs-org/site/tree/main/docs/platform/evidence/site-engine-2-1-0/claims-horizons" rel="noopener noreferrer">measurement record</a>.
+      </p>
+
+      <h2 id="check-our-math">Check our math</h2>
+      <p>You do not have to take our word for it. It takes about five minutes.</p>
+      <ol>
+        <li>
+          Make a <a href="/birth-chart/">birth chart</a> here. Any date, time and
+          place will do, so you can leave your own out of it.
+        </li>
+        <li>
+          Enter the same details in another calculator, or ask{' '}
+          <a href="https://ssd.jpl.nasa.gov/horizons/app.html" rel="noopener noreferrer">NASA JPL Horizons</a>{' '}
+          for the planet's ecliptic longitude at that moment.
+        </li>
+        <li>
+          Compare the sign, degree and minute of each planet. If only the houses
+          differ, the other site is probably using Placidus: choose it under
+          Chart options and look again.
+        </li>
+      </ol>
+      <p>
+        Found a planet that does not match? Send the date, the planet and both
+        answers to <a href="mailto:admin@zodiacs.org">admin@zodiacs.org</a>.
+        Please leave out whose chart it is. A real error goes in
+        the <a href="/corrections/">correction log</a>.
       </p>
 
       <h2>Angles and houses</h2>
