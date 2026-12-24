@@ -2852,6 +2852,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                       varies house sizes by exact birth time and place. Planets stay put. Only house
                       boundaries move.
                     </p>
+                    <p class="field__help">
+                      Many sites start with Placidus, so a planet can land in a different house there.
+                      To compare, choose Placidus here too.
+                    </p>
                     <p class="field__help calc__context-cue">{t(locale, 'contextHelpCue')}</p>
                   </>
                 ) : (

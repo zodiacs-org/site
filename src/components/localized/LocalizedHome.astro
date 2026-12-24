@@ -12,6 +12,7 @@
  * accessible name, and the navigation's small EN tag.
  */
 import ArtFrame from '../ArtFrame.astro';
+import { editionMoonPhase } from '../../lib/edition-moon';
 import PillarArt from '../art/PillarArt.astro';
 import SignIcon from '../SignIcon.astro';
 import ToolIcon from '../ToolIcon.astro';
@@ -84,7 +85,7 @@ const together = [
 const sunNow = signForLongitude(daily.bodies.find((body) => body.body === 'Sun')!.lon).slug;
 const editionStamp = `${formatDate(locale, `${daily.date}T12:00:00Z`, {
   year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC',
-})} · ${moonPhaseLabel(locale, daily.moon.phase)}`;
+})} · ${moonPhaseLabel(locale, editionMoonPhase(daily))}`;
 /** ['21 mar', '19 abr']: the two edge days of a sign, compact enough for a twelve-column row. */
 const edgeDays = (slug: string) => {
   const dates = signDates(slug, locale);

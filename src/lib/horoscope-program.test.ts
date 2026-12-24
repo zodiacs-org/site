@@ -9,6 +9,7 @@ import {
   HoroscopeProgramInputError,
   MOON_LED_LINES_FROM,
   NEW_DAILY_LINES_FROM,
+  SKY_FIRST_FROM,
   buildHoroscopeProgram,
   horoscopeShingleJaccard,
   validateHoroscopeProgram,
@@ -989,6 +990,8 @@ describe('tomorrow, love and career say something new every day from MOON_LED_LI
           const fixture = pinnedInput(anchor, anchor, QUIET_SKY);
           for (const daily of fixture.dailySnapshots) {
             place(daily, 'Moon', 'leo', degree);
+            // Both names of the phase: the engine's, and the one editionMoonPhase reads from the two positions.
+            place(daily, 'Sun', phase === 'new' ? 'leo' : 'aquarius', degree);
             daily.moon.phase = phase === 'new' ? 'New Moon' : 'Full Moon';
           }
           const program = buildHoroscopeProgram(fixture);
@@ -1030,17 +1033,18 @@ describe('tomorrow, love and career say something new every day from MOON_LED_LI
         return { surface, line: sentencesOf(passages[0].text).at(-1), refs: passages.map(({ evidenceRefs }) => evidenceRefs.filter((ref) => ref.startsWith('fact:'))) };
       });
     };
+    // The Moon in Leo with the Sun in early Capricorn is past full, whatever name the fixture carries.
     const theme = HOUSE_THEME[solarHouse('leo', 'aries')];
     const lines: Array<[degrees: number[], tomorrow: string, love: string, career: string]> = [
-      [[0, 9.99], `By tomorrow the waxing gibbous Moon has moved on, and the day turns to ${theme}.`,
-        `The waxing gibbous Moon has just turned the emotional weather toward ${theme}.`,
-        `The waxing gibbous Moon has just turned to ${theme}.`],
-      [[10, 19.99], `Tomorrow the waxing gibbous Moon brings ${theme} to the front of the day.`,
-        `The waxing gibbous Moon keeps the emotional weather turned toward ${theme}.`,
-        `The waxing gibbous Moon stays with ${theme} all day.`],
-      [[20, 29.99], `Tomorrow is the last day the waxing gibbous Moon spends on ${theme}.`,
-        `The emotional weather has one more day over ${theme} before the waxing gibbous Moon changes sign.`,
-        `The waxing gibbous Moon gives its last day here to ${theme}.`],
+      [[0, 9.99], `By tomorrow the waning gibbous Moon has moved on, and the day turns to ${theme}.`,
+        `The waning gibbous Moon has just turned the emotional weather toward ${theme}.`,
+        `The waning gibbous Moon has just turned to ${theme}.`],
+      [[10, 19.99], `Tomorrow the waning gibbous Moon brings ${theme} to the front of the day.`,
+        `The waning gibbous Moon keeps the emotional weather turned toward ${theme}.`,
+        `The waning gibbous Moon stays with ${theme} all day.`],
+      [[20, 29.99], `Tomorrow is the last day the waning gibbous Moon spends on ${theme}.`,
+        `The emotional weather has one more day over ${theme} before the waning gibbous Moon changes sign.`,
+        `The waning gibbous Moon gives its last day here to ${theme}.`],
     ];
     const cited = (body: string) => `fact:${MOON_LED_LINES_FROM}:body:${body}:1200z`;
     for (const [degrees, ...expected] of lines) for (const degree of degrees) {
@@ -1092,5 +1096,77 @@ describe('tomorrow, love and career say something new every day from MOON_LED_LI
     expect(dayBefore[0].period.from).toBe(MOON_LED_LINES_FROM);
     expect(sentencesOf(dayBefore[0].passages[0].text)[2]).toBe(`Tomorrow is the last day the waxing gibbous Moon spends on ${theme}.`);
     for (const reading of start.slice(1)) expect(reading.passages[0].text).toContain(theme);
+  });
+});
+
+describe('a today reading opens with the day\u2019s biggest sky event from SKY_FIRST_FROM', () => {
+  // The sky of 22 and 23 December 2026: the Sun in Capricorn square Neptune in Aries, exact on the second day.
+  const sky: Sky = { ...QUIET_SKY, Sun: ['capricorn', 1], Neptune: ['aries', 2] };
+  const square = (date: string) => ({
+    kind: 'aspect' as const, a: 'Sun', b: 'Neptune', type: 'square', aSign: 'capricorn', aDegree: 1.6, bSign: 'aries', bDegree: 1.6, orb: 0 as const, at: `${date}T11:37:00.000Z`,
+  });
+  const edition = (date: string, eventOn: 'today' | 'tomorrow' | 'none') => {
+    const fixture = pinnedInput(date, date, sky);
+    const [today, tomorrow] = [0, 1].map((offset) => fixture.dailySnapshots.find((daily) => (
+      Date.parse(`${daily.date}T00:00:00.000Z`) === Date.parse(`${date}T00:00:00.000Z`) + offset * 86_400_000
+    ))!);
+    for (const daily of [today, tomorrow]) { place(daily, 'Moon', 'gemini', 8); daily.events = []; }
+    if (eventOn === 'today') today.events = [square(today.date)];
+    if (eventOn === 'tomorrow') tomorrow.events = [square(tomorrow.date)];
+    return buildHoroscopeProgram(fixture);
+  };
+
+  it('says it plainly, by name, then names the event and both areas it touches', () => {
+    expect(readingOf(edition(SKY_FIRST_FROM, 'today'), 'aries', 'today').passages[0].text).toBe(
+      'Aries, not everything is clear today, so check before you act. Behind it: Sun square Neptune, exact today, '
+      + `with ${HOUSE_THEME[10]} on one side and ${HOUSE_THEME[1]} on the other.`,
+    );
+  });
+
+  it('says it the day before too, from that day\u2019s own positions', () => {
+    const program = edition(SKY_FIRST_FROM, 'tomorrow');
+    const [first] = readingOf(program, 'aries', 'today').passages;
+    expect(first.text).toContain('the fog thickens into tomorrow, so get the facts now. Behind it: the Sun and Neptune at odds, exact tomorrow');
+    const cited = program.evidence.filter(({ id }) => first.evidenceRefs.includes(id));
+    expect(cited.filter(({ kind }) => kind === 'body-position').map(({ body }) => body).sort()).toEqual(['Neptune', 'Sun']);
+    expect(cited.every((receipt) => receipt.at.startsWith(SKY_FIRST_FROM))).toBe(true);
+  });
+
+  it('passes the validator and the independent verifier, with a different first line for every sign and day', () => {
+    const programs = (['today', 'tomorrow', 'none'] as const).map((when) => edition(SKY_FIRST_FROM, when));
+    const openings = new Set<string>();
+    for (const program of programs) {
+      expect(validateHoroscopeProgram(program)).toEqual([]);
+      // The fixture's yearly catalog is a stub, so only the readings of a day are held to the verifier.
+      expect(verifyHoroscopeProgramCopy(program).filter(({ path }) => !path.includes('yearly'))).toEqual([]);
+      for (const sign of SIGN_SLUGS) {
+        const { text } = readingOf(program, sign, 'today');
+        expect(text).not.toMatch(FILLER);
+        expect(text).not.toMatch(LONG_DASH);
+        openings.add(sentencesOf(text)[0]);
+      }
+    }
+    expect(openings.size).toBe(36);
+  });
+
+  it('gives the Moon one phase name in all four dated readings, whatever the engine calls it', () => {
+    const fixture = pinnedInput(SKY_FIRST_FROM, SKY_FIRST_FROM, sky);
+    for (const daily of fixture.dailySnapshots) {
+      place(daily, 'Moon', 'gemini', 8);
+      daily.moon.phase = 'Full Moon';
+    }
+    const [today] = fixture.dailySnapshots;
+    today.events = [square(today.date)];
+    const program = buildHoroscopeProgram(fixture);
+    for (const sign of SIGN_SLUGS) for (const surface of ['today', 'tomorrow', 'love', 'career'] as const) {
+      const { text } = readingOf(program, sign, surface);
+      expect(text, `${sign} ${surface}`).not.toMatch(/full Moon/iu);
+      expect(text, `${sign} ${surface}`).toContain('waxing gibbous Moon');
+    }
+  });
+
+  it('keeps the Moon in front on a quiet day, and the published words before the date', () => {
+    expect(readingOf(edition(SKY_FIRST_FROM, 'none'), 'aries', 'today').text).toMatch(/^Today, /u);
+    expect(readingOf(edition('2026-12-31', 'today'), 'aries', 'today').text).toMatch(/^Today, /u);
   });
 });
