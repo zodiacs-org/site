@@ -53,7 +53,7 @@ describe('growth link graph', () => {
     // its full Moon calendar, and the row that opens the page.
     const translated = eventsPublication.pages
       .filter((page) => page.path.startsWith('/full-moon/'))
-      .flatMap((page) => publishedLocalesForPath(page.path).map((locale) => [locale as HomeLocale, page.path] as const));
+      .flatMap((page) => (publishedLocalesForPath(page.path) as HomeLocale[]).map((locale) => [locale, page.path] as const));
     expect(translated.length).toBeGreaterThan(0);
     for (const [locale, path] of translated) {
       expect(localizePath(locale, '/full-moon-calendar/'), locale).toBe(`/${locale}/full-moon-calendar/`);
