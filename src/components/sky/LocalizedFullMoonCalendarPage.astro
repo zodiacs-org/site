@@ -12,7 +12,7 @@ import { bodyLongitude } from '../../lib/engine/full';
 import { formatLongitude, signForLongitude, signName } from '../../lib/signs';
 import { formatDate, formatShortDate, formatTime } from '../../lib/i18n/dates';
 import { publishedEventById } from '../../lib/events/site-publication';
-import { ENGLISH_ONLY_COPY } from '../../lib/i18n';
+import { ENGLISH_ONLY_COPY, localizePath } from '../../lib/i18n';
 import { artPageCard } from '../../lib/og-art-cards.mjs';
 
 type Locale = 'es' | 'pt' | 'fr' | 'it';
@@ -440,6 +440,7 @@ const fulls = (sky.moons as { type: string; at: string }[])
     seen.add(monthKey);
     const lon = bodyLongitude('Moon', date);
     const id = `full-moon-${at.slice(0, 10)}`;
+    const eventPath = publishedEventById.get(id)?.path;
     return {
       id,
       at: date,
@@ -449,8 +450,8 @@ const fulls = (sky.moons as { type: string; at: string }[])
       position: formatLongitude(lon, locale),
       sign: signForLongitude(lon),
       past: date < buildNow,
-      // Individual event pages exist in English only.
-      path: publishedEventById.get(id)?.path ?? null,
+      // The event's page in this language where there is one, or else in English.
+      path: eventPath ? localizePath(locale, eventPath) : null,
     };
   });
 
@@ -529,12 +530,13 @@ const jsonLd = [
   dataset,
   ...eventNodes,
 ];
-// One visible note replaces a cue repeated on every dated row; each link still carries hreflang and its title.
+// One visible note replaces a cue repeated on every dated row; each link to an English page still carries hreflang
+// and its title.
 const EVENT_LINK_NOTE: Record<'es' | 'pt' | 'fr' | 'it', string> = {
-  es: 'Las fechas con enlace abren la página del evento, por ahora en inglés.',
-  pt: 'As datas com link abrem a página do evento, por enquanto em inglês.',
-  fr: 'Les dates avec un lien ouvrent la page de l’événement, pour l’instant en anglais.',
-  it: 'Le date con un link aprono la pagina dell’evento, per ora in inglese.',
+  es: 'Las fechas con enlace abren la página del evento, casi siempre en inglés por ahora.',
+  pt: 'As datas com link abrem a página do evento, quase sempre em inglês por enquanto.',
+  fr: 'Les dates avec un lien ouvrent la page de l’événement, presque toujours en anglais pour l’instant.',
+  it: 'Le date con un link aprono la pagina dell’evento, quasi sempre in inglese per ora.',
 };
 ---
 <Base
@@ -583,9 +585,11 @@ const EVENT_LINK_NOTE: Record<'es' | 'pt' | 'fr' | 'it', string> = {
             {fulls.filter((f) => f.year === year).map((f) => (
               <tr id={f.id} class={f.past ? 'rx-table__past' : ''}>
                 <td data-label={c.colDate}>
-                  {f.path
-                    ? <a href={f.path} hreflang="en" title={cue.aria}>{fmtDay(f.at)}<span class="sr-only">{cue.suffix}</span></a>
-                    : fmtDay(f.at)}
+                  {!f.path
+                    ? fmtDay(f.at)
+                    : f.path.startsWith(`${prefix}/`)
+                      ? <a href={f.path}>{fmtDay(f.at)}</a>
+                      : <a href={f.path} hreflang="en" title={cue.aria}>{fmtDay(f.at)}<span class="sr-only">{cue.suffix}</span></a>}
                 </td>
                 <td class="mono" data-label={c.colTime}>{fmtTime(f.at)}</td>
                 <td class="mono" data-label={c.colPosition}>{f.position}</td>
