@@ -78,9 +78,14 @@ const QUIET_MOBILE_PROFILE = {
   }],
 };
 const tomorrowDate = PROGRAM.signs[0].readings.tomorrow.period.from;
-const TOMORROW_MOON_PHASE = PROGRAM.evidence.find((receipt) => (
-  receipt.id === `fact:${tomorrowDate}:body:moon:1200z`
+// The Moon's name as the pages print it, from the program's own receipts. From 1 January 2027 daily.json keeps the
+// engine's name and the edition uses the site's rule (src/lib/edition-moon.ts), so the two differ on some days.
+const moonPhaseOn = (date) => PROGRAM.evidence.find((receipt) => (
+  receipt.id === `fact:${date}:body:moon:1200z`
 ))?.moonPhase;
+const TODAY_MOON_PHASE = moonPhaseOn(DAILY.date);
+const TOMORROW_MOON_PHASE = moonPhaseOn(tomorrowDate);
+if (!TODAY_MOON_PHASE || !TOMORROW_MOON_PHASE) throw new Error('The horoscope program names no Moon phase for today or tomorrow');
 
 // Today, This week and This month form the period switch; Tomorrow, Love,
 // Career and the year (with the week and month again) are the "More for"
@@ -905,7 +910,7 @@ async function checkStaticHtml(baseURL, route) {
   check(`${route.key}: shared reading is server-rendered`, html.includes('class="program__reading'));
   check(`${route.key}: sky behind the reading is server-rendered`, html.includes('class="program__sky"'));
   if (route.key === 'daily') {
-    check(`${route.key}: sky strip includes the current Moon phase`, html.includes(DAILY.moon.phase));
+    check(`${route.key}: sky strip includes the current Moon phase`, html.includes(TODAY_MOON_PHASE));
   }
   if (route.key === 'tomorrow') {
     check(`${route.key}: sky strip includes tomorrow’s Moon phase`, html.includes(TOMORROW_MOON_PHASE));
@@ -1012,7 +1017,7 @@ async function inspectRenderedPage(page, route, viewportKey) {
   if (route.key === 'daily') {
     check(
       `${route.key} ${viewportKey}: sky strip exposes the current Moon phase`,
-      (await skyStrip.innerText()).includes(DAILY.moon.phase),
+      (await skyStrip.innerText()).includes(TODAY_MOON_PHASE),
       await skyStrip.innerText(),
     );
   }

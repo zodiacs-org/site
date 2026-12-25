@@ -1,0 +1,49 @@
+---
+/**
+ * What a solar eclipse means for each sign: twelve signs to tap, then twelve
+ * short readings. The taps are plain links to each reading (#for-leo), so
+ * they work without JavaScript and a reading can be shared by its address.
+ * The words are in src/lib/events/eclipse-2027-08-02.ts, the styles in
+ * eclipse-page.css, which EclipseHero.astro inlines.
+ */
+import SignIcon from '../SignIcon.astro';
+import { signBySlug } from '../../lib/signs';
+import { AREAS, BIGGEST_MOMENT_SIGNS, ECLIPSE_SIGN_READINGS } from '../../lib/events/eclipse-2027-08-02';
+import { EVENT_READING_CONFIDENCE } from '../../lib/events/watch';
+---
+<section class="event-section eclipse-signs" aria-labelledby="your-sign" data-eclipse-signs>
+  <h2 id="your-sign">What it means for your sign</h2>
+  <p class="eclipse-signs__lead">
+    Astrologers read a solar eclipse as a fresh start, and your sign says which
+    part of life it lands in. They expect Leo, Taurus, Scorpio and Aquarius to
+    notice this one most.
+  </p>
+  <nav class="eclipse-signs__pick" aria-label="Choose your sign">
+    {ECLIPSE_SIGN_READINGS.map(({ sign }) => (
+      <a href={`#for-${sign}`}><SignIcon sign={sign} size={24} />{signBySlug(sign).name}</a>
+    ))}
+  </nav>
+  <div class="eclipse-signs__list">
+    {ECLIPSE_SIGN_READINGS.map(({ sign, house, advice, why, start }) => {
+      const { name, hue } = signBySlug(sign);
+      return (
+        <article class="eclipse-sign" id={`for-${sign}`} style={`--sign:${hue}`} aria-labelledby={`for-${sign}-name`}>
+          <div class="eclipse-sign__head">
+            <SignIcon sign={sign} size={36} />
+            <h3 id={`for-${sign}-name`}>{name}</h3>
+            {BIGGEST_MOMENT_SIGNS.includes(sign) && <span class="eclipse-sign__tag">Your biggest moment of 2027</span>}
+          </div>
+          <p class="eclipse-sign__advice">{advice}</p>
+          <p>{AREAS[house]} {why}</p>
+          <p><strong>Try it:</strong> {start}</p>
+          <a class="eclipse-sign__more" href={`/horoscopes/${sign}/2027/`}>{name} in 2027</a>
+        </article>
+      );
+    })}
+  </div>
+  <p class="event-confidence" data-reading-confidence>
+    <strong>{EVENT_READING_CONFIDENCE}</strong>. These readings use the sky and
+    your Sun sign. If you know your <a href="/rising-sign/">rising sign</a>, read
+    that one too.
+  </p>
+</section>

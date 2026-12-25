@@ -6,6 +6,7 @@
  * browser's clock and zone and fills the same boxes, which are sized in
  * advance so nothing moves when it does. Nothing is fetched or sent.
  */
+import CountdownScript from './CountdownScript.astro';
 import { eventClock, eventDayLong } from '../../lib/events/format';
 import type { CountdownMoment } from '../../lib/events/countdown';
 
@@ -70,82 +71,4 @@ const units = [
   </section>
 )}
 
-<script>
-  import {
-    countdownParts, lastMoment, localMomentLabel, nextMoment, pad2, sinceLabel,
-    type CountdownMoment,
-  } from '../../lib/events/countdown';
-
-  function start(root: HTMLElement): void {
-    let moments: CountdownMoment[] = [];
-    try {
-      moments = JSON.parse(root.dataset.moments ?? '[]') as CountdownMoment[];
-    } catch {
-      return;
-    }
-    if (moments.length === 0) return;
-    const section = root.closest('[data-event-countdown]');
-    const label = root.querySelector<HTMLElement>('[data-countdown-label]');
-    const unitsBox = root.querySelector<HTMLElement>('[data-countdown-units]');
-    const past = root.querySelector<HTMLElement>('[data-countdown-past]');
-    const spoken = root.querySelector<HTMLElement>('[data-countdown-spoken]');
-    const local = root.querySelector<HTMLTimeElement>('[data-countdown-local]');
-    const cells = {
-      days: root.querySelector<HTMLElement>('[data-unit="days"]'),
-      hours: root.querySelector<HTMLElement>('[data-unit="hours"]'),
-      minutes: root.querySelector<HTMLElement>('[data-unit="minutes"]'),
-      seconds: root.querySelector<HTMLElement>('[data-unit="seconds"]'),
-    };
-
-    // Each listed moment in the reader's own zone, once.
-    section?.querySelectorAll<HTMLTimeElement>('[data-countdown-time]').forEach((node) => {
-      try { node.textContent = localMomentLabel(node.dateTime).replace(/ \([^)]*\)$/, ''); } catch { /* keep UTC */ }
-    });
-
-    let shownAt = '';
-    let spokenMinute = -1;
-    let timer = 0;
-    const tick = () => {
-      const now = Date.now();
-      const target = nextMoment(moments, now);
-      if (!target) {
-        const last = lastMoment(moments, now) ?? moments[moments.length - 1];
-        if (label) label.textContent = last.label;
-        if (unitsBox) unitsBox.style.visibility = 'hidden';
-        if (past) {
-          past.hidden = false;
-          past.textContent = `This happened ${sinceLabel(Date.parse(last.at), now)}.`;
-        }
-        if (spoken) spoken.textContent = past?.textContent ?? '';
-        if (local && shownAt !== last.at) {
-          shownAt = last.at;
-          local.dateTime = last.at;
-          try { local.textContent = localMomentLabel(last.at); } catch { /* keep UTC */ }
-        }
-        window.clearInterval(timer);
-        return;
-      }
-      const parts = countdownParts(Date.parse(target.at), now);
-      if (label) label.textContent = target.label;
-      if (cells.days) cells.days.textContent = String(parts.days);
-      if (cells.hours) cells.hours.textContent = pad2(parts.hours);
-      if (cells.minutes) cells.minutes.textContent = pad2(parts.minutes);
-      if (cells.seconds) cells.seconds.textContent = pad2(parts.seconds);
-      if (local && shownAt !== target.at) {
-        shownAt = target.at;
-        local.dateTime = target.at;
-        try { local.textContent = localMomentLabel(target.at); } catch { /* keep UTC */ }
-      }
-      // A screen reader hears the time left when it reads the box, not every second.
-      const minute = Math.floor(parts.totalMs / 60_000);
-      if (spoken && minute !== spokenMinute) {
-        spokenMinute = minute;
-        spoken.textContent = `${parts.days} days, ${parts.hours} hours and ${parts.minutes} minutes to go.`;
-      }
-    };
-    tick();
-    timer = window.setInterval(tick, 1000);
-  }
-
-  document.querySelectorAll<HTMLElement>('[data-countdown]').forEach(start);
-</script>
+<CountdownScript />
