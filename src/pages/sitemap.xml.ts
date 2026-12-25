@@ -1491,6 +1491,13 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_PERIOD_LINK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-13');
   }
+  // The Spanish, Portuguese, French and Italian Moon phase pages list their language's released Moon pages
+  // (LocalizedMoonDates), so the 24 December full Moon stays within three clicks of the homepage once the lists of
+  // the coming days have moved past it, on the day of the daily edition it landed with.
+  const MOON_DATES_LIST_PAGES = new Set(['es', 'pt', 'fr', 'it'].map((locale) => `/${locale}/moon-phase/`));
+  for (const url of [...urls, ...localizedUrls]) {
+    if (MOON_DATES_LIST_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-25');
+  }
   // The Sun's year plate on the sign guides (src/components/guide/SunYearPlate.astro), in English, Spanish, French,
   // Italian and Portuguese (the Russian guides are not listed), on the day of the daily edition it was built with.
   // Dated here, after making localized copies, so the guides' own dates (and the English guides' dateModified) stay.

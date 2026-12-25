@@ -1,0 +1,44 @@
+---
+/**
+ * The new and full Moon pages released in this language, listed on its Moon
+ * phase page (ZOD-493). That page is two clicks from the homepage
+ * (/ > /{locale}/ > /{locale}/moon-phase/), so each page listed here is three,
+ * whatever the Today and horoscope pages' lists of the coming days hold;
+ * check-dist fails a sitemap page that is deeper. The words are the Moon pages' own (lunationCopy): the
+ * crumb that names their calendar as the heading, each tile as their
+ * neighbour tiles, and their calendar link. Nothing renders while the language
+ * has no released Moon page.
+ */
+import { localizePath } from '../../lib/i18n';
+import { dayMonthYear } from '../../lib/locale-expansion/horoscope/format';
+import { lunationCopy } from '../../lib/locale-expansion/lunation/modules';
+import type { ExpansionLocale } from '../../lib/locale-expansion/horoscope/types';
+import { releasedMoonDates } from './moon-dates';
+
+interface Props { locale: ExpansionLocale }
+const { locale } = Astro.props;
+const dates = releasedMoonDates(locale);
+const c = lunationCopy(locale);
+/** The UTC day as the Moon pages write it. */
+const day = (at: string) => dayMonthYear(locale, at);
+const calendar = localizePath(locale, '/full-moon-calendar/');
+const calendarEnglish = !calendar.startsWith(`/${locale}/`);
+---
+{dates.length > 0 && (
+  <section class="section--tight container container--narrow moon-dates" aria-labelledby="moon-dates-heading">
+    <h2 id="moon-dates-heading" class="h-2">{c.crumbsRoot}</h2>
+    <ul class="moon-dates__list" role="list">
+      {dates.map(({ kind, entry, path }) => (
+        <li><a class="tile" href={path}><small>{c.kindLabel(kind)}</small><span>{day(entry.facts.at)}</span></a></li>
+      ))}
+    </ul>
+    <p class="moon-dates__more"><a class="textlink" href={calendar} hreflang={calendarEnglish ? 'en' : undefined}>{c.calendarLink} <span class="arr" aria-hidden="true">→</span></a></p>
+  </section>
+)}
+
+<style>
+  .moon-dates h2 { margin: 0 0 16px; }
+  .moon-dates__list { display: grid; gap: 12px; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); margin: 0; padding: 0; list-style: none; }
+  .moon-dates__list a { display: grid; gap: 4px; padding: 14px; color: inherit; text-decoration: none; }
+  .moon-dates__more { margin: 20px 0 0; }
+</style>
