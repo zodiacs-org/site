@@ -12,6 +12,7 @@ import { fileURLToPath } from 'node:url';
 import { dirname, resolve } from 'node:path';
 import sharp from 'sharp';
 import { HOROSCOPE_OG_SURFACES, OG_EN } from '../src/strings/seo.en.mjs';
+import { OG_YEARBOOK_LOCALES } from '../src/strings/og-yearbook.mjs';
 import {
   ASTROFOLIO_SHARE_CARD_MAX_BYTES,
   ASTROFOLIO_SHARE_CARD_PATH,
@@ -74,6 +75,7 @@ const keptCards = [
   ['public/assets/og/v6/terminal.png', 'v6/terminal.png'],
   ['public/assets/og/astrofolio/v5/faces.jpg', 'astrofolio/v5/faces.jpg'],
   ['public/assets/og/yearbook/v1/2027.jpg', 'yearbook/v1/2027.jpg'],
+  ['public/assets/og/yearbook/v2/2027.jpg', 'yearbook/v2/2027.jpg'],
 ];
 const legacyRegistryCardSha256 = 'f7b9e9e801e390f2ef3671755d1f3754a7e45bb9db026699f5381764aab5a08a';
 // The v2 homepage card stays published for links already shared; the
@@ -243,25 +245,27 @@ try {
 } catch {
   failures.push(`${OG_EN.goodDays.image}: missing`);
 }
-// The 2027 almanac's own card (npm run data:og -- --only-yearbook-card),
-// checked like Your 2027 sky's: in its own folder, outside the v8 family.
-try {
-  const yearbookCard = OG_EN.yearbook.image;
-  if (!/^\/assets\/og\/yearbook\/v\d+\/\d{4}\.jpg$/u.test(yearbookCard)) {
-    failures.push(`2027 almanac image: expected a yearbook JPEG, received ${yearbookCard}`);
+// The 2027 almanac's own cards, the English page's and each translated page's
+// (npm run data:og -- --only-yearbook-card), checked like Your 2027 sky's: in
+// their own folder, outside the v8 family.
+for (const yearbookCard of [OG_EN.yearbook, ...Object.values(OG_YEARBOOK_LOCALES)].map((card) => card.image)) {
+  try {
+    if (!/^\/assets\/og\/yearbook\/v\d+\/\d{4}(?:-[a-z]{2})?\.jpg$/u.test(yearbookCard)) {
+      failures.push(`2027 almanac image: expected a yearbook JPEG, received ${yearbookCard}`);
+    }
+    const bytes = await readFile(resolve(root, `public${yearbookCard}`));
+    const metadata = await sharp(bytes).metadata();
+    if (metadata.format !== 'jpeg' || metadata.width !== 1200 || metadata.height !== 630) {
+      failures.push(`${yearbookCard}: expected 1200x630 JPEG, received ${metadata.width ?? '?'}x${metadata.height ?? '?'} ${metadata.format ?? 'unknown'}`);
+    }
+    if (bytes.length > ART_CARD_MAX_BYTES) failures.push(`${yearbookCard}: ${bytes.length} bytes, over the ${ART_CARD_MAX_BYTES}-byte budget`);
+    const hash = createHash('sha256').update(bytes).digest('hex');
+    const duplicate = hashes.get(hash);
+    if (duplicate) failures.push(`${yearbookCard}: byte-identical to ${duplicate}`);
+    else hashes.set(hash, yearbookCard);
+  } catch {
+    failures.push(`${yearbookCard}: missing`);
   }
-  const bytes = await readFile(resolve(root, `public${yearbookCard}`));
-  const metadata = await sharp(bytes).metadata();
-  if (metadata.format !== 'jpeg' || metadata.width !== 1200 || metadata.height !== 630) {
-    failures.push(`${yearbookCard}: expected 1200x630 JPEG, received ${metadata.width ?? '?'}x${metadata.height ?? '?'} ${metadata.format ?? 'unknown'}`);
-  }
-  if (bytes.length > ART_CARD_MAX_BYTES) failures.push(`${yearbookCard}: ${bytes.length} bytes, over the ${ART_CARD_MAX_BYTES}-byte budget`);
-  const hash = createHash('sha256').update(bytes).digest('hex');
-  const duplicate = hashes.get(hash);
-  if (duplicate) failures.push(`${yearbookCard}: byte-identical to ${duplicate}`);
-  else hashes.set(hash, yearbookCard);
-} catch {
-  failures.push(`${OG_EN.yearbook.image}: missing`);
 }
 if (OG_EN.terminal.image !== expectedTerminalPath) {
   failures.push(`Terminal image: expected ${expectedTerminalPath}, received ${OG_EN.terminal.image}`);

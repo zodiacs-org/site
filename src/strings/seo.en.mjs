@@ -90,12 +90,13 @@ export const OG_EN = Object.freeze({
   // The 2027 almanac's own card (npm run data:og -- --only-yearbook-card): the
   // page's headline and a line beside the almanac's plate drawn as a globe
   // (src/components/yearbook/AlmanacEmblemPrint.tsx), ringed by the twelve
-  // sign discs, on the same void as Your 2027 sky's card. In its own folder; a
-  // new design takes a new folder, and v1/2027.jpg stays published for links
-  // already shared.
+  // sign discs, on the midnight sky of the almanac's cover (2026-12-25). In its
+  // own folder; a new design takes a new folder, and v1/2027.jpg and
+  // v2/2027.jpg stay published for links already shared. The translated pages'
+  // cards are OG_YEARBOOK_LOCALES in og-yearbook.mjs.
   yearbook: {
     path: '/2027-yearbook/',
-    image: '/assets/og/yearbook/v2/2027.jpg',
+    image: '/assets/og/yearbook/v3/2027.jpg',
     title: 'Your 2027 almanac',
     line: 'Your days to start, your days to rest, and the turning points between them.',
     alt: 'Your 2027 almanac: your days to start, your days to rest and the turning points between them, beside a globe of the year’s sky ringed by the twelve zodiac sign discs.',

@@ -86,7 +86,7 @@ import '../../styles/return-visits.css';
 import '../../styles/yearbook.css';
 import '../../styles/yearbook-plate.css';
 
-/** `image` and `imageAlt`: the page's share card. Only the English page names one (its own); a translated page has none of its own yet and takes the site's. */
+/** `image` and `imageAlt`: the page's own share card, which every language names. */
 interface Props { locale?: AlmanacPageLocale; image?: string; imageAlt?: string }
 const { locale = 'en', image, imageAlt } = Astro.props;
 const english = locale === 'en';

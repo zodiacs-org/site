@@ -7,5 +7,6 @@
  * translated almanacs (docs/YEARBOOK_2027.md, "Languages").
  */
 import AlmanacPage from '../../../components/yearbook/AlmanacPage.astro';
+import { OG_YEARBOOK_LOCALES } from '../../../strings/og-yearbook.mjs';
 ---
-<AlmanacPage locale="it" />
+<AlmanacPage locale="it" image={OG_YEARBOOK_LOCALES.it.image} imageAlt={OG_YEARBOOK_LOCALES.it.alt} />

@@ -2368,7 +2368,7 @@ export async function handleYearScoreLinkRequest(request: Request): Promise<Resp
 
 /** The almanac page's own share card, which the cover's share page shows when a link holds no cover; held to OG_EN.yearbook by its test. */
 export const YEARBOOK_PAGE_CARD = Object.freeze({
-  path: '/assets/og/yearbook/v2/2027.jpg',
+  path: '/assets/og/yearbook/v3/2027.jpg',
   alt: 'Your 2027 almanac: your days to start, your days to rest and the turning points between them, beside a globe of the year’s sky ringed by the twelve zodiac sign discs.',
 });
 

@@ -45,7 +45,7 @@
  *   npm run data:og -- --only-localized-home-art-cards # the es, fr, it and pt homepage art cards alone, on the v6 hero poster (v8, JPEG)
  *   npm run data:og -- --only-year-sky-card # Your 2027 sky's card (year-sky/v1, JPEG)
  *   npm run data:og -- --only-good-days-card # the good day finder's card (good-days/v1, JPEG)
- *   npm run data:og -- --only-yearbook-card # the 2027 almanac's card (yearbook/v2, JPEG)
+ *   npm run data:og -- --only-yearbook-card # the 2027 almanac's cards, English and translated (yearbook/v3, JPEG)
  *   npm run data:og -- --only-events      # the events hub card, and a card for each published event page that has none
  *   npm run data:og -- --review-people-identities # reviewed identity cards, artifacts only
  *
@@ -66,6 +66,7 @@ import {
 } from './people-identity-og-review.mjs';
 import { readEventsPublication } from './lib/events-publications.mjs';
 import { pairOrbits } from '../src/lib/pair-orbits.mjs';
+import { OG_YEARBOOK_LOCALES } from '../src/strings/og-yearbook.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 // Parse before any output directory or browser is created. Review mode never
@@ -1173,7 +1174,7 @@ function goodDaysCard(copy = OG_EN.goodDays) {
 }
 
 /**
- * The 2027 almanac's card (OG_EN.yearbook, v2, 2026-12-18), in the same frame
+ * The 2027 almanac's card (OG_EN.yearbook and OG_YEARBOOK_LOCALES, v3, 2026-12-25), in the same frame
  * as Your 2027 sky's and the good day finder's: its headline and a line on
  * the left, and on the right the almanac's plate drawn large, ringed by the
  * twelve sign discs (the 400px tier).
@@ -1186,8 +1187,8 @@ function goodDaysCard(copy = OG_EN.goodDays) {
  * dates (src/data/eclipses.json, src/data/sky.json). Each month's arc wears
  * the hue of the sign the Sun holds for most of it (MONTH_SEASON_SIGNS in
  * src/lib/yearbook/edition.ts), January opening at twelve o'clock, and that
- * sign's disc stands over it. The v1 card stays published for links already
- * shared.
+ * sign's disc stands over it. The v1 and v2 cards, on the plain void,
+ * stay published for links already shared.
  */
 const YEARBOOK_YEAR = 2027;
 const YEARBOOK_STAGE = 500;
@@ -1208,6 +1209,27 @@ function yearbookAngle(iso) {
   const start = Date.UTC(YEARBOOK_YEAR, month, 1);
   return yearbookMonthAngle(month + (at.getTime() - start) / (Date.UTC(YEARBOOK_YEAR, month + 1, 1) - start));
 }
+/**
+ * The midnight sky of the almanac's cover (MIDNIGHT in cover-layout.ts and
+ * drawSky in cover-card.ts, src/lib/yearbook), behind the card in every language. The stars keep to the
+ * same places on every run and stay faint behind the words.
+ */
+const YEARBOOK_MIDNIGHT = [[0, '#060916'], [0.22, '#0E1832'], [0.42, '#213659'], [0.62, '#14203D'], [0.8, '#0B1122'], [1, '#060812']];
+function yearbookSky() {
+  let state = 2027;
+  const random = () => { state = (Math.imul(state, 1664525) + 1013904223) >>> 0; return state / 2 ** 32; };
+  const stars = Array.from({ length: 260 }, () => {
+    const [x, y, r, a] = [random() * 1200, random() * 630, 0.4 + random() ** 4 * 1.3, 0.08 + random() * 0.55];
+    const words = x > 70 && x < 640 && y > 90 && y < 470;
+    return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r.toFixed(2)}" fill="#FFF8EF" opacity="${(words ? a * 0.3 : a).toFixed(2)}" />`;
+  }).join('');
+  const glow = (id, color, alpha) => `<radialGradient id="${id}"><stop offset="0" stop-color="${color}" stop-opacity="${alpha}" /><stop offset="0.5" stop-color="${color}" stop-opacity="${alpha * 0.35}" /><stop offset="1" stop-color="${color}" stop-opacity="0" /></radialGradient>`;
+  return `<svg width="1200" height="630" style="position: absolute; inset: 0; display: block;"><defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">${YEARBOOK_MIDNIGHT.map(([at, color]) => `<stop offset="${at}" stop-color="${color}" />`).join('')}</linearGradient>
+    ${glow('violet', '#574476', 0.46)}${glow('blue', '#3E6A93', 0.3)}</defs>
+    <rect width="1200" height="630" fill="url(#sky)" /><circle cx="60" cy="190" r="560" fill="url(#violet)" /><circle cx="1130" cy="400" r="520" fill="url(#blue)" />${stars}</svg>`;
+}
+
 function yearbookCard(copy = OG_EN.yearbook) {
   const centre = YEARBOOK_STAGE / 2;
   const ring = 150;
@@ -1253,7 +1275,7 @@ function yearbookCard(copy = OG_EN.yearbook) {
       style="position: absolute; left: ${x}px; top: ${y}px; width: ${YEARBOOK_DISC}px; height: ${YEARBOOK_DISC}px; display: block;" />`;
   }).join('');
   const plate = `<svg viewBox="0 0 ${YEARBOOK_STAGE} ${YEARBOOK_STAGE}" width="${YEARBOOK_STAGE}" height="${YEARBOOK_STAGE}" style="position: absolute; inset: 0; display: block;">
-    <circle cx="${centre}" cy="${centre}" r="${ring}" fill="${VOID_1}" />
+    <circle cx="${centre}" cy="${centre}" r="${ring}" fill="${YEARBOOK_MIDNIGHT[0][1]}" />
     <ellipse cx="${centre}" cy="${centre}" rx="43" ry="${ring}" fill="none" stroke="${line(0.22)}" stroke-width="1" />
     <ellipse cx="${centre}" cy="${centre}" rx="${ring}" ry="61" transform="rotate(-23.44 ${centre} ${centre})" fill="none" stroke="${MUTED}" stroke-width="1.4" stroke-dasharray="3 5" />
     ${orbits}
@@ -1262,9 +1284,12 @@ function yearbookCard(copy = OG_EN.yearbook) {
     ${ticks}${seasons}${loops}${eclipses}
     <circle cx="${centre}" cy="${centre}" r="4.6" fill="${INK}" />
   </svg>`;
-  const body = `
+  const title = copy.titleLines
+    ? `<div class="display" data-fit style="font-size: 104px; line-height: 0.98; letter-spacing: -0.01em; white-space: nowrap; width: max-content;">${copy.titleLines.map(escapeHtml).join('<br>')}</div>`
+    : `<div class="display" style="font-size: 116px; line-height: 0.96; letter-spacing: -0.01em;">${escapeHtml(copy.title)}</div>`;
+  const body = `${yearbookSky()}
   <div style="position: absolute; left: 88px; top: 0; bottom: 96px; width: 540px; display: flex; flex-direction: column; justify-content: center; z-index: 2;">
-    <div class="display" style="font-size: 116px; line-height: 0.96; letter-spacing: -0.01em;">${escapeHtml(copy.title)}</div>
+    ${title}
     <div style="margin-top: 30px; font-size: 28px; line-height: 1.4; letter-spacing: -0.01em; color: ${INK2}; max-width: 500px; text-wrap: balance;">${escapeHtml(copy.line)}</div>
   </div>
   <div style="position: absolute; right: 78px; top: ${Math.round((546 - YEARBOOK_STAGE) / 2)}px; width: ${YEARBOOK_STAGE}px; height: ${YEARBOOK_STAGE}px;">${plate}${discs}</div>`;
@@ -1985,20 +2010,26 @@ if (process.argv.includes('--only-good-days-card')) {
   process.exit(0);
 }
 
-// The 2027 almanac's card (2026-12-07), built like Your 2027 sky's: a JPEG
-// under the art cards' budget, in its own folder, so the v8 family stays
-// exactly as published.
+// The 2027 almanac's cards (v3, 2026-12-25): the English page's and each
+// translated page's, built like Your 2027 sky's: JPEGs under the art cards'
+// budget, in a folder of their own, so the v8 family stays exactly as
+// published. A headline wider than its column steps down until it fits.
 if (process.argv.includes('--only-yearbook-card')) {
-  console.log('Rendering the 2027 almanac card…');
+  console.log('Rendering the 2027 almanac cards…');
   for (const s of SIGNS) ART.icons[s.slug] = await b64(`public/assets/zodiac-icons/400/${s.slug}.webp`, 'image/webp');
-  const raw = await capture(yearbookCard());
+  for (const card of [OG_EN.yearbook, ...Object.values(OG_YEARBOOK_LOCALES)]) {
+    const raw = await capture(yearbookCard(card), () => {
+      const title = document.querySelector('[data-fit]');
+      for (let size = 104; title && title.offsetWidth > 520 && size > 60; size -= 1) title.style.fontSize = `${size}px`;
+    });
+    const bytes = await sharp(raw).jpeg({ quality: 88, mozjpeg: true, chromaSubsampling: '4:4:4' }).toBuffer();
+    if (bytes.length > ART_CARD_MAX_BYTES) throw new Error(`${card.image}: ${bytes.length} bytes, over the ${ART_CARD_MAX_BYTES}-byte budget`);
+    const output = resolve(root, `public${card.image}`);
+    await mkdir(dirname(output), { recursive: true });
+    await writeFile(output, bytes);
+    console.log(`Done: ${card.image}, ${(bytes.length / 1024).toFixed(0)}KB.`);
+  }
   await browser.close();
-  const bytes = await sharp(raw).jpeg({ quality: 86, mozjpeg: true }).toBuffer();
-  if (bytes.length > ART_CARD_MAX_BYTES) throw new Error(`${OG_EN.yearbook.image}: ${bytes.length} bytes, over the ${ART_CARD_MAX_BYTES}-byte budget`);
-  const output = resolve(root, `public${OG_EN.yearbook.image}`);
-  await mkdir(dirname(output), { recursive: true });
-  await writeFile(output, bytes);
-  console.log(`Done: ${OG_EN.yearbook.image}, ${(bytes.length / 1024).toFixed(0)}KB.`);
   process.exit(0);
 }
 

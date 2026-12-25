@@ -121,6 +121,8 @@ import { CHINESE_ZODIAC_ANIMALS, CHINESE_ZODIAC_COPY, chineseZodiacText } from '
 import { RETURN_EN } from './return-visits/copy';
 import birthdays from '../data/birthdays.json';
 import { ALMANAC_WORDS } from './yearbook/copy';
+import { MIDNIGHT } from './yearbook/cover-layout';
+import { OG_YEARBOOK_LOCALES } from '../strings/og-yearbook.mjs';
 import { ALMANAC_PATH, MONTH_SEASON_SIGNS } from './yearbook/edition';
 
 const read = (path: string) => readFileSync(new URL(`../../${path}`, import.meta.url), 'utf8');
@@ -981,15 +983,17 @@ describe('the 2027 almanac’s own card (2026-12-07)', () => {
   it('sits in a folder of its own, so the v8 family and its ceiling stay as published', () => {
     const card = OG_EN.yearbook;
     expect(card.path).toBe(ALMANAC_PATH);
-    expect(card.image).toBe('/assets/og/yearbook/v2/2027.jpg');
-    // The first card stays published, as it was, for links already shared.
-    expect(existsSync(new URL('../../public/assets/og/yearbook/v1/2027.jpg', import.meta.url))).toBe(true);
+    expect(card.image).toBe('/assets/og/yearbook/v3/2027.jpg');
+    // The earlier cards stay published, as they were, for links already shared.
+    for (const kept of ['v1', 'v2']) expect(existsSync(new URL(`../../public/assets/og/yearbook/${kept}/2027.jpg`, import.meta.url))).toBe(true);
     expect(card.image.startsWith(`${ART_CARD_DIR}/`)).toBe(false);
     expect(ART_CARDS).not.toContain(card.image);
-    const bytes = readFileSync(new URL(`../../public${card.image}`, import.meta.url));
-    expect(jpegSize(bytes)).toEqual({ width: 1200, height: 630 });
-    expect(bytes.length).toBeLessThan(ART_CARD_MAX_BYTES);
-    expect(read('scripts/verify-og-cards.mjs')).toContain('const yearbookCard = OG_EN.yearbook.image;');
+    for (const { image } of [card, ...Object.values(OG_YEARBOOK_LOCALES)]) {
+      const bytes = readFileSync(new URL(`../../public${image}`, import.meta.url));
+      expect(jpegSize(bytes)).toEqual({ width: 1200, height: 630 });
+      expect(bytes.length).toBeLessThan(ART_CARD_MAX_BYTES);
+    }
+    expect(read('scripts/verify-og-cards.mjs')).toContain('for (const yearbookCard of [OG_EN.yearbook, ...Object.values(OG_YEARBOOK_LOCALES)]');
   });
 
   it('carries the page’s headline, and draws the page’s mark with the months in their sign hues', () => {
@@ -1005,12 +1009,20 @@ describe('the 2027 almanac’s own card (2026-12-07)', () => {
     const card = generator.slice(generator.indexOf('function yearbookCard('), generator.indexOf("const LOTS = ['I'"));
     expect(card).toContain("return shell(body, 'zodiacs.org', { rule: 'rgba(198, 204, 218, 0.14)' });");
     expect(card).not.toContain('copy.path');
-    // The void and the twelve sign discs, as on Your 2027 sky's card: inks by name, hues from the sign table, no colour of its own.
+    // The cover's own midnight sky (the approved exception to the plain void), stop for stop.
+    const stops = MIDNIGHT.map(([at, color]) => `[${at}, '${color}']`).join(', ');
+    expect(generator).toContain(`const YEARBOOK_MIDNIGHT = [${stops}];`);
+    expect(card).toContain('${yearbookSky()}');
+    // The twelve sign discs, as on Your 2027 sky's card: inks by name, hues from the sign table, no colour of its own.
     expect(card).toContain('ART.icons[slug]');
     expect(card).not.toMatch(/#[0-9a-f]{6}\b/iu);
   });
 
   it('is what the almanac page shares', () => {
     expect(read('src/pages/2027-yearbook/index.astro')).toContain('image={OG_EN.yearbook.image} imageAlt={OG_EN.yearbook.alt}');
+    for (const [locale, card] of Object.entries(OG_YEARBOOK_LOCALES)) {
+      expect(card.path).toBe(`/${locale}${ALMANAC_PATH}`);
+      expect(read(`src/pages/${locale}/2027-yearbook/index.astro`)).toContain(`<AlmanacPage locale="${locale}" image={OG_YEARBOOK_LOCALES.${locale}.image} imageAlt={OG_YEARBOOK_LOCALES.${locale}.alt} />`);
+    }
   });
 });

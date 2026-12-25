@@ -1451,9 +1451,10 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   // The 2027 almanac's Spanish, Portuguese, French and Italian January editions were released to search, with the
   // heading over their questions in each language (ALMANAC_TRANSLATIONS_RELEASED is the daily edition of that day).
   const ALMANAC_TRANSLATIONS_RELEASED = '2026-12-24';
-  const TRANSLATED_ALMANAC_PAGES = new Set(['es', 'pt', 'fr', 'it'].map((locale) => `/${locale}/2027-yearbook/`));
+  // The share cards of all five pages went onto the cover's midnight sky in the same release, so the English page moves too.
+  const ALMANAC_PAGES = new Set(['', '/es', '/pt', '/fr', '/it'].map((prefix) => `${prefix}/2027-yearbook/`));
   for (const url of [...urls, ...localizedUrls]) {
-    if (TRANSLATED_ALMANAC_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, ALMANAC_TRANSLATIONS_RELEASED);
+    if (ALMANAC_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, ALMANAC_TRANSLATIONS_RELEASED);
   }
   // French and Italian daily horoscopes were released (ZOD-419, 2026-12-03): the season pages' and the released
   // full Moon pages' horoscope links now go to the translated pages, without the English-only cue. French dates

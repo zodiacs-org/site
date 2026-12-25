@@ -20,6 +20,7 @@ import { frenchTypographyProblems } from '../../../scripts/lib/french-typography
 import { useBrowserEphemeris } from '../../../tests/helpers/browser-ephemeris';
 import { readingConfidenceText } from '../../ai-tools/reading-confidence';
 import eclipsesData from '../../data/eclipses.json';
+import { OG_YEARBOOK_LOCALES } from '../../strings/og-yearbook.mjs';
 import ingressesData from '../../data/ingresses.json';
 import skyData from '../../data/sky.json';
 import Yearbook2027, { AlmanacBook } from '../../islands/Yearbook2027';
@@ -240,7 +241,7 @@ describe('the almanac’s languages', () => {
     for (const locale of TRANSLATED) {
       expect(almanacPath(locale)).toBe(`/${locale}/2027-yearbook/`);
       expect(almanacUrl(locale)).toBe(`https://zodiacs.org/${locale}/2027-yearbook/`);
-      expect(readFileSync(resolve(`src/pages/${locale}/2027-yearbook/index.astro`), 'utf8')).toContain(`<AlmanacPage locale="${locale}" />`);
+      expect(readFileSync(resolve(`src/pages/${locale}/2027-yearbook/index.astro`), 'utf8')).toContain(`<AlmanacPage locale="${locale}" image={OG_YEARBOOK_LOCALES.${locale}.image} imageAlt={OG_YEARBOOK_LOCALES.${locale}.alt} />`);
       const island = readFileSync(resolve(`src/islands/Yearbook2027${locale[0].toUpperCase()}${locale[1]}.tsx`), 'utf8');
       expect(island).toContain(`import '../lib/year-sky/copy-${locale}';`);
       expect(island).toContain(`import '../lib/yearbook/copy-${locale}';`);
@@ -256,7 +257,13 @@ describe('the almanac’s languages', () => {
   });
 
   it('keeps the English page as it was: the one-line page with its own share card, the site’s own share panel and no language named', () => {
-    // Only the English page names a share card; a translated page has none of its own yet.
+    // Every language's page names its own share card, and its headline is the page's own.
+    for (const [locale, card] of Object.entries(OG_YEARBOOK_LOCALES)) {
+      const words = almanacWords(locale as 'es' | 'pt' | 'fr' | 'it');
+      expect(card.titleLines.join(' ')).toBe(words.heroTitle);
+      expect(card.alt.startsWith(card.titleLines.join(' '))).toBe(true);
+      expect(`${card.line} ${card.alt}`).not.toMatch(/[\u2013\u2014]/u);
+    }
     const englishPage = readFileSync(resolve('src/pages/2027-yearbook/index.astro'), 'utf8');
     expect(englishPage).toContain('<AlmanacPage image={OG_EN.yearbook.image} imageAlt={OG_EN.yearbook.alt}>');
     // "Where the dates come from" is written on the English page itself, as it was, in the template's slot.

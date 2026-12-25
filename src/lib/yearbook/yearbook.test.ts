@@ -396,7 +396,7 @@ describe('the almanac’s words', () => {
 
   it('keep the page, the island and the stylesheet to the house rules', () => {
     const strip = (text: string) => text.replace(/\/\*[\s\S]*?\*\/|\/\/.*$/gmu, '');
-    // The page is one template in every language (AlmanacPage.astro); each language's page only names its locale, and the English one its share card.
+    // The page is one template in every language (AlmanacPage.astro); each language's page only names its locale and its share card.
     const page = readFileSync(resolve('src/components/yearbook/AlmanacPage.astro'), 'utf8');
     const island = readFileSync(resolve('src/islands/Yearbook2027.tsx'), 'utf8');
     const offerViews = readFileSync(resolve('src/islands/Yearbook2027Checkout.tsx'), 'utf8');

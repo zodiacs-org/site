@@ -66,7 +66,7 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
   the method cards and the questions, with its switched words from
   `src/lib/yearbook/page.ts`. `src/pages/2027-yearbook/index.astro` and
   `src/pages/{es,pt,fr,it}/2027-yearbook/index.astro` each only name their
-  language, and the English one its share card (see "Languages" below).
+  language and its share card (see "Languages" below).
 - `src/islands/Yearbook2027.tsx`: chooser, almanac (`AlmanacBook`) and tools
   in every build. Print and the calendar file wait, disabled and saying why,
   until every open month has its days (`AlmanacExports`, `printAlmanac`), so
@@ -100,11 +100,13 @@ import (`astro.config.mjs`) and would carry the tzdb history shards past the
 - `src/styles/yearbook.css`: the page, the chooser, the almanac's text, the
   offer, the gift card and the print edition; `src/styles/yearbook-plate.css`:
   the instruments and their motion.
-- The share card `public/assets/og/yearbook/v2/2027.jpg` (`OG_EN.yearbook` in
-  `src/strings/seo.en.mjs`, drawn by `npm run data:og -- --only-yearbook-card`,
-  checked by `scripts/verify-og-cards.mjs`, `src/lib/og-art-cards.test.ts`
-  and `src/strings/seo.test.ts`). `v1/2027.jpg` stays published, unchanged,
-  for links already shared.
+- The share cards `public/assets/og/yearbook/v3/2027.jpg` (`OG_EN.yearbook` in
+  `src/strings/seo.en.mjs`) and `2027-{es,pt,fr,it}.jpg` beside it
+  (`OG_YEARBOOK_LOCALES` in `src/strings/og-yearbook.mjs`), on the cover's
+  midnight sky, drawn together by `npm run data:og -- --only-yearbook-card`
+  and checked by `scripts/verify-og-cards.mjs`, `src/lib/og-art-cards.test.ts`
+  and `src/strings/seo.test.ts`. `v1/2027.jpg` and `v2/2027.jpg` stay
+  published, unchanged, for links already shared.
 - `src/pages/privacy/index.astro` and `src/pages/terms/index.astro`: the
   payment wording, behind the same switch, with `scripts/legal-pages-copy.test.mjs`;
   and on the privacy page, in every build, one paragraph on the almanac's
@@ -235,9 +237,9 @@ npm run build && npx vitest run src/lib/yearbook/locales.test.ts -t "built trans
 24 December 2026. The route registry (`src/lib/i18n/index.ts`) gives the
 language switch and the `hreflang` alternates, and the sitemap lists the four
 addresses. No assistant card links to the almanac, so
-`src/data/ai-local-pages.json` does not list it. Still to do: a share card in each language.
-Until then a translated page shows the site's own card, and only the English
-page names one.
+`src/data/ai-local-pages.json` does not list it. Each
+language has its own share card (owner-approved, 2026-12-25), on the same
+midnight sky as the English one.
 
 Links from a translated page to a tool that is English only (the Year Ahead
 Score, the good day finder) carry `hreflang="en"` and the site's own cue,
