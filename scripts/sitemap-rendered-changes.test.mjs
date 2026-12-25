@@ -490,6 +490,41 @@ describe('a pull request that rolls the daily edition', () => {
     expect(new RegExp(addedOnly).test('public/assets/data/registry-research/index.json')).toBe(false);
   });
 
+  // Runs a build step's own script with stand-ins for its programs, and returns what `npm run build` was given.
+  async function buildStep(name, env) {
+    const lines = (await readFile(join(root, '.github/workflows/sitemap-dates.yml'), 'utf8')).split('\n');
+    const at = lines.indexOf(`      - name: ${name}`);
+    const runAt = lines.findIndex((line, index) => index > at && line === '        run: |');
+    const end = lines.findIndex((line, index) => index > runAt && /^ {6}(?:- name: |# )/.test(line));
+    const script = lines.slice(runAt + 1, end).map((line) => line.replace(/^ {10}/, '')).join('\n');
+    const dir = await mkdtemp(join(tmpdir(), 'sitemap-build-'));
+    try {
+      await mkdir(join(dir, 'bin'));
+      await mkdir(join(dir, 'scripts'));
+      await writeFile(join(dir, 'scripts/check-dist.mjs'), '// /_vercel/insights/script.js\n');
+      const seen = '[ "$1 $2" = "run build" ] || exit 0; { wc -c < scripts/check-dist.mjs; echo "$PUBLIC_VERCEL_WEB_ANALYTICS"; } > seen.txt';
+      for (const [program, body] of Object.entries({ git: 'exit 0', node: 'exit 0', mv: 'exit 0', npm: seen })) {
+        await writeFile(join(dir, 'bin', program), `#!/bin/sh\n${body}\n`, { mode: 0o755 });
+      }
+      execFileSync('bash', ['-e', '-c', script], {
+        cwd: dir, stdio: 'pipe',
+        env: { ...process.env, PATH: `${join(dir, 'bin')}:${process.env.PATH}`, COMMIT: 'c', TOOLS: dir, PUBLIC_VERCEL_WEB_ANALYTICS: '1', ...env },
+      });
+      const [bytes, analytics] = (await readFile(join(dir, 'seen.txt'), 'utf8')).trim().split('\n').map((line) => line.trim());
+      return { checked: Number(bytes) > 0, analytics };
+    } finally {
+      await rm(dir, { recursive: true, force: true });
+    }
+  }
+
+  it('spares only the edition a recovery repairs from check-dist, never the head or an ordinary base', async () => {
+    const base = 'Build the base under the same clock';
+    const head = 'Build the head under the pinned clock';
+    expect(await buildStep(base, { RECOVERY: 'true' })).toEqual({ checked: false, analytics: '1' });
+    expect(await buildStep(base, { RECOVERY: '' })).toEqual({ checked: true, analytics: '1' });
+    expect(await buildStep(head, { RECOVERY: 'true' })).toEqual({ checked: true, analytics: '1' });
+  });
+
   describe('the plan step', () => {
     let repo;
     beforeEach(async () => {
@@ -544,6 +579,7 @@ describe('a pull request that rolls the daily edition', () => {
       const { status, outputs } = await plan(base, head);
       expect(status).toBe(0);
       expect(outputs).toMatchObject({ compare: 'true', edition: '2026-10-15', clock: '2026-10-15T12:00:00Z' });
+      expect(outputs).not.toHaveProperty('recovery');
     });
 
     it('passes a head that only rolls the edition, with nothing to compare', async () => {
@@ -627,13 +663,13 @@ describe('a pull request that rolls the daily edition', () => {
       const head = await commit({ 'src/pages/a.astro': 'must be compared' });
       const result = await plan(base, head);
       expect(result.status).toBe(0);
-      expect(result.outputs).toMatchObject({ compare: 'true', base: daily, head });
+      expect(result.outputs).toMatchObject({ compare: 'true', base: daily, head, recovery: 'true' });
       // The production event checks the synthetic merge with main as first parent.
       git('checkout', '-qb', 'pr-base', base);
       git('-c', 'user.name=t', '-c', 'user.email=t@invalid', 'merge', '--no-ff', '-qm', 'PR merge', head);
       const merged = git('rev-parse', 'HEAD');
       const pr = await plan(base, merged, 'pull_request');
-      expect(pr.outputs).toMatchObject({ compare: 'true', base: daily, head: merged });
+      expect(pr.outputs).toMatchObject({ compare: 'true', base: daily, head: merged, recovery: 'true' });
     });
 
     it('rejects a daily ancestor that also changes non-package content or rewrites an immutable item', async () => {
