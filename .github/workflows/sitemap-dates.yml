@@ -158,6 +158,7 @@ jobs:
             fi
             echo "Verified daily-only intermediate $intermediate from $base; comparing all remaining changes normally." >> "$GITHUB_STEP_SUMMARY"
             base="$intermediate"
+            echo "recovery=true" >> "$GITHUB_OUTPUT"
           fi
           tools="$RUNNER_TEMP/sitemap-dates"
           mkdir -p "$tools"
@@ -195,6 +196,7 @@ jobs:
         if: steps.plan.outputs.compare == 'true'
         env:
           COMMIT: ${{ steps.plan.outputs.base }}
+          RECOVERY: ${{ steps.plan.outputs.recovery }}
           TOOLS: ${{ steps.plan.outputs.tools }}
           ZODIACS_FROZEN_CLOCK: ${{ steps.plan.outputs.clock }}
         run: |
@@ -204,6 +206,12 @@ jobs:
           # Base commits prior to the Vercel Web Analytics dist-check exemption cannot run check-dist with the flag on.
           if ! grep -q '/_vercel/insights/script\.js' scripts/check-dist.mjs; then
             export PUBLIC_VERCEL_WEB_ANALYTICS=0
+          fi
+          # A recovery repairs an edition that check-dist may refuse, as it refused 25 December 2026's. Only that edition's
+          # pages are wanted here, to compare with. The head, which is what gets published, passed check-dist above.
+          if [ "$RECOVERY" = true ]; then
+            echo "::notice::Building the edition as it was before its repair, without check-dist. The repaired head passed it."
+            : > scripts/check-dist.mjs
           fi
           NODE_OPTIONS="--import=$TOOLS/frozen-clock.mjs" npm run build
           node "$TOOLS/sitemap-rendered-changes.mjs" fingerprint dist "$TOOLS/base.json"
