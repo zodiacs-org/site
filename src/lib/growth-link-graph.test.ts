@@ -1,5 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import { describe, expect, it } from 'vitest';
+import { HOME_COPY, type HomeLocale } from '../components/localized/home-copy';
+import { eventsPublication } from './events/site-publication';
+import { localizePath } from './i18n';
+import { publishedLocalesForPath } from './locale-expansion/policy.mjs';
 
 const source = (path: string) => readFile(new URL(path, import.meta.url), 'utf8');
 
@@ -42,6 +46,28 @@ describe('growth link graph', () => {
     expect(eclipses).toContain('path: publishedEventById.get(publicationId)?.path ?? null');
     expect(eclipses).toContain('<tr id={e.anchorId}');
     expect(eclipses).toContain('{e.path ? <a href={e.path}>{fmtDay(e.at)}</a> : fmtDay(e.at)}');
+  });
+
+  it('keeps each translated full Moon page three clicks from the homepage after its day', async () => {
+    // Once the Moon is past, the daily pages stop linking it. What is left is the homepage, the home in that language,
+    // its full Moon calendar, and the row that opens the page.
+    const translated = eventsPublication.pages
+      .filter((page) => page.path.startsWith('/full-moon/'))
+      .flatMap((page) => publishedLocalesForPath(page.path).map((locale) => [locale as HomeLocale, page.path] as const));
+    expect(translated.length).toBeGreaterThan(0);
+    for (const [locale, path] of translated) {
+      expect(localizePath(locale, '/full-moon-calendar/'), locale).toBe(`/${locale}/full-moon-calendar/`);
+      expect(HOME_COPY[locale].tools.extra.map((item) => item.path), locale).toContain('/full-moon-calendar/');
+      expect(localizePath(locale, path), locale).toBe(`/${locale}${path}`);
+    }
+
+    const [home, calendar] = await Promise.all([
+      source('../components/localized/LocalizedHome.astro'),
+      source('../components/sky/LocalizedFullMoonCalendarPage.astro'),
+    ]);
+    expect(home).toContain('  ...c.tools.extra,\n].map((item) => ({ ...item, ...route(item.path) }));');
+    expect(calendar).toContain('path: eventPath ? localizePath(locale, eventPath) : null');
+    expect(calendar).toContain('? <a href={f.path}>{fmtDay(f.at)}</a>');
   });
 
   it('links chart-story and deep-read Moon placements into the library', async () => {
