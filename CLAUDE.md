@@ -963,9 +963,9 @@ Site Check's Build & Check, "Today's edition is on main (merge gate)", reads
 main's `daily.json` as main is when the step runs and runs the daily gate on it
 with `--strict`, so it fails while that edition is a day old. Build & Check is
 a required check, so while it is red GitHub refuses the merge and auto-merge
-waits. One pull request passes it meanwhile: one whose own commit carries
-today's edition, because merging it is what puts the edition on main (Dias,
-2026-12-25). That is the way in for an edition main cannot build, which has to
+waits. One pull request passes it meanwhile: one whose own head carries
+today's edition (never one whose base alone does), because merging it is what
+puts the edition on main (Dias, 2026-12-25). That is the way in for an edition main cannot build, which has to
 land together with its repair, as #1326 and #1394 did before the step existed;
 such a pull request still needs his yes, a green run of everything else and an
 independent review. The step is skipped on pushes, dispatched runs and
