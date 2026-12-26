@@ -31,17 +31,23 @@ try{
   assert.equal(await page.locator('.cg-examples article').count(),4,'Four cards');
   assert.equal(await page.locator('.cg-starters blockquote').count(),3,'Three starters');
   assert.equal(await page.locator('#ask').count(),1);assert.equal(await page.locator('#connect').count(),1);
-  // The listing opens in a new tab from the hero button and the first step, and nowhere else.
+  // The listing opens in a new tab from the hero, the annual preview and the first step.
   assert.equal(await page.locator(`.cg-hero a.btn[href="${listing}"][target="_blank"][rel~="noopener"]`).count(),1,'Hero listing button');
   assert.equal(await page.locator(`.cg-hero a.btn[href="${listing}"]`).getAttribute('aria-label'),'Open Zodiacs in ChatGPT, opens chatgpt.com in a new tab');
   assert.equal(await page.locator(`#connect a[href="${listing}"][target="_blank"][rel~="noopener"]`).count(),1,'Connect listing link');
-  assert.equal(await page.locator(`a[href="${listing}"]`).count(),2,'Two listing links');
+  assert.equal(await page.locator(`a[href="${listing}"]`).count(),3,'Three listing links');
   assert.deepEqual(offsite,[],'Nothing is loaded from chatgpt.com');
+  const hit = el => {
+   const r=el.getBoundingClientRect();
+   return [.05,.5,.95].every(f=>el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height*f)));
+  };
+  if(width===320)assert.ok(await page.locator('.cg-actions .btn').evaluate(hit),'Hero CTA clear of fixed navigation');
+  assert.equal(await page.locator(`#year-2027 a[href="${listing}"][target="_blank"][rel~="noopener"]`).count(),1);
   // The hero picture loads first; every other picture waits until it is near.
   const hero=page.locator('.cg-hero__image img');
   assert.equal(await hero.getAttribute('loading'),'eager');assert.equal(await hero.getAttribute('fetchpriority'),'high');
-  assert.deepEqual(await page.locator('.cg-page img:not(.cg-hero__image img)').evaluateAll(images=>images.map(image=>image.getAttribute('loading'))),['lazy','lazy','lazy','lazy']);
-  for(const img of await page.locator('.cg-page img').all()){
+  assert.deepEqual(await page.locator('.cg-examples img').evaluateAll(images=>images.map(image=>image.getAttribute('loading'))),['lazy','lazy','lazy','lazy']);
+  for(const img of await page.locator('.cg-hero img, .cg-examples img').all()){
    await img.scrollIntoViewIfNeeded();await img.evaluate(async image=>{if(!image.complete)await image.decode();});
    const seen=await img.evaluate(image=>({src:image.getAttribute('src'),width:Number(image.getAttribute('width')),height:Number(image.getAttribute('height')),naturalWidth:image.naturalWidth,naturalHeight:image.naturalHeight,alt:image.alt}));
    assert.ok(seen.src.startsWith('/assets/ai/showcase/20261211/'),seen.src);
@@ -49,6 +55,22 @@ try{
    assert.deepEqual({width:seen.width,height:seen.height},size,seen.src+' reserves its size');
    assert.deepEqual({width:seen.naturalWidth,height:seen.naturalHeight},size,seen.src+' decoded at its size');
    assert.ok(seen.alt.length>40&&!DASHES.test(seen.alt),seen.src+' alt');
+  }
+  const choices=page.locator('[data-year-sign]');
+  assert.equal(await choices.count(),12);
+  for(const link of await choices.all()){
+   const slug=await link.getAttribute('data-year-sign');
+   const name=(await link.textContent()).trim();
+   assert.equal(await link.getAttribute('href'),'/horoscopes/'+slug+'/2027/');
+   await link.click();
+   const card=page.locator('#year-'+slug);
+   assert.ok(await card.isVisible());
+   assert.match(await card.locator('time').getAttribute('datetime'),/^2027-/);
+   if(width===320)assert.ok(await page.locator('#year-2027 .btn').evaluate(hit),'Annual CTA clear of fixed navigation');
+   await card.locator('[data-copy-prompt]').click();
+   assert.equal(await page.evaluate(()=>navigator.clipboard.readText()),'Use Zodiacs to show my '+name+' horoscope for January through December 2027. Which dates stand out?');
+   await card.locator('[data-reset]').click();
+   assert.ok(await link.evaluate(el=>el===document.activeElement));
   }
   // Seven prompts copy exactly their words, and the server address copies itself.
   for(const name of ['Copy the sky fact prompt','Copy the chart twins prompt','Copy the two charts prompt','Copy the year ahead prompt','Copy starter 1','Copy starter 2','Copy starter 3']){
@@ -75,7 +97,7 @@ try{
   const cls=await page.evaluate(()=>window.__appsCLS);await writeFile(out+'/shifts-'+width+'x'+height+(slowFonts?'-slow-fonts':'')+'.json',JSON.stringify(await page.evaluate(()=>window.__appsShifts),null,2));assert.equal(cls,0,label+' CLS exactly zero');
   await page.evaluate(()=>window.scrollTo(0,0));await page.screenshot({path:out+'/chatgpt-'+width+'x'+height+(slowFonts?'-slow-fonts':'')+'.png',fullPage:true});
   assert.deepEqual(errors,[],label+' no browser errors');
-  checks.push({width,height,cls,overflow:false,headlineRight:Math.max(...lines.map(line=>Math.round(line.right))),imagesDecoded:true,copyPrompts:7,copyEndpoint:true,listingLinks:2,ownedLinks200:links.length,reducedMotion:motion==='reduce',slowFonts,errors});
+  checks.push({width,height,cls,overflow:false,headlineRight:Math.max(...lines.map(line=>Math.round(line.right))),imagesDecoded:true,copyPrompts:19,copyEndpoint:true,listingLinks:3,ownedLinks200:links.length,reducedMotion:motion==='reduce',slowFonts,errors});
   await context.close();
  }
  // The first screen at 1280 x 800, as a reviewer sees it before scrolling.

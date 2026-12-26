@@ -1,6 +1,7 @@
 ---
 // Zodiacs in ChatGPT (ZOD-446): the live app's own landing page. Its pictures are captures of the real panels
 // (tests/apps-chatgpt-showcase-capture.ts); the words beside each are read off its card.
+import ChatGPTYearPreview from '../../../components/ChatGPTYearPreview.astro';
 import Base from '../../../layouts/Base.astro';
 import captures from '../../../data/apps-chatgpt-showcase-images.json';
 import { artPageCard, artPageCardAlt } from '../../../lib/og-art-cards.mjs';
@@ -44,7 +45,7 @@ const faq = [
   { q: 'What about Claude?', a: 'The Claude directory listing is awaiting Anthropic’s review. If your Claude account offers custom connectors, you can add the public server now; the steps are on the Claude page.' },
 ];
 const title = 'Zodiacs for ChatGPT: Astrology, Calculated | Zodiacs.org';
-const description = 'Zodiacs is live in ChatGPT. Ask if Mercury is retrograde, who shares your signs or how two charts compare. Calculated on demand, no account needed.';
+const description = 'Zodiacs is live in ChatGPT. Ask if Mercury is retrograde, who shares your signs or how two charts compare. No Zodiacs account needed.';
 const url = 'https://zodiacs.org/apps/chatgpt/';
 const jsonLd = [
   { '@type': 'WebPage', '@id': `${url}#webpage`, url, name: 'Zodiacs for ChatGPT', description, isPartOf: { '@id': 'https://zodiacs.org/#site' }, inLanguage: 'en' },
@@ -66,9 +67,10 @@ const jsonLd = [
       <div class="cg-hero__copy">
         <p class="kicker">Zodiacs in ChatGPT</p>
         <h1><span>Ask in ChatGPT.</span> <span>Get the sky</span> <em>calculated.</em></h1>
-        <p class="cg-lede">Ask about today’s sky, your birth chart, or two charts side by side. Zodiacs calculates planetary positions for the moment you ask, returns a reading or card you can check, and stores none of your birth details. No account needed.</p>
+        <p class="cg-lede">Explore your birth chart or compare two charts. No Zodiacs account needed. ChatGPT may ask you to sign in.</p>
         <div class="cg-actions">
           <a class="btn btn--primary btn--lg" href={listing} target="_blank" rel="noopener" aria-label="Open Zodiacs in ChatGPT, opens chatgpt.com in a new tab">Open Zodiacs in ChatGPT <span class="orb" aria-hidden="true">↗</span></a>
+          <a class="textlink" href="#year-2027">Your 2027 sky <span class="arr" aria-hidden="true">→</span></a>
           <a class="textlink" href="#ask">See what to ask <span class="arr" aria-hidden="true">→</span></a>
         </div>
         <p class="cg-hero__note">Opens the Zodiacs listing on chatgpt.com, published by Zodiacs LLC. What ChatGPT shows depends on your plan and region.</p>
@@ -79,6 +81,7 @@ const jsonLd = [
         <figcaption class="cg-hero__caption"><span>{heroCaption}</span><a href={assetRoot + 'sky-fact-mercury.webp'} target="_blank" rel="noopener">{heroLinkLabel} <span aria-hidden="true">↗</span></a></figcaption>
       </figure>
     </header>
+    <ChatGPTYearPreview listing={listing} />
 
     <section class="cg-facts kwrap" aria-label="Zodiacs in ChatGPT at a glance">
       <dl>
@@ -165,15 +168,17 @@ const jsonLd = [
   </div>
 </Base>
 <script>
-  const status = document.querySelector<HTMLElement>('.cg-copy-status');
+  const pageStatus = document.querySelector<HTMLElement>('.cg-copy-status');
   document.querySelectorAll<HTMLButtonElement>('[data-copy-prompt]').forEach((button) => {
     button.addEventListener('click', async () => {
       const source = document.getElementById(button.dataset.copyPrompt ?? '');
       if (!source) return;
+      const status = button.parentElement?.querySelector('.year-status') ?? pageStatus;
       try {
         await navigator.clipboard.writeText(source.textContent?.trim() ?? '');
-        if (status) status.textContent = button.dataset.copyPrompt === 'chatgpt-server-address' ? 'Server address copied.' : 'Prompt copied. Paste it into a conversation with Zodiacs enabled.';
+        if (status) status.textContent = status !== pageStatus ? 'Copied. Paste in ChatGPT.' : button.dataset.copyPrompt === 'chatgpt-server-address' ? 'Server address copied.' : 'Prompt copied. Paste it into a conversation with Zodiacs enabled.';
       } catch {
+        if (button.closest('[hidden]')) return;
         const range = document.createRange();
         range.selectNodeContents(source);
         const selection = window.getSelection();
@@ -296,7 +301,8 @@ const jsonLd = [
     .cg-hero h1 > * { white-space: normal; }
     .cg-lede { font-size: 1rem; }
     .cg-actions { flex-direction: column; align-items: stretch; gap: 22px; margin-top: 24px; }
-    .cg-actions .btn { width: 100%; }
+    .cg-actions .btn { width: 100%; padding-inline: 18px; }
+    @media (max-height: 640px) { .cg-hero { padding-top: 8px; } .cg-actions { margin-top: 12px; } }
     .cg-actions > .textlink { align-self: flex-start; }
     .cg-hero__image, .cg-hero__caption { max-width: 430px; }
     .cg-facts dl { grid-template-columns: 1fr 1fr; gap: 18px 24px; }

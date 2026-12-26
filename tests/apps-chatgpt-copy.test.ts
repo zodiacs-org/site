@@ -95,7 +95,7 @@ describe('/apps/chatgpt/ copy', () => {
   });
 
   it('says what Zodiacs adds to a general chat reply, with no claim about what ChatGPT lacks', () => {
-    expect(page).toContain('<p class="cg-lede">Ask about today’s sky, your birth chart, or two charts side by side. Zodiacs calculates planetary positions for the moment you ask, returns a reading or card you can check, and stores none of your birth details. No account needed.</p>');
+    expect(page).toContain('<p class="cg-lede">Explore your birth chart or compare two charts. No Zodiacs account needed. ChatGPT may ask you to sign in.</p>');
     expect(page).toContain('<p class="kicker">Why add it</p><h2 id="contrast-title">Calculated on demand,<br /> not summarized.</h2><p>ChatGPT writes the conversation; Zodiacs supplies the astronomical calculation behind it, with the exact numbers and method one tap away.</p>');
     expect(page).toContain('<span>You ask</span><span>A general chat reply</span><span>With Zodiacs</span>');
     const rows = [
@@ -107,7 +107,7 @@ describe('/apps/chatgpt/ copy', () => {
     expect(page).toContain('<dt>How was that calculated?</dt><dd><p class="cg-contrast__who">A general chat reply</p><p>No calculation record to verify.</p></dd><dd><p class="cg-contrast__who">With Zodiacs</p><p>Positions come from JPL’s DE440 ephemeris through @zodiacs/engine, with the <a href="/methodology/">methodology page</a> one tap away and a receipt in the sky fact card’s fold.</p></dd>');
     expect(count(page, 'A general chat reply')).toBe(3);
     expect(page).not.toMatch(/from memory|remembers|recalled|no clock/iu);
-    expect(page).toContain("const description = 'Zodiacs is live in ChatGPT. Ask if Mercury is retrograde, who shares your signs or how two charts compare. Calculated on demand, no account needed.';");
+    expect(page).toContain("const description = 'Zodiacs is live in ChatGPT. Ask if Mercury is retrograde, who shares your signs or how two charts compare. No Zodiacs account needed.';");
   });
 
   it('keeps the voice rules and the consumer boundary', () => {
