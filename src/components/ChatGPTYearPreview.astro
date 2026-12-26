@@ -1,0 +1,105 @@
+---
+import { yearMomentAt, yearMomentCardCopy } from '../lib/year-moment-2027.mjs';
+
+interface Props { listing: string }
+const { listing } = Astro.props;
+const questions = {
+  aries: 'What would you start if you gave yourself a full year to learn it?',
+  taurus: 'What change would make home feel more like your own?',
+  gemini: 'Which family ritual would you like to bring back?',
+  cancer: 'What would you like colleagues to come to you for?',
+  leo: 'What part of yourself are you ready to show more often?',
+  virgo: 'Which first step have you been waiting to feel ready for?',
+  libra: 'Which agreement deserves a fresh conversation?',
+  scorpio: 'What work would you like to be known for?',
+  sagittarius: 'What would make a new role worth taking?',
+  capricorn: 'Which responsibility at home could you share?',
+  aquarius: 'What would you try if nobody knew your old routine?',
+  pisces: 'What would you like to build with someone else?',
+};
+const signs = Object.entries(questions).map(([slug, question]) => ({
+  slug, question, at: yearMomentAt(slug), ...yearMomentCardCopy(slug),
+}));
+---
+<section id="year-2027" aria-labelledby="year-heading">
+  <h2 id="year-heading">Your 2027 in the sky</h2>
+  <div id="year-picker">
+    <p>Choose your Sun sign. No birth details needed.</p>
+    <div class="year-grid">
+      {signs.map(({slug, name}) => (
+        <a href={`/horoscopes/${slug}/2027/`} data-year-sign={slug}>
+          <img src={`/assets/zodiac-icons/128/${slug}.webp`} alt="" width="128" height="128" loading="lazy" />
+          {name}
+        </a>
+      ))}
+    </div>
+
+  </div>
+  {signs.map(({slug, name, at, date, line, question}) => (
+    <div id={`year-${slug}`} hidden>
+      <h3 tabindex="-1">{name} in 2027</h3>
+      <time datetime={at}>{date}, 2027 at {at.slice(11, 16)} UTC</time>
+      <p>{line}</p>
+      <p class="reflection">{question}</p>
+      <p id={`question-${slug}`}>Use Zodiacs to show my {name} horoscope for January through December 2027. Which dates stand out?</p>
+      <button type="button" data-copy-prompt={`question-${slug}`}>Copy question</button>
+      <p class="year-status" role="status"></p>
+      <button type="button" data-reset>Choose another sign</button>
+    </div>
+  ))}
+  <a class="btn btn--primary" href={listing} target="_blank" rel="noopener noreferrer">Open Zodiacs in ChatGPT ↗</a>
+  <p>Sign in to ChatGPT if asked. Choose Connect if needed, then ask your question in a chat with Zodiacs.</p>
+</section>
+<script>
+  const picker = document.getElementById('year-picker');
+  const section = document.getElementById('year-2027');
+  if (picker && section) {
+    picker.querySelectorAll<HTMLAnchorElement>('[data-year-sign]').forEach((link) => {
+      const card = document.getElementById('year-' + link.dataset.yearSign);
+      if (!card) return;
+      link.addEventListener('click', (event) => {
+        if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+        event.preventDefault();
+        picker.hidden = true;
+        card.hidden = false;
+        card.querySelector('h3')?.focus({ preventScroll: true });
+        section.scrollIntoView({ behavior: 'instant' });
+      });
+      card.querySelector('[data-reset]')?.addEventListener('click', () => {
+        card.hidden = true;
+        picker.hidden = false;
+        const status = card.querySelector('[role="status"]');
+        if (status) status.textContent = '';
+        link.focus({ preventScroll: true });
+        section.scrollIntoView({ behavior: 'instant' });
+      });
+    });
+  }
+</script>
+<style>
+  #year-2027 { max-width: 32rem; margin: auto; text-align: center; padding: 18px 18px 32px; scroll-margin-top: 68px; }
+  #year-2027 [hidden] { display: none; }
+  h2, h3, .reflection { font: 400 clamp(2rem, 5vw, 2.75rem)/1.1 var(--font-serif); }
+  h3, .reflection { color: var(--cg-lilac); font-size: 1.55rem; margin-top: 12px; }
+  h2, h3 { margin: 0; }
+  #year-2027:has(#year-picker[hidden]) h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .year-grid a { text-decoration: none; }
+  time { display: block; margin-top: 10px; }
+  p { margin: 10px auto; color: var(--ink-2); font-size: .9375rem; line-height: 1.45; }
+  .year-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+  .year-grid a { padding: 8px 0; border: 1px solid var(--hair-2); border-radius: 14px; overflow-wrap: anywhere; }
+  .year-grid a:hover { border-color: var(--cg-lilac); }
+  img { display: block; width: clamp(36px, 6vh, 58px); height: auto; margin: 0 auto 4px; }
+  button { background: none; color: var(--ink-1); cursor: pointer; border: none; font: inherit; text-decoration: underline; min-height: 44px; }
+  .btn { margin-top: 8px; display: flex; justify-content: center; padding: 12px; min-height: 48px; height: auto; white-space: normal; }
+  @media (max-width: 400px) { .year-grid a { font-size: .875rem; } }
+  @media (max-height: 700px) {
+    #year-2027 { padding-top: 2px; scroll-margin-top: 58px; }
+    h2 { font-size: 1.75rem; }
+    .year-grid { margin-bottom: 10px; }
+    .year-grid a { padding: 4px 0; }
+    img { width: 27px; }
+    p { margin: 6px auto; font-size: .875rem; }
+    .reflection { font-size: 1.25rem; }
+  }
+</style>
