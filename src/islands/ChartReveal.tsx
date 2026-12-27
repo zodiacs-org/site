@@ -19,8 +19,8 @@
  * other levels the reader's code is fetched when its button is pressed. It
  * opens in a dialog over the page.
  *
- * Privacy: this part of the page shows no sign picture, and the reader asks
- * for all twelve whichever chart is shown. The reader keeps its answers in
+ * Privacy: this part of the page asks for no sign picture of its own, and the
+ * reader asks for all twelve whichever chart is shown. The reader keeps its answers in
  * memory until the chart changes or the page is left; nothing is stored or sent.
  */
 import type { EntityRef } from '../lib/scene/types';
@@ -94,7 +94,7 @@ export function wheelReading(selection: EntityRef | null, describe: (ref: Entity
 
 /** Whether the page reads for a beginner. Pages without levels (docs/LEVELS.md) never do. */
 function useBeginner() {
-  const now = () => document.documentElement.getAttribute('data-level') === 'beginner';
+  const now = () => globalThis.document?.documentElement.getAttribute('data-level') === 'beginner';
   const [beginner, setBeginner] = useState(now);
   useEffect(() => {
     const sync = () => setBeginner(now());

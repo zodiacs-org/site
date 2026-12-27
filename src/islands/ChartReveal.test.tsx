@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { h } from 'preact';
 import render from 'preact-render-to-string';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { computeChart } from '../lib/engine/full';
 import { bigThree } from '../lib/interpretations';
 import { signForLongitude, signName } from '../lib/signs';
@@ -60,6 +60,36 @@ describe('ChartReveal', () => {
     expect(css.slice(css.indexOf('@media screen and (width >= 920px)'), css.indexOf('@media (width < 920px)'))).toContain('.chart-glance, .chart-glance__tools { display: none; }');
     expect(calculator).toContain('const readerOffered = Boolean(reveal && readBigThree);');
     expect(calculator).toContain('placement={phoneWidth && readerOffered ? mobilePlacement : undefined}');
+  });
+
+  describe('for a beginner', () => {
+    afterEach(() => vi.unstubAllGlobals());
+    const beginner = (chart: Chart, extra: Partial<ChartRevealProps> = {}) => {
+      vi.stubGlobal('document', { documentElement: { getAttribute: (name: string) => (name === 'data-level' ? 'beginner' : null) } });
+      return html(chart, extra);
+    };
+    const views = (markup: string) => [...markup.matchAll(/aria-pressed="(\w+)" data-chart-view="(\w+)"/gu)].map(([, on, view]) => `${view} ${on}`);
+
+    it('opens on the whole chart in plain words, with the full wheel one tap away', () => {
+      const markup = beginner(timed);
+      expect(markup).toContain('data-chart-shows="plain"');
+      expect(views(markup)).toEqual(['plain true', 'wheel false']);
+      // Before the ways into the reader, and in a box of its own size, so nothing moves when the wheel comes.
+      expect(markup.indexOf('data-chart-plain')).toBeLessThan(markup.indexOf('data-chart-words-open'));
+      expect(css).toMatch(/\.chart-plain__wheel \{[^}]*aspect-ratio: 1;/u);
+      expect(markup).toContain('data-chart-full-wheel');
+      expect(markup).not.toContain('chart-invite__preview');
+      expect(css).toContain('.calc__result:has([data-chart-shows=plain]) .xplr__stage { display: none; }');
+    });
+
+    it('opens on the full wheel for a reader who came for something on it', () => {
+      for (const extra of [{ fullReading: true }, { wheelInUse: true }]) expect(views(beginner(timed, extra))).toEqual(['plain false', 'wheel true']);
+      expect(calculator).toContain("wheelInUse={Boolean(selection) || tourOpen || lens !== 'natal' || depthOpen}");
+    });
+
+    it('changes nothing at the other levels, or on a page without levels', () => {
+      expect(html(timed)).not.toMatch(/data-chart-shows|data-chart-view|data-chart-plain/u);
+    });
   });
 
   it('starts with the full reading open only for a reader who came for something in it', () => {
