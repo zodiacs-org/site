@@ -58,6 +58,7 @@ const lit = signIndex(lons[today]);
   row.addEventListener('pointermove', () => { looking = matchMedia('(min-width: 919.51px)').matches; }, { passive: true });
   row.addEventListener('pointerleave', settle);
   row.addEventListener('click', ({ target }) => { if ((target as Element).closest('[role="tab"]')) settle(); });
+  for (const button of opening.querySelectorAll('[data-moon-turn]')) button.addEventListener('click', settle);
   row.addEventListener('pointerup', (event) => { if ((event as PointerEvent).pointerType !== 'mouse') settle(); });
   // Only a key that turns the days, which the row then keeps from the browser.
   row.addEventListener('keydown', (event) => requestAnimationFrame(() => { if (event.defaultPrevented) settle(); }));

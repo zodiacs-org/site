@@ -51,6 +51,7 @@ export const CHART_REVEAL_CSS = `
 /* The chart and its buttons first, on one screen, whatever the chart has to note. The notes come right after them. */
 [data-chart-shows] :is(.chart-views, .chart-plain, .chart-glance),
 .calc__result:has([data-chart-shows=wheel]) > .calc__wheel { order: -1; }
+.calc__result:has([data-chart-shows]) > .notice { overflow-anchor: none; }
 .chart-plain p { margin-top: 4px; font-size: .875rem; }
 [data-chart-shows=wheel] .chart-plain,
 [data-chart-shows=plain] :is(.chart-glance__choices,.chart-glance__reading),

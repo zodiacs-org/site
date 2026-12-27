@@ -99,7 +99,15 @@ export function createChartWords({ chart, subject, young, onProgress, onAddTime,
     if (!place?.isConnected) return;
     place.append(stage);
     reader.inPage();
+    fitted = place.clientWidth;
   }
+  /** The width of the page's place that the chart was last fitted to; none while that place is not shown. */
+  let fitted = 0;
+  const fit = () => {
+    if (dialog.open || !place || stage.parentElement !== place) return;
+    fitted = place.clientWidth;
+    reader.resized();
+  };
   dialog.addEventListener('cancel', (event) => {
     if (reader.back()) event.preventDefault();
     else leave(); // Now, not in the close event that comes a moment later, or the page would show an empty place.
@@ -115,7 +123,13 @@ export function createChartWords({ chart, subject, young, onProgress, onAddTime,
     const ways = trigger?.closest('[data-chart-reveal]')?.querySelectorAll<HTMLElement>('[aria-haspopup="dialog"]') ?? [];
     [trigger, ...ways].find((button) => button?.getClientRects().length)?.focus({ preventScroll: true });
   });
-  const watch = new ResizeObserver(() => { if (dialog.open || stage.parentElement === place) reader.resized(); });
+  // In the page a new size waits for the next frame: a chart fitted while sizes are still being reported makes Safari log an
+  // error about it. One that was out of view is fitted at once, so that it is never seen at a wrong size.
+  const watch = new ResizeObserver(() => {
+    if (dialog.open) reader.resized();
+    else if (!fitted) fit();
+    else if (place && place.clientWidth !== fitted) requestAnimationFrame(fit);
+  });
   watch.observe(dialog);
 
   return {
