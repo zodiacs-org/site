@@ -45,8 +45,10 @@ const YOUNG_TOPICS: Readonly<Record<number, string>> = { 7: 'other people', 8: '
 /** A day of the row under the Moon (src/components/TodayMoon.astro). */
 interface MoonDay {
   date: string;
-  /** Where the Moon stands at noon UTC. */
+  /** Where the Moon stands at noon UTC, or at the moment it is new or full. */
   lon: number;
+  /** That moment, on the two days that have one, and what the Moon is then. */
+  exact: { at: string; name: string } | null;
   /** The day's event, when it has one besides the Moon's own way through the signs. */
   event: string | null;
 }
@@ -59,7 +61,9 @@ function pageDays(): MoonDay[] {
   return [...opening?.querySelectorAll<HTMLElement>('[role="tab"]') ?? []].map((tab, index) => ({
     date: tab.dataset.date!,
     lon: lons[index] % 360,
-    event: tab.classList.contains('is-marked') ? words[index][3] : null,
+    exact: words[index][6] ? { at: words[index][6], name: words[index][1] } : null,
+    // A new or full Moon's day is titled by its sign, which the reading names itself.
+    event: !tab.classList.contains('is-marked') ? null : words[index][3].startsWith('Moon in ') ? words[index][1] : words[index][3],
   }));
 }
 const pageDate = () => document.querySelector<HTMLElement>('[data-today-moon] [aria-selected="true"]')?.dataset.date;
@@ -152,6 +156,8 @@ export default function FocusDeck({ days, chartName, natal, places, placements, 
   const topic = place === null ? '' : (places.young && YOUNG_TOPICS[place]) || DIAL_TOPICS[place];
   const was = date === days[0].date ? 'is' : date < days[0].date ? 'was' : 'will be';
   const long = { month: 'long', day: 'numeric' } as const;
+  // A chart saved under its birth date is not called by it here.
+  const called = chartName && chartName !== 'My chart' && !/\b(?:1[6-9]|20)\d\d\b/u.test(chartName) ? chartName : null;
   // The question is written for the edition's day and the four after it. A later day says when its own comes.
   const opensOn = new Date(Date.parse(`${date}T12:00:00Z`) - (days.length - 1) * 86_400_000).toISOString().slice(0, 10);
 
@@ -170,8 +176,8 @@ export default function FocusDeck({ days, chartName, natal, places, placements, 
           </span>
         ))}
         <div class="focus-date">
-          {chartName && chartName !== 'My chart'
-            ? <h3 title={chartName}>For {chartName}</h3>
+          {called
+            ? <h3 title={called}>For {called}</h3>
             : <span>Your chart</span>}
           <time dateTime={date}>{label(date, { month: 'short', day: 'numeric' })}</time>
         </div>
@@ -201,11 +207,11 @@ export default function FocusDeck({ days, chartName, natal, places, placements, 
             <summary>Why this?</summary>
             {moon && sign !== null && (
               <p>
-                At noon UTC on {label(date, long)} the Moon {was} at {Math.floor(moon.lon % 30)}° {SIGNS[sign].name}, the sign that is lit in the ring.{' '}
+                {moon.exact ? `At ${moon.exact.at.slice(11, 16)} UTC on ${label(date, long)}, the moment of the ${moon.exact.name.toLowerCase()},` : `At noon UTC on ${label(date, long)}`} the Moon {was} at {Math.floor(moon.lon % 30)}° {SIGNS[sign].name}, the sign that is lit in the ring.{' '}
                 {place !== null && places.rising !== null
                   ? `Your rising sign is ${SIGNS[places.rising].name}, so ${SIGNS[sign].name} is the ${ORDINALS[place]} place in your chart, counted by whole signs. Astrology links it to ${topic === 'you' ? 'you, and how you come across' : topic}.`
                   : 'Without a birth time a chart has no places, so this day has a mood and no part of life.'}{' '}
-                It has long linked {SIGNS[sign].name} with a {manner} way of doing things.
+                Astrology has long linked {SIGNS[sign].name} with {/^[aeiou]/u.test(manner) ? 'an' : 'a'} {manner} way of doing things.
               </p>
             )}
             {focus && (
@@ -239,7 +245,7 @@ export default function FocusDeck({ days, chartName, natal, places, placements, 
               </>
             )}
             <p class="focus-from">
-              Read against {chartName && chartName !== 'My chart' ? `the chart you saved as ${chartName}` : 'your chart'}. Reading confidence {places.rising === null ? 55 : 70}%. {READING_CONFIDENCE_NOTE}
+              Read against {called ? `the chart you saved as ${called}` : 'your chart'}. Reading confidence {places.rising === null ? 55 : 70}%. {READING_CONFIDENCE_NOTE}
             </p>
             {forecast && saveCalendar && (
               <>

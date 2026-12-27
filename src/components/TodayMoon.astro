@@ -46,9 +46,9 @@ const weekday = (date: string) => label(date).slice(0, 3);
 // The next day everyone knows by name: a Moon, an eclipse or a new season.
 const next = days.findIndex((day, index) => index > today && day.big);
 const shortDate = (date: string) => monthDay(date).replace(/^(\w{3})\w*/u, '$1');
-/** Where the Moon stands at noon UTC of each day. */
-const lons = unwound(days.map(({ date }) => ((bodyLongitude('Moon', new Date(`${date}T12:00:00.000Z`)) % 360) + 360) % 360));
-const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name, fact, title, line, sign ?? '']);
+/** Where the Moon stands at noon UTC of each day, or, new or full, when it is exact, as the day's words name its sign. */
+const lons = unwound(days.map(({ date, at }) => ((bodyLongitude('Moon', new Date(at ?? `${date}T12:00:00.000Z`)) % 360) + 360) % 360));
+const data = days.map(({ angle, name, fact, title, line, sign, at }) => [angle, name, fact, title, line, sign ?? '', ...(at ? [at] : [])]);
 ---
 <section class="moon-days" data-today-moon data-today={today} data-moon-face={faceUrl} data-moon-fine={FINE_MOON_MEDIA} aria-label="The Moon, day by day" style={`--days:${days.length}`}>
   <div class="moon-days__top">
@@ -392,7 +392,7 @@ const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name
     :global(:root:not([data-edition-state='current'])) .moon-days__on { display: none; }
 
     /* The reading of a saved chart says where the Moon is, and what the day has, so the ring takes the room of those lines. */
-    :global(:root[data-today-saved-chart]) .moon-days { --ring: clamp(200px, 100svh - var(--mobile-dock-space, 58px) - 292px, min(84vw, 340px)); }
+    :global(:root[data-today-saved-chart]) .moon-days { --ring: clamp(200px, 100svh - var(--mobile-dock-space, 58px) - 352px, min(84vw, 340px)); }
     :global(:root[data-today-saved-chart]) .moon-days :is(.moon-days__title, .moon-days__line) { display: none; }
 
     .moon-days__view { position: relative; display: grid; justify-items: center; padding-bottom: var(--row); container-type: inline-size; }

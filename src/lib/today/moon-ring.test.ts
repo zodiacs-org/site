@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chartMarks, easedApart, placeOf, ringPoint, RING, signIndex, unwound } from './moon-ring';
+import { chartMarks, placedMarks, placeOf, ringPoint, RING, signIndex, unwound } from './moon-ring';
 
 describe('the ring round Today’s Moon', () => {
   it('has 0° Aries at the left and runs against the clock, as the chart wheels do', () => {
@@ -25,19 +25,33 @@ describe('the ring round Today’s Moon', () => {
     lons.forEach((lon, day) => expect(lon % 360).toBeCloseTo(month[day], 0));
   });
 
-  it('keeps every symbol clear of the next, also over the end of the circle, and in their order', () => {
-    for (const lons of [[10, 11, 12, 200], [358, 359, 0, 1, 2], [5], [], Array.from({ length: 11 }, () => 100)]) {
-      const places = easedApart(lons);
-      expect(places).toHaveLength(lons.length);
-      const sorted = [...places].sort((a, b) => a - b);
-      sorted.forEach((lon, index) => {
-        if (sorted.length < 2) return;
-        const next = sorted[(index + 1) % sorted.length];
-        expect((((next - lon) % 360) + 360) % 360).toBeGreaterThan(10.4);
+  it('keeps every symbol in its own sign, and clear of the others, however crowded the sky', () => {
+    const crowded = [
+      [10, 11, 12, 200], [358, 359, 0, 1, 2], [29.9, 30, 30.1], [5], [], Array.from({ length: 10 }, () => 100),
+      Array.from({ length: 6 }, (_, index) => 330 + index * 5.9), Array.from({ length: 10 }, (_, index) => index * 3),
+    ];
+    // A spread of made-up skies: ten symbols, some of them close together.
+    for (let sky = 0; sky < 400; sky += 1) crowded.push(Array.from({ length: 10 }, (_, body) => (sky * 7.3 + body * body * (sky % 13)) % 360));
+    for (const lons of crowded) {
+      const marks = placedMarks(lons);
+      expect(marks).toHaveLength(lons.length);
+      marks.forEach((mark, index) => {
+        expect(signIndex(mark.lon)).toBe(signIndex(lons[index]));
+        const [x, y] = ringPoint(mark.lon, mark.radius);
+        for (const [other, { lon, radius, scale }] of marks.entries()) {
+          if (other === index) continue;
+          const [ox, oy] = ringPoint(lon, radius);
+          // A symbol is 8 units across at its full size (chartMarks).
+          expect(Math.hypot(ox - x, oy - y)).toBeGreaterThan(8 * (scale + mark.scale) / 2 - 0.6);
+        }
       });
     }
-    const [first, second, third] = easedApart([358, 359, 0]);
-    expect([first < 358, Math.round(second), third > 0]).toEqual([true, 359, true]);
+    // Alone, a symbol stands at its own degree.
+    expect(placedMarks([195])[0]).toEqual({ lon: 195, radius: RING.symbols, scale: 1 });
+  });
+
+  it('cuts the Moon’s degree off and never rounds it up to the next', () => {
+    expect(unwound([128.9964, 142.2, 1.5])).toEqual([128.99, 142.2, 361.5]);
   });
 
   it('draws the planets of a chart and leaves out its angles and nodes', () => {

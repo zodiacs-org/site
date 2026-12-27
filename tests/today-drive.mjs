@@ -1278,6 +1278,8 @@ async function drive(BASE, browser) {
     });
     check(`${viewport.width}px the Moon's looks stay on one line and nothing is wider than the phone`,
       sides.ring >= 200 && sides.wrapped.length === 0 && sides.page <= viewport.width, JSON.stringify(sides));
+    // The smallest has room for the Moon and its days; the signs' heading peeks in on every other.
+    if (viewport.height >= 640) check(`${viewport.width}px the signs start above the tab bar`, sides.reading + 40 <= sides.dock, JSON.stringify(sides));
     // With one of the longest sentences the Moon has: nothing under it moves as the days turn.
     const tall = await small.evaluate(() => {
       const line = document.querySelector('[data-moon-line]');
@@ -1291,6 +1293,27 @@ async function drive(BASE, browser) {
     });
     check(`${viewport.width}px every day's sentence keeps to its two lines`, tall.length === 0, tall.join(' | '));
     await small.close();
+  }
+
+  // With a saved chart the reading itself starts on the first screen: its headline whole, and the sentence under it begun.
+  // The ring stands turned to the rising sign from the first paint, with every symbol of the chart in its own sign.
+  for (const viewport of [{ width: 390, height: 844 }, { width: 412, height: 780 }, { width: 360, height: 640 }]) {
+    const own = await newTodayPage(browser, { viewport, isMobile: true, hasTouch: true });
+    await observeLayoutShifts(own);
+    await own.addInitScript((saved) => localStorage.setItem('zodiacs.profile.v1', JSON.stringify(saved)), profile);
+    await own.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
+    await own.locator('.today-reading--resolved .focus-note').waitFor();
+    if (OUT) await own.screenshot({ path: `${OUT}/today-own-chart-${viewport.width}.png` });
+    const first = await own.evaluate(() => {
+      const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+      return { scrollY, ring: box('.moon-ring').width, days: box('.moon-days__frame').bottom, head: box('.focus-reading h2').top, headEnds: box('.focus-reading h2').bottom,
+        sentence: box('.focus-aspect').top, dock: box('[data-mobile-dock]').top, rows: document.querySelectorAll('.focus-days').length,
+        marks: document.querySelectorAll('[data-ring-marks] > g').length, cls: globalThis.__zdxLayoutShifts.reduce((sum, value) => sum + value, 0) };
+    });
+    check(`${viewport.width}px the reading of a saved chart starts on the first screen, under the one row of days`,
+      first.scrollY === 0 && first.ring >= 200 && first.days < first.head && first.headEnds <= first.dock && first.sentence + 20 <= first.dock
+        && first.rows === 0 && first.marks > 0 && first.cls === 0, JSON.stringify(first));
+    await own.close();
   }
 
   // Printed from a computer, the page opens with its headline: the days cannot be turned on paper.

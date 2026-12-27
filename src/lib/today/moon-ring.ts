@@ -35,40 +35,47 @@ export function unwound(lons: readonly number[]): number[] {
   let turns = 0;
   return lons.map((lon, index) => {
     if (index && lon < lons[index - 1]) turns += 360;
-    return Number((lon + turns).toFixed(1));
+    // Cut off, not rounded, as the site prints degrees: 8.996° is still 8°.
+    return Math.floor((lon + turns) * 100 + 1e-6) / 100;
   });
 }
 
-/** Longitudes eased apart along the ring, so that no symbol covers another. In the order given. */
-export function easedApart(lons: readonly number[], room = 10.5): number[] {
-  const turn = (value: number) => ((value % 360) + 360) % 360;
-  const sorted = lons.map((lon, index) => ({ index, lon: turn(lon) })).sort((a, b) => a.lon - b.lon);
-  // The circle is opened at its widest gap, so no crowd is cut in two.
-  const gaps = sorted.map(({ lon }, index) => turn(lon - sorted.at(index - 1)!.lon));
-  const cut = Math.max(0, gaps.indexOf(Math.max(...gaps)));
-  const row = [...sorted.slice(cut), ...sorted.slice(0, cut)];
-  const at = row.map(({ lon }) => turn(lon - row[0].lon));
-  for (let pass = 0, moved = true; moved && pass < 240; pass += 1) {
-    moved = false;
-    for (let index = 1; index < at.length; index += 1) {
-      const short = room - (at[index] - at[index - 1]);
-      if (short < 0.01) continue;
-      at[index - 1] -= short / 2;
-      at[index] += short / 2;
-      moved = true;
+interface Mark { lon: number; radius: number; scale: number }
+
+/**
+ * Where the chart's symbols stand: as near their own degree as leaves none
+ * covering another, and never out of their own sign, because the ring says
+ * which sign and which place a symbol is in. A crowded sign holds them in two
+ * rows, and smaller. In the order given.
+ */
+export function placedMarks(lons: readonly number[]): Mark[] {
+  const out: Mark[] = [];
+  for (let sign = 0; sign < 12; sign += 1) {
+    const inside = lons.map((lon, index) => ({ index, lon: (((lon % 360) + 360) % 360) - 30 * sign }))
+      .filter(({ lon }) => lon >= 0 && lon < 30).sort((a, b) => a.lon - b.lon);
+    const rows = inside.length > 3 ? 2 : 1;
+    const room = Math.min(8.8, 30 / Math.ceil(inside.length / rows));
+    for (let row = 0; row < rows; row += 1) {
+      const line = inside.filter((_, index) => index % rows === row);
+      // Forward from the start of the sign, then back from its end.
+      const at: number[] = [];
+      line.forEach(({ lon }, index) => at.push(Math.max(lon, index ? at[index - 1] + room : room / 2)));
+      for (let index = at.length - 1, end = 30 - room / 2; index >= 0; index -= 1, end -= room) at[index] = Math.min(at[index], end);
+      line.forEach(({ index }, place) => {
+        out[index] = { lon: 30 * sign + at[place], radius: rows > 1 ? [73.4, 65][row] : RING.symbols, scale: (room / 8.8) * (rows > 1 ? 0.88 : 1) };
+      });
     }
   }
-  const out: number[] = [];
-  row.forEach(({ index }, place) => { out[index] = turn(at[place] + row[0].lon); });
   return out;
 }
 
 /** The chart's own symbols, inside the ring, as markup for its group. They stand upright however the ring has turned. */
 export function chartMarks(points: readonly { body: string; lon: number }[]): string {
   const drawn = points.filter(({ body, lon }) => PLANET_GLYPH[body] && !body.endsWith(' Node') && Number.isFinite(lon));
-  const places = easedApart(drawn.map(({ lon }) => lon));
+  const places = placedMarks(drawn.map(({ lon }) => lon));
   return drawn.map(({ body }, index) => {
-    const [x, y] = ringPoint(places[index], RING.symbols);
-    return `<g transform="translate(${x} ${y})"><g class="moon-ring__up"><g transform="scale(.42) translate(-12 -12)">${PLANET_GLYPH[body]}</g></g></g>`;
+    const { lon, radius, scale } = places[index];
+    const [x, y] = ringPoint(lon, radius);
+    return `<g transform="translate(${x} ${y})"><g class="moon-ring__up"><g transform="scale(${f(0.42 * scale)}) translate(-12 -12)">${PLANET_GLYPH[body]}</g></g></g>`;
   }).join('');
 }

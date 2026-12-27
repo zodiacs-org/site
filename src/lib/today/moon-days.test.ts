@@ -43,6 +43,14 @@ describe('the days of Today’s Moon', () => {
     expect(on('2027-02-20')).toMatchObject({ name: 'Full Moon', title: 'Eclipse of the Moon', line: 'The Moon passes through the pale edge of the Earth’s shadow.' });
   });
 
+  it('carries the moment of a new or full Moon, whose sign its title names', () => {
+    expect(on('2026-12-24').at?.slice(0, 16)).toBe('2026-12-24T01:28');
+    for (const day of year) {
+      expect(Boolean(day.at), day.date).toBe(['New Moon', 'Full Moon'].includes(day.name));
+      if (day.at) expect(day.at.slice(0, 10)).toBe(day.date);
+    }
+  });
+
   it('has words for every day of two years, short enough for a phone', () => {
     for (const day of year) {
       for (const text of [day.name, day.fact, day.title, day.line]) {

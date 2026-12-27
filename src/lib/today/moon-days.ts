@@ -35,6 +35,8 @@ export interface MoonDay {
   marked: boolean;
   /** What everyone calls it, for the few days everyone knows. */
   big?: string;
+  /** On a new or full Moon's day, the moment it is exact: its sign is named for that moment, not for noon. */
+  at?: string;
 }
 
 /** A date to look forward to, for the list on the page. */
@@ -219,6 +221,7 @@ export function moonDay(date: string, input: MoonDaysInput): MoonDay {
       : { title: `Moon in ${sign.name}`, line: `In astrology, the mood is ${MOOD[sign.slug]}.`, sign: sign.slug }),
     marked: Boolean(event),
     ...(event?.big && { big: event.big }),
+    ...(phase && { at: phase.at }),
   };
 }
 

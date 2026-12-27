@@ -10,7 +10,7 @@ import { SIGNS } from '../lib/signs';
 import { RING, ringPoint, ringSlice, signIndex } from '../lib/today/moon-ring';
 
 interface Props {
-  /** The Moon's longitude at noon UTC on each day of the row, counted on past 360. */
+  /** The Moon's longitude on each day of the row (TodayMoon.astro), counted on past 360. */
   lons: number[];
   today: number;
 }
@@ -86,20 +86,18 @@ const lit = signIndex(lons[today]);
   .moon-ring__wheel { transform: rotate(var(--today-turn, 0deg)); }
   /* Upright in its own place, however the ring has turned. */
   .moon-ring__up { transform: rotate(calc(-1 * var(--today-turn, 0deg))); }
-  .moon-ring__slice { fill: var(--sign); fill-opacity: 0.09; }
-  .moon-ring__rim { fill: none; stroke: var(--sign); stroke-width: 0.9; stroke-opacity: 0.42; }
+  .moon-ring__slice { fill: var(--sign); opacity: 0.09; }
+  .moon-ring__rim { fill: none; stroke: var(--sign); stroke-width: 0.9; opacity: 0.42; }
   .moon-ring__sign image { opacity: 0.5; }
-  .moon-ring__sign[data-on] .moon-ring__slice { fill-opacity: 0.36; }
-  .moon-ring__sign[data-on] .moon-ring__rim { stroke-opacity: 1; stroke-width: 1.5; }
+  .moon-ring__sign[data-on] .moon-ring__slice { opacity: 0.36; }
+  .moon-ring__sign[data-on] .moon-ring__rim { opacity: 1; stroke-width: 1.5; }
   .moon-ring__sign[data-on] image { opacity: 1; }
   .moon-ring__marks { fill: none; stroke: var(--ink-1); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
   .moon-ring__at { transform: rotate(calc(var(--lon) * -1deg)); }
-  .moon-ring__at path { stroke: var(--ink-0); stroke-width: 0.8; stroke-opacity: 0.7; }
+  .moon-ring__at path { stroke: var(--ink-0); stroke-width: 0.8; opacity: 0.7; }
   .moon-ring__at circle { fill: var(--ink-0); }
   @media (prefers-reduced-motion: no-preference) {
     .moon-ring__at { transition: transform 440ms cubic-bezier(0.23, 1, 0.32, 1); }
-    .moon-ring__sign :is(path, image) { transition: opacity 220ms linear, fill-opacity 220ms linear, stroke-opacity 220ms linear; }
-    .moon-ring__marks > g { animation: moon-ring-mark 440ms cubic-bezier(0.23, 1, 0.32, 1) both; }
-    @keyframes moon-ring-mark { from { opacity: 0; } }
+    .moon-ring__sign :is(path, image) { transition: opacity 220ms linear; }
   }
 </style>
