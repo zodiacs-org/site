@@ -245,7 +245,8 @@ async function inspectReturningMobile(BASE, browser, fixtureProfile, state, expe
       && await page.locator('.focus-deck .focus-note').isVisible()
       && await page.locator('.focus-deck .focus-why summary').isVisible()
       && await page.locator('.focus-days').count() === 0
-      && /^An? \w+ day for \w+\.$/u.test(await page.locator('.focus-reading h2').innerText())
+      // Without a birth time a chart has no places, so the day has a mood and no part of life.
+      && (state === 'quiet' ? /^An? \w+ day\.$/u : /^An? \w+ day for \w+\.$/u).test(await page.locator('.focus-reading h2').innerText())
       && await page.locator('.focus-why').textContent().then(text => text.includes('° from exact') === (state === 'active')),
   );
   if (OUT) await page.screenshot({ path: `${OUT}/today-returning-${scenario}-360.png`, fullPage: true });

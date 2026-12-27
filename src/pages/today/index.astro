@@ -2298,8 +2298,11 @@ const monthDay = (iso: string) => ({
 
   /* On a phone: the words alone, right under the Moon and its days. */
   @media (max-width: 919.5px) {
-    :root[data-today-saved-chart] .today-signs > .today-head,
-    :root[data-today-saved-chart] .today-card__head { display: none; }
+    :root[data-today-saved-chart] .today-signs > .today-head { display: none; }
+    /* The count of days read keeps its place at the end, off the first screen. */
+    :root[data-today-saved-chart] .today-card__core { display: flex; flex-direction: column; }
+    :root[data-today-saved-chart] .today-card__core > * { min-width: 0; }
+    :root[data-today-saved-chart] .today-card__head { position: static; order: 1; margin-top: 12px; }
     :root[data-today-saved-chart] .today-signs { padding-top: 0; }
     .today-reading--resolved, .today-returning-chart-placeholder:has(.focus-pending) { gap: 14px; }
     :root[data-today-saved-chart]:not([data-today-delay]) .focus-pending {
