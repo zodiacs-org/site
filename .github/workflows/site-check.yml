@@ -361,7 +361,7 @@ jobs:
       # can still go ahead on it. One pull request passes meanwhile: one whose
       # own head carries today's edition, because merging it is what puts the
       # edition on main. That is how an edition main cannot build lands, with
-      # its repair (2026-12-25; before this step, #1326 and #1394). It reads
+      # its repair (2026-12-27; before this step, #1326 and #1394). It reads
       # the pull request's own head, the second parent of the merge GitHub
       # tests, never the working files, and never an edition that only its base
       # carries, so a stacked pull request does not pass on it. It excuses
