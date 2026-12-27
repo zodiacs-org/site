@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import daily from '../../data/daily.json';
+import { editionMoonPhase } from '../edition-moon';
 import { computeChart } from '../engine/full';
 import { ENGINE_VERSION } from '../engine/types';
 import { transitLine } from '../transits';
@@ -42,7 +43,7 @@ describe("today's lead line", () => {
     const lead = todayLead(chart, EDITION_NOON)!;
     expect(lead.text).toBe(moon.text);
     expect(lead.text).toMatch(/^The Moon /u);
-    expect(lead).toMatchObject({ date: daily.date, phase: daily.moon.phase });
+    expect(lead).toMatchObject({ date: daily.date, phase: editionMoonPhase(daily) });
     // A timed chart's house line: the date, time and place confidence.
     expect(lead.confidence).toBe(70);
     expect(lead.confidenceLabel).toBe('Reading confidence 70%');

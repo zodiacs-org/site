@@ -618,9 +618,13 @@ describe('GitHub Actions trust boundaries', () => {
     expect(step).not.toMatch(/base_ref|GITHUB_BASE_REF/u);
     expect(step).toContain('\n        timeout-minutes: 2\n');
     expect(step).not.toMatch(/continue-on-error|working-directory|\n {8}env:/u);
-    expect(body.match(/--strict/gu)).toHaveLength(1);
+    // Twice: on main's edition, and on the one this pull request's own commit carries.
+    expect(body.match(/--strict/gu)).toHaveLength(2);
     const runStep = step.match(/\n {8}run: \|\n((?: {10}.*\n)+)/u)?.[1] ?? '';
     expect(runStep).toContain('          if node scripts/verify-daily-freshness.mjs --max-age 0 --strict --daily "$main_daily"; then\n');
+    // The pull request's own head (the tested merge's second parent), never the merge, whose edition may be its base's,
+    // and never the working file an earlier step could have written.
+    expect(runStep).toContain('          if git show HEAD^2:src/data/daily.json > "$own_daily" \\\n            && node scripts/verify-daily-freshness.mjs --max-age 0 --strict --daily "$own_daily"; then\n');
     expect(runStep).not.toContain('${{');
     expect(runStep).not.toMatch(/[\u2013\u2014]/u);
     // It needs no write scope and no secret: the workflow stays read-only.
@@ -707,6 +711,46 @@ describe('GitHub Actions trust boundaries', () => {
       const stackedLate = gate('2026-08-02T00:45:00.000Z', stacked);
       expect(stackedLate.status).toBe(1);
       expect(stackedLate.stdout).toContain("::error title=Today's edition is not on main yet::The daily edition for today, 2026-08-02 UTC, has not landed on main yet: main carries 2026-08-01.");
+      // A pull request that itself carries today's edition passes while main is
+      // late: merging it is what puts the edition on main.
+      // The checkout is the merge GitHub tests: the base first, the pull
+      // request's own head second.
+      git(work, 'fetch', '-q', 'origin', '+refs/heads/*:refs/remotes/origin/*');
+      git(work, 'tag', 'start', 'HEAD');
+      const checkOut = async (own, base = 'origin/main') => {
+        git(work, 'checkout', '-qf', '--detach', 'start');
+        await writeFile(resolve(work, 'src/data/daily.json'), JSON.stringify({ date: own }));
+        git(work, 'commit', '-qam', `own ${own}`, '--allow-empty');
+        git(work, 'tag', '-f', 'own');
+        git(work, 'checkout', '-qf', '--detach', base);
+        git(work, 'merge', '-q', '--no-ff', '-m', 'tested merge', 'own');
+      };
+      const editionAt = (ref) => JSON.parse(spawnSync('git', ['show', `${ref}:src/data/daily.json`], { cwd: work, encoding: 'utf8' }).stdout).date;
+      // Written in the working files but not committed, it does not count.
+      await checkOut('2026-08-01');
+      await writeFile(resolve(work, 'src/data/daily.json'), JSON.stringify({ date: '2026-08-02' }));
+      expect(gate('2026-08-02T00:46:00.000Z').status).toBe(1);
+      // Nor does an edition only the base carries, though the tested merge holds
+      // it: retargeted to main, this pull request would land without it.
+      await checkOut('2026-08-01', 'origin/claude/base');
+      expect([editionAt('HEAD'), editionAt('HEAD^2')]).toEqual(['2026-08-02', '2026-08-01']);
+      const borrowed = gate('2026-08-02T00:46:30.000Z', stacked);
+      expect(borrowed.status).toBe(1);
+      expect(borrowed.stdout).toContain("::error title=Today's edition is not on main yet::");
+      expect(borrowed.stdout).not.toContain('carries today');
+      await checkOut('2026-08-02');
+      const carrier = gate('2026-08-02T00:47:00.000Z');
+      expect(carrier.status, carrier.stderr).toBe(0);
+      expect(carrier.stdout).toContain("::notice title=This pull request carries today's edition::Main carries 2026-08-01, and this pull request's own head carries the edition for today, 2026-08-02 UTC.");
+      expect(carrier.stdout).not.toContain('::error');
+      // Only today's: the day after it is late as well, and tomorrow's never passes early.
+      expect(gate('2026-08-03T00:10:00.000Z').status).toBe(1);
+      await checkOut('2026-08-03');
+      const early = gate('2026-08-02T00:48:00.000Z');
+      expect(early.status).toBe(1);
+      expect(early.stdout).toContain("::error title=Today's edition is not on main yet::");
+      await checkOut('2026-08-01');
+      await writeFile(resolve(work, 'src/data/daily.json'), JSON.stringify({ date: '2026-07-30' }));
       // The edition lands on main: the same step, re-run, reads it, on the
       // stacked pull request too.
       await land('2026-08-02');

@@ -46,6 +46,7 @@ import horoscopeProgram from '../data/horoscope-program.json';
 import registryResearchPublicationData from '../data/registry-research/publication.json';
 import registryResearchPause from '../data/registry-research/pause.json';
 import { eventsPublication } from '../lib/events/site-publication';
+import { ECLIPSE_2027_08_02_ID, ECLIPSE_2027_08_02_UPDATED } from '../lib/events/eclipse-2027-08-02';
 import { EVENT_READINGS_2027_UPDATED, STYLE_GUIDE_READING_IDS } from '../lib/events/readings-2027';
 
 import { EDITORIAL_METADATA } from '../lib/editorial-metadata.mjs';
@@ -1363,6 +1364,11 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   for (const url of urls) {
     if (GUIDE_NOTE_EVENTS.has(url.loc)) url.lastmod = laterDate(url.lastmod, EVENT_GUIDE_NOTE_UPDATED);
   }
+  // The 2 August 2027 eclipse's countdown, twelve readings and map: the day the page prints as "Updated".
+  const bigEclipse = eventsPublication.pages.find(({ id }) => id === ECLIPSE_2027_08_02_ID);
+  for (const url of urls) {
+    if (url.loc === bigEclipse?.path) url.lastmod = laterDate(url.lastmod, ECLIPSE_2027_08_02_UPDATED);
+  }
   // Inline action arrows on the homes, tools hubs and chart forms, including
   // the rising profiles (the 2026-12-11 edition this change was built with).
   const CHART_ACTION_PAGES = new Set([
@@ -1484,6 +1490,14 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   ])));
   for (const url of [...urls, ...localizedUrls]) {
     if (LOCALIZED_PERIOD_LINK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-13');
+  }
+  // The Spanish, French, Italian and Portuguese homes link to the full Moon calendar, and the calendar's 24 December
+  // 2026 row opens the page in the reader's own language (2026-12-27, the daily edition it was built with).
+  const LOCALIZED_MOON_CALENDAR_LINK_PAGES = new Set(['/es', '/fr', '/it', '/pt'].flatMap((prefix) => [
+    `${prefix}/`, `${prefix}/full-moon-calendar/`,
+  ]));
+  for (const url of [...urls, ...localizedUrls]) {
+    if (LOCALIZED_MOON_CALENDAR_LINK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-27');
   }
   // The Sun's year plate on the sign guides (src/components/guide/SunYearPlate.astro), in English, Spanish, French,
   // Italian and Portuguese (the Russian guides are not listed), on the day of the daily edition it was built with.
