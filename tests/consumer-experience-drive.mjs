@@ -558,11 +558,11 @@ try { await withPreview({ port: 8784 }, async baseURL => {
         await page.setViewportSize({ width: 919, height: 890 });
         await page.goto(new URL('/today/', baseURL).href);
         await page.locator('[data-today-state="empty"]').waitFor();
-        // The signs stand one tap under the day's Moon (src/components/TodayMoon.astro).
-        await page.locator('.moon-days__read').tap();
+        // The signs stand right under the day's Moon (src/components/TodayMoon.astro).
+        await page.evaluate(() => document.getElementById('signs').scrollIntoView({ behavior: 'instant' }));
         const signsFit = () => [...document.querySelectorAll('.today-sign')].at(-1).getBoundingClientRect().bottom
           <= document.querySelector('.mobile-dock').getBoundingClientRect().top;
-        check('The last sign fits above the dock on a tablet, one tap from the Moon',
+        check('The last sign fits above the dock on a tablet, under the Moon',
           await page.waitForFunction(signsFit, undefined, { timeout: 5_000 }).then(() => true, () => false));
         await page.goto(new URL('/birth-chart/', baseURL).href);
         await calculate(page);
@@ -571,8 +571,11 @@ try { await withPreview({ port: 8784 }, async baseURL => {
         await page.setViewportSize({ width: 765, height: 890 });
         await page.locator('.chart-glance').waitFor();
         await page.locator('.mobile-dock a[href="/today/"]').click();
-        await page.locator('.focus-days button').first().waitFor();
-        check('Tablet Today keeps five days', await page.locator('.focus-days button').count() === 5);
+        await page.locator('.focus-note').waitFor();
+        const question = await page.locator('.focus-note').innerText();
+        await page.locator('.moon-days [aria-selected="true"] + [role="tab"]').click();
+        check('Tablet Today turns its reading with the one row of days',
+          await page.waitForFunction((before) => document.querySelector('.focus-note').innerText !== before, question, { timeout: 5_000 }).then(() => true, () => false));
         await fits(page, 'Tablet Today');
         await page.locator('.mobile-dock a[href="/horoscopes/"]').click();
         // The chart from the last page names the sign the dial opens on.

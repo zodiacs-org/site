@@ -1,10 +1,16 @@
-import { useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { rankTodayContacts, type TodayNatalPoint, type TodaySkyBody, type TodayContact } from '../../lib/today/contacts';
 import type { PersonalSkyWeather, SkyWeatherDay } from '../../lib/today/sky-weather';
 import { aspects, dailyFocus, timingFor, scenes, sceneUrl, solarTint } from './focus';
 import StoryShare from '../StoryShare';
 import { chartPlacements } from '../../components/PlacementList';
 import type { CardSign } from '../portrait';
+import { MANNERS, PLACES, YOUNG_PLACES } from '../../lib/chart-words/copy';
+import { birthDateUnder18 } from '../../lib/birth-date-policy';
+import { DIAL_TOPICS } from '../../lib/horoscope-dial';
+import { READING_CONFIDENCE_NOTE } from '../../lib/reading-confidence-note';
+import { SIGNS } from '../../lib/signs';
+import { chartMarks, placeOf, signIndex } from '../../lib/today/moon-ring';
 
 export function sharePlacements(chart: Parameters<typeof chartPlacements>[0]): CardSign[] {
   if (!chart.birth || !chart.summary?.bodies) return [];
@@ -27,9 +33,46 @@ export function buildOutlook(natal: TodayNatalPoint[], upcoming: SkySample[], pr
   };
 }
 
+/** What the day's sentence needs from a chart: where its places start, and whether its reader is under 18. */
+export function chartPlaces(birthDate: string | undefined, natal: readonly TodayNatalPoint[]) {
+  const rising = natal.find(({ body }) => body === 'Ascendant');
+  return { rising: rising ? signIndex(rising.lon) : null, young: birthDate ? birthDateUnder18(birthDate) : false };
+}
+
+/** Under 18 two places are read as school and other people, as the chart reader does. */
+const YOUNG_TOPICS: Readonly<Record<number, string>> = { 7: 'other people', 8: 'trust', 10: 'school and goals' };
+
+/** A day of the row under the Moon (src/components/TodayMoon.astro). */
+interface MoonDay {
+  date: string;
+  /** Where the Moon stands at noon UTC, or at the moment it is new or full. */
+  lon: number;
+  /** That moment, on the two days that have one, and what the Moon is then. */
+  exact: { at: string; name: string } | null;
+  /** The day's event, when it has one besides the Moon's own way through the signs. */
+  event: string | null;
+}
+
+/** The page's one row of days turns the reading too: the days it has, and the one it stands on. */
+function pageDays(): MoonDay[] {
+  const opening = document.querySelector<HTMLElement>('[data-today-moon]');
+  const lons = opening?.querySelector<SVGElement>('[data-moon-ring]')?.dataset.lons?.split(' ').map(Number) ?? [];
+  const words = JSON.parse(opening?.querySelector('[data-moon-days]')?.textContent ?? '[]') as string[][];
+  return [...opening?.querySelectorAll<HTMLElement>('[role="tab"]') ?? []].map((tab, index) => ({
+    date: tab.dataset.date!,
+    lon: lons[index] % 360,
+    exact: words[index][6] ? { at: words[index][6], name: words[index][1] } : null,
+    // A new or full Moon's day is titled by its sign, which the reading names itself.
+    event: !tab.classList.contains('is-marked') ? null : words[index][3].startsWith('Moon in ') ? words[index][1] : words[index][3],
+  }));
+}
+const pageDate = () => document.querySelector<HTMLElement>('[data-today-moon] [aria-selected="true"]')?.dataset.date;
+
 interface Props {
   days: (ReturnType<typeof dailyFocus> & { timing: ReturnType<typeof timingFor> })[];
   chartName?: string;
+  natal: TodayNatalPoint[];
+  places: ReturnType<typeof chartPlaces>;
   placements: CardSign[];
   notice?: string;
   weather?: PersonalSkyWeather | null;
@@ -49,27 +92,77 @@ function receipt(c: TodayContact) {
   return `${c.transiting}${motion(c.transitingRetrograde)} ${aspects[c.type][0]} your ${c.natal}${motion(c.natalRetrograde)} · ${orb}° from exact`;
 }
 
-export default function FocusDeck({ days, chartName, placements, notice, weather, saveCalendar }: Props) {
-  const [index, select] = useState(0);
+const ORDINALS = ['', 'first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth', 'ninth', 'tenth', 'eleventh', 'twelfth'];
+
+export default function FocusDeck({ days, chartName, natal, places, placements, notice, weather, saveCalendar }: Props) {
+  const moons = useMemo(pageDays, []);
+  const [date, turnTo] = useState(() => pageDate() ?? days[0].date);
   const [message, announce] = useState('');
-  const [instant, setInstant] = useState(false);
-  const { date, contact, contacts, title, line, why, reason, takeaway, timing } = days[index];
+  const whyRef = useRef<HTMLDetailsElement>(null);
+
+  // The row of days under the Moon turns this reading, and a tap on the lit sign asks for its reason.
+  useEffect(() => {
+    const turn = () => {
+      turnTo(pageDate() ?? days[0].date);
+      announce('');
+    };
+    const why = () => {
+      const details = whyRef.current;
+      if (!details) return;
+      details.open = true;
+      details.querySelector('summary')?.focus({ preventScroll: true });
+      details.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' });
+    };
+    turn();
+    window.addEventListener('zodiacs:today-day', turn);
+    window.addEventListener('zodiacs:today-why', why);
+    return () => {
+      window.removeEventListener('zodiacs:today-day', turn);
+      window.removeEventListener('zodiacs:today-why', why);
+    };
+  }, [days]);
+
+  // The ring round the Moon becomes the reader's own: turned to their rising sign, with their chart's symbols in it.
+  useEffect(() => {
+    const ring = document.querySelector<SVGElement>('[data-moon-ring]');
+    const marks = ring?.querySelector('[data-ring-marks]');
+    if (!ring || !marks) return;
+    if (places.rising !== null) ring.style.setProperty('--today-turn', `${places.rising * 30}deg`);
+    marks.innerHTML = chartMarks(natal);
+    return () => {
+      ring.style.removeProperty('--today-turn');
+      marks.innerHTML = '';
+    };
+  }, [natal, places.rising]);
+
+  const focus = days.find((day) => day.date === date);
+  const contact = focus?.contact;
+  const contacts = focus?.contacts ?? [];
+  const timing = focus?.timing;
   const subject = contact?.transiting;
-  const art = scenes[subject as keyof typeof scenes] ?? scenes.sky;
+  const art = focus ? scenes[subject as keyof typeof scenes] ?? scenes.sky : scenes.Moon;
   const others = contacts.filter(
     (c) =>
       c !== contact &&
       !(c.transiting === subject && contact?.natal.endsWith(' Node') && c.natal.endsWith(' Node')),
   );
   const forecast = weather?.days.find((d) => d.date === date);
-  const choose = (i: number, keyboard: boolean) => {
-    if (index === i) return;
-    setInstant(keyboard);
-    select(i);
-    announce('');
-  };
+
+  const moon = moons.find((day) => day.date === date);
+  const sign = moon && Number.isFinite(moon.lon) ? signIndex(moon.lon) : null;
+  const place = sign !== null && places.rising !== null ? placeOf(sign, places.rising) : null;
+  const manner = sign === null ? '' : MANNERS[sign];
+  const about = place === null ? '' : (places.young && YOUNG_PLACES[place]) || PLACES[place - 1];
+  const topic = place === null ? '' : (places.young && YOUNG_TOPICS[place]) || DIAL_TOPICS[place];
+  const was = date === days[0].date ? 'is' : date < days[0].date ? 'was' : 'will be';
+  const long = { month: 'long', day: 'numeric' } as const;
+  // A chart saved under its birth date is not called by it here.
+  const called = chartName && chartName !== 'My chart' && !/\b(?:1[6-9]|20)\d\d\b/u.test(chartName) ? chartName : null;
+  // The question is written for the edition's day and the four after it. A later day says when its own comes.
+  const opensOn = new Date(Date.parse(`${date}T12:00:00Z`) - (days.length - 1) * 86_400_000).toISOString().slice(0, 10);
+
   return (
-    <section class="focus-deck" data-instant={instant || undefined} aria-label="Your daily reading">
+    <section class="focus-deck" aria-label="Your daily reading">
       <div class="focus-hero">
         {Object.values(scenes).map((name) => (
           <span
@@ -83,82 +176,55 @@ export default function FocusDeck({ days, chartName, placements, notice, weather
           </span>
         ))}
         <div class="focus-date">
-          <div>
-            {chartName && chartName !== 'My chart'
-              ? <h3 title={chartName}>For {chartName}</h3>
-              : <span>{days.length === 5 ? 'Five-day outlook' : 'Your chart'}</span>}
-            <time dateTime={date}>{label(date, { month: 'short', day: 'numeric' })}</time>
-          </div>
-          <span class="focus-caption">{art === scenes.sky ? 'Star nursery' : subject}</span>
+          {called
+            ? <h3 title={called}>For {called}</h3>
+            : <span>Your chart</span>}
+          <time dateTime={date}>{label(date, { month: 'short', day: 'numeric' })}</time>
         </div>
       </div>
-      {days.length > 1 && (
-        <div class="focus-days" role="group" aria-label="Choose a day" style={{ '--count': days.length }}>
-          {days.map((d, i) => (
-            <button
-              type="button"
-              key={d.date}
-              aria-pressed={i === index}
-              onClick={(e) => choose(i, e.detail === 0)}
-              onKeyDown={(e) => {
-                const target = { ArrowLeft: i - 1, ArrowRight: i + 1, Home: 0, End: days.length - 1 }[e.key];
-                if (target === undefined) return;
-                e.preventDefault();
-                const n = (target + days.length) % days.length;
-                e.currentTarget.parentElement?.querySelectorAll('button')[n].focus({ preventScroll: true });
-                choose(n, true);
-              }}
-              aria-label={label(d.date, {
-                weekday: 'long',
-                month: 'long',
-                day: 'numeric',
-              })}
-            >
-              {i === 0 ? (
-                <>
-                  <span data-edition-current-only>Today</span>
-                  <span data-edition-dated-only>{label(d.date, { weekday: 'short' })}</span>
-                </>
-              ) : (
-                <span>{label(d.date, { weekday: 'short' })}</span>
-              )}
-              <b>{Number(d.date.slice(-2))}</b>
-            </button>
-          ))}
-          {timing?.ranges.map(({ start, end }, i) => (
-            <span
-              class="focus-range"
-              key={i}
-              aria-hidden="true"
-              style={{ transform: `translateX(${start * 100}%) scaleX(${end - start + 0.9})` }}
-            />
-          ))}
-        </div>
-      )}
       <div class="focus-reading">
         <div aria-live="polite" aria-atomic="true">
-          {timing && (
-            <p class="focus-duration">
-              {timing.label} <span>in this outlook</span>
-            </p>
+          {moon?.event && <p class="focus-event">{moon.event}</p>}
+          {sign === null ? (
+            <h2>{focus?.title}</h2>
+          ) : (
+            <>
+              <h2 style={`--sign:${SIGNS[sign].hue}`}>
+                {/^[aeiou]/u.test(manner) ? 'An' : 'A'} <em>{manner}</em> day{about && <> for <i>{about}</i></>}.
+              </h2>
+              <p class="focus-aspect">
+                The Moon {was} in {SIGNS[sign].name}{topic && `, the part of your chart about ${topic}`}.
+              </p>
+            </>
           )}
-          <p class="focus-aspect">{reason}</p>
-          <h2>{title}</h2>
-          <p class="focus-note">{line}</p>
+          <p class="focus-note">
+            {focus ? focus.line : date > days[0].date ? `Your question for this day opens on ${label(opensOn, long)}.` : ''}
+          </p>
         </div>
         {notice && <p class="focus-notice">{notice}</p>}
         <div class="focus-actions">
-          <details class="focus-why">
+          <details class="focus-why" ref={whyRef}>
             <summary>Why this?</summary>
-            <p>{why} The question is an interpretation.</p>
-            {contact && (
+            {moon && sign !== null && (
+              <p>
+                {moon.exact ? `At ${moon.exact.at.slice(11, 16)} UTC on ${label(date, long)}, the moment of the ${moon.exact.name.toLowerCase()},` : `At noon UTC on ${label(date, long)}`} the Moon {was} at {Math.floor(moon.lon % 30)}° {SIGNS[sign].name}, the sign that is lit in the ring.{' '}
+                {place !== null && places.rising !== null
+                  ? `Your rising sign is ${SIGNS[places.rising].name}, so ${SIGNS[sign].name} is the ${ORDINALS[place]} place in your chart, counted by whole signs. Astrology links it to ${topic === 'you' ? 'you, and how you come across' : topic}.`
+                  : 'Without a birth time a chart has no places, so this day has a mood and no part of life.'}{' '}
+                Astrology has long linked {SIGNS[sign].name} with {/^[aeiou]/u.test(manner) ? 'an' : 'a'} {manner} way of doing things.
+              </p>
+            )}
+            {focus && (
+              <p>The question has its own reason. {focus.reason} {focus.why} The question is an interpretation.</p>
+            )}
+            {focus && contact && (
               <>
                 <p>
-                  {receipt(contact)} at noon UTC on {label(date, { month: 'long', day: 'numeric' })}.
+                  {receipt(contact)} at noon UTC on {label(date, long)}.
                 </p>
                 {timing && (
                   <p>
-                    The line marks dates in this outlook when the noon UTC check falls within 3° of exact.{' '}
+                    Within 3° of exact at noon UTC: {timing.label === 'All five days' ? 'all five days from today' : timing.label}.{' '}
                     {subject === 'Moon'
                       ? 'The Moon moves quickly and may be outside that range just hours later.'
                       : 'These checks don’t give an exact start or end time.'}
@@ -178,6 +244,9 @@ export default function FocusDeck({ days, chartName, placements, notice, weather
                 </ul>
               </>
             )}
+            <p class="focus-from">
+              Read against {called ? `the chart you saved as ${called}` : 'your chart'}. Reading confidence {places.rising === null ? 55 : 70}%. {READING_CONFIDENCE_NOTE}
+            </p>
             {forecast && saveCalendar && (
               <>
                 <button
@@ -196,7 +265,7 @@ export default function FocusDeck({ days, chartName, placements, notice, weather
               </>
             )}
           </details>
-          <StoryShare key={date} story={{ date, placements, line: takeaway, approximate: Boolean(notice) }} />
+          {focus && <StoryShare key={date} story={{ date, placements, line: focus.takeaway, approximate: Boolean(notice) }} />}
         </div>
       </div>
     </section>
