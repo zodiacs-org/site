@@ -47,7 +47,10 @@ export const CHART_REVEAL_CSS = `
 .chart-views { isolation: isolate; }
 .chart-views button[aria-pressed=true] { color: var(--ink-0); }
 .chart-views button[aria-pressed=true]::before { background: rgba(198,204,218,.24); }
-.chart-plain__wheel { max-width: max(240px, 100svh - 394px); }
+.chart-plain__wheel { max-width: max(240px, 100svh - 336px); }
+/* The chart and its buttons first, on one screen, whatever the chart has to note. The notes come right after them. */
+[data-chart-shows] :is(.chart-views, .chart-plain, .chart-glance),
+.calc__result:has([data-chart-shows=wheel]) > .calc__wheel { order: -1; }
 .chart-plain p { margin-top: 4px; font-size: .875rem; }
 [data-chart-shows=wheel] .chart-plain,
 [data-chart-shows=plain] :is(.chart-glance__choices,.chart-glance__reading),

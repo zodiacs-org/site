@@ -80,6 +80,8 @@ describe('ChartReveal', () => {
       expect(markup).toContain('data-chart-full-wheel');
       expect(markup).not.toContain('chart-invite__preview');
       expect(css).toContain('.calc__result:has([data-chart-shows=plain]) .xplr__stage { display: none; }');
+      // A phone's first screen holds the chart and its button, with the chart's notes right after them.
+      expect(css).toMatch(/\[data-chart-shows\] :is\(\.chart-views, \.chart-plain, \.chart-glance\),\n[^{]+\{ order: -1; \}/u);
     });
 
     it('opens on the full wheel for a reader who came for something on it', () => {
