@@ -358,6 +358,23 @@ async function drive(BASE, browser) {
   check('a day after the outlook says when its question opens',
     deckLater.words.startsWith('Your question for this day opens on ') && deckLater.head.startsWith('A') && deckLater.beside, JSON.stringify(deckLater));
   await turnDeck(0);
+  // Under a pointer only the Moon and its ring look ahead. The reading waits for a click.
+  const ahead = new Date(Date.parse(manifest.date) + 6 * 86_400_000).toISOString().slice(0, 10);
+  const chosenDay = () => desktop.evaluate(() => [document.querySelector('.moon-days [aria-selected="true"]').dataset.date, document.querySelector('.focus-date time').dateTime]);
+  await desktop.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
+  await desktop.locator(`.moon-days [data-date="${ahead}"]`).hover();
+  await desktop.waitForFunction((wanted) => document.querySelector('.moon-days [aria-selected="true"]').dataset.date === wanted, ahead);
+  await desktop.waitForTimeout(100);
+  const looked = await chosenDay();
+  await desktop.mouse.down();
+  await desktop.mouse.up();
+  await desktop.waitForFunction((wanted) => document.querySelector('.focus-date time').dateTime === wanted, ahead);
+  await desktop.mouse.move(2, 2);
+  await desktop.waitForTimeout(100);
+  const clicked = await chosenDay();
+  check('on a wide screen the reading waits for a click while the pointer looks along the month',
+    looked[0] === ahead && looked[1] === manifest.date && clicked.every((day) => day === ahead), JSON.stringify({ looked, clicked }));
+  await turnDeck(0);
   // The ring round the Moon is the reader's own: turned to their rising sign, their planets in it, and the tapped sign says why.
   const ringOwn = await desktop.evaluate(() => {
     const ring = document.querySelector('[data-moon-ring]');
