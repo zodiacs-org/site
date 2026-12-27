@@ -186,13 +186,13 @@ export function moonDay(date: string, input: MoonDaysInput): MoonDay {
   const phase = moons.find((moon) => moon.at.slice(0, 10) === date);
   const ahead = moons.find((moon) => moon.at.slice(0, 10) > date);
   const days = ahead ? daysBetween(date, ahead.at.slice(0, 10)) : 0;
-  const coming = (what: string) => (days === 0 ? '' : ` ${what} ${days === 1 ? 'the next day' : `in ${days} days`}.`);
+  const coming = (what: string) => (days === 0 ? '' : ` ${what} ${days === 1 ? 'next day' : `in ${days} days`}.`);
 
   // The half Moon falls on the day its angle passes 90 or 270.
   const [from, to] = [0, 24].map((hour) => moonAngle(instant(date, hour)));
   const passes = (degrees: number) => from < degrees && to >= degrees;
   const growing = ahead ? ahead.type === 'full' : angle < 180;
-  const share = `${lit < 1 ? 'Less than 1%' : lit > 99 ? 'More than 99%' : `${lit}%`} lit.`;
+  const share = `${lit < 1 ? 'Under 1%' : lit > 99 ? 'Over 99%' : `${lit}%`} lit.`;
 
   const look = phase?.type === 'new'
     ? { name: 'New Moon', fact: `Dark.${coming('Full')}` }

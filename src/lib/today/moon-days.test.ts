@@ -34,7 +34,7 @@ describe('the days of Today’s Moon', () => {
     });
     expect(on('2026-12-19')).toMatchObject({ title: 'Moon in Aries', line: 'In astrology, the mood is direct, fast, unafraid to start.', sign: 'aries', marked: false });
     expect(on('2026-12-21')).toMatchObject({ title: 'Capricorn season begins', line: 'It is also the solstice: the shortest day in the north, the longest in the south.', sign: 'capricorn' });
-    expect(on('2026-12-23')).toMatchObject({ name: 'Almost full', fact: 'More than 99% lit. Full the next day.' });
+    expect(on('2026-12-23')).toMatchObject({ name: 'Almost full', fact: 'Over 99% lit. Full next day.' });
     expect(on('2026-12-24')).toMatchObject({ name: 'Full Moon', fact: 'Fully lit. Exactly full at 01:28 UTC.', title: 'Moon in Cancer', line: 'In astrology, a full Moon shows how things turned out.' });
     expect(on('2026-12-25')).toMatchObject({ name: 'Just past full', title: 'Mercury moves into Capricorn', line: 'In astrology, talk turns practical.' });
     expect(on('2027-01-07')).toMatchObject({ name: 'New Moon', fact: 'Dark. Full in 15 days.', title: 'Moon in Capricorn' });

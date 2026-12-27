@@ -123,40 +123,33 @@ async function measuredCls(page) {
 }
 
 /**
- * A phone opens on the Moon and the days around it. Its one white button
- * stands above the tab bar and brings the signs, or the day's own reading,
- * one tap away (src/components/TodayMoon.astro).
+ * A phone opens on the Moon in its ring of signs, with its one row of days
+ * under it, and the signs, or the day's own reading, start right below, above
+ * the tab bar (src/components/TodayMoon.astro). Then the reading comes to the
+ * top, as a finger would bring it.
  */
 async function moonOpening(page) {
   const opening = await page.evaluate(() => {
     const box = (selector) => document.querySelector(selector).getBoundingClientRect();
-    const read = document.querySelector('.moon-days__read');
     return {
       scrollY,
+      ring: box('.moon-ring').toJSON(),
       moon: box('.moon-days__disc').toJSON(),
       daysBottom: box('.moon-days__frame').bottom,
-      button: read.innerText.trim(),
-      buttonBottom: read.getBoundingClientRect().bottom,
+      reading: box('#signs').top,
+      buttons: [...document.querySelectorAll('.moon-days__go .btn')].filter((node) => node.checkVisibility()).length,
+      rows: [...document.querySelectorAll('[role="tablist"], .focus-days')].filter((node) => node.checkVisibility()).length,
+      lit: document.querySelectorAll('.moon-ring__sign[data-on]').length,
       dock: document.querySelector('[data-mobile-dock]')?.getBoundingClientRect().top ?? innerHeight,
-      state: document.documentElement.dataset.editionState,
     };
   });
-  await page.locator('.moon-days__read').click();
-  await page.waitForFunction(() => {
-    const top = document.querySelector('#signs').getBoundingClientRect().top;
-    const still = globalThis.__signsTop === top && scrollY > 0;
-    globalThis.__signsTop = top;
-    return still;
-  }, undefined, { polling: 120 });
+  await page.evaluate(() => document.getElementById('signs').scrollIntoView({ behavior: 'instant' }));
   return {
     ...opening,
-    // What the button has to say to a reader whose sign is known. From 00:00 UTC until the day's edition lands,
-    // the page shows the day before's, which names its own date.
-    reading: opening.state === 'current' ? 'Your reading for today'
-      : `Your ${new Intl.DateTimeFormat('en-US', { month: 'long', day: 'numeric', timeZone: 'UTC' }).format(new Date(`${manifest.date}T12:00:00Z`))} reading`,
-    opensOnTheMoon: opening.scrollY === 0 && opening.moon.top > 0 && opening.moon.width >= 140
-      && opening.moon.bottom < opening.daysBottom && opening.daysBottom < opening.buttonBottom
-      && opening.buttonBottom <= opening.dock,
+    opensOnTheMoon: opening.scrollY === 0 && opening.ring.top > 0 && opening.ring.width >= 200
+      && opening.moon.left > opening.ring.left && opening.moon.right < opening.ring.right
+      && opening.ring.bottom < opening.daysBottom && opening.daysBottom < opening.reading
+      && opening.reading + 40 <= opening.dock && opening.buttons === 0 && opening.rows === 1 && opening.lit === 1,
   };
 }
 
@@ -251,8 +244,8 @@ async function inspectReturningMobile(BASE, browser, fixtureProfile, state, expe
     await page.locator('.today-reading--resolved .today-method-details li').count() === expectedContacts
       && await page.locator('.focus-deck .focus-note').isVisible()
       && await page.locator('.focus-deck .focus-why summary').isVisible()
-      && await page.locator('.focus-days button[aria-pressed=true]').count() === 1
-      && await page.locator('.focus-days button').count() === 5
+      && await page.locator('.focus-days').count() === 0
+      && /^An? \w+ day for \w+\.$/u.test(await page.locator('.focus-reading h2').innerText())
       && await page.locator('.focus-why').textContent().then(text => text.includes('° from exact') === (state === 'active')),
   );
   if (OUT) await page.screenshot({ path: `${OUT}/today-returning-${scenario}-360.png`, fullPage: true });
@@ -316,17 +309,20 @@ async function drive(BASE, browser) {
   await desktop.context().setOffline(true);
   check('rendered brief remains available offline', await desktop.locator('.focus-deck .focus-note').isVisible());
   await desktop.context().setOffline(false);
-  // The same reading a phone shows, as one spread: the day's picture beside the five days and the words.
+  // The same reading a phone shows, as one spread: the day's picture beside the words.
   const deckState = () => desktop.evaluate(() => {
     const box = (selector) => document.querySelector(selector).getBoundingClientRect();
-    const [deck, hero, date, days, words, streak] = ['.focus-deck', '.focus-hero', '.focus-date', '.focus-days', '.focus-reading', '.today-streak'].map(box);
+    const [deck, hero, date, words, streak] = ['.focus-deck', '.focus-hero', '.focus-date', '.focus-reading', '.today-streak'].map(box);
     return {
-      beside: hero.right <= days.left && days.bottom <= words.top + 1 && Math.abs(days.left - words.left) < 1,
+      beside: hero.right <= words.left && words.bottom <= deck.bottom,
       picture: hero.height, date: [date.left - hero.left, hero.bottom - date.bottom], height: deck.height,
       visits: streak.top > words.top && streak.right < deck.right && streak.bottom < deck.bottom,
       scene: document.querySelector('.focus-scene[data-visible] img').naturalWidth,
-      day: document.querySelector('.focus-days [aria-pressed="true"]').textContent.trim(),
+      day: document.querySelector('.focus-date time').dateTime,
+      head: document.querySelector('.focus-reading h2').innerText,
+      where: document.querySelector('.focus-aspect').innerText,
       words: document.querySelector('.focus-note').textContent,
+      marks: document.querySelectorAll('[data-ring-marks] > g').length,
       wide: document.documentElement.scrollWidth > innerWidth,
     };
   });
@@ -335,10 +331,32 @@ async function drive(BASE, browser) {
   const deckOpen = await deckState();
   check('on a wide screen the chart reading is one spread, picture beside words',
     deckOpen.beside && deckOpen.visits && deckOpen.scene > 0 && !deckOpen.wide, JSON.stringify(deckOpen));
-  await desktop.locator('.focus-days button').nth(2).click();
-  const deckTurned = await deckState();
-  check('another day changes the words and keeps the spread as it was',
-    deckTurned.day !== deckOpen.day && deckTurned.height === deckOpen.height && deckTurned.beside, JSON.stringify(deckTurned));
+  // The page has one row of days, under the Moon. It turns the reading as well.
+  const turnDeck = async (days) => {
+    const date = new Date(Date.parse(manifest.date) + days * 86_400_000).toISOString().slice(0, 10);
+    await desktop.evaluate((wanted) => document.querySelector(`.moon-days [data-date="${wanted}"]`).click(), date);
+    await desktop.waitForFunction((wanted) => document.querySelector('.focus-date time').dateTime === wanted, date);
+    return deckState();
+  };
+  const deckTurned = await turnDeck(2);
+  check('a day in the Moon\'s row changes the reading and keeps the spread as it was',
+    deckTurned.day !== deckOpen.day && deckTurned.words !== deckOpen.words && deckTurned.height === deckOpen.height && deckTurned.beside
+      && deckOpen.where.startsWith('The Moon is in ') && deckTurned.where.startsWith('The Moon will be in '), JSON.stringify(deckTurned));
+  const deckLater = await turnDeck(9);
+  check('a day after the outlook says when its question opens',
+    deckLater.words.startsWith('Your question for this day opens on ') && deckLater.head.startsWith('A') && deckLater.beside, JSON.stringify(deckLater));
+  await turnDeck(0);
+  // The ring round the Moon is the reader's own: turned to their rising sign, their planets in it, and the tapped sign says why.
+  const ringOwn = await desktop.evaluate(() => {
+    const ring = document.querySelector('[data-moon-ring]');
+    const lit = ring.querySelector('.moon-ring__sign[data-on] image').getBoundingClientRect();
+    return { turn: getComputedStyle(ring).getPropertyValue('--today-turn').trim(), marks: ring.querySelectorAll('[data-ring-marks] > g').length,
+      at: [lit.left + lit.width / 2, lit.top + lit.height / 2] };
+  });
+  check('the ring round the Moon carries the chart', /^\d+deg$/u.test(ringOwn.turn) && ringOwn.marks >= 3, JSON.stringify(ringOwn));
+  await desktop.evaluate(([x, y]) => document.querySelector('.moon-days').dispatchEvent(new MouseEvent('click', { clientX: x, clientY: y, bubbles: true })), ringOwn.at);
+  check('a tap on the lit sign opens the reason', await desktop.locator('.focus-why').evaluate((node) => node.open));
+  await desktop.locator('.focus-why summary').click();
   await desktop.locator('.focus-why summary').click();
   const deckReason = { ...await deckState(), count: await desktop.locator('.today-streak').evaluate((node) => getComputedStyle(node).visibility) };
   check('its reason makes the spread longer, takes the visit count\'s line, and leaves the picture and the date where they were',
@@ -404,8 +422,8 @@ async function drive(BASE, browser) {
   await failedMainIsland.setViewportSize({ width: 390, height: 680 });
   await failedMainIsland.locator('[data-today-chart-sun="aries"] a').waitFor({ state: 'visible', timeout: 7500 });
   const failedMainOpening = await moonOpening(failedMainIsland);
-  check('phone: a failed Today island still opens on the Moon, with the way to the reading',
-    failedMainOpening.opensOnTheMoon && failedMainOpening.button === failedMainOpening.reading,
+  check('phone: a failed Today island still opens on the Moon, with the reading right under its days',
+    failedMainOpening.opensOnTheMoon,
     JSON.stringify(failedMainOpening));
   check('phone: failed Today island releases the loader and shows the chart sign and link',
     !(await failedMainIsland.locator('.focus-pending').isVisible())
@@ -777,8 +795,8 @@ async function drive(BASE, browser) {
   );
   const newVisitorOpening = await moonOpening(fallbackMobile);
   check(
-    '412px new visitor opens on the Moon, with "Choose your sign" above the tab bar',
-    newVisitorOpening.opensOnTheMoon && newVisitorOpening.button === 'Choose your sign',
+    '412px new visitor opens on the Moon, with the signs starting above the tab bar',
+    newVisitorOpening.opensOnTheMoon,
     JSON.stringify(newVisitorOpening),
   );
   const newVisitorSigns = await fallbackMobile.evaluate(() => {
@@ -791,7 +809,7 @@ async function drive(BASE, browser) {
     };
   });
   check(
-    '412px new visitor sees all twelve signs at once, one tap from the Moon',
+    '412px new visitor sees all twelve signs at once, right under the Moon',
     newVisitorSigns.first > Math.max(0, newVisitorSigns.headerBottom) && newVisitorSigns.last <= newVisitorSigns.dock,
     JSON.stringify(newVisitorSigns),
   );
@@ -917,16 +935,14 @@ async function drive(BASE, browser) {
       const box = (selector) => document.querySelector(selector).getBoundingClientRect();
       const [tabs, frame] = [[...document.querySelectorAll('.moon-days [role="tab"]')], box('.moon-days__frame')];
       const tab = tabs.find((node) => node.getAttribute('aria-selected') === 'true');
-      const [stage, moon, words, button, last] = ['.moon-days', '.moon-days__disc', '[data-moon-name]', '.moon-days__chart'].map(box).concat(tabs.at(-1).getBoundingClientRect());
+      const [stage, moon, words, button, last] = ['.moon-days', '.moon-ring', '[data-moon-name]', '.moon-days__chart'].map(box).concat(tabs.at(-1).getBoundingClientRect());
       const range = document.createRange();
       range.selectNodeContents(document.querySelector('[data-moon-name]'));
       return {
         day: tab.dataset.date, drawn: document.querySelector('.moon-days').hasAttribute('data-live'), focus: document.activeElement === tab,
         framed: Math.abs(frame.left + frame.width / 2 - tab.getBoundingClientRect().left - tab.offsetWidth / 2),
         inWindow: stage.bottom <= innerHeight && last.right <= innerWidth && tabs[0].getBoundingClientRect().left >= 0,
-        // A growing Moon's name may reach over its dark side, as every day's words may (below).
-        clear: range.getBoundingClientRect().right <= moon.left + moon.width * (/^Growing|growing$/u.test(range.toString()) ? 0.12 : 0.04)
-          && button.right < moon.left && button.bottom < tabs[0].getBoundingClientRect().top && moon.bottom < last.top,
+        clear: range.getBoundingClientRect().right <= moon.left + 1 && button.right < moon.left && button.bottom < tabs[0].getBoundingClientRect().top && moon.bottom < last.top,
         words: words.top, link: [...document.querySelectorAll('.moon-days__top button')].find((node) => node.checkVisibility())?.getBoundingClientRect().left,
         signs: box('#signs').top + scrollY, page: document.documentElement.scrollWidth,
       };
@@ -955,10 +971,10 @@ async function drive(BASE, browser) {
     check(`${viewport.width}px the Moon follows the pointer along the month and goes back when it leaves`,
       pointed.drawn && pointed.framed < 1 && pointed.words === opened.words && pointed.signs === opened.signs && left.day === manifest.date
         && (!moonStart.on || pointed.link === opened.link), JSON.stringify({ pointed, left }));
-    // Whatever the day: its name stays off the lit side of the Moon, its other words off the Moon, and nothing under them moves.
+    // Whatever the day: its words stay off the ring round the Moon, and nothing under them moves.
     const crowded = await wideMoon.evaluate(() => {
       const [name, title, line, button] = ['[data-moon-name]', '[data-moon-title]', '[data-moon-line]', '.moon-days__read'].map((selector) => document.querySelector(selector));
-      const moon = document.querySelector('.moon-days__disc').getBoundingClientRect();
+      const moon = document.querySelector('.moon-ring').getBoundingClientRect();
       const kept = [name, title, line].map((node) => node.textContent);
       const right = (node) => { const range = document.createRange(); range.selectNodeContents(node); return range.getBoundingClientRect().right; };
       const names = ['New Moon', 'Growing crescent', 'Half Moon, growing', 'Growing Moon', 'Almost full', 'Full Moon', 'Just past full', 'Fading Moon', 'Half Moon, fading', 'Fading crescent'];
@@ -966,8 +982,8 @@ async function drive(BASE, browser) {
       const lines = [...JSON.parse(document.querySelector('[data-moon-days]').textContent).map((day) => day[4]), 'It seems to move backward until February 16. In astrology, a time to rethink surprises.'];
       const top = button.getBoundingClientRect().top;
       const bad = [];
-      for (const text of names) { name.textContent = text; if (right(name) > moon.left + moon.width * (/^Growing|growing$/u.test(text) ? 0.12 : 0.04) || button.getBoundingClientRect().top !== top) bad.push(text); }
-      for (const text of titles) { title.textContent = text; if (right(title) > moon.left + moon.width * 0.04) bad.push(text); }
+      for (const text of names) { name.textContent = text; if (right(name) > moon.left + 1 || button.getBoundingClientRect().top !== top) bad.push(text); }
+      for (const text of titles) { title.textContent = text; if (right(title) > moon.left + 1) bad.push(text); }
       for (const text of lines) { line.textContent = text; if (button.getBoundingClientRect().top !== top) bad.push(text); }
       [name, title, line].forEach((node, index) => { node.textContent = kept[index]; });
       return bad;
@@ -1225,7 +1241,7 @@ async function drive(BASE, browser) {
   });
   await earlyMoon.route('**/zz-rest-of-the-page.js', async (route) => { await rest; await route.fulfill({ contentType: 'text/javascript', body: '' }); });
   await earlyMoon.goto(`${BASE}/today/`, { waitUntil: 'commit' });
-  await earlyMoon.locator('.moon-days__read').waitFor();
+  await earlyMoon.locator('.moon-days__go').waitFor({ state: 'attached' });
   const earlyTurn = await earlyMoon.evaluate((date) => new Promise((resolve) => {
     const scroll = document.querySelector('[data-moon-scroll]');
     const day = () => document.querySelector('.moon-days [role="tab"][aria-selected="true"]').dataset.date;
@@ -1244,18 +1260,23 @@ async function drive(BASE, browser) {
     JSON.stringify({ earlyTurn, earlyMoonState }));
   await earlyMoon.close();
 
-  // The round Guide button stands beside the white one, also on the smallest phones.
+  // On the smallest phones too the Moon, its line and its days keep their places, and the reading starts above the tab bar.
   for (const viewport of [{ width: 390, height: 844 }, { width: 360, height: 640 }, { width: 320, height: 568 }]) {
     const small = await newTodayPage(browser, { viewport, isMobile: true, hasTouch: true });
     await small.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
     await small.locator('.zguide-launcher').waitFor();
     const sides = await small.evaluate(() => {
-      const button = document.querySelector('.moon-days__read');
-      const [first, second] = [button, document.querySelector('.zguide-launcher')].map((node) => node.getBoundingClientRect());
-      return { button: first.right, guide: second.left, words: button.scrollWidth - button.clientWidth, height: first.height, page: document.documentElement.scrollWidth };
+      const box = (selector) => document.querySelector(selector).getBoundingClientRect();
+      const [name, fact] = ['[data-moon-name]', '[data-moon-fact]'].map((selector) => document.querySelector(selector));
+      const kept = [name.textContent, fact.textContent];
+      // How the Moon looks stays on one line, whatever the day.
+      const wrapped = [['Just past full', 'Over 99% lit. New Moon in 14 days.'], ['Fading crescent', 'Under 1% lit. New Moon next day.'], ['Full Moon', 'Fully lit. Exactly full at 23:59 UTC.'], ['Half Moon, growing', '48% lit. Full in 8 days.']]
+        .filter(([look, words]) => { name.textContent = look; fact.textContent = words; return Math.abs(box('[data-moon-name]').top - box('[data-moon-fact]').top) > 1 || fact.getClientRects().length > 1 || box('[data-moon-fact]').height > 24; });
+      [name.textContent, fact.textContent] = kept;
+      return { ring: box('.moon-ring').width, reading: box('#signs').top, dock: box('[data-mobile-dock]').top, wrapped, page: document.documentElement.scrollWidth };
     });
-    check(`${viewport.width}px the Guide button stands clear of the Moon's own`,
-      sides.button <= sides.guide && sides.words <= 0 && sides.height < 50 && sides.page <= viewport.width, JSON.stringify(sides));
+    check(`${viewport.width}px the Moon's looks stay on one line and nothing is wider than the phone`,
+      sides.ring >= 200 && sides.wrapped.length === 0 && sides.page <= viewport.width, JSON.stringify(sides));
     // With one of the longest sentences the Moon has: nothing under it moves as the days turn.
     const tall = await small.evaluate(() => {
       const line = document.querySelector('[data-moon-line]');
@@ -1351,7 +1372,7 @@ async function drive(BASE, browser) {
     clearedBefore === 2 && clearedAfter.kept === manifest.date && clearedAfter.days === manifest.date, JSON.stringify({ clearedBefore, clearedAfter }));
   await clearedMoon.close();
 
-  // A phone that remembers a sign has that sign's reading one tap under the
+  // A phone that remembers a sign has that sign's reading right under the
   // Moon, as three cards in a row (Today in three cards, owner-approved
   // 2026-12-10): the first card, on its painting, with the start of its lead
   // line above the tab bar, and nothing moves while the page loads.
@@ -1371,8 +1392,8 @@ async function drive(BASE, browser) {
   const returningPhoneCls = await measuredCls(returningPhone);
   const returningPhoneOpening = await moonOpening(returningPhone);
   check(
-    '390px stored Sun sign opens on the Moon, with "Your reading for today" above the tab bar',
-    returningPhoneOpening.opensOnTheMoon && returningPhoneOpening.button === returningPhoneOpening.reading,
+    '390px stored Sun sign opens on the Moon, with its reading starting above the tab bar',
+    returningPhoneOpening.opensOnTheMoon,
     JSON.stringify(returningPhoneOpening),
   );
   const returningPhoneState = await returningPhone.evaluate(() => {
@@ -1399,13 +1420,13 @@ async function drive(BASE, browser) {
     };
   });
   check('390px stored Sun sign loads with exactly zero CLS', returningPhoneCls === 0, String(returningPhoneCls));
-  // One tap shows the card with its picture, its sign and the start of its
-  // reading above the tab bar. Not the whole card: the sentence above it and
+  // The card comes with its picture, its sign and the start of its reading
+  // above the tab bar. Not the whole card: the sentence above it and
   // the reading itself are the day's own words, one line some days and four
   // on others, and a check that needed the card's last line on that screen
   // would fail the edition of a day with more to say.
   check(
-    '390px stored Sun sign reading starts one tap from the Moon, above the tab bar',
+    '390px stored Sun sign reading starts under the Moon, above the tab bar',
     returningPhoneState.top > 0
       && returningPhoneState.readingTop + 2 * returningPhoneState.readingLine <= returningPhoneState.firstScreenBottom
       && returningPhoneState.line > 20,
@@ -2843,8 +2864,8 @@ async function drive(BASE, browser) {
   });
   check('390px guide reader: Today loads with exactly zero CLS', guideReaderCls === 0, String(guideReaderCls));
   check(
-    '390px guide reader: Today has the guide\'s sign, its reading one tap from the Moon',
-    guideReaderOpening.opensOnTheMoon && guideReaderOpening.button === guideReaderOpening.reading
+    '390px guide reader: Today has the guide\'s sign, its reading right under the Moon',
+    guideReaderOpening.opensOnTheMoon
       && guideReaderState.top > 0 && guideReaderState.readingTop + 2 * guideReaderState.readingLine <= guideReaderState.firstScreenBottom,
     JSON.stringify({ guideReaderOpening, guideReaderState }),
   );
