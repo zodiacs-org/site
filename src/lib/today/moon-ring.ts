@@ -69,9 +69,14 @@ export function placedMarks(lons: readonly number[]): Mark[] {
   return out;
 }
 
+/** The Moon covers under 15.5 degrees a day, so without a birth time a reading taken at noon can be off by half of that. */
+const MOON_HALF_DAY = 7.75;
+
 /** The chart's own symbols, inside the ring, as markup for its group. They stand upright however the ring has turned. */
-export function chartMarks(points: readonly { body: string; lon: number }[]): string {
-  const drawn = points.filter(({ body, lon }) => PLANET_GLYPH[body] && !body.endsWith(' Node') && Number.isFinite(lon));
+export function chartMarks(points: readonly { body: string; lon: number }[], timeKnown = true): string {
+  const drawn = points.filter(({ body, lon }) => PLANET_GLYPH[body] && !body.endsWith(' Node') && Number.isFinite(lon)
+    // A Moon that may have been in the next sign that day has no place in the ring.
+    && (timeKnown || body !== 'Moon' || signIndex(lon - MOON_HALF_DAY) === signIndex(lon + MOON_HALF_DAY)));
   const places = placedMarks(drawn.map(({ lon }) => lon));
   return drawn.map(({ body }, index) => {
     const { lon, radius, scale } = places[index];

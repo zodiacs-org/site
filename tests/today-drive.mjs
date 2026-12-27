@@ -185,7 +185,14 @@ async function inspectReturningMobile(BASE, browser, fixtureProfile, state, expe
       const unit = document.querySelector('.today-streak > span');
       const readingStyle = getComputedStyle(reading);
       const chartNameStyle = getComputedStyle(chartName);
+      // On a phone the chart's name is said under "Why this?".
+      const why = reading.querySelector('.focus-why');
+      why.open = true;
+      const from = reading.querySelector('.focus-from');
+      const said = { text: from.textContent, width: from.clientWidth, needs: from.scrollWidth, page: document.documentElement.scrollWidth };
+      why.open = false;
       resolveEvidence({
+        said,
         cls: globalThis.__zdxLayoutShifts.reduce((sum, value) => sum + value, 0),
         pageWidth: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
         viewportWidth: innerWidth,
@@ -224,7 +231,11 @@ async function inspectReturningMobile(BASE, browser, fixtureProfile, state, expe
     evidence.chartNameTitle === LONG_CHART_NAME
       && evidence.chartNameOverflow === 'hidden'
       && evidence.chartNameTextOverflow === 'ellipsis'
-      && evidence.chartNameRight <= evidence.headingRight + 0.5,
+      && evidence.chartNameRight <= evidence.headingRight + 0.5
+      && evidence.said.text.includes(LONG_CHART_NAME)
+      && evidence.said.width > 0
+      && evidence.said.needs <= evidence.said.width
+      && evidence.said.page <= evidence.viewportWidth,
     JSON.stringify(evidence),
   );
   check(

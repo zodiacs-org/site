@@ -128,7 +128,7 @@ export default function FocusDeck({ days, chartName, natal, places, placements, 
     const marks = ring?.querySelector('[data-ring-marks]');
     if (!ring || !marks) return;
     if (places.rising !== null) ring.style.setProperty('--today-turn', `${places.rising * 30}deg`);
-    marks.innerHTML = chartMarks(natal);
+    marks.innerHTML = chartMarks(natal, places.rising !== null);
     return () => {
       ring.style.removeProperty('--today-turn');
       marks.innerHTML = '';
@@ -157,7 +157,7 @@ export default function FocusDeck({ days, chartName, natal, places, placements, 
   const was = date === days[0].date ? 'is' : date < days[0].date ? 'was' : 'will be';
   const long = { month: 'long', day: 'numeric' } as const;
   // A chart saved under its birth date is not called by it here.
-  const called = chartName && chartName !== 'My chart' && !/\b(?:1[6-9]|20)\d\d\b/u.test(chartName) ? chartName : null;
+  const called = chartName && chartName !== 'My chart' && !/\d{6}|\d+[./-]\d+[./-]\d+|\b(?:1[6-9]|20)\d\d\b/u.test(chartName) ? chartName : null;
   // The question is written for the edition's day and the four after it. A later day says when its own comes.
   const opensOn = new Date(Date.parse(`${date}T12:00:00Z`) - (days.length - 1) * 86_400_000).toISOString().slice(0, 10);
 

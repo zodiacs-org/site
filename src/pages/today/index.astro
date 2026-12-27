@@ -2241,7 +2241,7 @@ const monthDay = (iso: string) => ({
   .focus-why summary { cursor:pointer; min-height:44px; font-size:.94rem; }
   .focus-why summary::after { content:'+'; font-size:22px; }
   .focus-why[open] summary::after { content:'−'; }
-  .focus-why p,.focus-reading .focus-notice,.focus-why span { color:var(--ink-1); font-size:.94rem; margin:8px 0 12px; }
+  .focus-why p,.focus-reading .focus-notice,.focus-why span { color:var(--ink-1); font-size:.94rem; margin:8px 0 12px; overflow-wrap:anywhere; }
   .focus-why button { min-height:44px; border:1px solid var(--hair-2); background:none; border-radius:24px; color:var(--ink-0); padding:0 16px; margin:0 0 12px; }
   @media (prefers-reduced-motion:no-preference) {
     .focus-scene { transition:opacity 180ms cubic-bezier(.23,1,.32,1); }
@@ -2302,6 +2302,7 @@ const monthDay = (iso: string) => ({
     /* The count of days read keeps its place at the end, off the first screen. */
     :root[data-today-saved-chart] .today-card__core { display: flex; flex-direction: column; }
     :root[data-today-saved-chart] .today-card__core > * { min-width: 0; }
+    :root[data-today-saved-chart] .today-card__core .today-reading--resolved { min-width: 0; min-height: 0; }
     :root[data-today-saved-chart] .today-card__head { position: static; order: 1; margin-top: 12px; }
     :root[data-today-saved-chart] .today-signs { padding-top: 0; }
     .today-reading--resolved, .today-returning-chart-placeholder:has(.focus-pending) { gap: 14px; }
