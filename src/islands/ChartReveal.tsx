@@ -64,8 +64,8 @@ export interface ChartRevealProps {
   onPlacement?: (index: number) => void;
   onAddTime: (event: Pick<MouseEvent, 'currentTarget'>) => void;
   onReader?: (step: 'opened' | 'finished') => void;
-  /** Something on the page's full wheel is in use (a selection, the guide, a lens), so a phone shows that wheel. */
-  wheelInUse?: boolean;
+  /** What is in use on the page's full wheel (a selection, the guide, a lens), if anything. A phone shows that wheel whenever it changes. */
+  wheelInUse?: string;
 }
 
 // English only: the lines are the English interpretation text.
@@ -139,7 +139,9 @@ function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: Chart
         if (!opened) calls.current.onReader?.('opened');
         opened = true;
       },
-      onAddTime: () => calls.current.onAddTime({ currentTarget: button.current }),
+      // A reader opened from a symbol has no button of its own to come back to: the one on the page is its way in.
+      onAddTime: () => calls.current.onAddTime({ currentTarget: button.current
+        ?? [...document.querySelectorAll<HTMLElement>('[data-chart-reveal] [aria-haspopup="dialog"]')].find((way) => way.getClientRects().length) ?? null }),
       onProgress: (next) => {
         setProgress(next);
         if (next.read === next.of && !finished) { finished = true; calls.current.onReader?.('finished'); }
@@ -214,9 +216,9 @@ export default function ChartReveal(props: ChartRevealProps) {
   const plain = beginner && !lost;
   const [wheel, showWheel] = useState(props.fullReading ?? false);
   // From the render in which the full wheel comes into use, so whatever scrolls to it finds it there.
-  const inUse = props.wheelInUse ?? false;
-  const wasInUse = useRef(false);
-  const onWheel = wheel || (inUse && !wasInUse.current);
+  const inUse = props.wheelInUse ?? '';
+  const wasInUse = useRef('');
+  const onWheel = wheel || Boolean(inUse && inUse !== wasInUse.current);
   useEffect(() => {
     wasInUse.current = inUse;
     if (inUse) showWheel(true);

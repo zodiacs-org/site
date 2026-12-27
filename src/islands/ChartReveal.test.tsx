@@ -83,8 +83,8 @@ describe('ChartReveal', () => {
     });
 
     it('opens on the full wheel for a reader who came for something on it', () => {
-      for (const extra of [{ fullReading: true }, { wheelInUse: true }]) expect(views(beginner(timed, extra))).toEqual(['plain false', 'wheel true']);
-      expect(calculator).toContain("wheelInUse={Boolean(selection) || tourOpen || lens !== 'natal' || depthOpen}");
+      for (const extra of [{ fullReading: true }, { wheelInUse: 'body:Sun natal' }]) expect(views(beginner(timed, extra))).toEqual(['plain false', 'wheel true']);
+      expect(calculator).toContain("const wheelInUse = selection || tourOpen || lens !== 'natal' || depthOpen");
     });
 
     it('changes nothing at the other levels, or on a page without levels', () => {

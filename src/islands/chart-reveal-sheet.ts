@@ -36,6 +36,7 @@ export const CHART_REVEAL_CSS = `
 .calc__result > .chart-reveal[data-chart-shows] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, clamp(360px, 40vw, 520px)); align-items: center; gap: 40px; padding: 28px 28px 28px 34px; border: 1px solid var(--hair-2); border-radius: 24px; background: var(--void-1); }
 [data-chart-shows] .chart-invite { display: block; padding: 0; border: 0; border-radius: 0; background: none; }
 [data-chart-shows] .chart-plain { order: 1; }
+.calc__result:has([data-chart-shows]) .calc__wheel { scroll-margin-top: calc(84px + env(safe-area-inset-top)); }
 }
 .chart-plain__wheel { position: relative; width: 100%; margin-inline: auto; aspect-ratio: 1; }
 .chart-plain p { margin: 10px 0 0; color: var(--ink-2); font-size: .9375rem; line-height: 1.4; text-align: center; }

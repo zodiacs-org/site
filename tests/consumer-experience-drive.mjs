@@ -110,6 +110,22 @@ async function calculate(page, { unknown = false } = {}) {
   await fits(page, unknown ? 'Unknown-time chart' : 'Known-time chart');
   await page.locator('[data-chart-view=plain]').click();
   check('The chart in plain words comes back as it was', await plain.isVisible() && await page.locator('.xplr__wheelbox').isHidden());
+  if (unknown) return;
+  // Whatever the full reading points to on the full wheel is seen there, each time and not only the first.
+  await page.getByRole('button', { name: 'Full reading', exact: true }).click();
+  for (const name of ['Sun', 'Moon', 'Moon']) {
+    await page.locator(`.reading-path__show[aria-label^="Show on chart: ${name}"]`).first().click();
+    check(`Show on chart brings the full wheel for the ${name}`, await page.waitForFunction(() => {
+      const wheel = document.querySelector('.xplr__wheelbox');
+      const { top, bottom } = wheel.getBoundingClientRect();
+      return document.activeElement === wheel && bottom > 0 && top < innerHeight;
+    }, null, { timeout: 5_000 }).then(() => true, () => false) && await plain.isHidden());
+    await page.locator('[data-chart-view=plain]').click();
+    await plain.waitFor();
+  }
+  await choices.first().evaluate(button => button.click()); // Lets go of the last selection.
+  await page.getByRole('button', { name: 'Less detail', exact: true }).click();
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
 }
 
 /**

@@ -1215,6 +1215,9 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   // An English result offers the chart reader (ChartReveal), so the short
   // guide to the wheel is neither offered beside it nor counted as seen.
   const readerOffered = Boolean(reveal && readBigThree);
+  // Names what is in use on the full wheel, so a beginner's phone goes back to that wheel for each new thing (ChartReveal).
+  const wheelInUse = selection || tourOpen || lens !== 'natal' || depthOpen
+    ? [selection && entityId(selection), tourOpen && 'guide', lens, depthOpen && 'depth', spotlightRunRef.current].join(' ') : '';
   useEffect(() => {
     if (!chart || mode !== 'full' || !firstReadingLoaded || tourOpen || readerOffered) return;
     if (firstReading.status !== 'not_started' && firstReading.status !== 'in_progress') return;
@@ -2971,7 +2974,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             <reveal.default key={resultCount} wheelSelection={reveal.wheelReading(selection, describeSelection)}
               onPlacement={index => { if (selection) applySelect(null); setMobilePlacement(index); }} chart={chart} read={readBigThree}
               subject={saved === 'saved' ? subjectMode : resultSubject}
-              fullReading={practising()} wheelInUse={Boolean(selection) || tourOpen || lens !== 'natal' || depthOpen}
+              fullReading={practising()} wheelInUse={wheelInUse}
               birthDate={computedInput?.date} saveError={saveError} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
               shareLabel={preparingChartImage ? shareLabel : shareActionStatusLabel} shareDisabled={shareActionDisabled}
               onShare={shareChartFromAction} onAddTime={addBirthTime}

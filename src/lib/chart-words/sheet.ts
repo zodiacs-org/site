@@ -100,7 +100,10 @@ export function createChartWords({ chart, subject, young, onProgress, onAddTime,
     place.append(stage);
     reader.inPage();
   }
-  dialog.addEventListener('cancel', (event) => { if (reader.back()) event.preventDefault(); });
+  dialog.addEventListener('cancel', (event) => {
+    if (reader.back()) event.preventDefault();
+    else leave(); // Now, not in the close event that comes a moment later, or the page would show an empty place.
+  });
   // The browser hands the focus back as the dialog closes. Safari gives a
   // tapped button none to hand back and leaves it in the closed dialog, so
   // there it goes to the button here. In a window that has been narrowed or

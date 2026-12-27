@@ -12,6 +12,7 @@ const root = document.querySelector<HTMLElement>('[data-demo-preview]');
 const place = root?.querySelector<HTMLElement>('[data-demo-plain]');
 
 if (root?.dataset.demoShows && place) {
+  root.dataset.demoReady = '';
   const views = [...root.querySelectorAll<HTMLButtonElement>('[data-demo-view]')];
   const show = (view: string) => {
     root.dataset.demoShows = view;
