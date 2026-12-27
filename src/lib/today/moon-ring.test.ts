@@ -55,6 +55,10 @@ describe('the ring round Today’s Moon', () => {
   });
 
   it('draws the planets of a chart and leaves out its angles and nodes', () => {
+    // Without a birth time the Moon stands in the ring only where the whole day kept it in one sign.
+    expect(chartMarks([{ body: 'Moon', lon: 15 }], false)).not.toBe('');
+    expect(chartMarks([{ body: 'Moon', lon: 25 }], false)).toBe('');
+    expect(chartMarks([{ body: 'Moon', lon: 25 }])).not.toBe('');
     const marks = chartMarks([
       { body: 'Sun', lon: 195 }, { body: 'Moon', lon: 16 }, { body: 'Ascendant', lon: 281 }, { body: 'North Node', lon: 206 }, { body: 'Mars', lon: Number.NaN },
     ]);
