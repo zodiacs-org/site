@@ -147,7 +147,8 @@ describe('ChartReveal', () => {
     expect(calculator).toContain('onAddTime={addBirthTime}');
     expect(calculator).toContain('onClick={addBirthTime}');
     expect(island).toContain('onClick={onAddTime}');
-    expect(island).toContain('onAddTime: () => calls.current.onAddTime({ currentTarget: button.current })');
+    // The focus goes back to the button that opened the reader, or, opened from a symbol, to the way in that is on screen.
+    expect(island).toMatch(/onAddTime: \(\) => calls\.current\.onAddTime\(\{ currentTarget: button\.current\s+\?\? \[\.\.\.document\.querySelectorAll<HTMLElement>\('\[data-chart-reveal\] \[aria-haspopup="dialog"\]'\)\]\.find\(\(way\) => way\.getClientRects\(\)\.length\) \?\? null \}\)/u);
   });
 
   it('puts no sign picture on the page, and the reader asks for all twelve whichever chart it is', () => {
