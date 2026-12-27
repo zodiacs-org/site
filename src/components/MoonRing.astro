@@ -51,18 +51,23 @@ const lit = signIndex(lons[today]);
   // On a wide screen the ring follows the pointer along the month, as the Moon does. The reading below waits for a day to be
   // chosen, so that its words do not run past, on screen or in a screen reader.
   let looking = false;
-  const tell = () => { if (!looking) window.dispatchEvent(new Event('zodiacs:today-day')); };
+  const tell = () => window.dispatchEvent(new Event('zodiacs:today-day'));
+  /** Once the row stands on the chosen day, which it does in its next frame. */
+  const settle = () => { looking = false; requestAnimationFrame(() => requestAnimationFrame(tell)); };
   const row = opening.querySelector('[data-moon-scroll]')!;
   row.addEventListener('pointermove', () => { looking = matchMedia('(min-width: 919.51px)').matches; }, { passive: true });
-  row.addEventListener('pointerleave', () => { looking = false; });
-  for (const type of ['click', 'pointerup', 'keydown']) row.addEventListener(type, () => { looking = false; tell(); });
+  row.addEventListener('pointerleave', settle);
+  row.addEventListener('click', ({ target }) => { if ((target as Element).closest('[role="tab"]')) settle(); });
+  row.addEventListener('pointerup', (event) => { if ((event as PointerEvent).pointerType !== 'mouse') settle(); });
+  // Only a key that turns the days, which the row then keeps from the browser.
+  row.addEventListener('keydown', (event) => requestAnimationFrame(() => { if (event.defaultPrevented) settle(); }));
   const follow = () => {
     const day = chosen();
     if (day < 0 || day === shown) return;
     shown = day;
     ring.style.setProperty('--lon', String(lons[day]));
     slices.forEach((slice, sign) => slice.toggleAttribute('data-on', sign === signOn(day)));
-    tell();
+    if (!looking) tell();
   };
   follow();
   new MutationObserver(follow).observe(opening, { subtree: true, attributeFilter: ['aria-selected'] });

@@ -47,7 +47,7 @@ export const CHART_REVEAL_CSS = `
 .chart-views { isolation: isolate; }
 .chart-views button[aria-pressed=true] { color: var(--ink-0); }
 .chart-views button[aria-pressed=true]::before { background: rgba(198,204,218,.24); }
-.chart-plain__wheel { max-width: max(240px, 100svh - 352px); }
+.chart-plain__wheel { max-width: max(240px, 100svh - 394px); }
 .chart-plain p { margin-top: 4px; font-size: .875rem; }
 [data-chart-shows=wheel] .chart-plain,
 [data-chart-shows=plain] :is(.chart-glance__choices,.chart-glance__reading),
