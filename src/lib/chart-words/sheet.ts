@@ -99,7 +99,7 @@ export function createChartWords({ chart, subject, young, onProgress, onAddTime,
     if (!place?.isConnected) return;
     place.append(stage);
     reader.inPage();
-    fitted = place.clientWidth;
+    fit(); // The place may be a new one: a level change takes the chart out of the page and puts it back.
   }
   /** The width of the page's place that the chart was last fitted to; none while that place is not shown. */
   let fitted = 0;

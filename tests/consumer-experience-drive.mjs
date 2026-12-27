@@ -570,6 +570,24 @@ try { await withPreview({ port: 8784 }, async baseURL => {
         await page.locator('.chart-glance').waitFor({ state: 'hidden' });
         await page.setViewportSize({ width: 765, height: 890 });
         await page.locator('.chart-glance').waitFor();
+        // The page's own chart fills its place at any size, also one that changed while another level had taken the chart away.
+        const filled = () => page.waitForFunction(() => {
+          const place = document.querySelector('[data-chart-plain]').getBoundingClientRect();
+          const plate = document.querySelector('[data-chart-plain] .cw-plate')?.getBoundingClientRect();
+          return plate && Math.abs(plate.left + plate.right - place.left - place.right) < 2 && plate.width > place.width * 0.9 && plate.width < place.width * 1.1;
+        }, undefined, { timeout: 5_000 }).then(() => true, () => false);
+        const level = to => page.evaluate(name => {
+          document.documentElement.setAttribute('data-level', name);
+          window.dispatchEvent(new Event('zodiacs:level'));
+        }, to);
+        check('The chart in the page fills its place', await filled());
+        await level('intermediate');
+        await page.locator('[data-chart-plain]').waitFor({ state: 'detached' });
+        await page.setViewportSize({ width: 390, height: 890 });
+        await level('beginner');
+        check('It fits again when the level comes back at another size', await filled());
+        await page.setViewportSize({ width: 765, height: 890 });
+        check('It follows the window', await filled());
         await page.locator('.mobile-dock a[href="/today/"]').click();
         await page.locator('.focus-note').waitFor();
         const question = await page.locator('.focus-note').innerText();
