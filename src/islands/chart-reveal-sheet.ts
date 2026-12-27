@@ -114,5 +114,5 @@ export const CHART_REVEAL_CSS = `
   .calc__result:has(.chart-reveal) { gap:6px; }
 }
 }
-@media print { .chart-reveal { display: none; } }
+@media print { .chart-reveal, .chart-views, .chart-plain { display: none; } }
 `;
