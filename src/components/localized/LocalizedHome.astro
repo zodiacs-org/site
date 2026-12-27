@@ -72,13 +72,17 @@ const toolCards = [
   { path: '/compatibility/', icon: 'compatibility' as const },
 ].map((tool, index) => ({ ...tool, ...c.tools.items[index], href: localizePath(locale, tool.path) }));
 
-/** The shared tools, as one light row under the four calculators. */
+/**
+ * The shared tools, as one light row under the four calculators. The full Moon
+ * calendar is among them so that the translated full Moon pages it lists stay
+ * three clicks from the English home, the most scripts/check-dist.mjs allows.
+ */
 const shortLabel = (path: string) => NAV_MORE.find((item) => item.href === path)!.label[locale];
 const together = [
   { path: '/group-charts/', label: shortLabel('/group-charts/') },
   { path: '/compatibility/invite/', label: shortLabel('/compatibility/invite/') },
   { path: '/big-three/', label: shortLabel('/big-three/') },
-  c.tools.extra,
+  ...c.tools.extra,
 ].map((item) => ({ ...item, ...route(item.path) }));
 
 /** The sign the Sun is in on the committed daily edition. */
