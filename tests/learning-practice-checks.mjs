@@ -109,6 +109,8 @@ export async function runLearningPracticeChecks({ browser, baseURL, check, outDi
       const atResult = await comesTrue(page.waitForFunction(() => Math.abs(document.querySelector('.calc__result').getBoundingClientRect().top) < innerHeight / 2, undefined, { timeout: 10_000 }));
       check(`practice ${width}: a saved chart opened any other way starts at its result`, atResult && !await arrived());
       if (phone) {
+        // A beginner's result opens in plain words, with the wheel one tap away.
+        await page.locator('[data-chart-view=wheel]').click();
         check(`practice ${width}: its reading stays folded, with the reader and the wheel shown`, await shows(page.locator('[data-chart-words-open]'))
           && await shows(page.locator('.wheel--interactive')) && await fullReading.textContent() === 'Full reading' && await title.isHidden());
         await fullReading.click();

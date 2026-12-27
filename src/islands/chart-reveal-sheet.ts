@@ -8,6 +8,11 @@
  * calculator with esbuild read every bundled input by its path, so they take
  * no Vite import suffix such as ?inline.
  *
+ * A beginner's result opens on the reader's own wheel (.chart-plain): on a
+ * phone in the place of the full wheel, with a switch between the two; on a
+ * wide screen beside the invitation, with the full wheel right below. Its box
+ * has its size before the wheel is in it, so nothing moves when it comes.
+ *
  * The phone's part goes with the bottom dock. Nothing here animates
  * (docs/MOTION.md: results never wait). The chart reader that its button
  * opens has a sheet of its own (src/lib/chart-words/css.ts).
@@ -26,6 +31,26 @@ export const CHART_REVEAL_CSS = `
 .chart-invite .calc__error { display: block; margin-top: 12px; }
 .chart-invite__preview { width: clamp(300px, 31vw, 400px); height: auto; }
 .chart-invite__preview text { fill: var(--ink-0); font: 500 18px var(--font-serif); }
+.chart-views { display: none; }
+.chart-invite .btn + .btn { margin-left: 8px; }
+.calc__result > .chart-reveal[data-chart-shows] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, clamp(360px, 40vw, 520px)); align-items: center; gap: 40px; padding: 28px 28px 28px 34px; border: 1px solid var(--hair-2); border-radius: 24px; background: var(--void-1); }
+[data-chart-shows] .chart-invite { display: block; padding: 0; border: 0; border-radius: 0; background: none; }
+[data-chart-shows] .chart-plain { order: 1; }
+}
+.chart-plain__wheel { position: relative; width: 100%; margin-inline: auto; aspect-ratio: 1; }
+.chart-plain p { margin: 10px 0 0; color: var(--ink-2); font-size: .9375rem; line-height: 1.4; text-align: center; }
+@media screen and (width < 920px) {
+.chart-views { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 40px; padding: 3px; border-radius: 20px; background: var(--void-2); box-shadow: inset 0 0 0 1px var(--hair-2); }
+.chart-views button { position: relative; height: 44px; margin: -5px 0; padding: 0 10px; color: var(--ink-2); background: none; border: 0; font: 500 .9375rem/1 var(--font-sans); cursor: pointer; }
+.chart-views button::before { content: ''; position: absolute; z-index: -1; inset: 5px 0; border-radius: 17px; }
+.chart-views { isolation: isolate; }
+.chart-views button[aria-pressed=true] { color: var(--ink-0); }
+.chart-views button[aria-pressed=true]::before { background: rgba(198,204,218,.24); }
+.chart-plain__wheel { max-width: max(240px, 100svh - 352px); }
+.chart-plain p { margin-top: 4px; font-size: .875rem; }
+[data-chart-shows=wheel] .chart-plain,
+[data-chart-shows=plain] :is(.chart-glance__choices,.chart-glance__reading),
+.calc__result:has([data-chart-shows=plain]) .xplr__stage { display: none; }
 }
 @media (width < 920px) {
 .chart-reveal { display: block; margin: 0 0 8px; }

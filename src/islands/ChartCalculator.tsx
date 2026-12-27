@@ -2971,7 +2971,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             <reveal.default key={resultCount} wheelSelection={reveal.wheelReading(selection, describeSelection)}
               onPlacement={index => { if (selection) applySelect(null); setMobilePlacement(index); }} chart={chart} read={readBigThree}
               subject={saved === 'saved' ? subjectMode : resultSubject}
-              fullReading={practising()}
+              fullReading={practising()} wheelInUse={Boolean(selection) || tourOpen || lens !== 'natal' || depthOpen}
               birthDate={computedInput?.date} saveError={saveError} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
               shareLabel={preparingChartImage ? shareLabel : shareActionStatusLabel} shareDisabled={shareActionDisabled}
               onShare={shareChartFromAction} onAddTime={addBirthTime}

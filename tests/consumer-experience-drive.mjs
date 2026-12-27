@@ -75,16 +75,28 @@ async function calculate(page, { unknown = false } = {}) {
   await compute(page, { unknown });
   check('The placements table is accessible on the first result', await page.locator('.calc__detail').getByRole('table').isVisible());
   check('The result heading has focus', await page.locator('.calc__result > h2').evaluate(heading => document.activeElement === heading));
+  const read = page.locator('[data-chart-words-open]');
+  const aboveDock = (name, opening) => page.locator(opening).evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    const dock = document.querySelector('.mobile-dock').getBoundingClientRect().top;
+    return { ok: rect.height > 0 && rect.top >= 0 && rect.bottom <= dock, top: rect.top, bottom: rect.bottom, dock };
+  }).then(({ ok, ...at }) => check(`The ${name} opens above the dock`, ok, JSON.stringify(at)));
+  // A beginner's result opens on the chart in plain words. The full wheel is one tap away, and so is the way back.
+  const plain = page.locator('[data-chart-plain] .cw');
+  await plain.waitFor();
+  check('The result opens on the whole chart in plain words', await plain.evaluate(root => root.dataset.mode === 'simple' && root.dataset.view === 'whole'
+    && root.querySelectorAll('.cw-symbol').length > 8 && Math.abs(root.getBoundingClientRect().width - root.getBoundingClientRect().height) < 1)
+    && await page.locator('.xplr__wheelbox').isHidden() && await page.locator('[data-chart-view=plain]').getAttribute('aria-pressed') === 'true');
+  await aboveDock('chart in plain words', '[data-chart-plain]');
+  await aboveDock('chart reader', '.chart-glance__acts');
+  await fits(page, 'Chart in plain words');
+  await shot(page, `plain-${unknown ? 'unknown-time' : 'known-time'}-${page.viewportSize().width}`);
+  await page.locator('[data-chart-view=wheel]').click();
+  check('The full wheel is one tap away', await page.locator('.xplr__wheelbox').isVisible() && await plain.isHidden());
   // Read any placement directly, without opening the chart reader.
   const choices = page.locator('.chart-glance__choices button');
   check('All three placements are available immediately', await choices.count() === 3);
-  const read = page.locator('[data-chart-words-open]');
-  for (const [name, opening] of [['chart reader', '.chart-glance__acts'], ['chart', '.chart-glance__choices']]) {
-    check(`The ${name} opens above the dock`, await page.locator(opening).evaluate(element => {
-      const rect = element.getBoundingClientRect();
-      return rect.height > 0 && rect.top >= 0 && rect.bottom <= document.querySelector('.mobile-dock').getBoundingClientRect().top;
-    }));
-  }
+  await aboveDock('chart', '.chart-glance__choices');
   await choices.nth(1).click();
   check('Moon is available without the reader', await choices.nth(1).getAttribute('aria-pressed') === 'true');
   await choices.first().click();
@@ -96,6 +108,8 @@ async function calculate(page, { unknown = false } = {}) {
   check('The rising sign waits for a birth time only without one',
     (await choices.nth(2).textContent()).includes('Needs a birth time') === unknown);
   await fits(page, unknown ? 'Unknown-time chart' : 'Known-time chart');
+  await page.locator('[data-chart-view=plain]').click();
+  check('The chart in plain words comes back as it was', await plain.isVisible() && await page.locator('.xplr__wheelbox').isHidden());
 }
 
 /**
@@ -179,6 +193,8 @@ async function readInPlainWords(page, engine, { cards, unknown = false }) {
   await leave.tap();
   await page.locator('dialog[data-chart-words]').waitFor({ state: 'hidden' });
   check(`${name} closes by touch, with the page where it was`, await page.evaluate(y => Math.abs(scrollY - y) < 2, behind));
+  check(`${name} leaves what fitted lit on the page's own chart`,
+    await page.locator('[data-chart-plain] .cw.is-in-page .cw-symbol.is-yes').count() === cards - 1);
   check(`${name} gives the focus back as it closes`, await open.evaluate(node => document.activeElement === node));
   await open.tap();
   await reader.waitFor();
@@ -200,6 +216,16 @@ async function readInPlainWords(page, engine, { cards, unknown = false }) {
   await page.locator('[data-chart-words-close]').tap();
   await page.locator('dialog[data-chart-words]').waitFor({ state: 'hidden' });
   check(`${name} gives the focus back to its button`, await open.evaluate(node => document.activeElement === node));
+  check(`${name} stands in the page in plain words again`,
+    await page.locator('[data-chart-plain] .cw').evaluate(root => root.dataset.mode === 'simple' && root.dataset.view === 'whole'));
+  // A symbol on the page's own chart opens its own card.
+  await page.locator('[data-chart-plain] .cw-symbol').nth(2).tap();
+  await reader.waitFor();
+  await ready(2);
+  await page.keyboard.press('Escape');
+  await page.locator('[data-chart-words-close]').tap();
+  await page.locator('dialog[data-chart-words]').waitFor({ state: 'hidden' });
+  check(`${name} goes back to the symbol that opened it`, await page.locator('[data-chart-plain] .cw-symbol').nth(2).evaluate(node => document.activeElement === node));
   check(`${name} can be read again`, (await open.textContent()).trim() === 'Read it again');
   check(`${name} keeps nothing it was told`, await page.evaluate(() =>
     !/sound|chart-words|cw-/iu.test(JSON.stringify({ ...localStorage, ...sessionStorage }))));
@@ -251,7 +277,7 @@ async function readBesideTheChart(page, engine) {
   check(`${name} is offered once, between the chart's title and its big three, with no other guide beside it`, await page.evaluate(() => {
     const top = selector => document.querySelector(selector).getBoundingClientRect().top;
     const seen = selector => document.querySelector(selector)?.getClientRects().length ?? 0;
-    return seen('[data-chart-words-invite]') === 1 && !seen('[data-chart-words-open]') && !seen('[data-first-reading-prompt]')
+    return seen('[data-chart-words-invite]') === 1 && seen('[data-chart-plain] .cw') === 1 && !seen('.chart-views') && !seen('[data-chart-words-open]') && !seen('[data-first-reading-prompt]')
       && top('.bc-mirror-head') < top('.chart-invite') && top('.chart-invite') < top('.calc__three');
   }));
   check(`${name} is not the only thing a new chart is told: the note about keeping it for Today is there too`,
