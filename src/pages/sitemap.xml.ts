@@ -1352,6 +1352,11 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   // Apply the English template date after making localized copies. Daily
   // readings already carry the edition date.
   for (const url of urls) {
+    // The untimed chart guide, venue time zone advice and annual titles changed in English only.
+    if (url.loc === '/learn/how-to-read-a-birth-chart/' || url.loc === '/good-days/'
+      || /^\/horoscopes\/[a-z]+\/(?:2026|2027)\/$/u.test(url.loc)) {
+      url.lastmod = laterDate(url.lastmod, '2026-12-27');
+    }
     if (/^\/horoscopes\/[a-z]+\/(?:weekly|monthly|2026|2027)\/$/u.test(url.loc)) {
       url.lastmod = laterDate(url.lastmod, HOROSCOPE_TEMPLATE_LASTMOD);
     }
