@@ -141,6 +141,17 @@ describe('chart words model: whose chart it is', () => {
     expect(model.placeWords[0].word).toBe('themselves');
   });
 
+  it('reads a famous person’s chart as what the signs mean for everyone, never as a description of one person', () => {
+    const model = chartWordsModel(untimed(['taurus']), { subject: 'famous' });
+    expect(model.symbols[0]).toMatchObject({ id: 'Sun', label: 'Character', where: null });
+    for (const symbol of model.symbols) {
+      for (const text of [symbol.line, symbol.decoy]) expect(text).toContain(`this ${symbol.id}`);
+      expect(symbol.decoy).not.toBe(symbol.line);
+    }
+    expect(() => chartWordsModel(timed, { subject: 'famous' })).toThrow(/birth date alone/u);
+    expect(() => chartWordsModel(untimed(['taurus']), { subject: 'famous', young: true })).toThrow(/adult/u);
+  });
+
   it('uses the words for under 18 everywhere at once', () => {
     const model = chartWordsModel(timed, { young: true });
     const all = JSON.stringify(model);

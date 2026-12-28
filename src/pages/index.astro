@@ -10,7 +10,7 @@ import PillarArt from '../components/art/PillarArt.astro';
 import SignIcon from '../components/SignIcon.astro';
 import ToolIcon from '../components/ToolIcon.astro';
 import SkyTicker from '../islands/SkyTicker';
-import DemoChart from '../islands/DemoChart';
+import FamousCharts from '../islands/FamousCharts';
 import MoonComparison from '../islands/MoonComparison';
 import WelcomeBack from '../islands/WelcomeBack';
 import HeroMeasure from '../home/HeroMeasure.astro';
@@ -650,16 +650,17 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
         <h2 class="h-2">See how a birth chart becomes a story.</h2>
         <p class="klede">Choose someone famous, then pick any symbol to read what it means. Your own chart takes about twenty seconds.</p>
       </div>
-      <DemoChart famous={famousCharts()} />
+      <FamousCharts people={famousCharts()} />
       <script>import '../home/plain-chart';</script>
       <script is:inline>
         (function () {
           var root = document.querySelector('[data-demo-preview]');
           if (!root) return;
-          // Before the first paint: plain words first, which the page's
-          // module puts in as the section comes near (home/plain-chart.ts).
+          // Before the first paint: the row of names and a chart in plain
+          // words, which the page's module puts in as the section comes near
+          // (home/plain-chart.ts).
           if ('IntersectionObserver' in window) root.dataset.demoShows = 'plain';
-          // The module has run by the time the page has loaded. If it could not be fetched, the full wheel stands alone.
+          // The module has run by the time the page has loaded. If it could not be fetched, the first person's wheel stands alone.
           addEventListener('load', function () { if (!('demoReady' in root.dataset)) delete root.dataset.demoShows; });
 
           // The wheel's twelve sign discs ship as data-href (Wheel
@@ -695,77 +696,6 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
               liftDiscs();
             }
           }
-
-          var caption = root.querySelector('[data-demo-caption]');
-          var title = root.querySelector('[data-demo-title-output]');
-          var kind = root.querySelector('[data-demo-kind-output]');
-          var targets = root.querySelectorAll('[data-demo-target]');
-          var jumps = root.querySelectorAll('[data-demo-jump]');
-          var highlights = root.querySelectorAll('[data-demo-highlight]');
-          var selector = root.querySelector('[data-demo-select]');
-          var enterFrame = 0;
-          var settleFrame = 0;
-          if (!caption || !title || !kind || !targets.length) return;
-
-          var reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
-          var targetFor = function (id) {
-            return Array.prototype.find.call(targets, function (target) {
-              return target.dataset.demoId === id;
-            });
-          };
-
-          var activate = function (target, event) {
-            if (!target) return;
-            window.cancelAnimationFrame(enterFrame);
-            window.cancelAnimationFrame(settleFrame);
-            var instant = !event || event.detail === 0;
-            var reducedMotion = !instant && reduced.matches;
-            var id = target.dataset.demoId;
-            var nextHighlight = null;
-
-            targets.forEach(function (item) {
-              item.dataset.selected = item === target ? 'true' : 'false';
-              if (item.tagName === 'BUTTON') item.setAttribute('aria-pressed', item === target ? 'true' : 'false');
-            });
-            if (selector) selector.value = id;
-            jumps.forEach(function (item) {
-              item.setAttribute('aria-pressed', item.dataset.demoJump === id ? 'true' : 'false');
-            });
-            highlights.forEach(function (item) {
-              item.dataset.active = 'false';
-              if (item.dataset.demoHighlight === id) nextHighlight = item;
-            });
-
-            root.dataset.demoMotion = instant ? 'instant' : reducedMotion ? 'reduced' : 'animated';
-            root.dataset.activeLayer = target.dataset.demoLayer;
-            root.dataset.activeId = id;
-            kind.textContent = target.dataset.demoKind;
-            title.textContent = target.dataset.demoTitle;
-            caption.textContent = target.dataset.demoCopy;
-
-            if (!nextHighlight) return;
-            if (instant || reducedMotion) {
-              nextHighlight.dataset.active = 'true';
-              return;
-            }
-            enterFrame = window.requestAnimationFrame(function () {
-              settleFrame = window.requestAnimationFrame(function () {
-                nextHighlight.dataset.active = 'true';
-              });
-            });
-          };
-
-          targets.forEach(function (target) {
-            target.addEventListener('click', function (event) { activate(target, event); });
-          });
-          if (selector) selector.addEventListener('change', function () {
-            activate(targetFor(selector.value));
-          });
-          jumps.forEach(function (jump) {
-            jump.addEventListener('click', function (event) {
-              activate(targetFor(jump.dataset.demoJump), event);
-            });
-          });
         })();
       </script>
 
@@ -1227,17 +1157,16 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   }
   :global(.demo__guide) { grid-area: guide; align-self: start; }
   :global(.demo__wheel-stage) { position: relative; max-width: 560px; margin-inline: auto; }
-  /* A chart in plain words first (home/plain-chart.ts), her full wheel one tap away. Without JavaScript only the wheel. */
-  :global(.demo__people), :global(.demo__who), :global([data-demo-shows] .demo__sample-badge),
-  :global(.demo__views), :global(.demo__plain-wheel), :global(.demo__plain-hint),
-  :global([data-demo-shows='plain'] .demo__wheel-stage), :global([data-demo-shows='plain'] .demo__explore) { display: none; }
-  :global([data-demo-shows='plain'] :is(.demo__plain-wheel, .demo__plain-hint)) { display: block; }
+  /* The names and the chart in plain words (home/plain-chart.ts). Without JavaScript, and in print, the first person's plain wheel. */
+  :global(.demo__people), :global(.demo__plain-wheel), :global(.demo__plain-hint),
+  :global([data-demo-shows] .demo__wheel-stage) { display: none; }
+  :global([data-demo-shows] :is(.demo__plain-wheel, .demo__plain-hint)) { display: block; }
   @media print {
-    :global([data-demo-shows='plain'] .demo__wheel-stage) { display: block; }
-    :global([data-demo-shows='plain'] :is(.demo__plain-wheel, .demo__plain-hint)) { display: none; }
+    :global([data-demo-shows]:not([data-demo-other]) .demo__wheel-stage) { display: block; }
+    :global([data-demo-shows] :is(.demo__people, .demo__plain-wheel, .demo__plain-hint)) { display: none; }
   }
   :global(.demo__plain-wheel) { position: relative; width: 100%; max-width: 560px; margin-inline: auto; aspect-ratio: 1; }
-  :global(.demo .demo__plain-hint) { text-align: center; }
+  :global(.demo__plain-hint) { margin: 18px 0 0; color: var(--faint); font-size: 12.5px; text-align: center; }
   /* Whose chart: one row of names, each with its Sun sign's disc. It slides where the frame is narrow and wraps where there is room. */
   :global([data-demo-shows] .demo__people) {
     position: relative;
@@ -1268,7 +1197,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   :global(.demo__person[aria-pressed='true']) { color: var(--text); }
   :global(.demo__person[aria-pressed='true']::before) { border-color: transparent; background: rgba(198, 204, 218, 0.24); }
   :global(.demo__person:focus-visible) { outline: 2px solid var(--text); outline-offset: -2px; border-radius: 22px; }
-  :global([data-demo-shows] .demo__who) { display: block; margin: 12px 0 14px; color: var(--muted); font-size: 0.875rem; line-height: 1.4; text-align: center; }
+  :global(.demo__who) { margin: 12px 0 14px; color: var(--muted); font-size: 0.875rem; line-height: 1.4; text-align: center; }
   @media (hover: hover) and (pointer: fine) {
     :global(.demo__person:hover) { color: var(--text); }
   }
@@ -1286,199 +1215,14 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   }
   /* The longest lines wrap here, so every line has the room of two and the wheel stays where it is. */
   @media (max-width: 359px) {
-    :global([data-demo-shows] .demo__who) { min-height: 2.8em; }
+    :global(.demo__who) { min-height: 2.8em; }
   }
-  /* In the place of the switch for a chart whose full wheel is on its own page, and as tall. */
-  :global(.demo__full-chart) { display: flex; justify-content: center; align-items: center; gap: 6px; width: fit-content; height: 44px; margin: 16px auto; }
-  :global(.demo__full-chart[hidden]) { display: none; }
-  :global([data-demo-shows] .demo__views:not([hidden])) {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    width: min(100%, 300px);
-    height: 40px;
-    margin: 18px auto;
-    padding: 3px;
-    border-radius: 20px;
-    background: var(--void-2);
-    box-shadow: inset 0 0 0 1px var(--hair-2);
-  }
-  :global(.demo__views button) {
-    position: relative;
-    isolation: isolate;
-    height: 44px;
-    margin: -5px 0;
-    padding: 0 10px;
-    border: 0;
-    background: none;
-    color: var(--muted);
-    font: 500 0.9375rem/1 var(--font-sans);
-    cursor: pointer;
-  }
-  :global(.demo__views button::before) { content: ''; position: absolute; z-index: -1; inset: 5px 0; border-radius: 17px; }
-  :global(.demo__views button[aria-pressed='true']) { color: var(--text); }
-  :global(.demo__views button[aria-pressed='true']::before) { background: rgba(198, 204, 218, 0.24); }
-  :global(.demo__sample-badge) {
-    position: absolute;
-    z-index: 5;
-    top: 18px;
-    left: 18px;
-    display: inline-flex;
-    align-items: center;
-    min-height: 34px;
-    padding: 0 14px;
-    border: 1px solid var(--hair-2);
-    border-radius: 999px;
-    background: rgba(10, 12, 17, 0.78);
-    color: var(--ink-1);
-    font-family: var(--font-sans);
-    font-size: 0.875rem;
-    font-weight: 500;
-    backdrop-filter: blur(10px);
-    -webkit-backdrop-filter: blur(10px);
-    pointer-events: none;
-  }
-  :global(.demo__focus-layer),
-  :global(.demo__targets) { position: absolute; inset: 0; width: 100%; height: 100%; }
-  :global(.demo__focus-layer) { z-index: 2; overflow: visible; pointer-events: none; }
-  :global(.demo__targets) { z-index: 3; pointer-events: none; }
-  :global([data-demo-highlight]) {
-    opacity: 0;
-    transform: scale(0.95);
-    transform-box: fill-box;
-    transform-origin: center;
-    pointer-events: none;
-    transition:
-      opacity 210ms cubic-bezier(0.23, 1, 0.32, 1),
-      transform 210ms cubic-bezier(0.23, 1, 0.32, 1);
-  }
-  :global([data-demo-highlight][data-active='true']) { opacity: 1; transform: scale(1); }
-  :global(.demo[data-demo-motion='instant'] [data-demo-highlight]) { transition: none; }
-  :global(.demo[data-demo-motion='reduced'] [data-demo-highlight]) {
-    transform: none;
-    transition: opacity 160ms cubic-bezier(0.23, 1, 0.32, 1);
-  }
-  :global(.demo__focus-disc) { fill: color-mix(in oklab, var(--focus) 14%, transparent); }
-  :global(.demo__focus-ring) {
-    fill: none;
-    stroke: var(--focus);
-    stroke-width: 0.5;
-    vector-effect: non-scaling-stroke;
-  }
-  :global(.demo__focus-house) {
-    fill: rgba(238, 241, 247, 0.095);
-    stroke: rgba(238, 241, 247, 0.82);
-    stroke-width: 0.42;
-    vector-effect: non-scaling-stroke;
-  }
-  :global(.demo__focus-aspect) {
-    stroke: var(--focus);
-    stroke-width: 0.75;
-    stroke-linecap: round;
-    vector-effect: non-scaling-stroke;
-  }
-  :global(.demo__focus-sign) {
-    fill: color-mix(in oklab, var(--focus) 13%, transparent);
-    stroke: var(--focus);
-    stroke-width: 0.52;
-    vector-effect: non-scaling-stroke;
-  }
-  :global(.demo__focus-node) {
-    fill: rgba(10, 12, 17, 0.96);
-    stroke: var(--focus);
-    stroke-width: 0.5;
-    vector-effect: non-scaling-stroke;
-    pointer-events: none;
-  }
-  :global(.demo__target) {
-    position: absolute;
-    left: calc(var(--x) * 1%);
-    top: calc(var(--y) * 1%);
-    width: clamp(24px, 7.4%, 38px);
-    aspect-ratio: 1;
-    translate: -50% -50%;
-    padding: 0;
-    border: 1px solid transparent;
-    border-radius: 50%;
-    background: transparent;
-    pointer-events: auto;
-    cursor: pointer;
-  }
-  :global(.demo__target--planet) {
-    width: min(38px, calc(var(--hit) * 1%));
-    z-index: 3;
-  }
-  :global(.demo__target--planet::before) {
-    content: '';
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 28px;
-    aspect-ratio: 1;
-    translate: -50% -50%;
-    border: 1px solid transparent;
-    border-radius: 50%;
-    pointer-events: none;
-  }
-  :global(.demo__target--house) { width: min(34px, calc(var(--hit) * 1%)); z-index: 2; }
-  :global(.demo__target--aspect) { width: min(31px, calc(var(--hit) * 1%)); z-index: 1; }
-  :global(.demo__target--sign) { width: 44px; height: 44px; z-index: 4; }
-  :global(.demo__target:focus-visible) {
-    outline: 2px solid var(--text);
-    outline-offset: 2px;
-  }
-  :global(.demo__target--planet:focus-visible) { outline-offset: 7px; }
-  :global(.demo__target--sign:focus-visible) { outline-color: var(--sign); outline-offset: 2px; }
-  @media (hover: hover) and (pointer: fine) {
-    :global(.demo__target:hover) {
-      border-color: color-mix(in oklab, var(--sign, var(--text)) 58%, transparent);
-      background: color-mix(in oklab, var(--sign, var(--text)) 12%, transparent);
-    }
-    :global(.demo__target--planet:hover) { border-color: transparent; background: transparent; }
-    :global(.demo__target--planet:hover::before) {
-      border-color: color-mix(in oklab, var(--sign) 58%, transparent);
-      background: color-mix(in oklab, var(--sign) 12%, transparent);
-    }
-  }
-  :global(.demo__wheel-stage .wheel__body),
-  :global(.demo__wheel-stage .wheel__house),
-  :global(.demo__wheel-stage .wheel__aspect) {
-    transition: opacity 190ms cubic-bezier(0.23, 1, 0.32, 1);
-  }
-  :global(.demo[data-demo-motion='instant'] .demo__wheel-stage .wheel__body),
-  :global(.demo[data-demo-motion='instant'] .demo__wheel-stage .wheel__house),
-  :global(.demo[data-demo-motion='instant'] .demo__wheel-stage .wheel__aspect),
-  :global(.demo[data-demo-motion='instant'] .demo__jump) { transition: none; }
-  :global(.demo[data-active-layer='planets'] .wheel__house),
-  :global(.demo[data-active-layer='planets'] .wheel__aspect),
-  :global(.demo[data-active-layer='houses'] .wheel__body),
-  :global(.demo[data-active-layer='houses'] .wheel__aspect),
-  :global(.demo[data-active-layer='aspects'] .wheel__body),
-  :global(.demo[data-active-layer='aspects'] .wheel__house),
-  :global(.demo[data-active-layer='signs'] .wheel__body),
-  :global(.demo[data-active-layer='signs'] .wheel__house),
-  :global(.demo[data-active-layer='signs'] .wheel__aspect) { opacity: 0.16; }
-  :global(.demo__explore) {
-    display: grid;
-    gap: 10px;
-    margin-top: 18px;
-    padding-top: 16px;
-    border-top: 1px solid var(--hair-1);
-  }
-  :global(.demo__preview-hint) { margin: 0; color: var(--faint); font-size: 12.5px; }
-  :global(.demo__selector) { display: grid; gap: 8px; color: var(--ink-1); font-size: var(--text-sm); font-weight: 550; }
-  :global(.demo__selector select) {
-    width: 100%; min-height: 44px; padding: 10px 12px;
-    border: 1px solid var(--hair-2); border-radius: var(--r-md);
-    background: rgba(6, 7, 9, 0.55); color: var(--text); font: inherit; font-weight: 400;
-  }
-  :global(.demo__selector select:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
-
-  /* Her big three: three rows, each a starting point on the wheel. */
+  /* The Sun, the Moon and the rising sign: three rows, each with a note. */
   :global(.demo__jumps) { margin-top: 28px; border-top: 1px solid var(--hair-1); }
   :global(.demo__jump) {
     position: relative;
     display: grid;
-    grid-template-columns: 44px minmax(0, 1fr) auto;
+    grid-template-columns: 44px minmax(0, 1fr);
     gap: 16px;
     align-items: center;
     width: 100%;
@@ -1513,7 +1257,6 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   :global(.demo__jump-text) { display: grid; gap: 2px; min-width: 0; }
   :global(.demo__jump strong) { font-size: 1.0625rem; font-weight: 600; color: var(--ink-0); line-height: 1.3; }
   :global(.demo__jump-copy) { color: var(--muted); font-size: 0.9375rem; line-height: 1.45; }
-  :global(.demo__jump-degree) { font-family: var(--font-mono); font-size: 0.8125rem; color: var(--faint); font-variant-numeric: tabular-nums; }
   :global(.demo__jump:focus-visible) { outline: 2px solid var(--text); outline-offset: 2px; }
   @media (hover: hover) and (pointer: fine) {
     :global(.demo__jump:hover strong) { text-decoration: underline; text-decoration-color: var(--hair-3); text-underline-offset: 3px; }
@@ -1523,15 +1266,13 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     gap: 4px;
     margin-top: 22px;
     padding: 20px 22px;
-    border: 1px solid color-mix(in oklab, var(--demo-hue, var(--sign-cancer)) 18%, transparent);
+    border: 1px solid color-mix(in oklab, var(--demo-hue) 18%, transparent);
     border-radius: 16px;
-    background: color-mix(in oklab, var(--demo-hue, var(--sign-cancer)) 6%, transparent);
+    background: color-mix(in oklab, var(--demo-hue) 6%, transparent);
   }
-  :global(.demo__insight-head) { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; }
-  :global(.demo__insight-head .kicker) { font-size: 1rem; color: var(--demo-hue, var(--sign-cancer)); }
-  :global(.demo__insight-kind) { font-size: 12px; color: var(--faint); }
+  :global(.demo__insight .kicker) { margin: 0; font-size: 1rem; color: var(--demo-hue); }
   :global(.demo__insight h3) { margin: 0; font-size: 1rem; font-weight: 600; color: var(--ink-0); }
-  :global(.demo__insight p:not(.demo__insight-head)) { margin: 0; color: var(--ink-1); font-size: 1rem; line-height: 1.6; text-wrap: pretty; }
+  :global(.demo__insight p:not(.kicker)) { margin: 0; color: var(--ink-1); font-size: 1rem; line-height: 1.6; text-wrap: pretty; }
   :global(.demo__actions) { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin-top: 26px; }
   :global(.demo__cta) { width: fit-content; }
   :global(.demo__receipt) {
@@ -1544,22 +1285,12 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   :global(.demo__receipt a) { color: inherit; text-decoration: underline; text-decoration-color: var(--hair-3); text-underline-offset: 3px; }
   @media (max-width: 860px) {
     .sample { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'head' 'wheel' 'guide'; row-gap: 28px; }
-    :global(.demo__sample-badge) { position: static; width: fit-content; margin-bottom: 8px; }
     :global(.demo__jump::before) { left: -12px; }
   }
   @media (max-width: 640px) {
     :global(.demo__cta) { width: 100%; justify-content: center; }
   }
   @media (prefers-reduced-motion: reduce) {
-    :global([data-demo-highlight]) {
-      transform: none;
-      transition: opacity 160ms cubic-bezier(0.23, 1, 0.32, 1);
-    }
-    :global(.demo__wheel-stage .wheel__body),
-    :global(.demo__wheel-stage .wheel__house),
-    :global(.demo__wheel-stage .wheel__aspect) {
-      transition: opacity 160ms cubic-bezier(0.23, 1, 0.32, 1);
-    }
     :global(.demo__jump) { transition: none; }
   }
 

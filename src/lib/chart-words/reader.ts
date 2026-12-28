@@ -144,7 +144,9 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   const { symbols, subject } = model;
   const total = symbols.length;
   const last = total - 1;
+  /** The cards of a famous person's chart ask about the reader, so only somebody else's own chart asks about "them". */
   const them = subject === 'other';
+  const mine = subject === 'self';
   const timed = model.places !== 'none';
   const ownCusps = model.places === 'placidus';
   const motion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -919,8 +921,8 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     const firstThree = symbols.filter((symbol) => ['Sun', 'Moon', 'Rising'].includes(symbol.id));
     const heading = inTest && done ? `${right} of ${total} right`
       : answered === total ? soundsLike(me, total, subject)
-      : all ? (them ? 'The whole chart' : 'Your whole chart')
-      : n ? (them ? 'The chart so far' : 'Your chart so far')
+      : all ? (mine ? 'Your whole chart' : 'The whole chart')
+      : n ? (mine ? 'Your chart so far' : 'The chart so far')
       : host.name ? `${host.name}’s chart` : them ? 'Their birth chart' : 'Your birth chart';
     const under = inTest && done
       ? (right < total * 0.7 ? `${tap} any symbol to read it again.`

@@ -128,6 +128,7 @@ const LISTED: Record<string, string> = {
   'src/lib/today/send-card.js': 'Send today\'s card: the sheet draws all twelve circles at once, in zodiac order',
   'src/islands/SkyTicker.tsx': 'the day’s Sun and Moon from the published edition, the same for every visitor; chart pages pass discs={false}',
   'src/islands/DemoChart.tsx': 'the sample chart’s big three (Frida Kahlo), the same for every visitor',
+  'src/islands/FamousCharts.tsx': 'the famous people on the home page and their signs, the same for every visitor',
   'src/islands/today/SunSignFallback.tsx': 'the picker shows all twelve before any choice',
   'src/islands/PrefilledPairNotice.tsx': 'the two signs come from the page address, which the host already has',
   'src/islands/RaceBoard.tsx': 'the race standings; a player’s team is sent to the game anyway',
