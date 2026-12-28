@@ -35,7 +35,7 @@ function installEmbeddingHook(): void {
     ...nodes: (Node | string)[]
   ): void {
     const href = this.tagName.toLowerCase() === 'image'
-      ? this.getAttribute('href') ?? this.getAttribute('xlink:href')
+      ? this.getAttribute('data-href') ?? this.getAttribute('href') ?? this.getAttribute('xlink:href')
       : null;
     const slug = href?.match(ICON_PATH_RE)?.[1];
     const replacement = nodes.length === 1 ? nodes[0] : null;
@@ -48,6 +48,7 @@ function installEmbeddingHook(): void {
       // before rasterizing its detached SVG. Keep the real pastel artwork,
       // but embed it as a data URI so the exported sheet is self-contained.
       this.setAttribute('href', dataUri);
+      this.removeAttribute('data-href');
       this.removeAttribute('xlink:href');
       this.setAttribute('data-pastel-zodiac-icon', slug!);
       return;

@@ -124,8 +124,8 @@ async function settlePage(page, { result, normalizeEventsHub, name }) {
     if (page.viewportSize().width < 720) {
       const expand = page.getByRole('button', { name: 'Full reading', exact: true });
       await expand.waitFor({ state: 'visible' });
+      await page.locator('[data-chart-plain] .cw').waitFor({ state: 'visible' });
       if (await expand.getAttribute('aria-expanded') !== 'false'
-        || !await page.locator('.chart-glance__choices').isVisible()
         || await page.locator('.reading-path').isVisible()) {
         throw new Error('The mobile result should start on the compact chart.');
       }

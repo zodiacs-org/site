@@ -113,8 +113,10 @@ async function drive(base, width, height, reducedMotion) {
     await check('quick-taps');
     await page.locator('.nav__profile-shortcut').click();
     await page.waitForURL(base + '/profile/');
-    await page.locator('[data-profile-identity] .identity-visit[data-visit-open]').waitFor();
-    await page.locator('.identity-guides').waitFor();
+    // Me opens on the chart just made: its own link back to the chart, and
+    // its Big Three ready to share as a story image.
+    await page.locator('[data-profile-identity][data-pf-state="chart"] [data-visit-open]').waitFor();
+    await page.locator('[data-profile-identity] button.story-open').waitFor();
     assert.equal(await page.locator('.pfd__year').count(), 0);
     assert.equal(await page.locator('[data-card-share-toggle]').count(), 0);
     await check('me');

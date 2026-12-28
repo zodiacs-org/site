@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { h } from 'preact';
 import render from 'preact-render-to-string';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { computeChart } from '../lib/engine/full';
 import { bigThree } from '../lib/interpretations';
 import { signForLongitude, signName } from '../lib/signs';
@@ -62,6 +62,38 @@ describe('ChartReveal', () => {
     expect(calculator).toContain('placement={phoneWidth && readerOffered ? mobilePlacement : undefined}');
   });
 
+  describe('for a beginner', () => {
+    afterEach(() => vi.unstubAllGlobals());
+    const beginner = (chart: Chart, extra: Partial<ChartRevealProps> = {}) => {
+      vi.stubGlobal('document', { documentElement: { getAttribute: (name: string) => (name === 'data-level' ? 'beginner' : null) } });
+      return html(chart, extra);
+    };
+    const views = (markup: string) => [...markup.matchAll(/aria-pressed="(\w+)" data-chart-view="(\w+)"/gu)].map(([, on, view]) => `${view} ${on}`);
+
+    it('opens on the whole chart in plain words, with the full wheel one tap away', () => {
+      const markup = beginner(timed);
+      expect(markup).toContain('data-chart-shows="plain"');
+      expect(views(markup)).toEqual(['plain true', 'wheel false']);
+      // Before the ways into the reader, and in a box of its own size, so nothing moves when the wheel comes.
+      expect(markup.indexOf('data-chart-plain')).toBeLessThan(markup.indexOf('data-chart-words-open'));
+      expect(css).toMatch(/\.chart-plain__wheel \{[^}]*aspect-ratio: 1;/u);
+      expect(markup).toContain('data-chart-full-wheel');
+      expect(markup).not.toContain('chart-invite__preview');
+      expect(css).toContain('.calc__result:has([data-chart-shows=plain]) .xplr__stage { display: none; }');
+      // A phone's first screen holds the chart and its button, with the chart's notes right after them.
+      expect(css).toMatch(/\[data-chart-shows\] :is\(\.chart-views, \.chart-plain, \.chart-glance\),\n[^{]+\{ order: -1; \}/u);
+    });
+
+    it('opens on the full wheel for a reader who came for something on it', () => {
+      for (const extra of [{ fullReading: true }, { wheelInUse: 'body:Sun natal' }]) expect(views(beginner(timed, extra))).toEqual(['plain false', 'wheel true']);
+      expect(calculator).toContain("const wheelInUse = selection || tourOpen || lens !== 'natal' || depthOpen");
+    });
+
+    it('changes nothing at the other levels, or on a page without levels', () => {
+      expect(html(timed)).not.toMatch(/data-chart-shows|data-chart-view|data-chart-plain/u);
+    });
+  });
+
   it('starts with the full reading open only for a reader who came for something in it', () => {
     const toggle = (markup: string) => markup.match(/<div class="chart-glance__tools">.*?<button[^>]*aria-expanded="(\w+)"[^>]*>([^<]*)</u)?.slice(1);
     expect(toggle(html(timed))).toEqual(['false', 'Full reading']);
@@ -117,7 +149,8 @@ describe('ChartReveal', () => {
     expect(calculator).toContain('onAddTime={addBirthTime}');
     expect(calculator).toContain('onClick={addBirthTime}');
     expect(island).toContain('onClick={onAddTime}');
-    expect(island).toContain('onAddTime: () => calls.current.onAddTime({ currentTarget: button.current })');
+    // The focus goes back to the button that opened the reader, or, opened from a symbol, to the way in that is on screen.
+    expect(island).toMatch(/onAddTime: \(\) => calls\.current\.onAddTime\(\{ currentTarget: button\.current\s+\?\? \[\.\.\.document\.querySelectorAll<HTMLElement>\('\[data-chart-reveal\] \[aria-haspopup="dialog"\]'\)\]\.find\(\(way\) => way\.getClientRects\(\)\.length\) \?\? null \}\)/u);
   });
 
   it('puts no sign picture on the page, and the reader asks for all twelve whichever chart it is', () => {

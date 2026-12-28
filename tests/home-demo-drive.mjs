@@ -53,6 +53,57 @@ async function settledBox(locator) {
   return previous;
 }
 
+/**
+ * Her chart in plain words is what the frame opens on, to play with before
+ * any form (src/home/plain-chart.ts): fetched as the section comes near, in a
+ * box that has its size already. A symbol opens its card, and closing that
+ * leaves the page as it was. Then the full wheel, one tap away.
+ */
+async function playInPlainWords(page, width) {
+  const place = page.locator('[data-demo-plain]');
+  const frame = page.locator('.demo__wheel');
+  const before = await frame.evaluate((element) => element.getBoundingClientRect().height);
+  check(`${width}px: the first screen does not fetch the chart to play with`, await place.locator('.cw').count() === 0);
+  // At once: the site glides, and a symbol tapped while it still does makes the driver scroll the page again itself.
+  await place.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await place.locator('.cw-symbol').first().waitFor();
+  await wait(400);
+  if (process.env.OUT_DIR) await page.screenshot({ path: `${process.env.OUT_DIR}/home-plain-${width}.png` });
+  const at = await place.evaluate((element) => {
+    const [box, wheel] = [element, element.querySelector('.cw-plate')].map((node) => node.getBoundingClientRect());
+    return { square: Math.abs(box.width - box.height) < 1, wheel: wheel.width / box.width, symbols: element.querySelectorAll('.cw-symbol').length,
+      words: element.querySelector('.cw').dataset.mode, overflow: document.documentElement.scrollWidth - innerWidth };
+  });
+  check(`${width}px: the frame opens on her whole chart in plain words, and nothing moves as it comes`,
+    at.square && at.wheel > 0.9 && at.wheel <= 1.01 && at.symbols === 11 && at.words === 'simple' && at.overflow <= 0
+      && Math.abs(await frame.evaluate((element) => element.getBoundingClientRect().height) - before) < 0.5, JSON.stringify(at));
+  check(`${width}px: only one of the two wheels shows`, await page.locator('.demo__wheel-stage').isHidden() && await page.locator('.demo__explore').isHidden());
+  const scroll = await page.evaluate(() => scrollY);
+  await place.locator('.cw-symbol').nth(1).click();
+  const reader = page.locator('dialog[data-chart-words][open]');
+  await reader.waitFor();
+  await page.waitForFunction(() => {
+    const cards = [...document.querySelectorAll('[data-chart-words] .cw-round')];
+    return cards.filter((card) => !card.inert).length === 1 && !cards[1].inert;
+  });
+  check(`${width}px: a symbol opens its own card`, (await reader.locator('.cw-round:not([inert])').getAttribute('aria-label')).includes('Card 2 of 11'));
+  await wait(1_000);
+  if (process.env.OUT_DIR) await page.screenshot({ path: `${process.env.OUT_DIR}/home-plain-card-${width}.png` });
+  await reader.locator('.cw-round:not([inert]) [data-chart-words-turn]').click();
+  await reader.locator('.cw-round:not([inert]) .cw-answer').waitFor({ state: 'visible' });
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.querySelector('[data-chart-words] .cw')?.dataset.view === 'whole');
+  check(`${width}px: the whole chart says what has been read`, await page.locator('#chart-words-title').textContent() === 'The chart so far');
+  await page.keyboard.press('Escape');
+  await reader.waitFor({ state: 'hidden' });
+  const lit = await place.locator('.cw.is-in-page .cw-tint.is-on').count();
+  const moved = await page.evaluate(() => scrollY) - scroll;
+  check(`${width}px: closing it leaves the page where it was, with what was read still lit`, lit === 1 && Math.abs(moved) < 2, `lit ${lit}, moved ${moved}px`);
+  await page.locator('[data-demo-view=wheel]').click();
+  check(`${width}px: the full wheel is one tap away`, await page.locator('.demo__wheel-stage').isVisible() && await place.isHidden()
+    && await page.locator('[data-demo-view=wheel]').getAttribute('aria-pressed') === 'true');
+}
+
 async function documentTop(locator) {
   return locator.evaluate((element) => element.getBoundingClientRect().top + window.scrollY);
 }
@@ -80,6 +131,7 @@ await withPreview({ port: 4394 }, async (baseURL) => {
       await page.locator('.zguide-launcher').waitFor({ state: 'visible', timeout: 5_000 });
       const demo = page.locator('[data-demo-preview]');
       const stage = page.locator('.demo__wheel-stage');
+      await playInPlainWords(page, width);
       await stage.evaluate((element) => element.scrollIntoView({ block: 'center' }));
       const reveal = page.locator('.reveal.is-in', { has: demo });
       await reveal.waitFor({ state: 'visible' });
@@ -367,6 +419,7 @@ await withPreview({ port: 4394 }, async (baseURL) => {
     await reducedPage.goto(`${baseURL}/`, { waitUntil: 'networkidle' });
     await reducedPage.locator('.zguide-launcher').waitFor({ state: 'visible', timeout: 5_000 });
     const reducedDemo = reducedPage.locator('[data-demo-preview]');
+    await reducedPage.locator('[data-demo-view=wheel]').click();
     const reducedTaurus = reducedPage.locator('[data-demo-id="sign:taurus"]');
     await reducedTaurus.click();
     const reducedHighlight = reducedPage.locator('[data-demo-highlight-kind="sign"][data-active="true"]');

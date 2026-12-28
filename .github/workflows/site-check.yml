@@ -250,7 +250,7 @@ jobs:
 
       - name: Homepage interactive chart preview
         timeout-minutes: 5
-        run: npm run test:home-demo:browser
+        run: OUT_DIR=tests/visual/artifacts/home-demo npm run test:home-demo:browser
 
       - name: Phase 2 sky-events publication drive
         timeout-minutes: 5
