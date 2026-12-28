@@ -867,6 +867,8 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   /** Step in to read one symbol, or back to see the whole chart. */
   function look(close: boolean, i = index) {
     const before = view;
+    // Whoever leaves while the card is still turning has read it: the whole chart says so at once.
+    if (!close && cards[index].front) colour(cards[index]);
     view = close ? 'close' : 'whole';
     if (close) {
       index = i;
