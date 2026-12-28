@@ -1,0 +1,117 @@
+---
+/**
+ * The ring of signs round Today's Moon (src/lib/today/moon-ring.ts), with the
+ * sign the Moon is in lit. It is served with the edition's own day lit, and
+ * follows the days under it. A tap on the lit sign asks for its reason; a tap
+ * on another turns to the day the Moon gets there. Neither is the only way:
+ * the reason has its own button, and the days are buttons too.
+ */
+import { SIGNS } from '../lib/signs';
+import { RING, ringPoint, ringSlice, signIndex } from '../lib/today/moon-ring';
+
+interface Props {
+  /** The Moon's longitude on each day of the row (TodayMoon.astro), counted on past 360. */
+  lons: number[];
+  today: number;
+}
+
+const { lons, today } = Astro.props;
+const lit = signIndex(lons[today]);
+---
+<svg class="moon-ring" viewBox="-100 -100 200 200" aria-hidden="true" data-moon-ring data-lons={lons.join(' ')} style={`--lon:${lons[today]}`}>
+  <g class="moon-ring__wheel">
+    {SIGNS.map((sign, index) => {
+      const { rim, slice } = ringSlice(index);
+      const [x, y] = ringPoint(30 * index + 15, RING.disc);
+      return (
+        <g class="moon-ring__sign" data-on={index === lit ? '' : undefined} style={`--sign:${sign.hue}`}>
+          <path class="moon-ring__slice" d={slice} />
+          <path class="moon-ring__rim" d={rim} />
+          <g transform={`translate(${x} ${y})`}>
+            <image class="moon-ring__up" href={`/assets/zodiac-icons/128/${sign.slug}.webp`} x="-8.2" y="-8.2" width="16.4" height="16.4" />
+          </g>
+        </g>
+      );
+    })}
+    <g class="moon-ring__marks" data-ring-marks></g>
+    <g class="moon-ring__at"><path d={`M-${RING.moon + 1.5} 0H-${RING.inner}`} /><circle cx={-RING.inner} r="1.6" /></g>
+  </g>
+</svg>
+
+<script>
+  // Its own script, as LightMoon.astro has: the opening's stays small enough to be written into the page.
+  const ring = document.querySelector<SVGElement>('[data-moon-ring]')!;
+  const opening = document.querySelector<HTMLElement>('[data-today-moon]')!;
+  const lons = ring.dataset.lons!.split(' ').map(Number);
+  const slices = [...ring.querySelectorAll('.moon-ring__sign')];
+  const tabs = [...opening.querySelectorAll<HTMLElement>('[role="tab"]')];
+  const signOn = (day: number) => Math.floor(lons[day] % 360 / 30);
+  const chosen = () => tabs.findIndex((tab) => tab.getAttribute('aria-selected') === 'true');
+  let shown = Number(opening.dataset.today);
+  // On a wide screen the ring follows the pointer along the month, as the Moon does. The reading below waits for a day to be
+  // chosen, so that its words do not run past, on screen or in a screen reader.
+  let looking = false;
+  const tell = () => window.dispatchEvent(new Event('zodiacs:today-day'));
+  /** Once the row stands on the chosen day, which it does in its next frame. */
+  const settle = () => { looking = false; requestAnimationFrame(() => requestAnimationFrame(tell)); };
+  const row = opening.querySelector('[data-moon-scroll]')!;
+  row.addEventListener('pointermove', () => { looking = matchMedia('(min-width: 919.51px)').matches; }, { passive: true });
+  row.addEventListener('pointerleave', settle);
+  row.addEventListener('click', ({ target }) => { if ((target as Element).closest('[role="tab"]')) settle(); });
+  for (const button of opening.querySelectorAll('[data-moon-turn]')) button.addEventListener('click', settle);
+  row.addEventListener('pointerup', (event) => { if ((event as PointerEvent).pointerType !== 'mouse') settle(); });
+  // Only a key that turns the days, which the row then keeps from the browser.
+  row.addEventListener('keydown', (event) => requestAnimationFrame(() => { if (event.defaultPrevented) settle(); }));
+  const follow = () => {
+    const day = chosen();
+    if (day < 0 || day === shown) return;
+    shown = day;
+    ring.style.setProperty('--lon', String(lons[day]));
+    slices.forEach((slice, sign) => slice.toggleAttribute('data-on', sign === signOn(day)));
+    if (!looking) tell();
+  };
+  follow();
+  new MutationObserver(follow).observe(opening, { subtree: true, attributeFilter: ['aria-selected'] });
+
+  // The row of days lies over the ring on a phone, so that a finger anywhere on it turns them; a tap comes through it.
+  const tapped = (event: Event) => {
+    const { clientX, clientY, target } = event as MouseEvent;
+    if ((target as Element).closest('button, a')) return;
+    const box = ring.getBoundingClientRect();
+    const [x, y] = [clientX - box.left - box.width / 2, clientY - box.top - box.height / 2];
+    const from = Math.hypot(x, y) / (box.width / 2);
+    if (from < 0.62 || from > 1.06) return;
+    const turn = parseFloat(getComputedStyle(ring).getPropertyValue('--today-turn')) || 0;
+    // Against the clock from the left, less the way the ring has turned.
+    const sign = Math.floor(((Math.atan2(y, -x) * 180 / Math.PI + turn) % 360 + 360) % 360 / 30);
+    if (sign === signOn(shown)) {
+      window.dispatchEvent(new Event('zodiacs:today-why'));
+      return;
+    }
+    const next = lons.findIndex((_, day) => day > shown && signOn(day) === sign);
+    const there = next < 0 ? lons.findIndex((_, day) => signOn(day) === sign) : next;
+    if (there >= 0) tabs[there].click();
+  };
+  opening.addEventListener('click', tapped);
+</script>
+
+<style is:global>
+  .moon-ring { display: block; overflow: visible; }
+  .moon-ring__wheel { transform: rotate(var(--today-turn, 0deg)); }
+  /* Upright in its own place, however the ring has turned. */
+  .moon-ring__up { transform: rotate(calc(-1 * var(--today-turn, 0deg))); }
+  .moon-ring__slice { fill: var(--sign); opacity: 0.09; }
+  .moon-ring__rim { fill: none; stroke: var(--sign); stroke-width: 0.9; opacity: 0.42; }
+  .moon-ring__sign image { opacity: 0.5; }
+  .moon-ring__sign[data-on] .moon-ring__slice { opacity: 0.36; }
+  .moon-ring__sign[data-on] .moon-ring__rim { opacity: 1; stroke-width: 1.5; }
+  .moon-ring__sign[data-on] image { opacity: 1; }
+  .moon-ring__marks { fill: none; stroke: var(--ink-1); stroke-width: 1.9; stroke-linecap: round; stroke-linejoin: round; }
+  .moon-ring__at { transform: rotate(calc(var(--lon) * -1deg)); }
+  .moon-ring__at path { stroke: var(--ink-0); stroke-width: 0.8; opacity: 0.7; }
+  .moon-ring__at circle { fill: var(--ink-0); }
+  @media (prefers-reduced-motion: no-preference) {
+    .moon-ring__at { transition: transform 440ms cubic-bezier(0.23, 1, 0.32, 1); }
+    .moon-ring__sign :is(path, image) { transition: opacity 220ms linear; }
+  }
+</style>

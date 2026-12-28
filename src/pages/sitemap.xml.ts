@@ -1051,6 +1051,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // The birth chart page answers why another site can put your planets in different houses, and the methodology page
   // says how to check our math, on the day of the daily edition they were built with, last so they win.
   ...['/birth-chart/', '/methodology/'].map((loc) => [loc, '2026-12-24'] as const),
+  // The homepage's real chart opens in plain words, to play with (src/home/plain-chart.ts), on the day of the daily
+  // edition it was built with, last so it wins.
+  ['/', '2026-12-27'] as const,
 ]);
 
 function getLastmod(loc: string): string {
@@ -1760,11 +1763,11 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
     if (COMPAT_RELATIONSHIP_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-10');
   }
   // The English Me page became the home of your chart (ZOD-466): it opens in one of three states, with the chart
-  // wheel once a chart is marked as yours, and storage, backup and sign-in moved to its end. Dated 2026-12-17, the
+  // wheel once a chart is marked as yours, and storage, backup and sign-in moved to its end. Dated 2026-12-28, the
   // daily edition it was last merged with, which is later than the 2026-12-16 profile change above. The translated
   // profiles are unchanged and keep their dates.
   for (const url of urls) {
-    if (url.loc === '/profile/') url.lastmod = laterDate(url.lastmod, '2026-12-17');
+    if (url.loc === '/profile/') url.lastmod = laterDate(url.lastmod, '2026-12-28');
   }
   for (const url of [...urls, ...localizedUrls]) {
     const engineUpdated = de440UpdatedDate(url.loc);

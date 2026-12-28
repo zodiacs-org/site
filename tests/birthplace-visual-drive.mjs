@@ -115,6 +115,7 @@ try {
           }), width + ': the current card action must be above the dock');
         };
         // Rising is the one placement this chart cannot name: it offers the time editor, above the dock.
+        await page.locator('[data-chart-view=wheel]').tap();
         await page.locator('.chart-glance__choices button').nth(2).tap();
         const edit = page.locator('.chart-glance__reading button', { hasText: 'Add a birth time' });
         await edit.evaluate(node => node.scrollIntoView({ block: 'center', behavior: 'instant' }));

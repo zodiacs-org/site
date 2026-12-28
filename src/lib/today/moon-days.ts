@@ -35,6 +35,8 @@ export interface MoonDay {
   marked: boolean;
   /** What everyone calls it, for the few days everyone knows. */
   big?: string;
+  /** On a new or full Moon's day, the moment it is exact: its sign is named for that moment, not for noon. */
+  at?: string;
 }
 
 /** A date to look forward to, for the list on the page. */
@@ -186,13 +188,13 @@ export function moonDay(date: string, input: MoonDaysInput): MoonDay {
   const phase = moons.find((moon) => moon.at.slice(0, 10) === date);
   const ahead = moons.find((moon) => moon.at.slice(0, 10) > date);
   const days = ahead ? daysBetween(date, ahead.at.slice(0, 10)) : 0;
-  const coming = (what: string) => (days === 0 ? '' : ` ${what} ${days === 1 ? 'the next day' : `in ${days} days`}.`);
+  const coming = (what: string) => (days === 0 ? '' : ` ${what} ${days === 1 ? 'next day' : `in ${days} days`}.`);
 
   // The half Moon falls on the day its angle passes 90 or 270.
   const [from, to] = [0, 24].map((hour) => moonAngle(instant(date, hour)));
   const passes = (degrees: number) => from < degrees && to >= degrees;
   const growing = ahead ? ahead.type === 'full' : angle < 180;
-  const share = `${lit < 1 ? 'Less than 1%' : lit > 99 ? 'More than 99%' : `${lit}%`} lit.`;
+  const share = `${lit < 1 ? 'Under 1%' : lit > 99 ? 'Over 99%' : `${lit}%`} lit.`;
 
   const look = phase?.type === 'new'
     ? { name: 'New Moon', fact: `Dark.${coming('Full')}` }
@@ -219,6 +221,7 @@ export function moonDay(date: string, input: MoonDaysInput): MoonDay {
       : { title: `Moon in ${sign.name}`, line: `In astrology, the mood is ${MOOD[sign.slug]}.`, sign: sign.slug }),
     marked: Boolean(event),
     ...(event?.big && { big: event.big }),
+    ...(phase && { at: phase.at }),
   };
 }
 

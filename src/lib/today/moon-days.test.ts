@@ -34,13 +34,21 @@ describe('the days of Today’s Moon', () => {
     });
     expect(on('2026-12-19')).toMatchObject({ title: 'Moon in Aries', line: 'In astrology, the mood is direct, fast, unafraid to start.', sign: 'aries', marked: false });
     expect(on('2026-12-21')).toMatchObject({ title: 'Capricorn season begins', line: 'It is also the solstice: the shortest day in the north, the longest in the south.', sign: 'capricorn' });
-    expect(on('2026-12-23')).toMatchObject({ name: 'Almost full', fact: 'More than 99% lit. Full the next day.' });
+    expect(on('2026-12-23')).toMatchObject({ name: 'Almost full', fact: 'Over 99% lit. Full next day.' });
     expect(on('2026-12-24')).toMatchObject({ name: 'Full Moon', fact: 'Fully lit. Exactly full at 01:28 UTC.', title: 'Moon in Cancer', line: 'In astrology, a full Moon shows how things turned out.' });
     expect(on('2026-12-25')).toMatchObject({ name: 'Just past full', title: 'Mercury moves into Capricorn', line: 'In astrology, talk turns practical.' });
     expect(on('2027-01-07')).toMatchObject({ name: 'New Moon', fact: 'Dark. Full in 15 days.', title: 'Moon in Capricorn' });
     expect(on('2027-01-10')).toMatchObject({ title: 'Mars turns retrograde', line: 'It seems to move backward until April 1. In astrology, a time to rethink drive.' });
     expect(on('2027-02-06')).toMatchObject({ name: 'New Moon', title: 'Eclipse of the Sun' });
     expect(on('2027-02-20')).toMatchObject({ name: 'Full Moon', title: 'Eclipse of the Moon', line: 'The Moon passes through the pale edge of the Earth’s shadow.' });
+  });
+
+  it('carries the moment of a new or full Moon, whose sign its title names', () => {
+    expect(on('2026-12-24').at?.slice(0, 16)).toBe('2026-12-24T01:28');
+    for (const day of year) {
+      expect(Boolean(day.at), day.date).toBe(['New Moon', 'Full Moon'].includes(day.name));
+      if (day.at) expect(day.at.slice(0, 10)).toBe(day.date);
+    }
   });
 
   it('has words for every day of two years, short enough for a phone', () => {

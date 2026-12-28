@@ -99,6 +99,12 @@ describe('Wheel share-card serialization', () => {
     expect(markup).not.toContain('/assets/zodiac-icons/');
     expect(markup.match(/data-degree-tick=/g)).toHaveLength(360);
   });
+
+  it('asks for no sign picture when it is drawn for a share picture', () => {
+    const markup = render(h(TechnicalWheel, { ...shareCardProps(), deferIcons: true }));
+    expect(markup.match(/ data-href="\/assets\/zodiac-icons\/128\//g)).toHaveLength(12);
+    expect(markup).not.toMatch(/ href=/u);
+  });
 });
 
 describe('Wheel overlay slot (bi-wheel)', () => {

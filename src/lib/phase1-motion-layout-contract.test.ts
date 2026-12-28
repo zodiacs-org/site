@@ -19,6 +19,7 @@ const MOTION_SOURCES = [
   'components/HoroscopeDial.astro',
   'components/HoroscopeProgramPage.astro',
   'components/LightMoon.astro',
+  'components/MoonRing.astro',
   'components/TodayMoon.astro',
   'pages/today/index.astro',
   'pages/horoscopes/index.astro',
