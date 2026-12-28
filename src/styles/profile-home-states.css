@@ -26,12 +26,13 @@
    that draw a marked state must not show half a page in between. ── */
 .pf-page--home .pf-home__wait { display: none; margin: 0; color: var(--muted); font-size: 0.9375rem; }
 :root[data-pf-wait] { overflow-y: scroll; }
-:root[data-pf-wait] .pf-page--home > astro-island:not(:has(.pf-home)),
-:root[data-pf-wait] .pf-page--home ~ *,
 :root[data-pf-wait] .pf-page--home .pf-home ~ *,
 :root[data-pf-wait] .pf-page--home .pf-home > :not(.pf-home__wait),
-:root[data-pf-wait] #main ~ footer { display: none !important; }
-:root[data-pf-wait='slow'] .pf-page--home .pf-home__wait { display: block; }
+:root[data-pf-wait]:not([data-pf-wait='late']) .pf-page--home ~ *,
+:root[data-pf-wait]:not([data-pf-wait='late']) #main ~ footer { display: none !important; }
+/* On its own: a browser without :has() drops the whole rule it stands in. */
+:root[data-pf-wait]:not([data-pf-wait='late']) .pf-page--home > astro-island:not(:has(.pf-home)) { display: none !important; }
+:root:is([data-pf-wait='slow'], [data-pf-wait='late']) .pf-page--home .pf-home__wait { display: block; }
 
 /* ── The sign a remembered state names, before the island draws it.
    The custom properties only name files; a picture is fetched only where

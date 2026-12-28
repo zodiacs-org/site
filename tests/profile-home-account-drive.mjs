@@ -142,7 +142,7 @@ try {
             assert.doesNotMatch(await page.locator('.pf-page--home').innerText(), /Fixture|Lisbon|Leo/u);
           } else if (item.local[PROFILE]) {
             assert.match(await kept(page), /^Saved in this browser\. Clearing the browser removes it/u);
-          } else assert.match(await kept(page), item.local[SIGN] ? /^Your sign is remembered/u : /^Nothing is kept yet/u);
+          } else assert.match(await kept(page), item.local[SIGN] ? /^Your sign is remembered/u : /^No chart, name or card is kept yet/u);
           const total = shifts.reduce((sum, shift) => sum + shift.value, 0);
           assert.equal(total, 0, `nothing may move: ${JSON.stringify(shifts)}`);
           return `(CLS ${total}, ${heads.length} heads)`;
@@ -151,6 +151,27 @@ try {
         }
       });
     }));
+
+    await check('the Edit form goes when the page locks', async () => {
+      const context = await open(390, 844);
+      try {
+        const page = await context.newPage();
+        await page.addInitScript(watch, { local: { [PROFILE]: profile(chart) }, slow: 0 });
+        await page.goto(`${base}/profile/`);
+        await page.getByRole('button', { name: 'Edit profile' }).click();
+        await page.locator('#pf-me-name').fill('Private name');
+        // The profile becomes another account's, as a sign-in in another tab would make it.
+        await page.evaluate(([key, value]) => {
+          localStorage.setItem(key, value);
+          window.dispatchEvent(new Event('zodiacs:profile-lease-revoke'));
+        }, [OWNER, JSON.stringify({ version: 1, accountId: '33333333-3333-4333-8333-333333333333' })]);
+        await page.locator('[data-pf-body="locked"]').waitFor();
+        assert.equal(await page.locator('#pf-me-edit').count(), 0, 'no form of the last person is left');
+        assert.doesNotMatch(await page.locator('.pf-page--home').innerText(), /Private name|Fixture|Lisbon/u);
+      } finally {
+        await context.close();
+      }
+    });
 
     await check('a chart just made, with a sign kept', async () => {
       // The shared calculator helper reads the wide result, which a phone folds away.

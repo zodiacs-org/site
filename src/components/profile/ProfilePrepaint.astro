@@ -29,8 +29,8 @@
  * and the account gate decides a moment later whether this tab may read it.
  * Until then only the NAMES of the keys are looked at, as the homepage and
  * the presence loader do. A browser that keeps none of them opens on "nobody
- * yet" at once, which is true. A browser that keeps one would be told
- * something wrong, so `data-pf-wait` holds the whole page back instead
+ * yet" at once, which is true. A browser that keeps one, or whose profile
+ * belongs to an account, would be told something wrong, so `data-pf-wait` holds the whole page back instead
  * (src/styles/profile-home-states.css) until the island shows the state it
  * has read, or says the page stays locked (ProfileIdentity).
  */
@@ -121,9 +121,14 @@ const { home = false } = Astro.props;
           return;
         }
         var waiting = visit;
+        /* The sign, then everything the account gate decides about
+           (ACCOUNT_BOUNDARY_PROFILE_KEYS) and whose it is (storage-identity.ts). */
+        var names = ['zodiacs:today-sun-sign:v1',
+          'zodiacs.profile.v1', 'zodiacs.profile.deletions.v1', 'zodiacs.pairs.v1', 'zodiacs.yearahead.v1',
+          'zodiacs.daily-chart-selection.v1', 'zodiacs.me.v1', 'zodiacs.circle.v1',
+          'zodiacs.account-sync-v2.local-owner.v1', 'zodiacs.account-sync-v2.retained-owner.v1'];
         for (var j = 0; !waiting && j < localStorage.length; j++) {
-          waiting = ['zodiacs.profile.v1', 'zodiacs:today-sun-sign:v1', 'zodiacs.circle.v1', 'zodiacs.me.v1']
-            .indexOf(localStorage.key(j)) >= 0;
+          waiting = names.indexOf(localStorage.key(j)) >= 0;
         }
         if (!waiting) {
           /* Nothing of the reader's is here; a guide's link still names its own sign. */
@@ -141,12 +146,15 @@ const { home = false } = Astro.props;
           try { mark(); } catch (e) {}
         };
         window.addEventListener('zodiacs:profile-access', open);
-        /* A slow decision gets one line of words, and a page whose scripts
-           never arrive is not held back for good. */
+        /* A slow decision gets one line of words. If none ever comes (the
+           scripts did not arrive), the rest of the page shows and the head
+           keeps that line: it never guesses a state. */
         setTimeout(function () {
           if (root.hasAttribute('data-pf-wait')) root.setAttribute('data-pf-wait', 'slow');
         }, 700);
-        setTimeout(function () { root.removeAttribute('data-pf-wait'); }, 20000);
+        setTimeout(function () {
+          if (root.hasAttribute('data-pf-wait')) root.setAttribute('data-pf-wait', 'late');
+        }, 20000);
       } catch (e) {}
     })();
   </script>

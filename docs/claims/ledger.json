@@ -2151,7 +2151,7 @@
     {"path":"src/islands/ProfileSafety.tsx","text":"Saved in this browser · sync pending","claim":"priv.local-storage"},
     {"path":"src/islands/ProfileSafety.tsx","text":"Saved in this browser · syncing charts…","claim":"priv.local-storage"},
     {"path":"src/islands/ProfileSafety.tsx","text":"Saved in this browser.","claim":"priv.local-storage"},
-    {"path":"src/islands/ProfileSafety.tsx","text":"When it is, it stays on this device.","claim":"priv.local-storage"},
+    {"path":"src/islands/ProfileSafety.tsx","text":"When one is, it stays on this device.","claim":"priv.local-storage"},
     {"path":"src/islands/ProfileSafety.tsx","text":"Your charts are still saved on this device.","claim":"priv.account-sync"},
     {"path":"src/islands/ProfileSafety.tsx","text":"Your charts, name, photo, and received cards stay in this browser and are included in chart backups.","claim":"priv.profile-backup"},
     {"path":"src/islands/ProfileSafety.tsx","text":"Your sign is remembered on this device.","claim":"priv.sign-memory"},

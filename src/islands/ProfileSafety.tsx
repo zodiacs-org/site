@@ -126,9 +126,10 @@ export default function ProfileSafety({ syncConfigured = false, accountBound = f
       )}
       {!signedIn && (
         <p class="pf-safety__line pf-safety__line--empty">
-          Nothing is kept yet.{' '}
-          <span class="pf-device__phone">When it is, it stays on this phone.</span>
-          <span class="pf-device__other">When it is, it stays on this device.</span>
+          {/* Only what this block is about: comparisons, readings and records are kept, and named, in their own panels. */}
+          No chart, name or card is kept yet.{' '}
+          <span class="pf-device__phone">When one is, it stays on this phone.</span>
+          <span class="pf-device__other">When one is, it stays on this device.</span>
         </p>
       )}
     </div>

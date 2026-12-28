@@ -1,6 +1,8 @@
 import { readFileSync } from 'node:fs';
 import { runInNewContext } from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
+import { ACCOUNT_BOUNDARY_PROFILE_KEYS } from '../lib/account-v2/profile-boundary';
+import { ACCOUNT_V2_LOCAL_OWNER_KEY, ACCOUNT_V2_RETAINED_OWNER_KEY } from '../lib/account-v2/storage-identity';
 
 const source = readFileSync(new URL('../components/profile/ProfilePrepaint.astro', import.meta.url), 'utf8');
 const start = source.indexOf('<script is:inline>', source.indexOf('{home && ('));
@@ -51,7 +53,12 @@ function load({ account = true, local = {}, session = {}, search = '', reload = 
 
 describe('the Me page before its first paint', () => {
   it('holds a page back while the account gate keeps the profile locked, reading key names only', () => {
-    for (const local of [{ [PROFILE]: mine }, { [SIGN]: 'leo' }, { [PROFILE]: mine, [SIGN]: 'leo' }, { 'zodiacs.me.v1': '{}' }]) {
+    const kept: Record<string, string>[] = [
+      { [PROFILE]: mine }, { [SIGN]: 'leo' }, { [PROFILE]: mine, [SIGN]: 'leo' },
+      // Everything the account gate decides about, and whose it is.
+      ...[...ACCOUNT_BOUNDARY_PROFILE_KEYS, ACCOUNT_V2_LOCAL_OWNER_KEY, ACCOUNT_V2_RETAINED_OWNER_KEY].map((key) => ({ [key]: '{}' })),
+    ];
+    for (const local of kept) {
       const page = load({ local });
       // Never "nobody yet" for a browser that keeps something: that would be wrong a moment later.
       expect(page.marks()).toEqual({ 'data-pf-wait': '' });
@@ -96,13 +103,14 @@ describe('the Me page before its first paint', () => {
     expect(load({ session, reload: true }).marks()).toEqual({ 'data-pf-me': 'none' });
   });
 
-  it('says a slow decision is slow, and never holds a page back for good', () => {
+  it('says a slow decision is slow, and shows the rest of the page if none ever comes', () => {
     const page = load({ local: { [PROFILE]: mine } });
     const [slow, end] = page.timers;
     slow.run();
     expect(page.marks()).toEqual({ 'data-pf-wait': 'slow' });
     end.run();
-    expect(page.marks()).toEqual({});
+    // Never "nobody yet" for a browser that keeps something, however long it takes.
+    expect(page.marks()).toEqual({ 'data-pf-wait': 'late' });
     // Longer than a save waits for the same decision (PROFILE_ACCESS_WAIT_MS) and the page's own gate after it.
     expect(end.ms).toBeGreaterThan(16_000);
   });

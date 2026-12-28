@@ -484,6 +484,12 @@ export default function ProfileIdentity({
     return () => window.removeEventListener(OPEN_CARD_EVENT, open);
   }, [self, visit, profile.charts]);
 
+  // The form holds a name and a photo. When the page locks (someone signs in
+  // or out), it goes with everything else, and does not come back filled in.
+  useLayoutEffect(() => {
+    if (state === null) setPanel(null);
+  }, [state]);
+
   // Closing a panel hands focus back to the action that opened it.
   useEffect(() => {
     if (panel !== 'edit') setDraft(null);
@@ -583,7 +589,7 @@ export default function ProfileIdentity({
         aria-labelledby="pf-home-title"
         data-profile-identity
       >
-        {state === null && !locked && <p class="pf-home__wait">Opening your page.</p>}
+        {state === null && !locked && <p class="pf-home__wait" role="status">Opening your page.</p>}
         {show('sun') && <div class="pf-home__art" aria-hidden="true" />}
 
         <div class="pf-home__top">
@@ -633,7 +639,7 @@ export default function ProfileIdentity({
           <span class="pf-home__title-text">{title}</span>
         </h1>
 
-        {panel === 'edit' ? (
+        {panel === 'edit' && state !== null ? (
           <>
             {/* The birth details live with the chart: this opens its form there. */}
             {state === 'chart' && self && (
