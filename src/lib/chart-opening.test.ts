@@ -46,9 +46,12 @@ describe('the place of a chart on its way', () => {
   afterEach(() => { marks.clear(); kept.clear(); vi.unstubAllGlobals(); vi.useRealTimers(); });
 
   /** What the page does before its form is parsed, with the words the page is given. */
-  const opens = (fragment: string | null) => {
+  const opens = (fragment: string | null, consumed?: boolean, search = '') => {
     marks.clear();
-    vi.stubGlobal('window', { location: { hash: fragment ? `#${fragment}` : '' } });
+    vi.stubGlobal('window', {
+      location: { pathname: '/birth-chart/', search, hash: fragment ? `#${fragment}` : '' },
+      zodiacsVisit: consumed === undefined ? undefined : { resume: () => consumed },
+    });
     new Function(`(${markChartOpening.toString()})(${CHART_OPENING_LIMIT_MS});`)();
     return marks.has('data-chart-opening');
   };
@@ -70,6 +73,27 @@ describe('the place of a chart on its way', () => {
   it('is not held in a tab whose storage cannot be read', () => {
     vi.stubGlobal('sessionStorage', { getItem: () => { throw new DOMException('Denied', 'SecurityError'); } });
     expect(opens(`h=${'0'.repeat(32)}`)).toBe(false);
+  });
+
+  it('holds the Chart tab using only key names, even if navigation already received the handoff', () => {
+    const name = 'zodiacs.visit-chart.v1.testing';
+    const unreadable = () => { throw new Error('Must not read the chart'); };
+    const names = (key: string) => Object.defineProperty({}, key, { enumerable: true, get: unreadable });
+    vi.stubGlobal('sessionStorage', names(name));
+    vi.stubGlobal('localStorage', {});
+    expect(opens(null)).toBe(false); // first Chart visit, nothing kept
+    vi.stubGlobal('localStorage', names('zodiacs.profile.v1'));
+    expect(opens(null)).toBe(true);
+    expect(opens('edit-details')).toBe(false);
+    expect(opens(null, undefined, '?view=sample')).toBe(false);
+    vi.stubGlobal('sessionStorage', {});
+    expect(opens(null)).toBe(false); // direct link to start again
+    expect(opens(null, true)).toBe(true);
+    expect(opens(null, false)).toBe(false);
+    vi.stubGlobal('localStorage', {});
+    vi.stubGlobal('sessionStorage', names('zodiacs.visit-current.v1'));
+    expect(opens(null, true)).toBe(true);
+    expect(opens(null, false)).toBe(false);
   });
 
   it('is given up by the calculator, or after the limit when the calculator never starts', () => {

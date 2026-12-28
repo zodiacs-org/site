@@ -589,24 +589,42 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
       ))}
     </ul>
     <script is:inline>
-      // A sign remembered on this device ("Make Leo my sign" on its horoscope
-      // page) is marked in place and the hero's horoscope button goes straight
-      // to it. Class and href changes only, before paint, so nothing moves.
+      // Keep the original label and destination for a return after Forget.
       (function () {
-        var sign = null;
-        try { sign = localStorage.getItem('zodiacs.my-sign.v1'); } catch (e) { return; }
-        if (!sign || !/^[a-z]+$/.test(sign)) return;
-        var path = ['', 'horoscopes', sign, ''].join('/');
-        var tile = null;
-        document.querySelectorAll('.home-today__grid a').forEach(function (link) {
-          if (link.getAttribute('href') === path) tile = link;
-        });
-        if (!tile) return;
-        tile.classList.add('is-mine');
-        var note = tile.querySelector('small');
-        if (note) note.textContent = 'Your sign';
         var hero = document.querySelector('.hero__ghost');
-        if (hero && hero.getAttribute('href') === '/horoscopes/') hero.setAttribute('href', path);
+        var destination = '/horoscopes/';
+        var tiles = new Map();
+        document.querySelectorAll('.home-today__grid a').forEach(function (link) {
+          tiles.set(link.getAttribute('href'), link);
+        });
+        function tile(sign) { return tiles.get(['', 'horoscopes', sign, ''].join('/')); }
+        var current, note, label;
+        function sync() {
+          var next;
+          try {
+            next = tile(localStorage.getItem('zodiacs.my-sign.v1'));
+            if (!next && (!document.documentElement.hasAttribute('data-account-sync-v2')
+              || (window.zodiacsProfileAccess && window.zodiacsProfileAccess.canRead()))) {
+              next = tile(localStorage.getItem('zodiacs:today-sun-sign:v1'));
+            }
+          } catch (error) {}
+          if (next === current) return;
+          if (current) current.classList.remove('is-mine');
+          if (note) note.textContent = label;
+          current = next;
+          note = next && next.querySelector('small');
+          if (next) next.classList.add('is-mine');
+          if (note) { label = note.textContent; note.textContent = 'Your sign'; }
+          if (hero && hero.getAttribute('href') === destination) {
+            destination = next ? next.getAttribute('href') : '/horoscopes/';
+            hero.setAttribute('href', destination);
+          }
+        }
+        sync();
+        window.addEventListener('zodiacs:profile-access', sync);
+        window.addEventListener('zodiacs:my-sign', sync);
+        window.addEventListener('storage', sync);
+        window.addEventListener('pageshow', function (event) { if (event.persisted) sync(); });
       })();
     </script>
     <p class="home-today__note">

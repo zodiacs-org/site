@@ -401,22 +401,27 @@ const monthDay = (iso: string) => ({
             if (linked) localStorage.setItem('zodiacs:today-sun-sign:v1', linked);
           }
         } catch (error) {}
-        var sign = linked || localStorage.getItem('zodiacs:today-sun-sign:v1');
-        var preferredSign = signPattern.test(sign || '') ? sign : null;
+        var preferredSign;
         /* No sign chosen and no saved chart: open on the sign whose guide
            was read last on this device. A hint only: it is never the
            visitor's chosen sign, so nothing else reads it as one. The saved
            charts are read only when the access guard allows it; until it
            does, the hint stands and the saved chart takes over once it can
            be read. */
-        var profileReadable = !document.documentElement.hasAttribute('data-account-sync-v2')
-          || !!(window.zodiacsProfileAccess && window.zodiacsProfileAccess.canRead());
-        if (!preferredSign && !(profileReadable && localStorage.getItem('zodiacs.profile.v1'))) {
-          var guideSign = localStorage.getItem('zodiacs:last-sign-guide:v1');
-          if (signPattern.test(guideSign || '')) sign = guideSign;
+        function showSign(requested) {
+          var sign = requested || localStorage.getItem('zodiacs.my-sign.v1');
+          if (!signPattern.test(sign || '')) sign = localStorage.getItem('zodiacs:today-sun-sign:v1');
+          preferredSign = signPattern.test(sign || '') ? sign : null;
+          var profileReadable = !document.documentElement.hasAttribute('data-account-sync-v2')
+            || !!(window.zodiacsProfileAccess && window.zodiacsProfileAccess.canRead());
+          if (!preferredSign && !(profileReadable && localStorage.getItem('zodiacs.profile.v1'))) {
+            sign = localStorage.getItem('zodiacs:last-sign-guide:v1');
+          }
+          if (signPattern.test(sign || '')) document.documentElement.setAttribute('data-today-sun-sign', sign);
+          else document.documentElement.removeAttribute('data-today-sun-sign');
         }
-        if (signPattern.test(sign || '')) {
-          document.documentElement.setAttribute('data-today-sun-sign', sign);
+        showSign(linked);
+        if (document.documentElement.hasAttribute('data-today-sun-sign')) {
           document.documentElement.setAttribute('data-today-stream-pending', '');
           document.addEventListener('DOMContentLoaded', function () {
             requestAnimationFrame(function () {
@@ -482,6 +487,13 @@ const monthDay = (iso: string) => ({
         window.addEventListener('zodiacs:visit-chart', syncPrivateProfileHint);
         window.addEventListener('zodiacs:profile', syncPrivateProfileHint);
         window.addEventListener('zodiacs:profile-access', syncPrivateProfileHint);
+        function refreshSign() {
+          try { showSign(null); syncPrivateProfileHint(); } catch (error) {}
+        }
+        window.addEventListener('pageshow', function (event) { if (event.persisted) refreshSign(); });
+        window.addEventListener('storage', function (event) {
+          if (!event.key || event.key === 'zodiacs.my-sign.v1' || event.key === 'zodiacs:today-sun-sign:v1') refreshSign();
+        });
       } catch (error) {}
     })();
   </script>

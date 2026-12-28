@@ -11,12 +11,16 @@ const loadLabels = () => loadModule(() => import('../lib/geo/place-label'));
 /** What tells an option apart from the others listed with it (distinctLabels): its place id and, when needed, its coordinates. */
 interface Distinction { id: string; extra: string }
 
+export type PlaceRecovery = (field: HTMLInputElement, list: HTMLUListElement) => void | (() => void);
+
 interface Props {
   onSelect: (city: City | null) => void;
   selected: City | null;
   id?: string;
   locale?: Locale;
   validationError?: string;
+  /** Reopen an unfinished birthplace when the chart form gives focus back. */
+  resumeOnReturn?: PlaceRecovery;
   selectionHint?: string;
   required?: boolean;
   /** Load the whole index on focus and search it, so no request depends on what is typed (src/lib/geo/search.ts). */
@@ -34,6 +38,7 @@ export default function PlaceSearch({
   id = 'place',
   locale = 'en',
   validationError,
+  resumeOnReturn,
   selectionHint,
   required = false,
   wholeIndex = false,
@@ -49,6 +54,7 @@ export default function PlaceSearch({
   const [chosen, setChosen] = useState<{ city: City; extra: string } | null>(null);
   const debounce = useRef<ReturnType<typeof setTimeout>>();
   const requestToken = useRef(0);
+  const resolvedQuery = useRef('');
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLUListElement>(null);
   const chipRef = useRef<HTMLInputElement>(null);
@@ -63,8 +69,9 @@ export default function PlaceSearch({
   // and later navigation or a manual scroll belongs to the visitor.
   useLayoutEffect(() => {
     if (!open || !results.length || !inputRef.current || inputRef.current.ownerDocument?.activeElement !== inputRef.current) return;
+    if (resumeOnReturn && listRef.current) return resumeOnReturn(inputRef.current, listRef.current);
     listRef.current?.firstElementChild?.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
-  }, [open, results]);
+  }, [open, results, resumeOnReturn]);
 
   // The selection and the search field replace one another. Hand off focus
   // before paint, so a delayed lookup cannot appear to move it after an edit.
@@ -99,13 +106,17 @@ export default function PlaceSearch({
   }, [selected]);
 
   function onInput(value: string) {
-    const token = ++requestToken.current;
     setQuery(value);
     onSelect(null);
+    resolvedQuery.current = '';
+    lookup(value.trim());
+  }
+
+  function lookup(value: string) {
+    const token = ++requestToken.current;
     clearTimeout(debounce.current);
     setOpen(false);
     setError('');
-    value = value.trim();
     setLoading(value.length >= 2);
 
     if (!value[1]) return;
@@ -121,6 +132,7 @@ export default function PlaceSearch({
             const extras = labels.placeDistinctions(cities);
             setDistinctions(cities.map((city, i) => ({ id: labels.placeId(city), extra: extras[i] })));
           }
+          resolvedQuery.current = value;
           setResults(cities);
           setActive(0);
           setOpen(true);
@@ -133,15 +145,33 @@ export default function PlaceSearch({
     }, 120);
   }
 
-  function choose(city: City) {
-    if (distinctLabels) setChosen({ city, extra: distinctions[results.indexOf(city)]?.extra ?? '' });
+  function dismiss() {
     clearTimeout(debounce.current);
     ++requestToken.current;
+    setOpen(false);
+    setLoading(false);
+  }
+
+  // Blur can interrupt the debounce or the search itself. A return is not
+  // an edit: preserve the validation message until a city is chosen.
+  function resume() {
+    const value = query.trim();
+    if (!resumeOnReturn || open || loading || error || value.length < 2) return;
+    lastPointer.current = null;
+    if (value === resolvedQuery.current) {
+      setActive(0);
+      setOpen(true);
+    } else {
+      lookup(value);
+    }
+  }
+
+  function choose(city: City) {
+    if (distinctLabels) setChosen({ city, extra: distinctions[results.indexOf(city)]?.extra ?? '' });
+    dismiss();
     focusChip.current = true;
     onSelect(city);
     setQuery('');
-    setOpen(false);
-    setLoading(false);
   }
 
   function trackPointer({ clientX: x, clientY: y, movementX, movementY }: MouseEvent) {
@@ -153,6 +183,17 @@ export default function PlaceSearch({
   }
 
   function onKeyDown(e: KeyboardEvent) {
+    if (resumeOnReturn) {
+      if (e.isComposing || e.key === 'Process') return;
+      // A held Enter on Submit may still be repeating when focus returns.
+      if (e.key === 'Enter' && e.repeat) { e.preventDefault(); return; }
+      if (e.key === 'Escape' && loading) dismiss();
+      if (!open && !error && query.trim().length >= 2 && (e.key === 'ArrowDown' || e.key === 'Enter')) {
+        e.preventDefault();
+        resume();
+        return;
+      }
+    }
     if (!open) return;
     if ((e.key === 'ArrowDown' || e.key === 'ArrowUp') && results.length) {
       e.preventDefault();
@@ -191,10 +232,7 @@ export default function PlaceSearch({
   return (
     <div class="place" onFocusOut={(event) => {
       if (!(event.currentTarget as HTMLDivElement).contains(event.relatedTarget as Node | null)) {
-        clearTimeout(debounce.current);
-        ++requestToken.current;
-        setOpen(false);
-        setLoading(false);
+        dismiss();
       }
     }}>
       <input
@@ -213,7 +251,8 @@ export default function PlaceSearch({
         autocomplete="off"
         // Leave an empty first render alone so hydration preserves early input.
         value={query || undefined}
-        onFocus={() => { void loadSearch().then((search) => { void (wholeIndex ? search.preloadWholeIndex() : search.preloadIndex()); }, () => {}); }}
+        onClick={resumeOnReturn ? resume : undefined}
+        onFocus={() => { resume(); void loadSearch().then((search) => { void (wholeIndex ? search.preloadWholeIndex() : search.preloadIndex()); }, () => {}); }}
         onInput={(e) => onInput((e.target as HTMLInputElement).value)}
         onPointerDown={trackPointer}
         onMouseMove={trackPointer}
@@ -228,19 +267,22 @@ export default function PlaceSearch({
           {pickHint}
         </p>
       )}
-      {loading && <p class="place__hint" role="status">{t(locale, 'placeSearching')}</p>}
+      {loading && <p class={resumeOnReturn && pickHint ? 'sr-only' : 'place__hint'} role="status">{t(locale, 'placeSearching')}</p>}
       {error && (
         <div class="place__error">
           <p role="alert">{error}</p>
           <button class="btn btn--glass" type="button" onClick={() => {
             inputRef.current?.focus();
-            onInput(query);
+            if (resumeOnReturn) lookup(query.trim());
+            else onInput(query);
           }}>{t(locale, 'calculationRetry')}</button>
           <CalculationReload error={error} locale={locale} />
         </div>
       )}
       {open && (
-        <ul ref={listRef} class="place__list" id={`${id}-list`} role="listbox">
+        // A scrolling list can become a second Tab stop. Keep keyboard
+        // navigation on the combobox that owns the active option.
+        <ul ref={listRef} class="place__list" id={`${id}-list`} role="listbox" tabIndex={resumeOnReturn ? -1 : undefined}>
           {results.length ? (
             results.map((c, i) => {
               const distinction = distinctLabels ? distinctions[i] : undefined;

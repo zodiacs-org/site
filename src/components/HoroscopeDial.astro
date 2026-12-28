@@ -444,13 +444,20 @@ const slugs = SIGNS.map((sign) => sign.slug);
   for (const type of ['zodiacs:profile-access', 'zodiacs:profile', 'zodiacs:visit-chart']) window.addEventListener(type, personalize);
   void personalize();
   // Back on a page the browser had kept: a sign may have been remembered on another one since.
-  window.addEventListener('pageshow', (event) => {
-    if (!event.persisted) return;
+  function syncSign() {
     let sign: string | null = null;
-    try { sign = localStorage.getItem('zodiacs:today-sun-sign:v1'); } catch { /* Nothing is remembered here. */ }
+    try {
+      sign = localStorage.getItem('zodiacs.my-sign.v1');
+      if (!sign || !slugs.includes(sign)) sign = localStorage.getItem('zodiacs:today-sun-sign:v1');
+    } catch { /* Nothing is remembered here. */ }
     if (sign && slugs.includes(sign)) root.dataset.yourSign = sign;
     else delete root.dataset.yourSign;
     void personalize();
+  }
+  window.addEventListener('pageshow', (event) => { if (event.persisted) syncSign(); });
+  window.addEventListener('zodiacs:my-sign', syncSign);
+  window.addEventListener('storage', (event) => {
+    if (!event.key || event.key === 'zodiacs.my-sign.v1' || event.key === 'zodiacs:today-sun-sign:v1') syncSign();
   });
 </script>
 

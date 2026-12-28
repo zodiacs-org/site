@@ -95,6 +95,81 @@ afterEach(() => {
 });
 
 describe('birthplace search recovery and request ownership', () => {
+  const returning = () => {
+    harness.cursor = harness.effectCursor = 0;
+    const view = PlaceSearch({ onSelect, selected: null, resumeOnReturn: () => {}, validationError: 'Choose a city' });
+    flushEffects();
+    const input = nodes(view).find((node) => node.props.role === 'combobox')!.props;
+    return {
+      input,
+      list: nodes(view).find((node) => node.props.role === 'listbox')?.props,
+      retry: nodes(view).find((node) => node.type === 'button' && node.props.children === 'Try again')?.props,
+      blur: () => view.props.onFocusOut({ currentTarget: { contains: () => false }, relatedTarget: null }),
+      key: (key: string, extra = {}) => input.onKeyDown({ key, preventDefault: vi.fn(), ...extra }),
+    };
+  };
+
+  it('reopens the same choices on validation without another edit or an implicit choice', async () => {
+    const other = { ...paris, admin1: 'Texas', country: 'United States' };
+    harness.search.mockResolvedValue([paris, other]);
+    returning().input.onInput({ target: { value: 'Paris ' } });
+    await vi.advanceTimersByTimeAsync(130);
+    await vi.dynamicImportSettled();
+    returning().blur();
+    expect(returning().input['aria-expanded']).toBe(false);
+    onSelect.mockClear();
+    returning().input.onFocus();
+    expect(returning().input).toMatchObject({ value: 'Paris ', 'aria-expanded': true, 'aria-invalid': 'true' });
+    expect(returning().list?.tabIndex).toBe(-1); // The field owns the arrows, even when the list scrolls.
+    returning().key('Enter', { repeat: true });
+    returning().key('Enter', { isComposing: true });
+    returning().key('Escape');
+    returning().key('ArrowDown');
+    expect(returning().input['aria-activedescendant']).toBe('place-opt-0');
+    returning().key('ArrowDown');
+    expect(returning().input['aria-activedescendant']).toBe('place-opt-1');
+    expect(onSelect).not.toHaveBeenCalled();
+    returning().key('Enter');
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(other);
+    expect(harness.search).toHaveBeenCalledOnce();
+  });
+
+  it('retries an unavailable chart lookup without clearing validation or reporting another edit', async () => {
+    harness.search.mockRejectedValueOnce(new Error('offline')).mockResolvedValueOnce([paris]);
+    returning().input.onInput({ target: { value: 'Paris' } });
+    await vi.advanceTimersByTimeAsync(130);
+    await vi.dynamicImportSettled();
+    onSelect.mockClear();
+    returning().retry!.onClick();
+    await vi.advanceTimersByTimeAsync(130);
+    await vi.dynamicImportSettled();
+    expect(returning().input).toMatchObject({ 'aria-expanded': true, 'aria-invalid': 'true', value: 'Paris' });
+    expect(harness.search).toHaveBeenNthCalledWith(2, 'Paris');
+    expect(onSelect).not.toHaveBeenCalled();
+  });
+
+  it('restarts a cancelled lookup, including after Escape, without showing the previous draft', async () => {
+    harness.search.mockResolvedValueOnce([paris]).mockResolvedValueOnce([]);
+    returning().input.onInput({ target: { value: 'Paris' } });
+    await vi.advanceTimersByTimeAsync(130);
+    await vi.dynamicImportSettled();
+    returning().input.onInput({ target: { value: 'Parisxx' } });
+    returning().blur();
+    returning().input.onFocus();
+    returning().key('Escape');
+    await vi.advanceTimersByTimeAsync(150);
+    expect(returning().input['aria-expanded']).toBe(false);
+    expect(harness.search).toHaveBeenCalledOnce();
+    returning().input.onClick();
+    expect(returning().input['aria-activedescendant']).toBeUndefined();
+    await vi.advanceTimersByTimeAsync(130);
+    await vi.dynamicImportSettled();
+    expect(harness.search).toHaveBeenLastCalledWith('Parisxx');
+    expect(returning().input['aria-expanded']).toBe(true);
+    expect(returning().input['aria-activedescendant']).toBeUndefined();
+    expect(onSelect.mock.calls).toEqual([[null], [null]]);
+  });
+
   it('ignores stationary mouse events during keyboard scrolling but accepts deliberate hover and taps', async () => {
     const other = { ...paris, name: 'Parish' };
     harness.search.mockResolvedValue([paris, other]);
@@ -173,8 +248,10 @@ describe('birthplace search recovery and request ownership', () => {
     const focus = vi.fn();
     (input.ref as { current: unknown }).current = { focus };
     const retry = view.find((node) => node.type === 'button' && node.props.children === 'Try again')!;
+    onSelect.mockClear();
     retry.props.onClick();
     expect(focus).toHaveBeenCalledOnce();
+    expect(onSelect).toHaveBeenCalledExactlyOnceWith(null); // Other tools keep their original input handler.
     await vi.advanceTimersByTimeAsync(120);
     view = nodes(render());
     expect(view.some((node) => node.props.role === 'alert')).toBe(false);

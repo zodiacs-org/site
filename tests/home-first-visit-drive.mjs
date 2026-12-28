@@ -292,10 +292,11 @@ await withPreview({ port: 0 }, async (base) => {
         await context.close();
       }
 
-      // 3. Visitors the device knows keep the hero exactly as it was.
+      // 3. The hero keeps its two actions. Both sign choices reach the reading.
       const known = [
         ['a sign made theirs', { 'zodiacs.my-sign.v1': 'leo' }, '/horoscopes/leo/'],
-        ['a sign picked on Today', { 'zodiacs:today-sun-sign:v1': 'leo' }, '/horoscopes/'],
+        ['a sign picked on Today', { 'zodiacs:today-sun-sign:v1': 'leo' }, '/horoscopes/leo/'],
+        ['a device sign before a different Today sign', { 'zodiacs.my-sign.v1': 'leo', 'zodiacs:today-sun-sign:v1': 'virgo' }, '/horoscopes/leo/'],
         ['a saved chart', {
           'zodiacs.profile.v1': JSON.stringify({
             version: 1,
@@ -316,7 +317,9 @@ await withPreview({ port: 0 }, async (base) => {
         const returning = await page.evaluate(() => document.documentElement.getAttribute('data-home-returning'));
         if (who === 'a saved chart') await page.screenshot({ path: `${OUT_DIR}/home-known-chart-${size}.png` });
         check(`${size} ${who}: the hero keeps its two buttons and shows no signs`, state.known && state.buttons && !state.start, JSON.stringify(state));
-        check(`${size} ${who}: the horoscope button goes where it went before`, state.ghost === ghost, state.ghost);
+        check(`${size} ${who}: the horoscope button agrees with the remembered sign`, state.ghost === ghost, state.ghost);
+        const marked = await page.locator('.home-today__grid a.is-mine').evaluateAll(links => links.map(link => link.getAttribute('href')));
+        check(`${size} ${who}: the grid marks only that sign`, marked.join() === (ghost === '/horoscopes/' ? '' : ghost), marked.join());
         check(`${size} ${who}: the hidden signs fetch no discs`, state.waiting === 12, String(state.waiting));
         if (who === 'a saved chart') check(`${size} ${who}: the greeting still shows`, returning === 'chart', String(returning));
         check(`${size} ${who}: loads with exactly zero CLS`, shift === 0, String(shift));

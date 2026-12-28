@@ -43,6 +43,16 @@ export function markChartOpening(limit: number): void {
       opening = (sessionStorage.getItem('zodiacs.handoff.' + key[1]) || '').startsWith('{"k":"chart"');
     } catch { /* A tab that cannot read the entry cannot open its chart either. */ }
   }
+  // The Chart tab has no fragment. Before hydration, look only at key
+  // names. A first trip through the tab carries a handoff but no chart.
+  // Navigation may already have consumed the handoff by this point.
+  if (!hash && !window.location.search && window.location.pathname === '/birth-chart/') {
+    try {
+      const tab = Object.keys(sessionStorage);
+      const resume = window.zodiacsVisit?.resume() ?? tab.some((name) => name.startsWith('zodiacs.visit-chart.v1.'));
+      opening = resume && (tab.includes('zodiacs.visit-current.v1') || Object.keys(localStorage).includes('zodiacs.profile.v1'));
+    } catch { /* Storage unavailable: leave the form in place. */ }
+  }
   if (!opening) return;
   root.setAttribute('data-chart-opening', '');
   setTimeout(() => root.removeAttribute('data-chart-opening'), limit);
