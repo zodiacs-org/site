@@ -9,7 +9,7 @@ import { signIcon } from '../../lib/sign-icon';
 import { entityId, type EntityRef, type SignSlug } from '../../lib/scene/types';
 import { moonCandidates, moonLabel } from '../../lib/moon-certainty';
 import './ReadingPath.css';
-import LearningPractice, { type PracticeSource } from './LearningPractice';
+import type { PracticeSource } from './LearningPractice';
 import type { HouseSystem } from '../../lib/engine/types';
 
 export interface ReadingPathPlacement {
@@ -22,6 +22,8 @@ export type ReadingScrollBehavior = 'instant' | 'smooth';
 
 export interface ReadingPathProps {
   practiceSource?: PracticeSource | null;
+  /** The exercise, fetched only for a saved chart. Null when its code did not load. */
+  Practice?: typeof import('./LearningPractice').default | null;
   timeKnown?: boolean;
   effectiveHouseSystem?: HouseSystem | null;
   polarFallback?: boolean;
@@ -452,6 +454,7 @@ export default function ReadingPath({
   selection = null,
   onShowOnChart,
   practiceSource = null,
+  Practice,
   timeKnown = false,
   effectiveHouseSystem = null,
   polarFallback = false,
@@ -591,12 +594,15 @@ export default function ReadingPath({
           )}
         </StoryCard>
       </ol>
-      {practiceSource && <LearningPractice
+      {practiceSource && Practice && <Practice
         key={`${practiceSource.id}:${practiceSource.run}:${practiceSource.inputRevision}`}
         source={practiceSource} placements={placements} topAspects={topAspects}
         timeKnown={timeKnown} risingLon={risingLon} housesKnown={housesKnown}
         moonSignCandidates={moonSignCandidates} effectiveHouseSystem={effectiveHouseSystem}
         requestedHouseSystem={null} polarFallback={polarFallback} onShow={onShowOnChart} />}
+      {practiceSource && Practice === null && <p class="reading-path__no-time" id="learning-practice-title" tabIndex={-1}>
+        The exercise did not load. Check your connection, then <a href="/learn/#learning-path-title">open it again from Learn</a>.
+      </p>}
     </section>
   );
 }

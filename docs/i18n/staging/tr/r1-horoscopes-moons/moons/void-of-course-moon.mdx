@@ -1,0 +1,80 @@
+---
+kind: moon-void-of-course
+locale: 'tr'
+draft: true
+route: /tr/void-of-course-moon/
+title: "Boşlukta Ay: tam saatler, bu ay ve sonraki iki ay"
+description: "Boşlukta Ay'ın ne zaman başlayıp bittiğini dakikasına kadar gösterir: başlatan son açı, girilen burç ve kendi saat diliminde saatler."
+h1: "Ay ne zaman boşlukta?"
+published: 2026-12-14
+updated: 2026-12-14
+faq:
+  - q: "Boşlukta Ay ne demek?"
+    a: "Ay, bir burçta yaptığı son tam büyük açıdan sonraki burca girdiği ana kadar boşlukta sayılır. Bu aralıkta Güneş'le ya da bir gezegenle kavuşum, sekstil, kare, üçgen ya da karşıt açı yapmaz. Gelenek bunu bir duraklama olarak okur: bir yere varması gereken bir işe başlamak için uygun olmayan, işleri bitirmek, dinlenmek ve rutin işler için ise uygun bir an."
+  - q: "Boşlukta Ay ne kadar sürer?"
+    a: "Birkaç dakikadan yaklaşık iki güne kadar. Ay yaklaşık iki buçuk günde bir burç değiştirir; bu yüzden ayda yaklaşık on üç boşluk dönemi vardır. Süre, son açının burcun ne kadar başında düştüğüne bağlıdır. Çoğu bir günden kısadır; tablo her birini dakikasına kadar verir."
+  - q: "Hangi gezegenler ve açılar sayılır?"
+    a: "Bu takvim, Ay ile Güneş, Merkür, Venüs, Mars, Jüpiter, Satürn, Uranüs, Neptün ve Plüton arasındaki beş Batlamyus açısını sayar: kavuşum, sekstil, kare, üçgen ve karşıt. Geleneksel astrologlar Satürn'de durur; bu da bazı dönemleri daha erken başlatır, hiçbirini daha geç değil. Düğümlerle, asteroitlerle ve köşe noktalarıyla yapılan açılar sayılmaz."
+  - q: "Saatler hangi saat diliminde?"
+    a: "Sayfa evrensel saatle (UTC) hesaplanır. JavaScript açıksa tablodaki her saat senin saat diliminde de gösterilir ve içinde bulunulan dönem işaretlenir. Olayın anı bulunduğun yere bağlı değildir; yalnızca saat okuması bağlıdır."
+  - q: "Boşlukta Ay kötü müdür?"
+    a: "Hayır, bu bir zamanlama geleneğidir, bir hüküm değil. Gelenek boşlukta Ay'ı yeni girişimler, imzalar ve ilk buluşmalar için elverişsiz; bir şeyi bitirmek, uyumak ve rutin işler için zararsız, hatta işe yarar sayar. Sonuçları ölçen bir şey yok: saatler kesindir, yorum geleneğindir."
+---
+
+Ay yaklaşık iki buçuk günde bir burç değiştirir. Bir burçtan çıkmadan önce yaptığı son büyük açıdan sonraki burca geçişine kadar geçen süreye boşlukta Ay denir. Bu sayfa, bu ayın ve sonraki iki ayın boşlukta dönemlerini dakikasına kadar listeler.
+
+## Şu anda
+
+{/* Kod tarafından yazılır: "{date} {time} UTC itibarıyla: Ay {sign} burcunda boşlukta; {sign2} burcuna {datetime} UTC'de girecek." Boşlukta değilse: "... Ay boşlukta değil. Sonraki boşluk {datetime} UTC'de başlıyor ve Ay {sign2} burcuna {datetime2} UTC'de girince bitiyor." */}
+
+Saatler UTC'dir; JavaScript açıksa saat diliminde gösterilir.
+
+## Aylar ve tablo
+
+Her ay için bir tablo: boşluk başlıyor, boşluk bitiyor (Ay yeni burca giriyor), süre, başlatan son açı ve Ay'ın girdiği burç. Başlık: "{month}", alt satır: "{count} boşluk dönemi. Saatler UTC."
+
+Başlatan açı etiketi: "Ay'ın {planet} ile kavuşumu", "Ay'ın {planet} ile sekstili", "Ay'ın {planet} ile karesi", "Ay'ın {planet} ile üçgeni", "Ay'ın {planet} ile karşıtı". O burçta hiç açı yapmıyorsa: "Bu burçta Batlamyus açısı yok".
+
+Süre biçimi: "2 gün 3 saat", "5 saat 20 dk", "40 dk".
+
+## Boşlukta Ay ne demek
+
+Her gün Ay, gökyüzünde Güneş'e ve gezegenlere göre bir yer alır. Belli açılara (0°, 60°, 90°, 120°, 180°) geldiğinde o gezegenle bir açı yapar. Bir burçtaki son tam açı geçtikten sonra, Ay burcun sonuna kadar hiçbir şeyle açı yapmadan ilerler. Gelenek bu aralığı "boşlukta" sayar: eylemin bir yere bağlanamadığı bir bekleme.
+
+Bu bir yorum, bir ölçüm değil. Açıların ve burç geçişlerinin saati hesaplanmış bir olgudur; neyin yapılıp yapılmayacağı kararı ise geleneğe ve senin muhakemene bağlıdır.
+
+## Bu takvim nasıl hesaplanıyor
+
+Bu sayfa, bu ayın başından iki ay sonrasının sonuna kadar olan her boşluk dönemini, sitedeki bütün haritaları hesaplayan aynı hesaplama motoruyla (@zodiacs/engine) hesaplar. Tek bir kural kullanılır: bir burçtaki son tam Batlamyus açısından Ay'ın sonraki burca girişine kadar. Tarayıcın yalnızca anları senin saat diliminde yeniden yazar.
+
+## Tabloyu okumak
+
+Satırlar zaman sırasındadır. "Başlıyor" sütunu son açının anıdır, "Bitiyor" sütunu Ay'ın yeni burca girdiği andır. Bir satır, içinde bulunulan dönemse işaretlenir. Bir boşluk iki güne yakınsa bu, son açının burcun başında düştüğü anlamına gelir.
+
+## Sık sorulan sorular
+
+### Boşlukta Ay ne demek?
+
+Ay, bir burçta yaptığı son tam büyük açıdan sonraki burca girdiği ana kadar boşlukta sayılır. Bu aralıkta Güneş'le ya da bir gezegenle kavuşum, sekstil, kare, üçgen ya da karşıt açı yapmaz. Gelenek bunu bir duraklama olarak okur: bir yere varması gereken bir işe başlamak için uygun olmayan, işleri bitirmek, dinlenmek ve rutin işler için ise uygun bir an.
+
+### Boşlukta Ay ne kadar sürer?
+
+Birkaç dakikadan yaklaşık iki güne kadar. Ay yaklaşık iki buçuk günde bir burç değiştirir; bu yüzden ayda yaklaşık on üç boşluk dönemi vardır. Süre, son açının burcun ne kadar başında düştüğüne bağlıdır. Çoğu bir günden kısadır; tablo her birini dakikasına kadar verir.
+
+### Hangi gezegenler ve açılar sayılır?
+
+Bu takvim, Ay ile Güneş, Merkür, Venüs, Mars, Jüpiter, Satürn, Uranüs, Neptün ve Plüton arasındaki beş Batlamyus açısını sayar: kavuşum, sekstil, kare, üçgen ve karşıt. Geleneksel astrologlar Satürn'de durur; bu da bazı dönemleri daha erken başlatır, hiçbirini daha geç değil. Düğümlerle, asteroitlerle ve köşe noktalarıyla yapılan açılar sayılmaz.
+
+### Saatler hangi saat diliminde?
+
+Sayfa evrensel saatle (UTC) hesaplanır. JavaScript açıksa tablodaki her saat senin saat diliminde de gösterilir ve içinde bulunulan dönem işaretlenir. Olayın anı bulunduğun yere bağlı değildir; yalnızca saat okuması bağlıdır.
+
+### Boşlukta Ay kötü müdür?
+
+Hayır, bu bir zamanlama geleneğidir, bir hüküm değil. Gelenek boşlukta Ay'ı yeni girişimler, imzalar ve ilk buluşmalar için elverişsiz; bir şeyi bitirmek, uyumak ve rutin işler için zararsız, hatta işe yarar sayar. Sonuçları ölçen bir şey yok: saatler kesindir, yorum geleneğindir.
+
+## Bağlantılar
+
+- [Bugünün Ay evresi](/tr/moon-phase/)
+- [Bugünün gökyüzü](/tr/today/)
+- [Dolunay takvimi](/tr/full-moon-calendar/)

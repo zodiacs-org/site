@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useState } from 'preact/hooks';
+import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { SIGNS, type Sign } from '../../lib/signs';
 import { signDateRange } from '../../lib/sign-display';
 import { editionDateLabel } from '../../lib/edition-freshness';
@@ -14,8 +14,8 @@ interface Props {
   selfChartUnselected?: boolean;
   comparisonUnavailable?: boolean;
   sunSignLines: Record<string, string>;
-  /** The house the edition's Moon falls in, counted from each Sun sign. */
-  sunSignHouses?: Record<string, number>;
+  /** The part of life the edition's Moon falls in, counted from each Sun sign, the way a person would say it. */
+  sunSignTopics?: Record<string, string | undefined>;
   editionDate: string;
   /** How the notes are made, with the reading confidence: the page's static HTML, placed after the picker. */
   about?: ComponentChildren;
@@ -24,8 +24,8 @@ interface Props {
    * `cards` slot). First in the brief's source order: on a phone with a
    * remembered sign the page's stylesheet shows that sign's cards in place of
    * its note, so nothing above them can arrive later and move them. A sign
-   * picked here shows its own cards, below the picker; wider screens keep the
-   * notes and never show the cards.
+   * picked here shows its own cards, below the picker. A wide screen lays the
+   * same passages out as one spread (today-sign-spread.css).
    */
   cards?: ComponentChildren;
 }
@@ -60,14 +60,6 @@ function PastelSignIcon({ sign, size, className, tier = 48 }: PastelSignIconProp
       />
     </picture>
   );
-}
-
-const ORDINAL_SUFFIX: Record<number, string> = { 1: 'st', 2: 'nd', 3: 'rd' };
-
-function houseLabel(house: number | undefined): string | null {
-  if (!house) return null;
-  const suffix = house >= 11 && house <= 13 ? 'th' : ORDINAL_SUFFIX[house % 10] ?? 'th';
-  return `${house}${suffix} house${house === 1 ? ' · Moon in your sign' : ''}`;
 }
 
 function trackNextAction(state: 'no-chart' | 'sun-sign', action: NextAction): void {
@@ -125,7 +117,7 @@ export default function SunSignFallback({
   selfChartUnselected = false,
   comparisonUnavailable = false,
   sunSignLines,
-  sunSignHouses = {},
+  sunSignTopics = {},
   editionDate,
   about,
   cards,
@@ -138,25 +130,54 @@ export default function SunSignFallback({
     setSelected(saved);
   }, []);
 
-  // On a narrow screen the picker is one scrolling row; bring a remembered
-  // sign into it. Only the row scrolls, never the page.
+  // On a narrow screen the picker is a dial; a remembered sign rests in the
+  // middle of it. Only the dial scrolls, never the page.
   useEffect(() => {
     if (!selected || hasInteracted) return;
     const chip = document.querySelector<HTMLElement>(`.today-sign[href="#today-sun-sign-${selected}"]`);
     const strip = chip?.parentElement;
     if (!chip || !strip || strip.scrollWidth <= strip.clientWidth) return;
-    strip.scrollLeft = Math.max(0, chip.offsetLeft - strip.offsetLeft - 12);
+    strip.scrollLeft = Math.max(0, chip.offsetLeft - strip.offsetLeft - (strip.clientWidth - chip.offsetWidth) / 2);
   }, [selected]);
 
-  // A sign just picked on a phone opens its cards; the hash jump goes to its
-  // note, which the cards replace there, so bring the cards up instead. On
-  // wider screens the cards are not drawn and the native jump stands.
+  // A sign the dial was turned to (src/lib/today/cards.mjs sends `today-dial`
+  // once the dial rests on it) is chosen like a tapped one, without counting
+  // a click, and its cards change where they are: the page stays under the
+  // thumb.
+  const picker = useRef<HTMLElement>(null);
+  const turned = useRef(false);
+  useEffect(() => {
+    const nav = picker.current;
+    if (!nav) return undefined;
+    const onDial = (event: Event) => {
+      const slug = (event as CustomEvent<unknown>).detail;
+      if (typeof slug !== 'string' || !isSign(slug)) return;
+      turned.current = true;
+      chooseSign(slug, false);
+    };
+    nav.addEventListener('today-dial', onDial);
+    return () => nav.removeEventListener('today-dial', onDial);
+  }, []);
+
+  // A sign just picked opens its cards; the hash jump goes to its note, which
+  // the cards replace, so bring the cards up instead. The spread of a wide
+  // screen scrolls only as far as it is out of view, and takes the focus: it
+  // stands before the picker in the page's own order.
   useEffect(() => {
     if (!selected || !hasInteracted) return;
     const row = document.querySelector<HTMLElement>(`.today-cards__row[data-sign="${selected}"]`);
     if (!row || row.offsetParent === null) return;
     row.scrollLeft = 0;
-    row.scrollIntoView({ block: 'start' });
+    if (turned.current) {
+      turned.current = false;
+      return;
+    }
+    const spread = getComputedStyle(row).display === 'grid';
+    row.scrollIntoView({ block: spread ? 'nearest' : 'start' });
+    if (spread) {
+      row.tabIndex = -1;
+      row.focus({ preventScroll: true });
+    }
   }, [selected, hasInteracted]);
 
   const active = useMemo<Sign | null>(
@@ -175,11 +196,11 @@ export default function SunSignFallback({
     [editionLabel, sunSignLines],
   );
 
-  const chooseSign = (slug: string) => {
+  const chooseSign = (slug: string, tapped = true) => {
     setSelected(slug);
     setHasInteracted(true);
     saveSign(slug);
-    trackNextAction('no-chart', 'choose-sun-sign');
+    if (tapped) trackNextAction('no-chart', 'choose-sun-sign');
   };
 
   return (
@@ -205,7 +226,7 @@ export default function SunSignFallback({
         </p>
       </div>
 
-      <nav class="today-sign-picker" aria-label="Choose your Sun sign">
+      <nav class="today-sign-picker" aria-label="Choose your Sun sign" ref={picker}>
         <div class="today-sign-picker__grid">
           {SIGNS.map((sign) => (
             <a
@@ -222,20 +243,18 @@ export default function SunSignFallback({
                 // native fragment jump, which then goes straight to the note
                 // itself, not to where its row stood among the twelve.
                 // Modified clicks stay native.
+                turned.current = false;
                 chooseSign(sign.slug);
               }}
             >
-              <PastelSignIcon sign={sign} size={30} className="today-sign__icon" />
+              {/* The chosen sign's disc is drawn larger in the dial, so it takes the sharper file. */}
+              <PastelSignIcon sign={sign} size={30} className="today-sign__icon" tier={selected === sign.slug ? 128 : 48} />
               <span class="today-sign__name">{sign.name}</span>
               <span class="today-sign__dates">{signDateRange(sign)}</span>
             </a>
           ))}
         </div>
       </nav>
-
-      {/* The answer leads on a phone (the page's stylesheet lays the stored
-          sign's note first); the reason and its confidence follow here. */}
-      {about}
 
       <div
         id="today-sun-sign-reading"
@@ -253,7 +272,7 @@ export default function SunSignFallback({
             <p class="kicker">Your quick read</p>
             <h3 class="today-sign-reading__title">
               <span>{active.name}</span>
-              {houseLabel(sunSignHouses[active.slug]) && <small>{houseLabel(sunSignHouses[active.slug])}</small>}
+              {sunSignTopics[active.slug] && <small>{sunSignTopics[active.slug]}</small>}
             </h3>
             <p class="today-sign-reading__line">{dailyLine}</p>
             <a
@@ -278,7 +297,7 @@ export default function SunSignFallback({
                 <PastelSignIcon sign={sign} size={38} tier={128} className="today-sign-reading__icon" />
                 <h3 class="today-sign-reading__title">
                   <span>{sign.name}</span>
-                  {houseLabel(sunSignHouses[sign.slug]) && <small>{houseLabel(sunSignHouses[sign.slug])}</small>}
+                  {sunSignTopics[sign.slug] && <small>{sunSignTopics[sign.slug]}</small>}
                 </h3>
                 <p class="today-sign-reading__line">{line}</p>
                 <a
@@ -294,6 +313,10 @@ export default function SunSignFallback({
           </div>
         )}
       </div>
+
+      {/* The answer leads (on a phone the page's stylesheet lays a stored sign's
+          note first of all); the reason and its confidence follow it. */}
+      {about}
 
       <div class="today-fallback__personalize">
         <div>

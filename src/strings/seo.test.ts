@@ -80,7 +80,7 @@ describe('The 2027 almanac share card', () => {
     const card = OG_EN.yearbook;
     expect(card.path).toBe(ALMANAC_PATH);
     expect(card.title).toBe(ALMANAC_WORDS.heroTitle);
-    expect(card.image).toBe(`/assets/og/yearbook/v1/${ALMANAC_YEAR}.jpg`);
+    expect(card.image).toBe(`/assets/og/yearbook/v2/${ALMANAC_YEAR}.jpg`);
     for (const words of [card.title, card.line, card.alt]) {
       expect(words).not.toMatch(/[\u2013\u2014]/u);
       expect(words).not.toMatch(/token|market|crypto/iu);

@@ -28,7 +28,7 @@ export default function LearningSavedEntry() {
             if (!current()) { setEntryMessage('This saved chart has changed. Choose it again to continue.'); return; }
             void act({ type: 'start', id: 'big-three' }, current).then((accepted) => {
               if (!accepted || !current()) return;
-              const fragment = profileChartHandoffFragment(source.id);
+              const fragment = profileChartHandoffFragment(source.id, { practice: true });
               if (fragment) window.location.assign(`/birth-chart/#${fragment}`);
             });
           }}>Practice with this saved chart</button>

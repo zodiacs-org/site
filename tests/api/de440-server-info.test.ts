@@ -83,8 +83,10 @@ describe('the MCP addresses in vercel.json', () => {
       '/mcp/de440': 'de440', '/mcp/de440/': 'de440',
       '/mcp/de440/health': 'de440-health', '/mcp/de440/health/': 'de440-health',
       '/mcp/health': 'health', '/mcp/health/': 'health',
+      '/mcp/server-card': 'server-card', '/mcp/server-card/': 'server-card',
+      '/mcp/de440/server-card': 'de440-server-card', '/mcp/de440/server-card/': 'de440-server-card',
     });
-    expect(de440Routes).toStrictEqual(['de440', 'de440-health']);
+    expect(de440Routes).toStrictEqual(['de440', 'de440-health', 'de440-server-card']);
   });
 });
 
@@ -100,6 +102,35 @@ describe('serverInfo on the two routes', () => {
       title: 'Zodiacs (JPL DE440, engine 3.0.0)',
       version: '0.7.5+de440.3.0.0',
     });
+  });
+});
+
+describe('the server card on each route', () => {
+  it.each(['/mcp', '/mcp/de440'])('matches initialize on %s with either spelling of the card address', async (endpoint) => {
+    const { serverInfo } = await initialize(endpoint);
+    for (const suffix of ['/server-card', '/server-card/']) {
+      const response = await fetch(base + endpoint + suffix);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toBe('application/mcp-server-card+json');
+      const card = await response.json();
+      expect(card.version).toBe(serverInfo.version);
+      expect(card.title).toBe(serverInfo.title ?? 'Zodiacs');
+      expect(card.remotes).toStrictEqual([{
+        type: 'streamable-http', url: `https://zodiacs.org${endpoint}`, supportedProtocolVersions: ['2026-07-28'],
+      }]);
+    }
+  });
+
+  it('keeps the protocol Origin check when the parsed query collapses a duplicate route', async () => {
+    for (const endpoint of ['/mcp', '/mcp/de440']) {
+      for (const route of ['server-card', 'de440-server-card']) {
+        const url = `${base}${endpoint}?__zodiacs_ai=${route}`;
+        expect((await fetch(url)).status).toBe(400);
+        const foreign = await fetch(url, { method: 'OPTIONS', headers: { Origin: 'https://example.com' } });
+        expect(foreign.status).toBe(403);
+        expect(foreign.headers.has('access-control-allow-origin')).toBe(false);
+      }
+    }
   });
 });
 

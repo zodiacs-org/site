@@ -254,7 +254,7 @@ describe('the cover card’s words', () => {
     expect(yearbookCoverShareText({ score: 1.4 })).toBe('My 2027 almanac: 1.4 of 10, a year of heavy pressure');
     expect(ALMANAC_WORDS.shareTitle).toBe('Share your 2027 cover');
     expect(ALMANAC_WORDS.shareLede).toBe('A cover card of your 2027 score, sky emblem and signs, ready to post or send. It shows no name, dedication or birth details.');
-    const words = [ALMANAC_WORDS.shareTitle, ALMANAC_WORDS.shareLede, ALMANAC_WORDS.shareImageKicker, ALMANAC_WORDS.shareImageTitle, ...[0, 2.5, 4, 6.6, 9].map((score) => yearbookCoverShareText({ score })), ...DAY_CONFIDENCES.map(yearbookCoverBasis)];
+    const words = [ALMANAC_WORDS.shareTitle, ALMANAC_WORDS.shareLede, ALMANAC_WORDS.shareImageKicker, ALMANAC_WORDS.shareImageTitle, ...[0, 2.5, 4, 6.6, 9].map((score) => yearbookCoverShareText({ score })), ...DAY_CONFIDENCES.map((confidence) => yearbookCoverBasis(confidence))];
     for (const text of words) {
       expect(text, text).not.toMatch(DASHES);
       expect(text, text).not.toMatch(/\$|\bcheckout\b|\bstripe\b|\bunlock|\bpreview\b|\bfull almanac\b|\bgift\b/iu);

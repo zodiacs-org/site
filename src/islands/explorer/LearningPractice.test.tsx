@@ -50,6 +50,13 @@ describe('private practice interaction lifetime', () => {
     button('Mark this lesson complete').props.onClick(); await settle();
     expect(h.actions.at(-1)).toEqual({ type: 'complete', id: 'big-three' });
   });
+  it('is ready on its first render, the one a reader from Learn lands on', () => {
+    h.slots = []; h.effects = []; h.pending = []; h.sources = [];
+    const first = nodes(render());
+    expect(first.some((node) => node.props.children === 'Begin this exercise')).toBe(true);
+    expect(first.some((node) => node.props.role === 'status')).toBe(false);
+    expect(first.find((node) => node.type === 'h3')!.props).toMatchObject({ id: 'learning-practice-title', tabIndex: -1 });
+  });
   it('an incorrect answer never exposes completion', async () => {
     await begin(); radio('Taurus').props.onChange(); button('Check my answer').props.onClick();
     expect(all().some((node) => node.props.children === 'Mark this lesson complete')).toBe(false);

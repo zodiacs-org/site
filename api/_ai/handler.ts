@@ -48,11 +48,10 @@ export async function de440(req: any, res: any) {
 }
 
 /**
- * The route values vercel.json gives the DE440 connector: de440 for /mcp/de440 and de440-health for its status
- * check, /mcp/de440/health. Every other value, /mcp's and /mcp/health's among them, reaches the published connector.
- * The two differ only in how they name themselves.
+ * The DE440 endpoint, its health check and its server card share one connector.
+ * The published connector handles /mcp, /mcp/health and /mcp/server-card.
  */
-export const DE440_ROUTES: readonly string[] = ['de440', 'de440-health'];
+export const DE440_ROUTES: readonly string[] = ['de440', 'de440-health', 'de440-server-card'];
 
 type NodeHandler = (req: any, res: any) => Promise<void>;
 

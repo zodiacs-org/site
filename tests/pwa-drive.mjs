@@ -194,7 +194,7 @@ try {
       check('manifest declares the exact any-purpose and maskable icon set',
         JSON.stringify(manifest.icons) === JSON.stringify(expectedManifest.icons),
         JSON.stringify(manifest.icons));
-      // Until 2026-12-10 the manifest had no id and start_url '/', so Chromium
+      // Until ZOD-465 the manifest had no id and start_url '/', so Chromium
       // took the app's identity from the start URL: the origin's root. Its own
       // parse of the current manifest must land on that same identity, or the
       // apps already installed would not take this manifest as their update.
@@ -275,7 +275,8 @@ try {
       check('first ordinary unsaved chart records progress without showing the install card',
         await page.locator('[data-pwa-install]').count() === 0
           && await page.locator('[data-save-chart]').count() === 1
-          && await page.locator('[data-first-reading-prompt]').count() === 1);
+          && await page.locator('[data-chart-words-invite]').isVisible()
+          && await page.locator('[data-first-reading-prompt]').count() === 0);
 
       await computeAgain(page);
       await page.waitForFunction((key) => localStorage.getItem(key) === '2', COMPUTE_COUNT_KEY, { timeout: TIMEOUT });

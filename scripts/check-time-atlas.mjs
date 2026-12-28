@@ -120,6 +120,12 @@ const SITE = 'https://zodiacs.org';
 const FORM_URL = 'https://github.com/zodiacs-org/engine/issues/new?template=atlas-correction.yml';
 const LIVE_CORRECTIONS_URL = 'https://github.com/zodiacs-org/engine/blob/main/atlas/CORRECTIONS.md';
 const LABEL = 'Finding about tzdb 2025c, not sent to the tz project:';
+const SENT_LABELS = {
+  'fr-summer-time-end-hour': {
+    label: 'Finding about tzdb 2025c, sent to the tz mailing list on 16 December 2026 (archive):',
+    url: 'https://lists.iana.org/hyperkitty/list/tz@iana.org/thread/7VPYAZLLTTCIJMJF2ZHJLSVRHADMW4UH/',
+  },
+};
 
 const NAMED_ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'", nbsp: ' ' };
 
@@ -324,7 +330,11 @@ export function timeAtlasPageProblems({ page, reference, index: indexText, data,
       ['the tree size', `${base.treeFiles} files`], ['the window start', manifest.coverage.start], ['the window end', manifest.coverage.end],
       ['the definition of a difference', 'differ by one second or more'], ['the reason for rounding', 'tzdb stores whole seconds'],
       ['the two sentences on the findings', `Two explanations end with a finding about tzdb ${tzdb}, quoted as the atlas states it. At version ${version} neither had been sent to the tz project.`],
+      ['the France 1916 to 1919 archive sentence', 'The France 1916 to 1919 summer-time finding went to the tz mailing list on 16 December 2026 and is in the public archive.'],
     ]) if (!needle || !has(said, needle)) viewer(`the comparison section lacks ${what}`);
+    if (!comparison.includes(`href="${attribute(SENT_LABELS['fr-summer-time-end-hour'].url)}"`)) {
+      viewer('the comparison section does not link the public archive report');
+    }
   }
 
   // Item 2, the comparisons, in the Summary's order with its counts, in the row's attributes and in the cells a reader sees.
@@ -431,9 +441,12 @@ export function timeAtlasPageProblems({ page, reference, index: indexText, data,
       if (!section.inner.includes(`href="#cite-${id}"`)) viewer(`${entry.id} does not link its source ${id}`);
     }
     if (entry.tzdbReport) {
-      const label = said.indexOf(LABEL);
-      if (label < 0) viewer(`${entry.id} lacks the label "${LABEL}"`);
-      else if (!said.slice(label + LABEL.length).includes(squash(entry.tzdbReport))) viewer(`${entry.id} does not quote its finding whole after the label`);
+      const sent = SENT_LABELS[entry.id];
+      const expectedLabel = sent ? sent.label : LABEL;
+      const label = said.indexOf(expectedLabel);
+      if (label < 0) viewer(`${entry.id} lacks the label "${expectedLabel}"`);
+      else if (!said.slice(label + expectedLabel.length).includes(squash(entry.tzdbReport))) viewer(`${entry.id} does not quote its finding whole after the label`);
+      if (sent && !section.inner.includes(`href="${attribute(sent.url)}"`)) viewer(`${entry.id} does not link its public archive report ${sent.url}`);
     }
   }
 

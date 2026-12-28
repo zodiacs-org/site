@@ -29,6 +29,7 @@ import { HIDDEN_OCCASION_NOTICE, PICKER_OCCASION_KINDS } from '../lib/occasions/
 import type { OccasionCard } from '../lib/occasions/card';
 import { occasionCardHref, occasionCardRefusal, readOccasionLink } from '../lib/occasions/links';
 import { birthDateRefusalLang, birthDateRefusalText } from '../lib/birth-date-policy';
+import { keepEarlyEntry } from '../lib/module-load';
 import OccasionKeepsake from './OccasionKeepsake';
 import PlaceSearch from './PlaceSearch';
 import { BRAND_ICON_PATHS } from '../lib/brand-icons.mjs';
@@ -319,23 +320,23 @@ export default function OccasionSky({ goodDays = false }: { goodDays?: boolean }
           <div class="calc__fields">
             <div class="field">
               <label class="field__label" for="oc-kind">Occasion</label>
-              <select id="oc-kind" class="field__input" value={occasion} onChange={(event) => selectOccasion((event.target as HTMLSelectElement).value as OccasionKind)}>
+              <select ref={keepEarlyEntry} id="oc-kind" class="field__input" value={occasion} onChange={(event) => selectOccasion((event.target as HTMLSelectElement).value as OccasionKind)}>
                 {PICKER_OCCASION_KINDS.map((kind) => <option value={kind} key={kind}>{OCCASION_LABELS[kind]}</option>)}
               </select>
             </div>
             <div class="field">
               <label class="field__label" for="oc-names">Names on the card <span class="field__optional">optional</span></label>
-              <input id="oc-names" class="field__input" type="text" maxLength={NAMES_MAX} value={names} placeholder="Ana & Luca"
+              <input ref={keepEarlyEntry} id="oc-names" class="field__input" type="text" maxLength={NAMES_MAX} value={names} placeholder="Ana & Luca"
                 onInput={(event) => setNames((event.target as HTMLInputElement).value)} />
             </div>
             <div class="field">
               <label class="field__label" for="oc-date">Date</label>
-              <input id="oc-date" class="field__input" type="date" required min="1800-01-01" max="2199-12-31" value={date}
+              <input ref={keepEarlyEntry} id="oc-date" class="field__input" type="date" required min="1800-01-01" max="2199-12-31" value={date}
                 onInput={(event) => setDate((event.target as HTMLInputElement).value)} />
             </div>
             <div class="field">
               <label class="field__label" for="oc-time">Time <span class="field__optional">optional</span></label>
-              <input id="oc-time" class="field__input" type="time" value={time}
+              <input ref={keepEarlyEntry} id="oc-time" class="field__input" type="time" value={time}
                 onInput={(event) => setTime((event.target as HTMLInputElement).value)} />
             </div>
             <div class="field">

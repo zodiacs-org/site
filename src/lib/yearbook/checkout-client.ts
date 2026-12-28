@@ -1,7 +1,6 @@
 /**
- * The almanac's checkout from the browser. Loaded only when the build sets
- * PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1 (the island imports it behind that
- * check, so a build without it carries none of this). Each request is a
+ * The almanac's verification client, loaded only where codes work.
+ * Only a build with checkout enabled can start a payment. Each request is a
  * same-origin POST whose JSON body holds only the kind, the payment session's
  * id or a code: never a birth detail, a name or anything about the chart.
  */
@@ -23,6 +22,7 @@ async function post(path: string, body: Record<string, string>): Promise<{ statu
 
 /** Opens Stripe's checkout page for the almanac, for yourself or as a gift. */
 export async function startPayment(kind: 'self' | 'gift'): Promise<void> {
+  if (import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED !== '1') throw new Error('Sales disabled');
   const { status, data } = await post('/api/yearbook/checkout', { kind });
   const url = (data as { url?: unknown } | null)?.url;
   if (status !== 200 || typeof url !== 'string' || !url.startsWith('https://checkout.stripe.com/')) throw new Error('checkout unavailable');
@@ -48,6 +48,7 @@ async function verify(body: { sessionId: string } | { giftCode: string }): Promi
 
 /** Confirms a payment by the session id Stripe sent the visitor back with. */
 export function verifySession(sessionId: string): Promise<VerifyOutcome> {
+  if (!/^cs_(?:test|live)_[A-Za-z0-9]{8,200}$/u.test(sessionId)) return Promise.resolve({ refused: true });
   return verify({ sessionId });
 }
 
@@ -82,6 +83,8 @@ export async function confirmReturnedSession(sessionId: string, address: Address
  * never offers to send the gift on: that is for the device it was bought on.
  */
 export async function redeemCode(code: string): Promise<VerifyOutcome> {
+  // Reject unrelated text locally. Keep the server's tolerance for separators and O/I/L.
+  if (code.length > 48 || !/^Z27[SG][0-9A-TV-Z]{16}$/iu.test(code.replace(/[\s-]+/gu, ''))) return { refused: true };
   const outcome = await verify({ giftCode: code });
   return 'unlock' in outcome ? { unlock: { ...outcome.unlock, redeemed: true } } : outcome;
 }

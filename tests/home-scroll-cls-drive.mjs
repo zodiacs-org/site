@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { chromium } from 'playwright-core';
 import { findChromium, STABLE_CHROMIUM_ARGS } from './visual/browser.mjs';
 import { withPreview } from './visual/preview-server.mjs';
+import { homeOpeningHoldsStill } from './home-opening-stream-drive.mjs';
 
 function observeAndScroll() {
   if (window !== window.top) return;
@@ -82,6 +83,8 @@ await withPreview({ port: 0 }, async (baseURL) => {
       }
     }
     assert.equal(failures.length, 0, JSON.stringify(failures, null, 2));
+    // The same homes on a slow line: nothing moves while the page itself is still coming in.
+    await homeOpeningHoldsStill(browser, baseURL);
   } finally {
     await browser.close();
   }

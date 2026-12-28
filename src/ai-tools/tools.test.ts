@@ -9,6 +9,7 @@ import { AI_TOOL_NAMES, AI_VERSION } from './contracts';
 import committedWindow from '../data/horoscope-window.json';
 import { addDays, type HoroscopeWindow } from './horoscope/window';
 import { distinctDailyReading } from './horoscope-variety';
+import { MOON_LED_LINES_FROM } from '../lib/horoscope-program';
 const dependencies = { now: () => new Date('2026-10-01T06:00:00Z') };
 
 describe('public AI tools', () => {
@@ -160,9 +161,12 @@ describe('horoscopes', () => {
     const newYork = await read({ sign: 'virgo', zone: 'America/New_York', focus: 'career' }, `${addDays(centre, 1)}T01:30:00Z`);
     expect(newYork.date).toBe(centre);
     expect(newYork.reading!.paragraphs.map(paragraph => paragraph.text)).toEqual(answerOf(centre, 'virgo', 'career'));
-    // The published career passages come first, then the day's Moon from the edition's own noon position.
-    expect(newYork.reading!.paragraphs.slice(0, -1).map(paragraph => paragraph.text)).toEqual(passagesOf(centre, 'virgo', 'career'));
-    expect(newYork.reading!.paragraphs.at(-1)!.text).toMatch(/^The Moon, at \d+° [A-Z][a-z]+ in your [a-z]+ solar house, brings /u);
+    // The published career passages come first. Before MOON_LED_LINES_FROM the day's Moon follows, from the edition's own
+    // noon position; from that date on the passages open with it, so nothing is added.
+    const published = passagesOf(centre, 'virgo', 'career');
+    expect(newYork.reading!.paragraphs.map(paragraph => paragraph.text)).toEqual(centre < MOON_LED_LINES_FROM
+      ? [...published, expect.stringMatching(/^The Moon, at \d+° [A-Z][a-z]+ in your [a-z]+ solar house, brings /u)]
+      : published);
     const losAngeles = await read({ sign: 'virgo', zone: 'America/Los_Angeles' }, `${centre}T03:00:00Z`);
     expect(losAngeles.date).toBe(addDays(centre, -1));
     expect(losAngeles.status).toBe('available');

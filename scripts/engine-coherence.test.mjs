@@ -359,11 +359,30 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: [
       "import('/assets/registry-token-chart.js')",
       "document.createElement('script')",
+      "import('/assets/zodiac-cup.js')",
     ],
     bindings: [
       { name: 'script', exact: ["const script = document.createElement('script')", "member:script.src = '/assets/gallery.js'"] },
     ],
-    reason: 'lazy-loads /assets/registry-token-chart.js and /assets/gallery.js on demand, renders static sign-rail placeholder HTML, and spreads the static REGISTRY_AURA_PATH (/registry/collection/) onto the cabinet link',
+    reason: 'lazy-loads /assets/registry-token-chart.js, /assets/gallery.js and /assets/zodiac-cup.js (bundled from src/zodiac-cup/ by scripts/build-zodiac-cup.mjs, which imports only scripts/zodiac-cup-lib.mjs) on demand, renders static sign-rail placeholder HTML, and spreads the static REGISTRY_AURA_PATH (/registry/collection/) onto the cabinet link',
+  }],
+  ["src/components/VisitNavigation.astro", {
+    exprs: ["import(visitUrl)"],
+    bindings: [
+      { name: 'visitUrl', exact: [
+        "import default from '../lib/profile/visit-navigation.js?url'",
+        'define-vars:{{ visitUrl }}',
+      ] },
+    ],
+    reason: 'loads the on-device visit handoff only on a personal navigation from the fixed local visit-navigation.js asset',
+  }],
+  ["src/components/ChartOpening.astro", {
+    exprs: ["<script is:inline set:html={`(${markChartOpening.toString()})(${CHART_OPENING_LIMIT_MS});`}>"],
+    bindings: [
+      { name: 'markChartOpening', exact: ["import markChartOpening from '../lib/chart-opening'"] },
+      { name: 'CHART_OPENING_LIMIT_MS', exact: ["import CHART_OPENING_LIMIT_MS from '../lib/chart-opening'"] },
+    ],
+    reason: 'injects the reviewed DOM-only marker that keeps the place of a chart opening from a link; it reads the address and one session entry, sets one attribute and loads nothing',
   }],
   ["src/components/EmailCaptureEnhancement.astro", {
     exprs: ["import(enhancementUrl)"],
@@ -465,6 +484,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: [
       "<script is:inline set:html={PROFILE_ACCESS_HEAD_SCRIPT} />",
       "<script is:inline data-profile-access-loader set:html={accountAccessLoader} />",
+      "navigator.serviceWorker",
       "import('/assets/webmcp-register.js?v=calculators-1')",
       "document.createElement('script')",
       "document.createElement('script')",
@@ -474,7 +494,7 @@ const REVIEWED_OPAQUE_LOADS = new Map([
       { name: 'PROFILE_ACCESS_HEAD_SCRIPT', exact: ["import PROFILE_ACCESS_HEAD_SCRIPT from '../lib/account-v2/profile-access-page'"] },
       { name: 'accountAccessLoader', exact: ["const accountAccessLoader = accountSyncV2Enabled && !accountAccessEager\n  ? pageProfileAccessLoader(import.meta.env.DEV, import.meta.env.PUBLIC_SUPABASE_URL, props.path === '/')\n  : null"] },
     ],
-    reason: 'loads built /assets/webmcp-register.js (from src/lib/webmcp/register.ts), reviewed Plausible analytics, hardened /_vercel/insights/script.js web analytics, account-sync presence loader, and /sw.js service worker',
+    reason: 'loads built /assets/webmcp-register.js (from src/lib/webmcp/register.ts), reviewed Plausible analytics, hardened /_vercel/insights/script.js web analytics, account-sync presence loader, and /sw.js service worker, whose presence decides the typeface of a phone’s later visits',
   }],
   ["src/lib/assistant/guide-bootstrap.ts", {
     exprs: ["import(DRAWER_MODULE_HREF)"],
@@ -538,6 +558,13 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     ],
     reason: 'on the tap of Send today\'s card, loads the static ?url asset for src/lib/today/send-card.js (no imports; DOM, fetch and the Web Share API only), whose address src/pages/today/index.astro writes into the page\'s cards data',
   }],
+  ["src/components/TodayMoon.astro", {
+    exprs: ['import(/* @vite-ignore */ faceUrl)'],
+    bindings: [
+      { name: 'faceUrl', exact: ["import default from '../lib/today/moon-face.js?url'", 'const faceUrl = root.dataset.moonFace!'] },
+    ],
+    reason: 'once Today is at rest or a finger comes down on its Moon, loads the static ?url asset for src/lib/today/moon-face.js (no imports; draws on a canvas), whose address the component writes into its own markup',
+  }],
   ["src/lib/webmcp/register.ts", {
     exprs: ["import(/* @vite-ignore */ CALCULATOR_RUNTIME_URL)"],
     bindings: [
@@ -593,11 +620,15 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     reason: 'injects the reviewed DOM-only saved-result hash forwarder',
   }],
   ["src/pages/index.astro", {
-    exprs: ["<script slot=\"head\" is:inline set:html={INSTALLED_LAUNCH_SCRIPT} />"],
+    exprs: [
+      "<script slot=\"head\" is:inline set:html={INSTALLED_LAUNCH_SCRIPT} />",
+      "<script slot=\"head\" is:inline set:html={FIRST_VISIT_SCRIPT} />",
+    ],
     bindings: [
       { name: 'INSTALLED_LAUNCH_SCRIPT', exact: ["import INSTALLED_LAUNCH_SCRIPT from '../home/installed-launch.mjs'"] },
+      { name: 'FIRST_VISIT_SCRIPT', exact: ["import FIRST_VISIT_SCRIPT from '../home/first-visit.mjs'"] },
     ],
-    reason: 'injects the reviewed DOM-only launch hand-off that sends an installed app\'s launch at / on to /today/',
+    reason: 'injects two reviewed DOM-only scripts that load no module: the launch hand-off that sends an installed app\'s launch at / on to /today/ (ZOD-465), and the first-visit marker (ZOD-470) that reads two saved-sign keys and the names of this tab\'s session keys, and sets one attribute',
   }],
   ["src/pages/occasions/index.astro", {
     exprs: ["<script slot=\"head\" is:inline set:html={SAVED_RESULT_FORWARD} />"],

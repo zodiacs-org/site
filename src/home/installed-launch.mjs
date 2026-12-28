@@ -1,5 +1,5 @@
 /**
- * Apps installed before 2026-12-10 open on the homepage.
+ * Apps installed before ZOD-465 shipped open on the homepage.
  *
  * Until then the manifest's start_url was '/'. The manifest now opens the app
  * on Today, and Chrome and Edge take that change as an update, but an iPhone

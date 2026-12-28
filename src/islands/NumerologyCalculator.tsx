@@ -10,6 +10,7 @@
 import { useEffect, useRef, useState } from 'preact/hooks';
 import EvidenceDisclosure from './EvidenceDisclosure';
 import { birthDateRefusal, birthDateRefusalLang, birthDateRefusalText } from '../lib/birth-date-policy';
+import { keepEarlyEntry } from '../lib/module-load';
 import { parseCivilDate } from '../lib/time/civil-date';
 import { NUMEROLOGY_SEPARATE } from '../lib/numerology/reading';
 import { POSITION_READINGS, type ReadingPosition } from '../data/numerology-readings';
@@ -413,7 +414,7 @@ export default function NumerologyCalculator({ currentLifePath, share = false }:
             <div class="field">
               <label class="field__label" for="num-date">Birth date</label>
               <input
-                id="num-date" class="field__input" type="date" required
+                ref={keepEarlyEntry} id="num-date" class="field__input" type="date" required
                 min="1800-01-01" max="2199-12-31" value={date} aria-describedby="num-date-help"
                 onInput={(e) => onDateChange((e.target as HTMLInputElement).value)}
               />

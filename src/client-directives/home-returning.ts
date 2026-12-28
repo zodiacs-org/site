@@ -19,6 +19,7 @@ const homeReturning: ClientDirective = (load, _options, element) => {
     }
     for (const event of intents) element.removeEventListener(event, start, true);
     window.removeEventListener('load', schedule);
+    window.removeEventListener('zodiacs:visit-chart', arm);
     window.removeEventListener('zodiacs:profile', arm);
     window.removeEventListener('zodiacs:profile-access', arm);
     window.clearTimeout(timer);
@@ -39,6 +40,7 @@ const homeReturning: ClientDirective = (load, _options, element) => {
     else window.addEventListener('load', schedule, { once: true });
   }
 
+  window.addEventListener('zodiacs:visit-chart', arm);
   window.addEventListener('zodiacs:profile', arm);
   window.addEventListener('zodiacs:profile-access', arm);
   arm();

@@ -67,7 +67,7 @@ describe('the sign card dial', () => {
     expect(css).toContain(`@keyframes sign-card-turn{from{rotate:0deg;animation-timing-function:cubic-bezier(0.333, 0.667, 0.667, 1)}to{rotate:${SIGN_CARD_DIAL.turn}deg}}`);
     // The turn follows the page's scroll from its top, never the card's place
     // on the screen, which moves with the height of each day's text above it.
-    expect(css).toContain('animation-timeline:auto, scroll(root block);animation-range:normal, 0px 240px}');
+    expect(css).toContain('animation-timeline:auto, scroll(root block);animation-range:normal, 120px 480px}');
     expect(css).not.toMatch(/view-timeline|view\(|exit /);
     for (const slug of slugs) {
       expect(css).toContain(`.card[data-sign="${slug}"]{--sign-card-dial:url('${signCardDialUrl(slug)}');--sign-card-figure:url('${signCardFigureUrl(slug)}')}`);

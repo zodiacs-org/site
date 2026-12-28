@@ -1,5 +1,6 @@
 ---
 import ActionArrow from '../components/ActionArrow';
+import { editionMoonPhase } from '../lib/edition-moon';
 import Base from '../layouts/Base.astro';
 import { homeTrustFaq } from '../lib/home-trust';
 import ArtFrame from '../components/ArtFrame.astro';
@@ -12,6 +13,7 @@ import SkyTicker from '../islands/SkyTicker';
 import DemoChart from '../islands/DemoChart';
 import MoonComparison from '../islands/MoonComparison';
 import WelcomeBack from '../islands/WelcomeBack';
+import HeroMeasure from '../home/HeroMeasure.astro';
 import HomeReturningPrepaint from '../home/HomeReturningPrepaint.astro';
 import glassMaps from '../data/glass-maps.json';
 import daily from '../data/daily.json';
@@ -23,6 +25,7 @@ import { SIGNS, signDates, signForLongitude } from '../lib/signs';
 import { signDateRange } from '../lib/sign-display';
 import { HOME_ART_CARD, HOME_ART_CARD_ALT } from '../lib/og-art-cards.mjs';
 import { INSTALLED_LAUNCH_SCRIPT } from '../home/installed-launch.mjs';
+import { FIRST_VISIT_SCRIPT, FIRST_VISIT_SIGN_HREF } from '../home/first-visit.mjs';
 import { ORGANIZATION_NAME, SOCIAL_PROFILES } from '../strings/seo.en.mjs';
 import homeFirstPaintCss from '../home/home-first-paint.css?inline';
 import '../styles/today.css';
@@ -84,16 +87,16 @@ const tools = [
   { href: '/compatibility/', title: 'Compatibility', promise: 'See how two charts connect.', icon: 'compatibility' as const },
 ];
 
-/** The shared tools, as one light row under the four calculators. */
-const together = [
-  { href: '/group-charts/', label: 'Group charts' },
-  { href: '/compatibility/invite/', label: 'Invite a friend to compare' },
-  { href: '/big-three/', label: 'Big three card to share' },
-  { href: '/eclipses/', label: 'Eclipses through 2030' },
-];
+const shareTools = [
+  { href: '/2027-yearbook/', title: 'Your 2027 Almanac', promise: 'Read your January transits and follow the year’s sky month by month.', icon: 'sky-calendar' },
+  { href: '/big-three/', title: 'Big Three card', promise: 'Share your Sun, Moon and Rising signs on one card.', icon: 'big-three' },
+  { href: '/group-charts/', title: 'Group charts', promise: 'Compare the charts of three to eight friends in one view.', icon: 'group-charts' },
+  { href: '/compatibility/invite/', title: 'Invite a friend to compare', promise: 'Add your chart first and send the link. Your friend adds theirs.', icon: 'invite' },
+] as const;
 
-/** A second light row: tools and guides the four calculators don't lead to. */
 const also = [
+  { href: '/chart-twins/', label: 'Chart twins' },
+  { href: '/eclipses/', label: 'Eclipses through 2030' },
   { href: '/void-of-course-moon/', label: 'Void-of-course Moon' },
   { href: '/numerology/', label: 'Numerology' },
   { href: '/learn/chinese-zodiac/', label: 'Chinese zodiac' },
@@ -103,7 +106,7 @@ const also = [
 const sunNow = signForLongitude(daily.bodies.find((body) => body.body === 'Sun')!.lon).slug;
 const editionStamp = `${formatDate('en', `${daily.date}T12:00:00Z`, {
   year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC',
-})} · ${moonPhaseLabel('en', daily.moon.phase)}`;
+})} · ${moonPhaseLabel('en', editionMoonPhase(daily))}`;
 /** 'Mar 21 · Apr 19': the two edge days of a sign, compact enough for a twelve-column row. */
 const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · ');
 ---
@@ -119,7 +122,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   imageAlt={HOME_ART_CARD_ALT}
   jsonLd={jsonLd}
 >
-  <!-- Apps installed before 2026-12-10 still open here (an iPhone never takes
+  <!-- Apps installed before ZOD-465 still open here (an iPhone never takes
        the manifest's new start address): their launch goes on to Today.
        First in the head slot, before the hero's hints. -->
   <script slot="head" is:inline set:html={INSTALLED_LAUNCH_SCRIPT} />
@@ -177,6 +180,8 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     set:html={homeFirstPaintCss}
   />
   <HomeReturningPrepaint slot="head" />
+  <!-- Only the sign choice after the hero depends on the first visit. -->
+  <script slot="head" is:inline set:html={FIRST_VISIT_SCRIPT} />
   <!-- Legacy hash deep-links from the old homepage SPA → their new homes. -->
   <script is:inline>
     (function () {
@@ -193,6 +198,14 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     {/* No reveal on the hero frame: the poster is the LCP and must paint
         before any script runs — the RU release set this pattern. */}
     <div class="hero__frame">
+      <HeroMeasure
+        block="hero"
+        title="See yourself through your birth chart."
+        sub="Explore how you come across to other people and what feels familiar to you. Your chart starts with the positions of the planets on the day you were born."
+        primary="Get your free birth chart"
+        secondary="See your horoscope"
+        trust="Free · No signup · Calculated in your browser"
+      />
       <picture>
         <source
           media="(max-width: 479px)"
@@ -481,6 +494,46 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     globalThis.__ZDX_UI__ = { locale: 'en', messages: homeUiMessages };
   </script>
 
+  <section class="container first-reading" aria-labelledby="hero-start-ask">
+    <div class="hero__start" data-hero-start>
+      <p class="hero__ask" id="hero-start-ask">Tap your sign for today’s <span class="hero__ask-cards">three cards</span><span class="hero__ask-reading">reading</span>.</p>
+      <ul class="hero__signs" role="list" aria-labelledby="hero-start-ask">
+        {SIGNS.map((s) => (
+          <li>
+            <a href={FIRST_VISIT_SIGN_HREF(s.slug)} style={`--sign:${s.hue}`}>
+              <span class="hero__disc"><SignIcon sign={s.slug} size={28} webpOnly deferred /></span>
+              <span class="hero__sign-name">{s.name}</span>
+            </a>
+          </li>
+        ))}
+      </ul>
+    </div>
+    <script is:inline>
+      // The first visit's twelve sign discs wait for the poster, the page's
+      // largest picture, as the film does; until then each keeps its place
+      // as a flat circle in the sign's colour. A visitor this device knows
+      // never sees the signs, so their discs are never fetched.
+      (function () {
+        var start = document.querySelector('[data-hero-start]');
+        if (!start || document.documentElement.hasAttribute('data-home-known')) return;
+        var poster = document.querySelector('[data-hero-poster]');
+        var lifted = false;
+        function lift() {
+          if (lifted) return;
+          lifted = true;
+          start.querySelectorAll('img[data-src]').forEach(function (image) {
+            image.src = image.getAttribute('data-src');
+            image.removeAttribute('data-src');
+          });
+        }
+        if (!poster || poster.complete) { lift(); return; }
+        poster.addEventListener('load', lift, { once: true });
+        poster.addEventListener('error', lift, { once: true });
+        window.addEventListener('load', lift, { once: true });
+      })();
+    </script>
+  </section>
+
   <!-- The selected greeting is visible before the island reads the profile. -->
   <WelcomeBack client:home-returning />
 
@@ -717,7 +770,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     </div>
   </section>
 
-  <!-- 05 · Tools: one grid, then the shared tools and a few more as light rows. -->
+  <!-- 05 · Chart tools, then sharing and planning. -->
   <section class="kwrap home-tools-band">
     <div class="section-head section-head--row reveal">
       <div>
@@ -737,10 +790,20 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
         </a>
       ))}
     </div>
-    <div class="home-together">
-      <span class="home-together__label">Together:</span>
-      {together.map((item) => (
-        <a class="pill" href={item.href}>{item.label}</a>
+  </section>
+
+  <section class="kwrap home-share" aria-labelledby="home-share-title">
+    <div class="section-head">
+      <h2 class="h-2" id="home-share-title">Share &amp; plan ahead</h2>
+    </div>
+    <div class="grid-4">
+      {shareTools.map((t) => (
+        <a class="kcard home-tool" href={t.href}>
+          <ToolIcon name={t.icon} size={44} />
+          <h3 class="h-4">{t.title}</h3>
+          <p>{t.promise}</p>
+          <span class="kcard__go" aria-hidden="true">→</span>
+        </a>
       ))}
     </div>
     <div class="home-together">
@@ -854,16 +917,20 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     /* Cancel main's nav clearance so the frame rises behind the fixed
        nav pill — the liquid-glass capsule then refracts the footage from
        the first paint instead of empty void. The headline keeps clear of
-       the nav via the content padding below. */
+       the nav via the frame's padding below. */
     margin-top: calc(-1 * var(--nav-space, 96px));
     width: min(100% - 32px, 1440px);
     padding-block: 0 clamp(14px, 2vw, 22px);
   }
   .hero__frame {
     position: relative;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr);
+    align-content: end;
     overflow: hidden;
     border-radius: clamp(18px, 2.6vw, 30px);
     min-height: clamp(600px, calc(100svh - 40px), 900px);
+    padding: calc(clamp(100px, 13svh, 132px) + env(safe-area-inset-top)) clamp(28px, 5vw, 72px) clamp(36px, 6vw, 72px);
     background: var(--void-1);
     /* A hairline ring keeps the frame editorial rather than app-like. */
     box-shadow:
@@ -935,13 +1002,11 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   .hero__content {
     position: relative;
     z-index: 2;
-    height: 100%;
-    min-height: inherit;
+    grid-area: 1 / 1;
+    align-self: start;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
-    justify-content: flex-end;
-    padding: calc(clamp(100px, 13svh, 132px) + env(safe-area-inset-top)) clamp(28px, 5vw, 72px) clamp(36px, 6vw, 72px);
     text-align: left;
   }
   .hero__title {
@@ -1054,13 +1119,12 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
 
   @media (max-width: 760px) {
     .hero { width: min(100% - 16px, 1440px); }
-    .hero__frame { min-height: clamp(540px, calc(100svh - 56px), 760px); border-radius: 24px; }
+    .hero__frame { min-height: clamp(540px, calc(100svh - 56px), 760px); padding: calc(clamp(96px, 15svh, 120px) + env(safe-area-inset-top)) 20px 26px; border-radius: 24px; }
     /* Phones: the earlier framing of the hero art, centred on the sign band. */
     .hero__poster { object-position: center 42%; }
     .hero__scrim {
       background: linear-gradient(180deg, rgba(6, 7, 9, 0.58) 0%, rgba(6, 7, 9, 0.25) 24%, rgba(6, 7, 9, 0.62) 46%, rgba(6, 7, 9, 0.78) 76%, rgba(6, 7, 9, 0.88) 100%);
     }
-    .hero__content { padding: calc(clamp(96px, 15svh, 120px) + env(safe-area-inset-top)) 20px 26px; }
     .hero__title { font-size: clamp(2.6rem, 13vw, 3.3rem); }
     .hero__sub { margin-top: 16px; font-size: 1.02rem; }
     .hero__ctas { flex-direction: column; align-items: stretch; width: 100%; margin-top: 22px; }
@@ -1405,10 +1469,12 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   }
 
   /* ── Tools ── */
-  .home-tools-band { padding-bottom: clamp(64px, 8vw, 120px); }
+  .home-tools-band, .home-share { padding-bottom: clamp(64px, 8vw, 120px); }
   .home-tool { display: flex; flex-direction: column; min-height: 230px; padding: 26px; }
   .home-tool .h-4 { margin-top: 44px; font-size: 1.2rem; }
   .home-tool p { padding-right: 36px; }
+  .home-share .section-head { max-width: none; margin-bottom: clamp(24px, 3vw, 36px); }
+  .home-share .h-4 { margin-top: 24px; text-wrap: balance; }
   .home-together { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; margin-top: 18px; }
   .home-together__label { margin-right: 6px; font-size: 0.9375rem; color: var(--muted); }
   @media (max-width: 760px) {
@@ -1416,6 +1482,12 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     .home-tool .h-4 { margin-top: 20px; font-size: 1.06rem; }
     .home-tool p { padding-right: 0; }
     .home-tool .kcard__go { display: none; }
+  }
+  @media (max-width: 600px) {
+    .home-share .grid-4 { grid-template-columns: 1fr; gap: 12px; }
+    .home-share .home-tool { display: grid; grid-template-columns: auto 1fr; column-gap: 14px; }
+    .home-share :global(.tool-icon) { grid-row: span 2; }
+    .home-share .h-4 { margin-top: 0; }
   }
 
   /* ── The twelve signs, with their painted panels ── */

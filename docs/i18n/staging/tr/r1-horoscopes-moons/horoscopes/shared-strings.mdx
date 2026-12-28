@@ -1,0 +1,70 @@
+---
+kind: horoscope-shared-strings
+locale: 'tr'
+draft: true
+title: "Burç yorumu sayfalarının ortak metinleri"
+description: "Günlük, haftalık ve aylık burç yorumu sayfalarında her burç için aynı kalan etiketler, gökyüzü satırı biçimleri ve olay başlıkları."
+published: 2026-12-14
+updated: 2026-12-14
+---
+
+Bu dosya, 36 burç sayfasında (günlük, haftalık, aylık) her burç için aynı kalan metinleri bir arada tutar. Burç adı ve tarih kod tarafından doldurulur. `{signIn}` yer tutucusu, kodun burç adına doğru hâl ekini ekleyerek yazdığı biçimdir (Koç'ta, Yengeç'te, Başak'ta, Akrep'te); bir yer tutucuya hiçbir zaman sabit ek yazılmaz.
+
+## Dönem anahtarı
+
+| Dönem | Etiket |
+| --- | --- |
+| Bugün | Bugün |
+| Yarın | Yarın |
+| Hafta | Haftalık |
+| Ay | Aylık |
+| Aşk | Aşk |
+| İş | Kariyer |
+| 2026 (şimdilik yalnızca İngilizce) | 2026 |
+| 2027 | 2027 |
+
+- Ekmek kırıntısı kökü: "Burç yorumları"
+- Dönem anahtarı etiketi (erişilebilirlik): "Dönemi seç"
+- Diğer burçlar başlığı: "Diğer burçlar"
+- Burç rehberi bağlantısı: "{sign} burcu rehberi"
+- Uyum bağlantısı: "{sign} burcu uyumları"
+- Hesaplayıcı bağlantısı: "Doğum haritanı çıkar"
+
+## Gökyüzü satırları
+
+- Başlık: "Bu yorumun arkasındaki gökyüzü"
+- Giriş: "Her cümle, 12:00 UTC için ya da olayın tam dakikası için hesaplanmış bu verilerden birine dayanır."
+- Konum: "{planet} {signIn}, {house}. ev · {date}"
+- Retro konum: "{planet} {signIn} (retro), {house}. ev · {date}"
+- Olay: "{title} · {date}, {time} UTC"
+- Daha fazlası başlığı: "{sign} burcu için daha fazlası"
+
+## Olay başlıkları
+
+| Olay | Başlık |
+| --- | --- |
+| Burç geçişi | "{planet} {sign} burcuna giriyor" |
+| Retroya geçiş | "{planet} retroya geçiyor" |
+| İleri harekete geçiş | "{planet} ileri harekete geçiyor" |
+| Yeni Ay | "Yeni Ay {sign} burcunda" |
+| Dolunay | "Dolunay {sign} burcunda" |
+| Güneş tutulması | "Güneş tutulması {sign} burcunda" |
+| Ay tutulması | "Ay tutulması {sign} burcunda" |
+| Açı | "{a} ile {b} {aspect} yapıyor" |
+
+Açı adları: kavuşum, sekstil açı, kare açı, üçgen açı, karşıt açı. Örnek: "Mars ile Satürn kare açı yapıyor".
+
+## Yorum netliği
+
+- Etiket: "Yorum netliği %40" (yalnızca Güneş burcu).
+- Açıklama: "Bu sayı, yorumun dayandığı bilgilerin ne kadar ayrıntılı olduğunu gösterir (burada yalnızca Güneş burcu). Bir olayın gerçekleşme olasılığını göstermez."
+
+Etiketin ve açıklamanın sözleri iddia metnidir ve Dias'ın onayını bekler (`CHECKLIST.md`).
+
+## Yönteme tek satır
+
+"Evler Güneş burcundan sayılır (Tüm Burç evleri). Saatler UTC'dir."
+
+## Yer tutucular
+
+`{date}` 14 Aralık 2026, `{from}` ve `{through}` 14 Aralık ve 20 Aralık (yılsız), `{month}` Aralık 2026, `{count}` bir sayı (sayıdan sonra isim tekil kalır: "3 not"). Tarih aralıkları `Intl` ile değil, "{from} ile {through} arası" kalıbıyla yazılır; `formatRange` çıktısı hiçbir zaman basılmaz.

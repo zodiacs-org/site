@@ -89,6 +89,10 @@ export function injectLegacyAnalytics(html, config = {}) {
   var endpoint = ${JSON.stringify(endpoint)};
   var options = {
     hashBasedRouting: false,
+    // Not in the approved event list (docs/ANALYTICS.md).
+    formSubmissions: false,
+    outboundLinks: false,
+    fileDownloads: false,
     transformRequest: function (payload) {
       var canonical = document.querySelector('link[rel="canonical"]');
       payload.u = canonical ? canonical.href : location.origin + location.pathname;

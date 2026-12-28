@@ -52,16 +52,10 @@ describe('People profile mono font discovery', () => {
     },
   );
 
-  it.each(['index.html', 'birth-chart/index.html', 'horoscopes/index.html', 'people/index.html', 'ru/index.html'])(
+  // Today had one for wide screens while its degrees stood on the first screen; they are one tap away now.
+  it.each(['index.html', 'birth-chart/index.html', 'horoscopes/index.html', 'people/index.html', 'ru/index.html', 'today/index.html'])(
     'build: does not add a full mono preload to %s', async (path) => {
       expect(monoPreloads(await readFile(resolve(root, 'dist', path), 'utf8'))).toEqual([]);
     },
   );
-
-  it('build: preserves the existing desktop-only mono preload on Today', async () => {
-    const hints = monoPreloads(await readFile(resolve(root, 'dist/today/index.html'), 'utf8'));
-    expect(hints).toHaveLength(1);
-    expect(attribute(hints[0], 'media')).toBe('(min-width: 782px)');
-    expect(['', 'anonymous']).toContain(attribute(hints[0], 'crossorigin'));
-  });
 });

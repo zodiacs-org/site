@@ -7,7 +7,9 @@
  * chart id + calculation inputs + engine version, refreshed every two weeks.
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { editionMoonPhase } from '../lib/edition-moon';
 import { useEngine } from '../lib/hooks/useEngine';
+import { visitReading } from '../lib/profile/visit-chart';
 import { useProfile } from '../lib/hooks/useProfile';
 import { todayReading } from '../lib/profile/today-reading';
 import { explicitSelfChart } from '../lib/profile/read-store';
@@ -74,15 +76,18 @@ export default function ProfileDashboard({ locale: rawLocale = 'en' }: Props) {
     () => [...profile.charts].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt)),
     [profile.charts],
   );
+  const [showNotes, setShowNotes] = useState(false);
   const [sel, setSel] = useState<string | null>(null);
   const [yearState, setYearState] = useState<YearState | null>(null);
   const [yearAttempt, setYearAttempt] = useState(0);
 
   const personalChart = livingChartCaptureEnabled() ? explicitSelfChart(charts) : null;
-  const chart = charts.find((c) => c.id === sel) ?? personalChart ?? charts[0] ?? null;
+  const visit = ready ? visitReading()?.chart : null;
+  const chart = visit ?? charts.find((c) => c.id === sel) ?? personalChart ?? charts[0] ?? null;
   // A saved chart can be recomputed without changing its id or engine version.
   // Hide the previous scan immediately, before this render's effect runs.
-  const chartKey = chart ? JSON.stringify([chart.id, chart.birth.timeKnown, chart.summary]) : null;
+  // Unsaved readings never enter the persistent year cache.
+  const chartKey = chart && !visit ? JSON.stringify([chart.id, chart.birth.timeKnown, chart.summary]) : null;
   const requestKey = JSON.stringify([chartKey, locale, yearAttempt]);
   const currentRequest = useRef(requestKey);
   currentRequest.current = requestKey;
@@ -191,7 +196,7 @@ export default function ProfileDashboard({ locale: rawLocale = 'en' }: Props) {
   // The merged twelve-month timeline: engine-scanned events from the
   // cache, plus ingresses and eclipse hits from committed data.
   const timeline = useMemo(() => {
-    if (!chart) return [];
+    if (!chart || visit) return [];
     const now = new Date();
     const to = new Date(now.getTime() + YEAR_MS);
     const natal = chart.summary.bodies.map(({ body, lon }) => ({ body, lon }));
@@ -236,18 +241,22 @@ export default function ProfileDashboard({ locale: rawLocale = 'en' }: Props) {
 
   return (
     <section class="pfd" aria-label={t(locale, 'pfdToday')}>
-      <a class="btn btn--ghost pf-saved-shortcut" href="#saved-charts">{t(locale, 'navSavedCharts')} <span aria-hidden="true">↓</span></a>
+      {visit ? <a class="btn btn--ghost pf-saved-shortcut" data-visit-open href={localizePath(locale, '/birth-chart/')}>
+        {locale === 'en' ? 'Open my chart' : t(locale, 'openChart')} <span aria-hidden="true">↗</span>
+      </a> : <a class="btn btn--ghost pf-saved-shortcut" href="#saved-charts">{t(locale, 'navSavedCharts')} <span aria-hidden="true">↓</span></a>}
+      {locale === 'en' && <button type="button" class="pf-chart-notes" aria-expanded={showNotes}
+        onClick={() => setShowNotes(!showNotes)}>Daily details by chart <span aria-hidden="true">{showNotes ? '−' : '+'}</span></button>}
       <div class="shell pfd__today">
         <div class="core pfd__core">
           <PanelArt name="today-sunrise" class="pf-art--today" />
           <div class="pfd__head">
             <h2>{t(locale, 'pfdToday')}</h2>
             <span class="mono pfd__stamp">
-              {daily.date} · {moonPhaseLabel(locale, daily.moon.phase)}
+              {daily.date} · {moonPhaseLabel(locale, editionMoonPhase(daily))}
             </span>
           </div>
           {chart.birth.timeKnown !== true && <p class="pfd__quiet">{t(locale, 'unknownTimeSunReference')}</p>}
-          {charts.length > 1 && (
+          {!visit && charts.length > 1 && (
             <label class="pfd__pick">
               <span class="mono">{t(locale, 'pfdChartPick')}</span>
               <select
@@ -305,7 +314,7 @@ export default function ProfileDashboard({ locale: rawLocale = 'en' }: Props) {
         </div>
       </div>
 
-      <div class="shell pfd__year">
+      {!visit && <div class="shell pfd__year">
         <div class="core pfd__core">
           <div class="pfd__head">
             <h2>{t(locale, 'pfdYearAhead')}</h2>
@@ -351,7 +360,7 @@ export default function ProfileDashboard({ locale: rawLocale = 'en' }: Props) {
           {/* The calendar-year edition is English only for now. */}
           {locale === 'en' && <a class="pfd__more" href="/your-2027-sky/">Read your whole 2027 sky →</a>}
         </div>
-      </div>
+      </div>}
     </section>
   );
 }

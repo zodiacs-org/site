@@ -119,6 +119,18 @@ async function settlePage(page, { result, normalizeEventsHub, name }) {
   if (result) {
     await page.locator('.calc__result').waitFor({ state: 'visible', timeout: 30_000 });
     await page.waitForFunction(() => document.querySelector('.calc__form')?.getAttribute('aria-busy') === 'false');
+    // On phones the compact chart is the first result. Exercise its disclosure
+    // before comparing the full reading, including all the lazy surfaces.
+    if (page.viewportSize().width < 720) {
+      const expand = page.getByRole('button', { name: 'Full reading', exact: true });
+      await expand.waitFor({ state: 'visible' });
+      if (await expand.getAttribute('aria-expanded') !== 'false'
+        || !await page.locator('.chart-glance__choices').isVisible()
+        || await page.locator('.reading-path').isVisible()) {
+        throw new Error('The mobile result should start on the compact chart.');
+      }
+      await expand.click();
+    }
     // The complete English reading loads these two below-the-fold surfaces
     // through dynamic imports after the chart result becomes available. Wait
     // for both so a cold first capture cannot establish a truncated baseline.

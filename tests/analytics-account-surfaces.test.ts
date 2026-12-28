@@ -200,6 +200,35 @@ describe('remote analytics on pages that read saved charts or the account', () =
     expect(weekly).not.toMatch(/accountSurface/u);
   });
 
+  it('counts a page with a saved chart by its own page view, in every language, and no page twice', () => {
+    const layout = readFileSync(LAYOUT, 'utf8');
+    const rules = layout.slice(layout.indexOf('const analyticsExcluded = Boolean('), layout.indexOf('// With account sync v2, only the profile pages'));
+    const decide = new Function('props', 'accountSyncV2Enabled', 'locale', 'vercelWebAnalyticsFlag', 'plausibleScriptUrl',
+      `${rules.replaceAll('import.meta.env', '{}')}\nreturn { script: webAnalyticsEnabled, view: scriptlessPageViewEnabled };`);
+    const page = (props: Record<string, boolean>, { v2 = true, locale = 'en', flag = true } = {}) => decide(props, v2, locale, () => flag, 'https://plausible.io/js/script.js');
+
+    const script = { script: true, view: false };
+    const view = { script: false, view: true };
+    const nothing = { script: false, view: false };
+    expect(page({ accountSurface: true })).toEqual(view);
+    expect(page({}), 'an ordinary page').toEqual(script);
+    expect(page({ accountSurface: true }, { v2: false }), 'account sync v2 off').toEqual(script);
+    for (const locale of ['es', 'fr', 'it', 'pt', 'ru']) {
+      expect(page({ accountSurface: true }, { locale }), locale).toEqual(view);
+      expect(page({ accountSurface: true, privateSurface: true }, { locale }), `${locale}, private`).toEqual(nothing);
+      expect(page({ accountSurface: true, noindex: true }, { locale }), `${locale}, noindex`).toEqual(nothing);
+    }
+    expect(page({ privateSurface: true }), 'a private surface').toEqual(nothing);
+    expect(page({ accountSurface: true, privateSurface: true }), 'both').toEqual(nothing);
+    expect(page({ accountSurface: true, noindex: true }), 'noindex').toEqual(nothing);
+    expect(page({ accountSurface: true, noindex: true, analyticsOnNoindex: true }), 'noindex with analytics allowed').toEqual(nothing);
+    expect(page({ accountSurface: true }, { flag: false }), 'the counter off').toEqual(nothing);
+    expect(page({}, { flag: false }), 'the counter off on an ordinary page').toEqual(nothing);
+    // One script sends the view, printed once.
+    expect(layout.split('{scriptlessPageViewEnabled && (')).toHaveLength(2);
+    expect(layout.split("fetch('/_vercel/insights/view'")).toHaveLength(2);
+  });
+
   it('closes both analytics loaders in the layout for accountSurface only while v2 is on', () => {
     const layout = readFileSync(LAYOUT, 'utf8');
     expect(layout).toContain('props.privateSurface || (props.accountSurface && accountSyncV2Enabled)');

@@ -2,8 +2,9 @@
  * Stamp the current UTC Astrofolio season into a built page without mutating
  * the committed source shell. All twelve versioned identity packages are
  * generated ahead of time; this selects the current one at release time,
- * and opens the no-JavaScript bag and the story-first edition on the
- * season's sign. The share card is not seasonal: since 2026-09-24 the page shares one
+ * and puts the season's sign in the no-JavaScript bag. It also renders the
+ * Zodiac Cup's table and record (scripts/zodiac-cup-page.mjs) from the newest
+ * committed scores. The share card is not seasonal: since 2026-09-24 the page shares one
  * evergreen card (scripts/build-astrofolio-share-card.mjs), and this stamp
  * leaves its og:image, twitter:image and JSON-LD image alone.
  */
@@ -12,7 +13,7 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ASTROFOLIO_IDENTITY_BASE } from './build-astrofolio-identity.mjs';
 import { resolveAstrofolioSeasonUtc, seasonsFromRegistry } from './astrofolio-season.mjs';
-import { EDITION_END, EDITION_START, stampStaticEdition } from './astrofolio-edition.mjs';
+import { recordIn, stampZodiacCup } from './zodiac-cup-page.mjs';
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const DEFAULT_DATE = new Date();
@@ -65,18 +66,7 @@ function stampSeasonBag(html, sign, registry) {
   return `${html.slice(0, start + SEASON_BAG_START.length)}\n${renderStaticSeasonBag(asset, indent)}\n${indent}${html.slice(end)}`;
 }
 
-// The story-first edition (scripts/astrofolio-edition.mjs) opens on the
-// season's artwork, so the first request already names the right image.
-function stampEdition(html, sign, registry) {
-  if (!html.includes(EDITION_START) && !html.includes(EDITION_END)) {
-    if (registry) throw new Error('Astrofolio season stamp could not find the story-first edition');
-    return html;
-  }
-  if (!registry) return html;
-  return stampStaticEdition(html, sign, registry);
-}
-
-export function stampAstrofolioSeason(html, sign, { registry = null } = {}) {
+export function stampAstrofolioSeason(html, sign, { registry = null, cup = null } = {}) {
   const source = String(html);
   const seasonName = `${sign.charAt(0).toUpperCase()}${sign.slice(1)}`;
   const next = source
@@ -85,20 +75,15 @@ export function stampAstrofolioSeason(html, sign, { registry = null } = {}) {
       `${ASTROFOLIO_IDENTITY_BASE}/${sign}/`,
     )
     .replace(
-      /<article class="campaign-look(?: is-season)?" data-static-sign="([a-z]+)"/gu,
-      (_, look) => `<article class="campaign-look${look === sign ? ' is-season' : ''}" data-static-sign="${look}"`,
-    )
-    .replace(
       /<strong data-astrofolio-season-name(?:\s+style="[^"]*")?>[^<]*<\/strong>/u,
       `<strong data-astrofolio-season-name style="--season-hue:${SEASON_HUES[sign]}">${seasonName}</strong>`,
     );
   if (!next.includes(`${ASTROFOLIO_IDENTITY_BASE}/${sign}/`)) {
     throw new Error(`Astrofolio season stamp could not find the ${sign} identity package`);
   }
-  if (!next.includes(`<article class="campaign-look is-season" data-static-sign="${sign}"`)) {
-    throw new Error(`Astrofolio season stamp could not mark ${sign} in the no-JavaScript runway`);
-  }
-  return stampEdition(stampSeasonBag(next, sign, registry), sign, registry);
+  const bagged = stampSeasonBag(next, sign, registry);
+  // Without a newer record the page keeps the one it carries.
+  return registry ? stampZodiacCup(bagged, { record: cup ?? recordIn(bagged), registry, season: sign }) : bagged;
 }
 
 export async function stampBuiltAstrofolio({
@@ -106,9 +91,10 @@ export async function stampBuiltAstrofolio({
   now = DEFAULT_DATE,
 } = {}) {
   const registry = JSON.parse(await readFile(resolve(root, 'public/registry/zodiacs.registry.json'), 'utf8'));
+  const cup = JSON.parse(await readFile(resolve(root, 'public/assets/data/zodiac-cup.v1.json'), 'utf8'));
   const season = resolveAstrofolioSeasonUtc(now, seasonsFromRegistry(registry));
   const html = await readFile(output, 'utf8');
-  const stamped = stampAstrofolioSeason(html, season.sign, { registry });
+  const stamped = stampAstrofolioSeason(html, season.sign, { registry, cup });
   if (stamped !== html) await writeFile(output, stamped, 'utf8');
   return season;
 }

@@ -320,7 +320,7 @@ describe('PWA icon compositor', () => {
   });
 
   it('keeps the app identity that installs made before the id was pinned', async () => {
-    // Until 2026-12-10 the manifest had no id and start_url '/', so browsers
+    // Until ZOD-465 the manifest had no id and start_url '/', so browsers
     // took the identity from the start URL: the origin's root. The manifest
     // spec and MDN resolve a relative id against the start URL's origin and
     // drop any fragment. Equal identities make the new manifest an update to

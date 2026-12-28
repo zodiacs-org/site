@@ -36,6 +36,9 @@ const boundaryFragment = `#c=1.${Buffer.from(JSON.stringify({
 })).toString('base64url')}`;
 
 async function waitForResult(page) {
+  await page.locator('.calc__result').waitFor({ state: 'visible', timeout: TIMEOUT });
+  const disclosure = page.locator('.chart-glance__tools [aria-expanded=false]');
+  if (await disclosure.isVisible()) await disclosure.click();
   await page.locator('.reading-path').waitFor({ state: 'visible', timeout: TIMEOUT });
   await page.waitForFunction(() => document.querySelector('.calc__form')?.getAttribute('aria-busy') === 'false', null, { timeout: TIMEOUT });
 }
@@ -107,14 +110,19 @@ export async function runExplorerMoonChecks({ browser, baseURL, check, outDir })
         JSON.stringify({ inspectorMoon, announcement, announcementNames: namesIn(announcement) }));
 
       await page.locator('[data-explorer-entity-picker]').selectOption('');
-      await page.locator('[data-first-reading-start]').click();
-      await page.locator('[data-tour-card]').waitFor({ state: 'visible', timeout: TIMEOUT });
-      const quickTour = await page.locator('[data-tour-card]').innerText();
-      check(`Moon ${width}: quick tour reports the Moon unresolved between the two signs and settles neither`,
-        quickTour.includes(UNRESOLVED) && quickTour.includes(CANDIDATES)
-        && await page.locator('[data-tour-card] a[href*="/learn/placements/moon-in-"]').count() === 0, quickTour);
-      await page.locator('[data-tour-exit]').click();
-      await page.locator('[data-first-reading-dismiss]').click();
+      {
+        // The chart is read in cards, and a Moon between two signs has none.
+        await page.locator('[data-chart-words-open]:visible, [data-chart-words-invite]:visible').click();
+        const reader = page.locator('dialog[data-chart-words][open]');
+        await reader.waitFor({ state: 'visible', timeout: TIMEOUT });
+        const symbols = await reader.locator('.cw-symbol').evaluateAll((nodes) => nodes.map((node) => node.getAttribute('aria-label').split('.')[0]));
+        check(`Moon ${width}: the chart reader has a card for nine symbols and none for an unresolved Moon`,
+          symbols.length === 9 && !symbols.includes('Moon') && symbols.includes('Sun')
+          && await reader.locator('.cw-round').count() === 9, JSON.stringify(symbols));
+        await page.keyboard.press('Escape');
+        await page.keyboard.press('Escape');
+        await reader.waitFor({ state: 'hidden', timeout: TIMEOUT });
+      }
       // Exercise the real mobile launcher cascade before and after the drawer
       // stylesheet arrives. Loading its public CSS avoids starting a private
       // conversation merely to verify the layering of a floating button.

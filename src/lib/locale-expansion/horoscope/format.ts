@@ -1,4 +1,4 @@
-import type { ExpansionLocale } from './types';
+import type { ExpansionLocale, Fact, LocalizedPassage, PassageFacts, PositionFact } from './types';
 
 const INTL: Record<ExpansionLocale, string> = { es: 'es-ES', pt: 'pt-BR', fr: 'fr-FR', it: 'it-IT', ru: 'ru-RU' };
 
@@ -38,6 +38,32 @@ export function utcClock(at: string): string {
 }
 
 export const cap = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
+
+/**
+ * The positions of a career reading's second passage. From MOON_LED_LINES_FROM on, the English
+ * passage cites the Sun and the work planet: the planet is stated first, so that the sentence on
+ * the Sun's area follows the Sun. In one sign the two share a sentence (`both`), instead of two
+ * that differ only by the name.
+ */
+export function workSky(facts: Fact[], one: (fact: Fact) => string, both: (sun: PositionFact, planet: PositionFact) => string): string {
+  const [sun, planet] = facts;
+  if (facts.length !== 2 || sun.kind !== 'position' || planet.kind !== 'position') return facts.map(one).join(' ');
+  return sun.sign === planet.sign ? both(sun, planet) : `${one(planet)} ${one(sun)}`;
+}
+
+/**
+ * A love reading's two passages, in the English reading's order: Venus opened it before
+ * MOON_LED_LINES_FROM, and the Moon does since. What each says goes with the planet and not with
+ * the place, because the emotional climate leans where the Moon is. Venus is written first either
+ * way, so the Moon's passage is the one that gives way when both are in one house.
+ */
+export function loveByPlanet(passages: PassageFacts[], write: (facts: Fact[], venus: boolean) => LocalizedPassage): LocalizedPassage[] {
+  const isVenus = ({ facts }: PassageFacts) => facts.some((fact) => fact.kind === 'position' && fact.body === 'Venus');
+  const written = new Map([...passages]
+    .sort((left, right) => Number(isVenus(right)) - Number(isVenus(left)))
+    .map((passage) => [passage, write(passage.facts, isVenus(passage))]));
+  return passages.map((passage) => written.get(passage)!);
+}
 
 /** Pick a variant deterministically, so a sign's copy is stable from build to build. */
 export function pick<T>(items: readonly T[], ...keys: number[]): T {

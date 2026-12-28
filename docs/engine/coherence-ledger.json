@@ -98,6 +98,15 @@
       ]
     },
     {
+      "path": "src/lib/edition-moon.ts",
+      "kind": "lite-classifier",
+      "reason": "Names the daily edition's Moon phase from the noon Sun and Moon longitudes the full engine computed (moonPhaseNameFromAngle); takes no position from the light series.",
+      "tolerance": null,
+      "verifiedBy": [
+        "src/lib/edition-moon.test.ts"
+      ]
+    },
+    {
       "path": "src/lib/engine/server-ephemeris.ts",
       "kind": "astronomy-engine",
       "reason": "The server's copy of the browser's chart calculation (the #108 hotfix's Node adapter), so invites, the year-score share figures and the server transit scan compute what the visitor's browser computed, on astronomy-engine.",

@@ -1,7 +1,7 @@
 /**
  * The return from Stripe without typing again (src/islands/Yearbook2027.tsx).
- * Loaded only in a build with PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1, and only
- * when a reader presses "Unlock for myself" or comes back from paying.
+ * Loaded when a reader presses "Unlock for myself" or comes back from
+ * paying. A return can still arrive after sales pause in codes-only mode.
  *
  * Two things, both on this device and neither sent anywhere:
  *

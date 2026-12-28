@@ -1,5 +1,6 @@
 ---
 import ActionArrow from './ActionArrow';
+import { editionMoonPhase } from '../lib/edition-moon';
 import { getCollection } from 'astro:content';
 import Base from '../layouts/Base.astro';
 import ArtFrame from './ArtFrame.astro';
@@ -12,15 +13,18 @@ import Motion from './Motion.astro';
 import UpcomingEventLinks from './events/UpcomingEventLinks.astro';
 import EditionText from './EditionText.astro';
 import { READING_CONFIDENCE_NOTE } from '../lib/reading-confidence-note';
-import { SUN_SIGN_READING_CONFIDENCE_LABEL } from '../lib/sun-sign-reading-confidence';
+import { SUN_SIGN_BASIS, SUN_SIGN_READING_CONFIDENCE_LABEL } from '../lib/sun-sign-reading-confidence';
 import dailyData from '../data/daily.json';
 import programData from '../data/horoscope-program.json';
 import { HOUSE_THEME, type Daily } from '../lib/daily';
 import { HOROSCOPE_WHEEL_SIZE, horoscopeWheelFocus, horoscopeWheelStory } from '../lib/horoscope-wheel';
 import HoroscopeWheelStory from './HoroscopeWheelStory.astro';
+import HoroscopeYearMoment from './HoroscopeYearMoment.astro';
 import { datedEditionText, editionDateLabel } from '../lib/edition-freshness';
 import { EDITOR_AUTHOR } from '../lib/editorial';
 import { horoscopeArtCard, signArtCard } from '../lib/og-art-cards.mjs';
+import { YEAR_2027_PAGES_LASTMOD } from '../lib/horoscope-template-revision.mjs';
+import { yearMomentCardAlt } from '../lib/year-moment-2027.mjs';
 import { PLANET_GLYPH } from '../lib/glyphs/paths';
 import { currentHoroscopeMonth, utcMonth } from '../lib/horoscope-month.mjs';
 import { monthLabel } from '../lib/horoscopes';
@@ -34,6 +38,7 @@ import {
   degreeLabel,
   horoscopeHubTeaser,
   horoscopePageYear,
+  moonPhaseNote,
   pageReadingFromProgram,
   type HoroscopePageSurface as HoroscopeSurface,
   type HoroscopeProgramPageReading,
@@ -241,7 +246,8 @@ const jsonLd = [
     description: displayText(reading.description),
     url: canonicalUrl,
     datePublished: reading.datePublished,
-    dateModified: reading.dateModified,
+    // The English 2027 pages changed on a day of their own; the reading keeps its dates.
+    dateModified: surface === 'year' ? `${YEAR_2027_PAGES_LASTMOD}T00:00:00.000Z` : reading.dateModified,
     author: EDITOR_AUTHOR,
     publisher: { '@id': 'https://zodiacs.org/#org' },
     mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
@@ -281,13 +287,15 @@ const descriptionTail = reading.description.includes(': ')
   : reading.description;
 const heroCaption = capitalize(descriptionTail);
 const heroTitle = `${sign.name} ${reading.title}`;
+/** The length of the longest of a period's twelve titles, in ems and with a little to spare: a phone sets each on one line, under the figure. */
+const heroTitleEms: Record<HoroscopeSurface, number> = { today: 10.7, tomorrow: 12.9, weekly: 11.5, monthly: 12.2, love: 10.4, career: 11.1, year: 10.8, year2026: 10.8 };
 const heroFacts = [
   { label: signDateRange(sign), disc: true },
   { label: capitalize(sign.element) },
   { label: capitalize(sign.modality) },
   { label: `Ruled by ${sign.ruler}`, class: 'hz-hero__ruler' },
 ];
-const heroArtSizes = '(min-width: 761px) 74vw, calc(100vw - 16px)';
+const heroArtSizes = '(min-width: 920px) 74vw, calc(100vw - 16px)';
 const signRailLabel = 'Switch sign';
 
 // ── The sky behind the reading ──
@@ -304,7 +312,7 @@ const fallbackSky: HoroscopeSkyPlanet[] = reading.skyStrip.markers.map((marker, 
 const skyRows = (reading.sky && reading.sky.length > 0 ? reading.sky : fallbackSky).map((row) => {
   const hue = row.sign ? signBySlug(row.sign).hue : 'var(--ink-2)';
   const sameEditionMoon = row.body === 'Moon' && row.at.slice(0, 10) === daily.date && !row.detail.startsWith('Exact');
-  const detail = sameEditionMoon && row.detail === daily.moon.phase
+  const detail = sameEditionMoon && row.detail === editionMoonPhase(daily)
     ? `${row.detail}, ${Math.round(daily.moon.illumination * 100)}% lit`
     : row.detail;
   const dated = !daySpan && !/\d{1,2}:\d{2} UTC$/u.test(detail) && row.body ? `${row.date}: ${detail}` : detail;
@@ -317,8 +325,7 @@ const skySub = daySpan
     ? 'The skies this week’s reading follows, day by day.'
     : 'Dated markers this reading follows.';
 const skyBasis = surface === 'monthly' || pageYear ? 'UTC' : 'noon UTC';
-const moonRow = skyRows.find((row) => row.body === 'Moon' && reading.sky?.some((planet) => planet.id === row.id) && !row.detail.startsWith('Exact'));
-const moonPhase = daySpan && moonRow ? reading.sky?.find((planet) => planet.id === moonRow.id)?.detail : undefined;
+const moonPhase = daySpan ? moonPhaseNote(reading.sky) : undefined;
 const showPlanets = !pageYear;
 
 // "Also in this sky": the edition's other exact events and the Sun, when
@@ -380,7 +387,7 @@ const ctaLede = edgeMoon && moonHouse
   description={displayText(reading.description)}
   path={path}
   image={ogImage}
-  imageAlt={`${sign.name} ${meta.nav.toLowerCase()} horoscope | Zodiacs.org`}
+  imageAlt={surface === 'year' ? yearMomentCardAlt(sign.slug) : `${sign.name} ${meta.nav.toLowerCase()} horoscope | Zodiacs.org`}
   type="article"
   jsonLd={jsonLd}
   editionDate={editionDate ?? undefined}
@@ -407,8 +414,11 @@ const ctaLede = edgeMoon && moonHouse
           document.documentElement.removeAttribute('data-dfy-saved-chart');
           if (document.documentElement.hasAttribute('data-account-sync-v2')
             && (!window.zodiacsProfileAccess || !window.zodiacsProfileAccess.canRead())) return;
-          var rawProfile = localStorage.getItem('zodiacs.profile.v1');
-          var profile = rawProfile ? JSON.parse(rawProfile) : null;
+          // The island hydrates on visibility. Reveal its reserved space
+          // for a matching, admitted visit even before a visitor saves.
+          var visit = window.zodiacsVisit && window.zodiacsVisit.read();
+          var rawProfile = visit ? null : localStorage.getItem('zodiacs.profile.v1');
+          var profile = visit ? { version: 1, charts: [visit.chart] } : (rawProfile ? JSON.parse(rawProfile) : null);
           var signNames = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
           var matchingChart = profile && profile.version === 1 && Array.isArray(profile.charts)
             && profile.charts.some(function (chart) {
@@ -425,6 +435,7 @@ const ctaLede = edgeMoon && moonHouse
           if (matchingChart) document.documentElement.setAttribute('data-dfy-saved-chart', '');
         };
         syncDailyForYouHint();
+        window.addEventListener('zodiacs:visit-chart', syncDailyForYouHint);
         window.addEventListener('zodiacs:profile-access', syncDailyForYouHint);
       } catch (error) {}
     </script>
@@ -440,7 +451,7 @@ const ctaLede = edgeMoon && moonHouse
     style={`--sign:${sign.hue};--hue:${sign.hue}`}
     data-edition-content={editionDate ? 'true' : undefined}
   >
-    <header class="program__hero hz-hero">
+    <header class="program__hero hz-hero" data-year-moment={surface === 'year' ? true : undefined}>
       <ArtFrame
         sign={sign.slug}
         class="hz-hero__art"
@@ -458,7 +469,7 @@ const ctaLede = edgeMoon && moonHouse
           </>
         ) : <span aria-current="page">{sign.name}</span>}
       </nav>
-      <div class="hz-hero__body" data-daily-hero={editionDate ? true : undefined}>
+      <div class="hz-hero__body" data-daily-hero={editionDate ? true : undefined} style={`--title:${heroTitleEms[surface]}`}>
         {editionDate && (
           <div class="hz-hero__measure" aria-hidden="true">
             <span class="kicker" data-label={heroKicker}></span>
@@ -471,9 +482,11 @@ const ctaLede = edgeMoon && moonHouse
           </div>
         )}
         <div class="hz-hero__copy">
-          <span class="kicker hz-hero__kicker">{heroKicker}</span>
+          {surface !== 'year' && <span class="kicker hz-hero__kicker">{heroKicker}</span>}
           <h1 class="hz-hero__title">{heroTitle}</h1>
-          <p class="program__description hz-hero__cap">{heroCaption}</p>
+          {surface === 'year'
+            ? <HoroscopeYearMoment sign={sign.slug} />
+            : <p class="program__description hz-hero__cap">{heroCaption}</p>}
           <p class="kfacts hz-hero__facts">
             {heroFacts.map((fact) => (
               <span class={fact.class}>{fact.disc && <SignIcon sign={sign.slug} size={20} webpOnly class="hz-hero__disc" />}{fact.label}</span>
@@ -528,7 +541,7 @@ const ctaLede = edgeMoon && moonHouse
               ? <EditionText current={noteLabel} dated={`${sign.name}, ${shortDate(editionDate)}`} editionDate={editionDate} />
               : noteLabel}
           </b>
-          {moonPhase && <><i aria-hidden="true">·</i><span>{moonPhase} Moon</span></>}
+          {moonPhase && <><i aria-hidden="true">·</i><span>{moonPhase}</span></>}
           <i class="hz-hide-m" aria-hidden="true">·</i><span class="hz-hide-m">{minutes} minute read</span>
         </p>
         <h2 id="reading-heading" class="hz-note__title">
@@ -566,7 +579,7 @@ const ctaLede = edgeMoon && moonHouse
 
         {/* Every forecast carries its reading confidence (AGENTS.md): a Sun sign
             alone, as on the localized reading pages and the event pages. */}
-        <p class="hz-confidence" data-reading-confidence><strong>{SUN_SIGN_READING_CONFIDENCE_LABEL}</strong>. {READING_CONFIDENCE_NOTE}</p>
+        <p class="hz-confidence" data-reading-confidence><strong>{SUN_SIGN_BASIS}</strong> {SUN_SIGN_READING_CONFIDENCE_LABEL}. {READING_CONFIDENCE_NOTE}</p>
 
         {hasEnhancement && <slot name="enhancement" />}
 
@@ -895,7 +908,7 @@ const ctaLede = edgeMoon && moonHouse
     font-style: italic;
     white-space: nowrap;
   }
-  @media (width > 760px) {
+  @media (width > 919.5px) {
     /* Size the first column from the nav's name while its visible text streams. */
     .hz-signrail::before {
       content: attr(aria-label);
@@ -1012,7 +1025,8 @@ const ctaLede = edgeMoon && moonHouse
     font-size: 3.5em;
     line-height: 0.8;
   }
-  .hz-note__part .dropcap::first-letter { padding: 7px 12px 0 0; font-size: 3.5em; line-height: 0.8; }
+  /* Two lines tall and no more, or the third is set in for nothing. */
+  .hz-note__part .dropcap::first-letter { padding: 4px 12px 0 0; font-size: 3.5em; line-height: 0.78; }
   .hz-note__foot {
     max-width: 62ch;
     margin: 40px 0 0;
@@ -1342,20 +1356,22 @@ const ctaLede = edgeMoon && moonHouse
     .hz-more { grid-template-columns: minmax(0, 1fr); }
     .hz-guide { max-width: 480px; }
   }
-  @media (max-width: 760px) {
+  @media (max-width: 919.5px) {
     /* Short enough that the reading starts on a phone's first screen. */
     .hz-hero { height: 336px; margin: calc(8px - var(--nav-space, 64px)) 8px 0; border-radius: 24px; }
-    /* Keep the medallion clear of the breadcrumbs and the dated reading. */
-    .hz-hero :global(.hz-hero__art) { width: min(78%, 310px); top: 28px; bottom: auto; height: 202px; }
+    /* The whole width, as on the dial the reader comes from: the figure stands under the bar and over the date. */
+    .hz-hero :global(.hz-hero__art) { width: 100%; top: 6px; bottom: auto; height: 252px; }
     .hz-hero :global(.hz-hero__art > img) { object-position: 50% 50%; }
     .hz-hero::before {
       background:
-        linear-gradient(0deg, var(--void-1) 0%, var(--void-1) 32%, transparent 53%),
-        linear-gradient(90deg, var(--void-1) 0%, var(--void-1) 23%, transparent 48%),
-        linear-gradient(180deg, var(--void-1) 8%, transparent 23%);
+        linear-gradient(0deg, var(--void-1) 0%, var(--void-1) 27%, rgb(10 12 17 / 0.5) 37%, transparent 52%),
+        linear-gradient(180deg, var(--void-1) 10%, transparent 32%);
     }
+    /* One way back; the longer path ran into the medallion. */
     .program__crumbs { top: 80px; left: 20px; }
-    .hz-hero__body { left: 20px; right: 20px; bottom: 26px; }
+    .program__crumbs > :not(:first-child) { display: none; }
+    .program__crumbs > a::before { content: '‹'; margin-right: 0.45em; }
+    .hz-hero__body { left: 20px; right: 20px; bottom: 18px; }
     /* The body spans the frame. Its bottom-aligned grid measures the complete
        mobile copy first, then paints incoming text at the top of that cell. */
     .hz-hero__body[data-daily-hero] { top: 0; display: grid; align-content: end; pointer-events: none; }
@@ -1366,41 +1382,26 @@ const ctaLede = edgeMoon && moonHouse
     .hz-hero__measure [data-label]::after { content: attr(data-label); }
     .hz-hero__measure .hz-hero__title { display: block; }
     .hz-hero__measure-disc { width: 20px; height: 20px; margin-right: 8px; }
-    .hz-hero__title { font-size: var(--text-2xl); line-height: 1.04; letter-spacing: -0.005em; }
+    /* One line for every sign: a second one would push the date up onto the figure. */
+    .hz-hero__title { font-size: min(var(--text-2xl), (100vw - 56px) / var(--title)); line-height: 1.04; letter-spacing: -0.005em; }
     .hz-hero__cap { display: none; }
     .hz-hero__facts { margin-top: 16px; font-size: 12.5px; gap: 4px 8px; }
     .hz-hero__facts > span + span::before { margin-right: 8px; }
     .hz-hero__credit { display: none; }
     /* 44px period links in a 4px-padded, bordered pill: a 54px first row. */
-    .hz-controls { grid-template-rows: 54px 96px; gap: 12px; margin-top: 14px; padding: 12px 0 10px; }
+    .hz-controls { grid-template-rows: 54px; gap: 0; margin-top: 8px; padding: 10px 0; border-bottom: 0; }
     /* Each period owns its column as soon as the first link arrives. */
     .hz-seg { display: grid; grid-template-columns: repeat(3, minmax(max-content, 1fr)); width: 100%; justify-self: stretch; }
     .hz-seg > a { flex: 1; justify-content: center; min-height: 44px; padding-inline: 6px; }
-    /* All twelve signs at once, six by two, with nothing to scroll. The names
-       stay in the accessibility tree; each disc is a 48px-tall tap target. */
-    .hz-signrail {
-      grid-template-columns: repeat(6, minmax(0, 1fr));
-      grid-template-rows: 48px 48px;
-      gap: 0;
-      margin-right: 0;
-      padding-right: 0;
-      overflow: visible;
-    }
-    .hz-signrail__label { display: none; }
-    .hz-signrail a { width: auto; grid-template-rows: 32px; align-content: center; padding: 8px 0; }
-    .hz-signrail a > span {
-      position: absolute;
-      width: 1px;
-      height: 1px;
-      overflow: hidden;
-      clip-path: inset(50%);
-      white-space: nowrap;
-    }
-    .hz-reading { gap: 48px; padding-top: var(--s-6); }
+    /* The reading is what a phone came for. The other eleven signs follow it,
+       under "Read another sign", and the dial has them all. */
+    .hz-signrail { display: none; }
+    .hz-reading { gap: 48px; padding-top: 14px; }
     .hz-hide-m { display: none; }
-    .hz-note__meta { font-size: 0.8125rem; }
-    .hz-note__title { margin-top: 14px; font-size: var(--text-xl); line-height: 1.15; }
-    .hz-note__body { margin-top: 26px; }
+    /* The frame above has just said whose day this is. */
+    .hz-note__meta { display: none; }
+    .hz-note__title { margin-top: 0; font-size: var(--text-xl); line-height: 1.15; }
+    .hz-note__body { margin-top: 18px; }
     .hz-note__part p,
     .hz-note__prose :global(p) { font-size: 1.2rem; line-height: 1.55; }
     .hz-note__part + .hz-note__part .hz-note__h { margin-top: 30px; padding-top: 18px; }
@@ -1417,6 +1418,11 @@ const ctaLede = edgeMoon && moonHouse
     .program__more p { font-size: 0.9rem; }
     .program__more .hz-go { grid-column: 2; grid-row: 1 / span 2; }
     .hz-guide__cap { left: 18px; right: 18px; bottom: 18px; }
+  }
+  @media (761px <= width < 920px) {
+    .hz-hero :global(.hz-hero__art) { width: 49%; height: 100%; top: 0; }
+    .hz-hero::before { background: linear-gradient(90deg, var(--void-1) 50%, transparent 73%), linear-gradient(0deg, var(--void-1), transparent 32%); }
+    .hz-hero__body { right: 40%; }
   }
   @media (max-width: 420px) {
     /* One line of facts on a phone; the ruler is in the sign guide. */

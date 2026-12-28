@@ -12,7 +12,7 @@ import type { City } from '../lib/geo/search';
 import type { SolarReturnResultData } from './solar-return/compute';
 import type { SolarReturnResultProps } from './solar-return/SolarReturnResult';
 import type { WheelProps } from '../lib/wheel/Wheel';
-import { loadModule } from '../lib/module-load';
+import { keepEarlyEntry, loadModule } from '../lib/module-load';
 import { SKIPPED_BIRTH_DATE, SKIPPED_BIRTH_TIME, SkippedBirthDateError, SkippedBirthTimeError } from '../lib/vedic-signs/clock';
 import CalculationReload, { calculationError } from './CalculationReload';
 
@@ -267,7 +267,7 @@ export default function SolarReturnCalculator({ themes = false, yearScoreLink = 
           <div class="calc__fields sr-form__options">
             <div class="field">
               <label class="field__label" for="sr-year-mode">Return year</label>
-              <select id="sr-year-mode" class="field__input" value={yearMode} onChange={(event) => { invalidateResult(); setYearMode((event.target as HTMLSelectElement).value as 'current' | 'custom'); }}>
+              <select ref={keepEarlyEntry} id="sr-year-mode" class="field__input" value={yearMode} onChange={(event) => { invalidateResult(); setYearMode((event.target as HTMLSelectElement).value as 'current' | 'custom'); }}>
                 <option value="current">Current return</option>
                 <option value="custom">Choose a year</option>
               </select>

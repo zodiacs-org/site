@@ -16,6 +16,7 @@ import { CONTACT_CONFIDENCE_FAQ, CONTACT_CONFIDENCE_NOTE } from '../lib/reading-
 import demo from '../data/developer-demo.json';
 import type { City } from '../lib/geo/rank';
 import { PLAYGROUND_ENGINE_PATH, PLAYGROUND_PATH } from '../lib/developer-playground';
+import { keepEarlyEntry } from '../lib/module-load';
 import {
   CHART_PRESET,
   MERCURY_MAX_WINDOWS,
@@ -222,12 +223,12 @@ function ChartQuestion() {
       <form class="demo__form" onSubmit={(event) => void compute(event)} data-chart-form>
         <label class="demo__field">
           <span class="demo__label">Date</span>
-          <input class="demo__input" type="date" min="1800-01-01" max="2199-12-31" required value={date}
+          <input ref={keepEarlyEntry} class="demo__input" type="date" min="1800-01-01" max="2199-12-31" required value={date}
             onInput={(event) => setDate((event.currentTarget as HTMLInputElement).value)} data-date />
         </label>
         <label class="demo__field">
           <span class="demo__label">Local time</span>
-          <input class="demo__input" type="time" required value={time}
+          <input ref={keepEarlyEntry} class="demo__input" type="time" required value={time}
             onInput={(event) => setTime((event.currentTarget as HTMLInputElement).value)} data-time />
         </label>
         <div class="demo__field demo__field--place">
@@ -358,7 +359,7 @@ function MercuryQuestion() {
       <form class="demo__form" onSubmit={(event) => void compute(event)} data-mercury-form>
         <label class="demo__field">
           <span class="demo__label">After this date (from 00:00 UTC)</span>
-          <input class="demo__input" type="date" min="1800-01-01" max="2199-03-01" required value={field}
+          <input ref={keepEarlyEntry} class="demo__input" type="date" min="1800-01-01" max="2199-03-01" required value={field}
             onInput={(event) => setField((event.currentTarget as HTMLInputElement).value)} data-after />
         </label>
         <div class="demo__actions">

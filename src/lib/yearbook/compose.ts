@@ -7,29 +7,24 @@
  * module sorts them into months on the reader's clock and phrases each month.
  * It never reads a birth date, time, place or name, and it is pure: the same
  * input gives the same almanac.
+ *
+ * The language is an input like any other (AlmanacInput.locale, English when
+ * left out): every word the composer writes comes from that language's words
+ * (./copy.ts, almanacWords), the finder's English sentences are said again in
+ * it (./day-words.ts), and the moments handed in are expected to have been
+ * read in it already (personalYear and generalSky take the same language).
  */
 import type { GoodDaysResult } from '../good-days/find';
-import { GOOD_DAYS_NOTE } from '../good-days/goals';
 import type { MonthScore, YearScore } from '../year-score/core';
-import { driverTitle, driverTone, scoreTier, type DriverTone, type ScoreTier } from '../year-score/reading';
+import { driverTone, scoreTier, type DriverTone, type ScoreTier } from '../year-score/reading';
 import type { PersonalYear } from '../year-sky/moments';
 import type { YearMoment } from '../year-sky/types';
 import { calendarMoments } from '../year-sky/calendar';
 import { localDate } from '../personal-calendar/events';
 import { readingConfidence } from '../../ai-tools/reading-confidence';
-import { ALMANAC_YEAR, FREE_MONTH, MONTH_INDEXES, MONTH_NAMES, monthKey, monthOfDate } from './edition';
+import { ALMANAC_YEAR, FREE_MONTH, MONTH_INDEXES, monthKey, monthOfDate, type AlmanacLocale } from './edition';
 import { minorGuard } from './guards';
-import {
-  ALMANAC_WORDS as W,
-  characterSentence,
-  dayName,
-  daysSentence,
-  leadSentence,
-  monthCharacter,
-  reflection,
-  weekdayName,
-  type MonthCharacter,
-} from './copy';
+import { almanacWords, monthCharacter, type AlmanacWords, type MonthCharacter } from './copy';
 
 /** The good day finder's answer for a month, or 'failed' when it could not be worked out. */
 export type MonthDays = GoodDaysResult | 'failed';
@@ -49,6 +44,8 @@ export interface AlmanacInput {
   zone: string;
   /** The chart's birth date is under 18: romantic wording is softened throughout. */
   minor: boolean;
+  /** The language the almanac is written in; English when left out. Its words must be loaded (./copy.ts, almanacWords). */
+  locale?: AlmanacLocale;
 }
 
 export interface AlmanacTurn {
@@ -124,6 +121,8 @@ export interface AlmanacMonth {
 }
 
 export interface AlmanacEdition {
+  /** The language every word of the edition is written in. */
+  locale: AlmanacLocale;
   year: number;
   unlocked: boolean;
   timeKnown: boolean;
@@ -168,7 +167,8 @@ function localMonth(at: string, zone: string): { date: string; month: number } |
 }
 
 /** The shared sky's dates by month on a clock: what each chapter of the year holds for everyone. */
-export function sharedByMonth(general: readonly YearMoment[], zone: string): SharedLine[][] {
+export function sharedByMonth(general: readonly YearMoment[], zone: string, locale: AlmanacLocale = 'en'): SharedLine[][] {
+  const W = almanacWords(locale);
   const months: SharedLine[][] = MONTH_INDEXES.map(() => []);
   for (const moment of general) {
     if (moment.underWay) {
@@ -180,8 +180,8 @@ export function sharedByMonth(general: readonly YearMoment[], zone: string): Sha
       months[local.month].push({
         key: `${moment.id}|${date.at}`,
         date: local.date,
-        when: dayName(local.date),
-        title: date.label ? `${moment.body} ${date.label}` : moment.title,
+        when: W.dayName(local.date),
+        title: date.label ? W.sharedTitle(moment.body, date.label, moment.title) : moment.title,
         body: moment.body,
       });
     }
@@ -191,7 +191,7 @@ export function sharedByMonth(general: readonly YearMoment[], zone: string): Sha
 }
 
 /** Each month's turning points: the personal moments, and the shared ones no personal moment stands in for. */
-function turnsByMonth(personal: readonly YearMoment[], general: readonly YearMoment[], zone: string, guard: (text: string) => string): AlmanacTurn[][] {
+function turnsByMonth(personal: readonly YearMoment[], general: readonly YearMoment[], zone: string, guard: (text: string) => string, W: AlmanacWords): AlmanacTurn[][] {
   const mine = new Set(personal.map((moment) => moment.id));
   const months: AlmanacTurn[][] = MONTH_INDEXES.map(() => []);
   for (const moment of calendarMoments(personal, general)) {
@@ -216,7 +216,7 @@ function turnsByMonth(personal: readonly YearMoment[], general: readonly YearMom
         key: `${moment.id}|${date.at}`,
         at: date.at,
         date: local.date,
-        when: date.label ? `${dayName(local.date)}, ${date.label}` : dayName(local.date),
+        when: date.label ? `${W.dayName(local.date)}, ${date.label}` : W.dayName(local.date),
         ...base,
       });
     }
@@ -239,19 +239,19 @@ function openMoments(personal: readonly YearMoment[], general: readonly YearMome
   });
 }
 
-function focusAndReset(result: GoodDaysResult, guard: (text: string) => string): { focus: AlmanacDay[]; reset: AlmanacDay[] } {
+function focusAndReset(result: GoodDaysResult, guard: (text: string) => string, W: AlmanacWords): { focus: AlmanacDay[]; reset: AlmanacDay[] } {
   // The finder ranks its best days; the almanac lists the chosen ones in date order, as a calendar does.
   const focus = [...result.best.slice(0, FOCUS_DAY_COUNT)].sort((a, b) => a.date.localeCompare(b.date)).map((day) => ({
     date: day.date,
-    when: weekdayName(day.date),
-    verdict: day.verdict === FOCUS_DAY_CAUTION ? day.verdict : null,
-    reason: guard(day.reason),
+    when: W.weekdayName(day.date),
+    verdict: day.verdict === FOCUS_DAY_CAUTION ? W.focusCaution : null,
+    reason: guard(W.dayReason(day.reason, 'focus')),
   }));
   const reset = [...result.avoid]
     .sort((a, b) => a.score - b.score || a.date.localeCompare(b.date))
     .slice(0, RESET_DAY_COUNT)
     .sort((a, b) => a.date.localeCompare(b.date))
-    .map((day) => ({ date: day.date, when: weekdayName(day.date), verdict: null, reason: guard(day.reason) }));
+    .map((day) => ({ date: day.date, when: W.weekdayName(day.date), verdict: null, reason: guard(W.dayReason(day.reason, 'reset')) }));
   return { focus, reset };
 }
 
@@ -264,50 +264,56 @@ function spreadFor(
   input: AlmanacInput,
   confidence: number,
   guard: (text: string) => string,
+  W: AlmanacWords,
 ): MonthSpread {
-  const name = MONTH_NAMES[index];
+  const name = W.monthNames[index];
   const character = monthCharacter(month.score);
   const lead = month.lead ? { ...month.lead, tone: driverTone(month.lead) as DriverTone } : null;
   const driver = lead ? score.drivers.find((entry) => entry.planet === lead.planet && entry.aspect === lead.aspect && entry.point === lead.point) : undefined;
   const result = days && days !== 'failed' ? days : null;
-  const picked = result ? focusAndReset(result, guard) : null;
+  const picked = result ? focusAndReset(result, guard, W) : null;
   const takeaway = [
-    characterSentence(name, character, lead === null),
-    leadSentence(lead),
-    picked ? daysSentence(picked.focus.map((day) => day.date), picked.reset.map((day) => day.date)) : '',
+    W.characterSentence(name, character, lead === null),
+    W.leadSentence(lead),
+    picked ? W.daysSentence(picked.focus.map((day) => day.date), picked.reset.map((day) => day.date)) : '',
   ].filter(Boolean).join(' ');
   const mechanics = [
-    W.mechanicsPace(month.score.toFixed(1), month.support.toFixed(2), month.pressure.toFixed(2)),
+    W.mechanicsPace(W.decimal(month.score.toFixed(1)), W.decimal(month.support.toFixed(2)), W.decimal(month.pressure.toFixed(2))),
     lead
-      ? W.mechanicsLead(driverTitle(lead), driver ? { from: dayName(driver.inOrbFrom), to: dayName(driver.inOrbTo), peak: dayName(driver.peak) } : null)
+      ? W.mechanicsLead(W.driverTitle(lead), driver ? { from: W.dayName(driver.inOrbFrom), to: W.dayName(driver.inOrbTo), peak: W.dayName(driver.peak) } : null)
       : W.mechanicsNoLead,
-    ...(result ? result.periods.map((period) => period.line) : []),
-    GOOD_DAYS_NOTE,
+    ...(result ? result.periods.map((period) => W.dayPeriod(period.line)) : []),
+    W.goodDaysNote,
     W.mechanicsPersonal,
-    ...(result ? result.messages : []),
+    ...(result ? result.messages.map((message) => W.dayMessage(message)) : []),
     W.mechanicsZone(input.zone),
     W.mechanicsTurns,
-  ];
+    // A line the language's phrasebook could not say is left out rather than shown in English.
+  ].filter(Boolean);
   return {
     score: month.score,
     character,
     confidence,
     takeaway: guard(takeaway),
-    lead: lead ? driverTitle(lead) : null,
+    lead: lead ? W.driverTitle(lead) : null,
     turns,
     days: days === undefined ? 'pending' : days === 'failed' ? 'failed' : picked!,
-    reflection: reflection(lead, character),
+    reflection: W.reflection(lead, character),
     mechanics: mechanics.map(guard),
   };
 }
 
 export function composeAlmanac(input: AlmanacInput): AlmanacEdition {
   const { score, personal, general, unlocked, zone } = input;
-  const guard = input.minor ? minorGuard : (text: string) => text;
+  const locale = input.locale ?? 'en';
+  const W = almanacWords(locale);
+  const guard = input.minor ? (text: string) => minorGuard(text, locale) : (text: string) => text;
   const confidence = readingConfidence(personal.detail);
   const isOpen = (month: number) => month === FREE_MONTH || unlocked;
-  const turns = turnsByMonth(personal.moments, general, zone, guard);
-  const shared = sharedByMonth(general, zone);
+  const turns = turnsByMonth(personal.moments, general, zone, guard, W);
+  const shared = sharedByMonth(general, zone, locale);
+  // The tier in the edition's own language; English keeps the Year Ahead Score's own words.
+  const tier = scoreTier(score.score);
   const months: AlmanacMonth[] = MONTH_INDEXES.map((index) => {
     const key = monthKey(index);
     const open = isOpen(index);
@@ -316,31 +322,32 @@ export function composeAlmanac(input: AlmanacInput): AlmanacEdition {
     return {
       index,
       key,
-      name: MONTH_NAMES[index],
+      name: W.monthNames[index],
       open,
       shared: shared[index],
-      spread: open ? spreadFor(index, month!, score, turns[index], input.days.get(index), input, confidence, guard) : null,
+      spread: open ? spreadFor(index, month!, score, turns[index], input.days.get(index), input, confidence, guard, W) : null,
     };
   });
   const firstMonth = (at: string) => localMonth(at, zone)?.month ?? (Date.parse(at) < Date.UTC(ALMANAC_YEAR, 0, 1) ? 0 : 11);
   return {
+    locale,
     year: ALMANAC_YEAR,
     unlocked,
     timeKnown: personal.timeKnown,
     confidence,
     score: score.score,
-    tier: scoreTier(score.score),
+    tier: locale === 'en' ? tier : { key: tier.key, label: W.tierLabel[tier.key], summary: W.coverTier[tier.key] },
     signs: personal.signs,
     highlights: personal.highlights.map((moment) => ({
       key: moment.id,
       title: guard(moment.title),
-      when: MONTH_NAMES[firstMonth(moment.at)],
+      when: W.monthNames[firstMonth(moment.at)],
       body: moment.body,
     })),
     allYear: personal.allYear.map((moment) => ({ key: moment.id, body: moment.body, line: guard(moment.line) })),
     pace: MONTH_INDEXES.flatMap((index) => {
       const month = score.months.find((entry) => entry.month === monthKey(index));
-      return month ? [{ index, name: MONTH_NAMES[index], score: month.score, character: monthCharacter(month.score), quiet: month.lead === null }] : [];
+      return month ? [{ index, name: W.monthNames[index], score: month.score, character: monthCharacter(month.score), quiet: month.lead === null }] : [];
     }),
     months,
     zone,

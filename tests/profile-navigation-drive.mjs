@@ -29,7 +29,11 @@ await withPreview({port:8911},async base=>{
    const chipBox=await chip.boundingBox();
    if(!docked) assert(width < 920 ? chipBox.x+chipBox.width<=box.x+0.5 : box.x+box.width<=chipBox.x+0.5,'Mobile retains its order; desktop places Astrofolio last');
    const search=page.locator('[data-nav] .nav__search, [data-wnav] .wnav__search');
-   if(!docked&&await search.isVisible()) assert(box.x+box.width<=(await search.boundingBox()).x+0.5,'Profile → search on every layout');
+   if(!docked&&await search.isVisible()) {
+     const rect=await search.boundingBox();
+     if(width<920&&route==='/profile/') assert(rect.x+rect.width<=box.x+0.5,'Mobile profile at the right edge');
+     else assert(box.x+box.width<=rect.x+0.5,'Profile precedes search');
+   }
    const beforeChip=await search.isVisible()?search:docked?null:nav;
    if(width >= 920) assert((await beforeChip.boundingBox()).x+(await beforeChip.boundingBox()).width<=chipBox.x+0.5,'Desktop search stays left of the Astrofolio divider');
    if(beforeChip){

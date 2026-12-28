@@ -1,0 +1,146 @@
+---
+/**
+ * The first screen of a total solar eclipse's page: the headline, and the
+ * countdown inside the dark disc of the Moon with the Sun's corona drawn
+ * around it in the hue of the sign it falls in. The drawing is decoration;
+ * the numbers are text over it, in boxes sized in advance, filled by the same
+ * small script as every other event page's countdown (CountdownScript.astro).
+ * A second script, for this page alone, reads what the first one printed and
+ * turns it into the one large number and the two lines of the reader's time.
+ * The hero is still: only the numbers change.
+ */
+import { eventClock, eventDay, eventDayLong } from '../../lib/events/format';
+import type { CountdownMoment } from '../../lib/events/countdown';
+import CountdownScript from './CountdownScript.astro';
+// Inlined, not bundled, so the other event pages keep their bytes.
+import css from './eclipse-page.css?raw';
+
+interface Props {
+  heading: string;
+  at: string;
+  lead: string;
+  moments: CountdownMoment[];
+  hue?: string;
+}
+
+const { heading, at, lead, moments, hue } = Astro.props;
+const [first] = moments;
+const year = first.at.slice(0, 4);
+const utcLine = `${eventDayLong(first.at)} at ${eventClock(first.at)}`;
+
+/* The corona: fine rays from the Moon's edge, longest along a slanted
+   equator, as the streamers of the real one are. Fixed numbers, not random
+   ones, so every build draws the same eclipse. */
+const SIZE = 400;
+const DISC = 112;
+const RAYS = 300;
+const corona = Array.from({ length: RAYS }, (_, i) => {
+  const angle = (i / RAYS) * Math.PI * 2;
+  const grain = Math.abs(Math.sin(i * 12.9898) * 43758.5453) % 1;
+  const streamer = Math.abs(Math.cos(angle + 0.42)) ** 4;
+  const length = 12 + streamer * 46 + grain * (14 + streamer * 18);
+  const point = (r: number) => `${(SIZE / 2 + Math.cos(angle) * r).toFixed(1)} ${(SIZE / 2 + Math.sin(angle) * r).toFixed(1)}`;
+  return `M${point(DISC + 2)}L${point(DISC + 2 + length)}`;
+}).join('');
+---
+<style is:inline set:html={css}></style>
+<header class="eclipse-hero" style={hue ? `--sign:${hue}` : undefined} data-event-countdown data-eclipse-hero>
+  <div class="eclipse-hero__words">
+    <a class="crumb" href="/events/"><span class="crumb__arrow" aria-hidden="true">←</span>Sky events</a>
+    <h1 class="display">{heading}</h1>
+    <p class="event-hero__when">
+      <time datetime={at}>{eventDayLong(at)}</time>
+      <span class="mono">{eventClock(at)}</span>
+    </p>
+    <p class="event-hero__lead" data-event-lead>{lead}</p>
+    <slot />
+  </div>
+
+  <div class="eclipse-hero__clock" data-countdown data-moments={JSON.stringify(moments)}>
+    <div class="eclipse-hero__sky">
+      <svg viewBox={`0 0 ${SIZE} ${SIZE}`} aria-hidden="true" focusable="false">
+        <defs>
+          <radialGradient id="eclipse-corona" gradientUnits="userSpaceOnUse" cx={SIZE / 2} cy={SIZE / 2} r={SIZE / 2}>
+            <stop offset="0.56" stop-color="var(--ink-0)" />
+            <stop offset="0.68" stop-color="var(--sign, var(--ink-1))" stop-opacity="0.75" />
+            <stop offset="1" stop-color="var(--sign, var(--ink-1))" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <path d={corona} stroke="url(#eclipse-corona)" stroke-width="1" stroke-linecap="round" fill="none" />
+        <circle cx={SIZE / 2} cy={SIZE / 2} r={DISC} fill="var(--void-0)" stroke="var(--ink-0)" stroke-width="1.5" />
+      </svg>
+      <div class="eclipse-hero__disc">
+        <p class="eclipse-hero__days" aria-hidden="true" data-countdown-units>
+          <span class="eclipse-hero__n" data-headline>--</span>
+          <span class="eclipse-hero__unit" data-headline-unit>days to go</span>
+          <span class="eclipse-hero__rest" translate="no">
+            <span data-rest="hours"><b data-unit="hours">--</b> hr</span>
+            <span data-rest="minutes"><b data-unit="minutes">--</b> min</span>
+            <span data-rest="seconds"><b data-unit="seconds">--</b> sec</span>
+          </span>
+          <span data-unit="days" hidden></span>
+        </p>
+        <p class="eclipse-hero__past" data-countdown-past hidden></p>
+        <noscript><p class="eclipse-hero__past">{eventDay(at)}</p></noscript>
+      </div>
+    </div>
+    <p class="sr-only" data-countdown-spoken></p>
+    <p class="eclipse-hero__local">
+      <span>Eclipse peak</span>
+      <time datetime={first.at} data-countdown-local>{utcLine}</time>
+      <span data-countdown-zone>Universal time</span>
+    </p>
+    <a class="eclipse-hero__save" href={`/eclipses/${year}.ics`} data-hook-event="calendar_download" data-hook-feed="eclipses">Add the {year} eclipses to your calendar</a>
+  </div>
+</header>
+
+<noscript>
+  <style is:inline>
+    .eclipse-hero__days { visibility: hidden; }
+  </style>
+</noscript>
+
+{/* It stands before the shared script, so it is listening when the first numbers arrive. */}
+<script>
+  import { countdownHeadline, singularUnits, splitLocalMoment } from '../../lib/events/countdown-headline';
+
+  const hero = document.querySelector<HTMLElement>('[data-eclipse-hero]');
+  const find = (selector: string) => hero?.querySelector<HTMLElement>(selector) ?? null;
+  const cell = (unit: string) => find(`[data-unit="${unit}"]`);
+  const seconds = cell('seconds');
+  const local = find('[data-countdown-local]');
+  const zone = find('[data-countdown-zone]');
+  const spoken = find('[data-countdown-spoken]');
+  let shown = false;
+  let word = '';
+
+  const paint = () => {
+    const [days, hours, minutes, secs] = ['days', 'hours', 'minutes', 'seconds'].map((unit) => Number(cell(unit)?.textContent || NaN));
+    const headline = find('[data-headline]');
+    const unit = find('[data-headline-unit]');
+    if (headline && unit && !Number.isNaN(days + hours + minutes + secs)) {
+      const big = countdownHeadline({ days, hours, minutes, seconds: secs });
+      headline.textContent = String(big.value);
+      // Written only when the word changes, so a translation of it stands.
+      if (big.unit !== word) unit.textContent = word = big.unit;
+      hero?.querySelectorAll<HTMLElement>('[data-rest]').forEach((node) => {
+        node.hidden = !(big.rest as readonly string[]).includes(node.dataset.rest ?? '');
+      });
+    }
+    // The zone has a line of its own, so a long zone name never adds one. Once only: a browser
+    // that translates the page rewrites these lines, and its words must not be split again.
+    const split = shown ? null : splitLocalMoment(local?.textContent?.trim() ?? '');
+    if (split && local && zone) {
+      shown = true;
+      local.textContent = split.moment;
+      zone.textContent = split.zone;
+    }
+    const said = singularUnits(spoken?.textContent ?? '');
+    if (spoken && spoken.textContent !== said) spoken.textContent = said;
+  };
+
+  const observer = new MutationObserver(paint);
+  for (const node of [seconds, local]) if (node) observer.observe(node, { childList: true });
+  paint();
+</script>
+<CountdownScript />

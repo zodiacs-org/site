@@ -32,6 +32,7 @@ export async function runPersonalChartHandoff({ browser, baseURL, check, outDir 
       await page.getByRole('heading', { name: `For ${own.name}`, exact: true }).waitFor({ state: 'visible' });
       check(`personal chart ${width}: Today preserves the homepage identity`, (await page.locator('.today-reading__chart-name').textContent()).trim() === own.name);
       await page.goto(`${baseURL}/profile/`, { waitUntil: 'domcontentloaded' });
+      if (width < 720) await page.locator('.pf-chart-notes').click();
       const selector = page.locator('.pfd__pick select');
       await selector.waitFor({ state: 'visible' });
       check(`personal chart ${width}: Profile starts with the same owner`, await selector.inputValue() === own.id);

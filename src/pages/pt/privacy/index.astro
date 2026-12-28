@@ -10,8 +10,8 @@ const accountSyncV2Enabled = isAccountSyncV2Enabled({
 });
 const weeklyDigestEnabled = weeklyDigestSignupEnabled();
 const webPushEnabled = import.meta.env.PUBLIC_WEB_PUSH_ENABLED === '1';
-const updated = '10 de dezembro de 2026';
-const modifiedAt = '2026-12-10T00:00:00.000Z';
+const updated = '22 de dezembro de 2026';
+const modifiedAt = '2026-12-22T00:00:00.000Z';
 
 const jsonLd = [
   {
@@ -79,7 +79,7 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
       {accountSyncV2Enabled ? (
         <p>
           As páginas da calculadora de mapa astral e da calculadora de
-          compatibilidade não carregam nenhum script de análise de uso e não
+          compatibilidade não carregam nenhum script de terceiros para análise de uso e não
           enviam nada do que você digita a nenhum outro serviço, exceto um endereço de e-mail se você optar por se cadastrar. Outras
           páginas, como a <a href="/pt/methodology/">página de metodologia</a>,
           carregam o Plausible, a análise de uso do site, descrita em
@@ -403,14 +403,21 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
         brevemente o endereço IP e o agente do usuário para derivar um
         identificador limitado a este site, dispositivo e dia. O IP e o agente
         do usuário originais não são armazenados; o sal usado nesse
-        identificador é trocado e apagado a cada 24 horas. O Plausible não
+        identificador é trocado e apagado a cada 24 horas.
+        A cada visualização de página e a cada evento, o Plausible guarda o
+        caminho da página, a data e a hora, uma localização aproximada obtida a
+        partir do endereço IP (país, região e cidade), o tipo de dispositivo, o
+        sistema operacional e o navegador, com suas versões. Também guarda até
+        onde você rola a página e quanto tempo passa nela. Agrupa as páginas de
+        uma mesma visita e mantém esses registros enquanto usarmos o serviço. O
+        Plausible não
         recebe dados de nascimento, endereço público, identificador de mapa,
         identificador de conta conectada nem a lista exata dos signos que um
         endereço detém. Também não recebe nenhum identificador entre sites.
         Os eventos do Aura levam apenas categorias de uma lista permitida,
         como um resultado e uma faixa aproximada de quantos signos o endereço
         detém; da mesma forma, os outros eventos registram “um mapa foi
-        salvo”, nunca de quem.{accountSyncV2Enabled ? ' Nenhum script de análise é executado na sua página de perfil, na página de login nem em qualquer página que possa mostrar um mapa salvo no seu navegador ou sincronizado com a sua conta, como a página inicial, o mapa astral ou os trânsitos.' : ''}
+        salvo”, nunca de quem.{accountSyncV2Enabled ? ' Nenhum script de análise de terceiros é executado na sua página de perfil, na página de login nem em qualquer página que possa mostrar um mapa salvo no seu navegador ou sincronizado com a sua conta, como a página inicial, o mapa astral ou os trânsitos.' : ''}
       </p>
       {webAnalyticsEnabled && (
         <p>
@@ -422,6 +429,9 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
           mesmo dia por meio de um hash derivado da solicitação e descartado
           depois desse dia, e não recebe nenhum dos dados de eventos descritos
           acima.
+          A cada visualização, ele também pode guardar a data e a hora, uma
+          localização aproximada (país, região e cidade), o tipo de dispositivo,
+          o sistema operacional e o navegador, com suas versões.
         </p>
       )}
 

@@ -1,5 +1,6 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useState } from 'preact/hooks';
+import { visitReading, forgetVisit } from '../../lib/profile/visit-chart';
 import { useProfile } from '../../lib/hooks/useProfile';
 import { explicitSelfChart } from '../../lib/profile/read-store';
 import { SIGNS, signForLongitude } from '../../lib/signs';
@@ -14,8 +15,8 @@ import type { SkyWeatherSamples } from '../../lib/today/sky-weather';
 import { countFunnel } from '../../lib/funnel/count';
 
 type PushOptInModule = typeof import('../PushOptIn');
-type TransitsModule = typeof import('../../lib/transits') & typeof import('../../lib/today/contacts');
-type WeatherModule = typeof import('./TodayWeather');
+type TransitsModule = typeof import('../../lib/transits') & typeof import('../../lib/today/contacts') & typeof import('./FocusDeck');
+type WeatherModule = typeof import('./day-calendar');
 type LivingMomentCaptureModule = typeof import('../living-chart/LivingMomentCapture');
 type LivingSelfChartChooserModule = typeof import('../living-chart/LivingSelfChartChooser');
 type ForecastSnapshotFactory = typeof import('../../lib/living-chart/forecast-snapshot')['createLivingForecastSnapshot'];
@@ -81,9 +82,10 @@ const REFERENCE_NOTICE = 'Birth time is unknown. This comparison uses one time o
 interface Props {
   editionDate: string;
   bodies: DailyBody[];
+  priorDays?: UpcomingSkyDay[];
   upcomingDays?: UpcomingSkyDay[];
   weatherSamples?: SkyWeatherSamples;
-  sunSignReadings: Record<string, { text: string; receipt: string; house?: number }>;
+  sunSignReadings: Record<string, { text: string; receipt: string; topic?: string }>;
   livingChartEnabled?: boolean;
   livingChartSyncEnabled?: boolean;
   generatorVersion: string;
@@ -100,6 +102,7 @@ interface Props {
 export default function TodayBrief({
   editionDate,
   bodies,
+  priorDays,
   upcomingDays,
   weatherSamples,
   sunSignReadings,
@@ -140,12 +143,19 @@ export default function TodayBrief({
     countFunnel('return_today_d2_d7');
   }, []);
 
+  const visit = ready ? visitReading()?.chart : null;
+  // The button goes with the reading, so the keyboard keeps its place here.
+  const clearVisit = () => {
+    forgetVisit();
+    document.getElementById('save-moment')?.focus({ preventScroll: true });
+  };
   const chart = useMemo(
     () => {
+      if (visit) return visit;
       if (!livingChartEnabled) return newestSavedChart(profile);
       return explicitSelfChart(profile.charts);
     },
-    [livingChartEnabled, profile],
+    [livingChartEnabled, profile, visit],
   );
   const needsTransits = ready && chart !== null;
   const hasWeatherWindow = Boolean(upcomingDays?.length);
@@ -169,14 +179,15 @@ export default function TodayBrief({
     void Promise.all([
       import('../../lib/transits'),
       import('../../lib/today/contacts'),
-      // The outlook is optional: if its chunk alone fails, the reading still resolves around its reserved box.
-      hasWeatherWindow ? import('./TodayWeather').catch(() => null) : null,
+      import('./FocusDeck'),
+      // The calendar reminder is optional: if its chunk alone fails, the reading still resolves without it.
+      hasWeatherWindow ? import('./day-calendar').catch(() => null) : null,
       refreshed,
     ])
-      .then(([transits, contacts, weather]) => {
+      .then(([transits, contacts, deck, weather]) => {
         if (!active) return;
         setWeatherModule(weather);
-        setTransitsModule({ ...transits, ...contacts });
+        setTransitsModule({ ...transits, ...contacts, ...deck });
       })
       .catch(() => {
         if (active) setTransitsFailed(true);
@@ -197,7 +208,7 @@ export default function TodayBrief({
     try {
       const natal = transitsModule.natalPointsForChart(chart);
       return {
-        contacts: transitsModule.selectTodayContacts(natal, bodies, transitsModule.TRANSIT_ORB, 3),
+        ...transitsModule.buildOutlook(natal, [{date: editionDate, bodies}, ...(upcomingDays ?? [])], priorDays ?? [], transitsModule.TRANSIT_ORB),
         nearest: transitsModule.nearestTodayContact(natal, bodies),
         weather: weatherModule && upcomingDays?.length
           ? weatherModule.buildPersonalSkyWeather(natal, [{ date: editionDate, bodies }, ...upcomingDays], {
@@ -210,14 +221,19 @@ export default function TodayBrief({
     } catch {
       return null;
     }
-  }, [bodies, chart, editionDate, transitsModule, upcomingDays, weatherSamples, weatherModule]);
+  }, [bodies, chart, editionDate, transitsModule, priorDays, upcomingDays, weatherSamples, weatherModule]);
   const hasSavedChartHint = typeof document !== 'undefined'
     && document.documentElement.hasAttribute('data-today-saved-chart');
   // Why this chart is read. Rendered identically in the pre-hydration
   // placeholder and the resolved reading; the page head decides whether the
   // quick-read Sun-sign preference differs and reveals that sentence by CSS,
   // so the head's height never changes at hydration.
-  const chartSourceLine = (
+  const chartSourceLine = visit ? (
+    <p class="today-reading__source" data-today-chart-source>
+      This visit · <a href="/birth-chart/" data-visit-open>Open my chart</a>
+      {' · '}<button type="button" class="textlink" onClick={clearVisit}>Clear</button>
+    </p>
+  ) : (
     <p class="today-reading__source" data-today-chart-source>
       {livingChartEnabled
         ? 'This is the birth chart marked as yours on this device.'
@@ -234,7 +250,7 @@ export default function TodayBrief({
     : null;
 
   useEffect(() => {
-    if (!livingChartEnabled || !ready) return;
+    if (visit || !livingChartEnabled || !ready) return;
     let live = true;
     if (chart) {
       void Promise.all([
@@ -268,10 +284,8 @@ export default function TodayBrief({
     () => Object.fromEntries(Object.entries(sunSignReadings).map(([sign, reading]) => [sign, reading.text])),
     [sunSignReadings],
   );
-  const sunSignHouses = useMemo(
-    () => Object.fromEntries(Object.entries(sunSignReadings).flatMap(([sign, reading]) => (
-      typeof reading.house === 'number' ? [[sign, reading.house]] : []
-    ))),
+  const sunSignTopics = useMemo(
+    () => Object.fromEntries(Object.entries(sunSignReadings).map(([sign, reading]) => [sign, reading.topic])),
     [sunSignReadings],
   );
   const snapshotCapturedAt = useMemo(
@@ -279,7 +293,7 @@ export default function TodayBrief({
     [chart?.id],
   );
   const livingForecast = useMemo(() => {
-    if (!livingChartEnabled || !chart || !reading || !transitsModule || !snapshotFactory || !captureModule) return null;
+    if (visit || !livingChartEnabled || !chart || !reading || !transitsModule || !snapshotFactory || !captureModule) return null;
     const active = reading.contacts.length > 0;
     const lines = active
       ? reading.contacts.map((contact) => ({
@@ -314,19 +328,16 @@ export default function TodayBrief({
       lines,
     });
   }, [captureModule, chart, chartSunSign, editionDate, editionLabel, generatorVersion, livingChartEnabled, reading, snapshotCapturedAt, snapshotFactory, sunSignReadings, transitsModule]);
-  const reflectionPrompt = livingChartEnabled && personalized && captureModule
+  const reflectionPrompt = !visit && livingChartEnabled && personalized && captureModule
     ? captureModule.reflectionForContact(personalized.reading.contacts[0] ?? null)
     : null;
   const LivingMomentCapture = captureModule?.default;
   const LivingSelfChartChooser = chooserModule?.default;
-  const TodayWeather = weatherModule?.TodayWeather;
-  // The outlook keeps one fixed height from the first paint: an empty twin
-  // holds its place until the comparison resolves, and stays if it cannot.
-  const weatherPlaceholder = <div class="today-weather today-weather--placeholder" aria-hidden="true" />;
 
   return (
     <section
       id="save-moment"
+      tabIndex={-1}
       class="today-card shell tinted"
       style="--sign:var(--sign-cancer)"
       data-today-state={personalized ? 'chart' : ready && !chart ? 'empty' : 'sun-sign'}
@@ -349,9 +360,19 @@ export default function TodayBrief({
         {!personalized ? (
           <>
             <div class="today-returning-chart-placeholder today-reading" aria-label="Saved-chart fallback">
+              {!comparisonUnavailable && <div class="focus-pending" role="status">
+                <div class="focus-art" style={{backgroundImage: 'url(/assets/art/star-nursery-1200.webp)'}}>
+                  <time dateTime={editionDate}>{editionLabel}</time>
+                </div>
+                <div class="focus-days" aria-hidden="true" />
+                <div class="focus-reading">
+                  <div aria-live="polite"><p>Reading your chart…</p></div>
+                  <div class="focus-actions" aria-hidden="true" />
+                </div>
+              </div>}
               <div class="today-reading__head">
-                <h3>For your saved chart</h3>
-                <p>A few themes from the {editionLabel} sky, compared with your saved birth chart.</p>
+                <h3>For your {visit ? '' : 'saved '}chart</h3>
+                <p class="today-reading__intro">A few themes from the {editionLabel} sky, compared with your {visit ? '' : 'saved '}birth chart.</p>
                 {chartSourceLine}
               </div>
               <div class="today-reading__body today-reading__body--fallback">
@@ -382,7 +403,6 @@ export default function TodayBrief({
                   </nav>
                 </div>
               </div>
-              {hasWeatherWindow && weatherPlaceholder}
               {livingChartEnabled && <LivingReflection />}
               {livingChartEnabled && (
                 <div class="living-moment-slot" aria-hidden="true">
@@ -424,7 +444,7 @@ export default function TodayBrief({
               selfChartUnselected={ready && !chart && profile.charts.length > 0}
               comparisonUnavailable={comparisonUnavailable}
               sunSignLines={publishedSunSignLines}
-              sunSignHouses={sunSignHouses}
+              sunSignTopics={sunSignTopics}
               editionDate={editionDate}
               about={about}
               cards={cards}
@@ -436,66 +456,27 @@ export default function TodayBrief({
             class={`today-reading today-reading--resolved${personalized.reading.contacts.length > 0 ? ' today-reading--active' : ' today-reading--quiet'}`}
           >
             <div class="today-reading__head">
-              <h3 aria-label={`For ${personalized.chart.name || (livingChartEnabled ? 'your chart' : 'your latest chart')}`}>
+              <h3 aria-label={`For ${personalized.chart.name || (visit || livingChartEnabled ? 'your chart' : 'your latest chart')}`}>
                 <span>For</span>{' '}
                 <span
                   class="today-reading__chart-name"
                   title={personalized.chart.name || undefined}
                 >
-                  {personalized.chart.name || (livingChartEnabled ? 'your chart' : 'your latest chart')}
+                  {personalized.chart.name || (visit || livingChartEnabled ? 'your chart' : 'your latest chart')}
                 </span>
               </h3>
-              <p>{personalized.chart.birth?.timeKnown !== true
+              <p class={personalized.chart.birth?.timeKnown === true ? 'today-reading__intro' : undefined}>{personalized.chart.birth?.timeKnown !== true
                 ? REFERENCE_NOTICE
-                : <>A few themes from the {editionLabel} sky, compared with your saved birth chart.</>}</p>
+                : <>A few themes from the {editionLabel} sky, compared with your {visit ? '' : 'saved '}birth chart.</>}</p>
               {chartSourceLine}
             </div>
 
-            <div class="today-reading__body">
-              {personalized.reading.contacts.length > 0 ? (
-                <ol class="today-lines">
-                  {personalized.reading.contacts.map((contact, index) => (
-                    <li key={`${contact.transiting}-${contact.type}-${contact.natal}`}>
-                      {livingChartEnabled && (
-                        <span class="today-lines__rank">
-                          {index === 0 ? 'Strongest contact · closest to exact' : 'Also active'}
-                        </span>
-                      )}
-                      <p class="today-lines__sentence">
-                        {personalized.transits.transitLine(contact.transiting, contact.type, contact.natal)}
-                      </p>
-                    </li>
-                  ))}
-                </ol>
-              ) : (
-                <div class="today-quiet" data-today-quiet>
-                  <p>
-                    The {editionLabel} edition looks quieter against your chart. There is less pressure to act on
-                    anything immediately.
-                  </p>
-                  {chartSunSign ? (
-                    <section class="today-quiet__baseline" style={`--sign:${chartSunSign.hue}`}>
-                      <p class="kicker">{chartSunSign.name} Sun-sign baseline</p>
-                      <p>{editionSunSignLines[chartSunSign.slug]}</p>
-                      <a href={`/horoscopes/${chartSunSign.slug}/`}>
-                        Read the full {chartSunSign.name} horoscope <span aria-hidden="true">→</span>
-                      </a>
-                    </section>
-                  ) : (
-                    <div class="today-quiet__baseline">
-                      <strong>What was checked</strong>
-                      <p>No major contact falls within 3° of the valid points in this saved chart.</p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </div>
-
-            {hasWeatherWindow && (TodayWeather && personalized.reading.weather?.days.length
-              ? <TodayWeather key={personalized.chart.id} weather={personalized.reading.weather} />
-              : weatherPlaceholder)}
-
-            {livingChartEnabled && (
+            <personalized.transits.default key={personalized.chart.id + editionDate} days={personalized.reading.outlook} chartName={personalized.chart.name}
+              placements={personalized.transits.sharePlacements(personalized.chart)} weather={personalized.reading.weather}
+              saveCalendar={weatherModule?.saveCalendarFile}
+              notice={personalized.chart.birth?.timeKnown ? undefined : REFERENCE_NOTICE}
+              />
+            {!visit && livingChartEnabled && (
               <LivingReflection prompt={reflectionPrompt} />
             )}
 
@@ -506,7 +487,7 @@ export default function TodayBrief({
                 reflectionQuestionId={reflectionPrompt?.id ?? 'reflection:notice.v1'}
                 syncEnabled={livingChartSyncEnabled}
               />
-            ) : livingChartEnabled ? (
+            ) : !visit && livingChartEnabled ? (
               <div class="living-moment-slot" aria-hidden="true">
                 <div class="living-moment-slot__fallback">
                   <button class="btn btn--ghost living-moment-trigger">
@@ -519,33 +500,15 @@ export default function TodayBrief({
             ) : null}
 
             <p class="today-private">
-              {livingChartEnabled
+              {visit ? 'This chart is open for this visit. Save it on the Chart page to use it later.' : livingChartEnabled
                 ? livingChartSyncEnabled
                   ? 'Saved moments start on this device. You decide separately whether to sync them with your account.'
                   : 'Saved moments stay on this device now. Existing account sync and privacy controls remain available in Saved charts.'
                 : 'Your saved chart and this comparison stay in this browser.'}
             </p>
-            <details class="today-method-details">
-              <summary>How this was calculated</summary>
-              <div class="today-method-details__body">
-                <p>
-                  We compare your {livingChartEnabled ? 'selected self chart' : 'latest saved chart'} with the day’s precomputed
-                  planet positions. Active contacts are major aspects within 3° of exact. The
-                  positions use a noon-UTC snapshot for the date shown.
-                </p>
-                {personalized.reading.contacts.length > 0 ? (
-                  <ul>
-                    {personalized.reading.contacts.map((contact) => (
-                      <li key={`${contact.transiting}-${contact.type}-${contact.natal}`}>
-                        {personalized.transits.contactReceipt(contact)}
-                      </li>
-                    ))}
-                  </ul>
-                ) : personalized.reading.nearest ? (
-                  <p>Nearest contact: {personalized.transits.contactReceipt(personalized.reading.nearest)}</p>
-                ) : null}
-              </div>
-            </details>
+            <personalized.transits.MethodDetails contacts={personalized.reading.contacts}
+              nearest={personalized.reading.nearest} contactReceipt={personalized.transits.contactReceipt}
+              visit={Boolean(visit)} livingChartEnabled={livingChartEnabled} />
             {PushOptIn && <PushOptIn locale="en" context="today-return" />}
           </div>
         )}

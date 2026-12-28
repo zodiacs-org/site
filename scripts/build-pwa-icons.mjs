@@ -114,7 +114,7 @@ export function composeFaviconIco(images) {
 }
 
 /**
- * The installed app's identity. Until 2026-12-10 the manifest had no `id`, so
+ * The installed app's identity. Until ZOD-465 the manifest had no `id`, so
  * browsers took the identity from `start_url`, then '/': the origin's root.
  * A relative `id` resolves against the start URL's origin, so '/' is that same
  * identity, and every phone and computer that installed the app before keeps

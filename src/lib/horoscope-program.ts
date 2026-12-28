@@ -18,7 +18,9 @@ import {
   type DailyEvent,
 } from './daily';
 import { validateDailyFacts } from './daily-publication';
+import { editionMoonPhase } from './edition-moon';
 import { SIGN_SLUGS } from './signs';
+import { lunationHolder, skyLead, type SkyLead } from './sky-lead';
 import type {
   BuildHoroscopeProgramInput,
   HoroscopeEvidenceReceipt,
@@ -58,6 +60,32 @@ export const HOROSCOPE_PROGRAM_RENDERER = 'zodiacs.horoscope-program-renderer.v9
  */
 export const HOUSE_THEME_ONCE_FROM = '2026-12-10';
 const namesThemesOnce = (daily: Daily): boolean => daily.date >= HOUSE_THEME_ONCE_FROM;
+
+/**
+ * From this reading date (UTC) on, a sign's today reading never repeats the day before's. Its
+ * opening line, its Moon sentence and its practical steps each have one version for every third
+ * of the sign the noon Moon is in (moonThird), and the sign's own line turns with the calendar.
+ * Readings dated earlier keep the words they were published with, as with HOUSE_THEME_ONCE_FROM.
+ */
+export const NEW_DAILY_LINES_FROM = '2026-12-26';
+
+/**
+ * The same for the tomorrow, love and career readings, from this reading date (UTC) on. Tomorrow's
+ * lines turn with moonThird as today's do, on the sign's own line that today uses on neither of the
+ * two days. Love and career are led by the Moon instead of Venus or the work planet, which can stay
+ * in one solar house for weeks and move to the second paragraph. Readings dated earlier keep their
+ * words.
+ */
+export const MOON_LED_LINES_FROM = '2027-01-01';
+
+/**
+ * From this reading date (UTC) on, a today reading opens with the day's biggest sky event, said
+ * plainly to the reader (sky-lead.ts), whenever one is exact that day or the next. The Moon's area
+ * and the sign's second planet follow it. An event exact the next day is read from the two
+ * planets' own positions on this one, which is what the passage cites. On a day with neither, the
+ * Moon still leads. Readings dated earlier keep the words they were published with.
+ */
+export const SKY_FIRST_FROM = '2027-01-01';
 
 export const HOROSCOPE_WORD_BOUNDS: Record<HoroscopeSurface, { min: number; max: number }> = {
   today: { min: 90, max: 140 },
@@ -118,9 +146,14 @@ const MONTHS = [
 
 interface SignRegister {
   daily: string;
+  /** Two more lines for the today reading, which takes turns with them and `daily` (signDailyLine). */
+  dailyTurns: readonly [string, string];
   weekly: string;
   love: string;
+  /** Two more lines each for the love and career readings, which take turns the same way. */
+  loveTurns: readonly [string, string];
   career: string;
+  careerTurns: readonly [string, string];
   year: string;
   test: string;
 }
@@ -128,97 +161,242 @@ interface SignRegister {
 const SIGN_REGISTER: Record<HoroscopeSign, SignRegister> = {
   aries: {
     daily: 'a clean first move matters more than a dramatic sprint',
+    dailyTurns: [
+      'finishing one thing does more for you than starting three',
+      'going first works better when you look back once',
+    ],
     weekly: 'sequence the week before charging at its loudest moment',
     love: 'directness works when it also leaves room for an answer',
+    loveTurns: [
+      'patience can be a way of showing how much you want something',
+      'an apology works best while it is still short',
+    ],
     career: 'initiative is useful once the target is specific',
+    careerTurns: [
+      'asking one question first can save you two hours of speed',
+      'you can lead without being the first to speak',
+    ],
     year: 'momentum needs a destination, not simply more speed',
     test: 'name the first workable move and leave the grand gesture alone',
   },
   taurus: {
     daily: 'steady attention can reveal which pressure is real and which can wait',
+    dailyTurns: [
+      'slow is fine, as long as it is moving',
+      'sometimes the comfortable choice is also the right one',
+    ],
     weekly: 'protect the useful rhythm while making one deliberate adjustment',
     love: 'reliability says more than a perfectly staged reassurance',
+    loveTurns: [
+      'comfort is good, and a small surprise now and then keeps it alive',
+      'you can hold on to a person without holding on to an argument',
+    ],
     career: 'durable progress begins with the resource already in hand',
+    careerTurns: [
+      'a new tool deserves a week before you decide against it',
+      'a steady pace counts as ambition when you keep it up',
+    ],
     year: 'change becomes usable when it has a stable place to land',
     test: 'keep what is sound and alter only the part that has stopped working',
   },
   gemini: {
     daily: 'the sharp question is more valuable than another quick answer',
+    dailyTurns: [
+      'one conversation followed to the end is worth five begun',
+      'changing your mind is allowed once you can say why',
+    ],
     weekly: 'sort the useful signal from the week’s competing messages',
     love: 'curiosity helps when the conversation is allowed to finish',
+    loveTurns: [
+      'the joke can wait until the serious part has been heard',
+      'remembering what was said last week is its own kind of charm',
+    ],
     career: 'a precise brief will carry farther than scattered cleverness',
+    careerTurns: [
+      'a short note afterwards helps people remember what you said',
+      'being quick is useful, and being clear is what people thank you for',
+    ],
     year: 'information becomes direction only after it is edited',
     test: 'write the question down before collecting another opinion',
   },
   cancer: {
     daily: 'care works best when it includes a boundary around your own time',
+    dailyTurns: [
+      'asking for help is also a way of caring for people',
+      'a small kindness on time is worth more than a perfect one late',
+    ],
     weekly: 'let private priorities set the pace before outside demands arrive',
     love: 'tenderness is clearer when the need beneath it is named',
+    loveTurns: [
+      'looking after someone works better once you ask what would help',
+      'an old hurt can be mentioned without being lived in again',
+    ],
     career: 'quiet preparation can support a more public decision',
+    careerTurns: [
+      'you can care about the team and still say the deadline is wrong',
+      'your memory for detail is worth more once it is written down',
+    ],
     year: 'security grows through choices that can hold both memory and change',
     test: 'separate what needs protection from what simply feels familiar',
   },
   leo: {
     daily: 'presence is strongest when the point is clearer than the performance',
+    dailyTurns: [
+      'the warmest thing in the room can be a good question',
+      'generosity still counts on the days when nobody is watching',
+    ],
     weekly: 'give the week a center without making every moment orbit it',
     love: 'warmth lands best when admiration travels in both directions',
+    // In this order on purpose: on 14 February 2027 the first line is "Let other people see that you are proud of them".
+    loveTurns: [
+      'being admired is pleasant, and being known is better',
+      'a small kindness in private says more than a grand one in public',
+    ],
     career: 'visibility helps when the work underneath it is ready',
+    careerTurns: [
+      'the part nobody sees is worth doing well too',
+      'praise lands better when you pass some of it on',
+    ],
     year: 'creative authority deepens when attention serves a real purpose',
     test: 'choose the contribution you would still value without applause',
   },
   virgo: {
     daily: 'one useful correction is enough; the whole system does not need rebuilding',
+    dailyTurns: [
+      'finished and good enough is better than perfect and pending',
+      'the detail you noticed is worth mentioning, once and kindly',
+    ],
     weekly: 'edit the process where friction repeats, then let the revision run',
     love: 'care is easier to feel when it is not disguised as a critique',
+    loveTurns: [
+      'a compliment can be as useful as a good suggestion',
+      'you are allowed to be looked after without earning it first',
+    ],
     career: 'a small operational fix may matter more than a larger announcement',
+    careerTurns: [
+      'pointing out the problem goes further when you bring one idea for it',
+      'you can hand something over before it is exactly how you like it',
+    ],
     year: 'discernment is most powerful when it leaves room for the unfinished',
     test: 'fix the repeatable error and stop before precision turns punitive',
   },
   libra: {
     daily: 'balance comes from a clear choice, not from extending every negotiation',
+    dailyTurns: [
+      'your own preference belongs on the list of things to weigh',
+      'a kind no does more for the peace than a reluctant yes',
+    ],
     weekly: 'notice where agreement is useful and where it only postpones the decision',
     love: 'fairness includes saying what you want before reading the room',
+    loveTurns: [
+      'a calm disagreement can bring two people closer than a polite evening',
+      'picking the place yourself can be the kind thing to do',
+    ],
     career: 'good collaboration needs terms that everyone can actually see',
+    careerTurns: [
+      'a decision made today can still be a fair one',
+      'an objection helps most while the meeting is still going',
+    ],
     year: 'reciprocity becomes real through decisions, limits, and follow-through',
     test: 'make the fair offer once, then allow the response to carry information',
   },
   scorpio: {
     daily: 'depth is useful when it produces a fact, a boundary, or a decision',
+    dailyTurns: [
+      'the simplest explanation deserves to be heard before the clever one',
+      'keeping a secret does not have to mean keeping your distance',
+    ],
     weekly: 'follow the consequential thread without turning every silence into evidence',
     love: 'trust grows through measured disclosure rather than a hidden test',
+    loveTurns: [
+      'a plain question gets a better answer than a long silence',
+      'letting a small thing go can be as loyal as remembering it',
+    ],
     career: 'concentrated effort works better than trying to control every variable',
+    careerTurns: [
+      'sharing what you found out makes you more useful, not less',
+      'an hour with the door closed can be worth the whole afternoon',
+    ],
     year: 'transformation has weight when it changes an actual arrangement',
     test: 'ask what is known before assigning meaning to what is concealed',
   },
   sagittarius: {
     daily: 'the wider view helps once today’s practical detail has a place in it',
+    dailyTurns: [
+      'the next adventure may begin with one small, boring booking',
+      'an honest answer travels further when it is also kind',
+    ],
     weekly: 'keep the horizon visible while checking the route beneath your feet',
     love: 'honesty is kindest when timing and tone are part of the truth',
+    loveTurns: [
+      'coming back to the same person can be an adventure too',
+      'a promise for next week is worth more than a plan for someday',
+    ],
     career: 'a promising direction still needs a defined next checkpoint',
+    careerTurns: [
+      'a big idea travels better with one example attached',
+      'the small print is part of the plan too',
+    ],
     year: 'freedom expands through commitments chosen with open eyes',
     test: 'pin the large idea to one appointment, draft, or measurable step',
   },
   capricorn: {
     daily: 'responsibility is clearer when you distinguish the essential from the inherited',
+    dailyTurns: [
+      'rest is part of the work and can go in the calendar too',
+      'handing one task over well is a kind of leadership too',
+    ],
     weekly: 'build around the obligation that still matters, not every old expectation',
     love: 'commitment feels warmer when effort and affection are both visible',
+    loveTurns: [
+      'you can say you are worried without having the answer ready',
+      'a day off together is worth as much as anything you could provide',
+    ],
     career: 'authority grows through a standard you can maintain',
+    careerTurns: [
+      'asking for advice does not make you less in charge',
+      'leaving on time can set the example people need',
+    ],
     year: 'ambition becomes sustainable when the structure includes recovery',
     test: 'define the minimum sound structure before adding another duty',
   },
   aquarius: {
     daily: 'the original move is the one that improves the system, not merely surprises it',
+    dailyTurns: [
+      'a strange idea is easier to accept once people can try it',
+      'belonging to the group and disagreeing with it can go together',
+    ],
     weekly: 'test the new idea against the people and conditions it is meant to serve',
     love: 'independence and closeness can coexist when expectations are explicit',
+    loveTurns: [
+      'understanding someone is good, and a hug is sometimes faster',
+      'saying you need an evening alone is kinder than going quiet',
+    ],
     career: 'innovation is credible when someone else can understand and use it',
+    careerTurns: [
+      'doing it the usual way once will show you what to change',
+      'the people who use it will tell you more than the plan will',
+    ],
     year: 'the future gets practical through alliances, prototypes, and revision',
     test: 'explain the experiment in terms another person could repeat',
   },
   pisces: {
     daily: 'intuition becomes useful after it is given a boundary and a concrete question',
+    dailyTurns: [
+      'a hunch is worth writing down before the day argues with it',
+      'caring about a problem does not make it yours to solve',
+    ],
     weekly: 'make enough quiet to hear the signal, then give it a practical form',
     love: 'empathy needs a clear edge so that closeness does not become guesswork',
+    loveTurns: [
+      'the person in front of you is better company than the one you imagined',
+      'a clear yes or no can be the gentle answer',
+    ],
     career: 'imagination carries farther when the handoff and deadline are visible',
+    careerTurns: [
+      'a rough start today is worth more than a perfect one imagined',
+      'saying no to one request protects the work you said yes to',
+    ],
     year: 'sensitivity becomes strength through form, timing, and selective attention',
     test: 'translate the feeling into one request, sketch, boundary, or pause',
   },
@@ -237,6 +415,130 @@ const HOUSE_ACTION: Record<number, string> = {
   10: 'choose what should be visible in your work and public role',
   11: 'ask which friendship, group, or future plan still has momentum',
   12: 'leave time for rest and finishing something privately',
+};
+
+/**
+ * The today reading's opening line, by solar house and by the third of the sign the noon Moon is
+ * in: as it arrives, midway, and on its last day there.
+ */
+const DAILY_OPENING: Record<number, readonly [string, string, string]> = {
+  1: [
+    'ask yourself what you want before anyone asks something of you',
+    HOUSE_ACTION[1],
+    'let one small choice be entirely your own',
+  ],
+  2: [
+    HOUSE_ACTION[2],
+    'let one purchase wait a day and see whether you still want it',
+    'mend, clean, or put away something you already own',
+  ],
+  3: [
+    HOUSE_ACTION[3],
+    'send the message you have been writing in your head',
+    'run the errand you keep putting off',
+  ],
+  4: [
+    'do the small job at home that everyone walks past',
+    HOUSE_ACTION[4],
+    'call or sit down with someone who feels like home',
+  ],
+  5: [
+    HOUSE_ACTION[5],
+    'make something small without deciding what it is for',
+    'share something you enjoyed with someone who would enjoy it too',
+  ],
+  6: [
+    'start with the task you would most like to have behind you',
+    HOUSE_ACTION[6],
+    'finish the small jobs that are quietly taking up room',
+  ],
+  7: [
+    'ask what the other person wants before you offer an answer',
+    HOUSE_ACTION[7],
+    'thank someone for one specific thing they did',
+  ],
+  8: [
+    HOUSE_ACTION[8],
+    'settle one small thing you owe, or ask for one you are owed',
+    'say the part you usually leave out, to one person you trust',
+  ],
+  9: [
+    'read about something you know almost nothing about',
+    HOUSE_ACTION[9],
+    'take one real step toward the trip or class you keep mentioning',
+  ],
+  10: [
+    HOUSE_ACTION[10],
+    'do one piece of work you would be glad to put your name on',
+    'tell the people waiting on you when they will hear from you',
+  ],
+  11: [
+    'write to a friend you have not heard from in a while',
+    HOUSE_ACTION[11],
+    'bring together two people who should know each other',
+  ],
+  12: [
+    'say no to one thing and keep the hour for yourself',
+    HOUSE_ACTION[12],
+    'leave the evening empty, or at least the last hour of it',
+  ],
+};
+
+/**
+ * Two more practical steps per house for the today reading. The second paragraph takes turns with
+ * HOUSE_DECISION and these, the close of a quiet day with these and DAILY_CHECKPOINT, so the two
+ * never draw the same line on one day (dailyLines). Each opens with a verb by which the independent
+ * verifier knows an action (PROGRAM_ACTION_CLAUSE_OPENING), so it refuses one said twice in a reading.
+ */
+const DAILY_STEP: Record<number, readonly [string, string]> = {
+  1: [
+    'Say how you would like the day to go, once and early, so people can plan around it',
+    'Leave out one thing you only do because people expect it of you, and see who notices',
+  ],
+  2: [
+    'Look through the payments that renew on their own, and end one for something you no longer use',
+    'Decide what your time is worth, and turn down the request that asks for more',
+  ],
+  3: [
+    'Let the other person finish before you answer, and repeat back the part that matters',
+    'Ask one neighbor, sibling, or colleague how they are, and stay for the real answer',
+  ],
+  4: [
+    'Keep one hour of the evening for the people, or the quiet, you come home to',
+    'Make one room easier to live in, and leave the rest of the house alone',
+  ],
+  5: [
+    'Put the fun part first for once, and let the useful part wait half an hour',
+    'Let someone see the unfinished version, and ask what they liked before you ask what is wrong',
+  ],
+  6: [
+    'Write the whole list down, then cross out the two things that can wait until next week',
+    'Pick one job and stay with it to the end before you open anything else, messages included',
+  ],
+  7: [
+    'Say what you can do and what you cannot, so nobody has to guess later',
+    'Make good on the last small promise you made before you make a new one',
+  ],
+  8: [
+    'Put the shared plan in writing, including who pays for what, by when, and what happens if it changes',
+    'Let a friend’s good news stay theirs to tell, even if you were the first to hear it',
+  ],
+  9: [
+    'Ask someone who has made the trip or taken the class what they would change, before you book yours',
+    'Look at the plan as if a year had passed, and keep the part that still matters',
+  ],
+  10: [
+    'Say in one sentence what you want to work on next, to someone who can make it happen',
+    'Give credit by name for one thing you did not do alone, where others can hear it',
+  ],
+  11: [
+    'Turn one loose plan into a day, a place, and a time before the group chat forgets it',
+    'Say yes to one invitation you would usually let pass, and stay for the good part',
+  ],
+  12: [
+    'Write down what is still on your mind, and let the page hold it overnight',
+    'Put the phone in another room for an hour, and do nothing useful with the time',
+  ],
 };
 
 const LOVE_ACTION: Record<number, string> = {
@@ -350,6 +652,126 @@ const TOMORROW_MOON_ACTION: Record<number, string> = {
   12: 'Clear space for one private conclusion before new demands enter the day',
 };
 
+/** The tomorrow reading's opening line, by solar house and by moonThird, as DAILY_OPENING is. */
+const TOMORROW_OPENING: Record<number, readonly [string, string, string]> = {
+  1: [
+    'Decide tonight what you will wear and what you will say first',
+    TOMORROW_MOON_ACTION[1],
+    'Keep the first half hour of tomorrow for something you chose',
+  ],
+  2: [
+    TOMORROW_MOON_ACTION[2],
+    'Look at what you already have before you write the shopping list',
+    'Set out what you need for tomorrow, so nothing is bought in a hurry',
+  ],
+  3: [
+    TOMORROW_MOON_ACTION[3],
+    'Ask tonight the question you would otherwise carry around all day',
+    'Put tomorrow’s errands in one route, nearest first',
+  ],
+  4: [
+    'Leave the kitchen the way you would like to find it in the morning',
+    TOMORROW_MOON_ACTION[4],
+    'Ask someone at home, or close to it, what their tomorrow looks like',
+  ],
+  5: [
+    TOMORROW_MOON_ACTION[5],
+    'Set out tonight what you need to make something tomorrow',
+    'Put one thing you will enjoy into tomorrow before the rest fills up',
+  ],
+  6: [
+    TOMORROW_MOON_ACTION[6],
+    'Write tomorrow’s list tonight, and stop at three things',
+    'Leave your keys, bag, and shoes where the morning will find them',
+  ],
+  7: [
+    'Ask tonight what the other person is hoping for tomorrow',
+    TOMORROW_MOON_ACTION[7],
+    'Choose what you can promise tomorrow, and what you would rather not',
+  ],
+  8: [
+    TOMORROW_MOON_ACTION[8],
+    'Check what you owe before anyone has to ask you for it',
+    'Choose one person you will be completely open with tomorrow',
+  ],
+  9: [
+    'Pick something good to read or listen to on the way tomorrow',
+    TOMORROW_MOON_ACTION[9],
+    'Set a date for the trip, the course, or the visit you keep planning',
+  ],
+  10: [
+    'Put the hardest piece of tomorrow’s work first, while you are fresh',
+    TOMORROW_MOON_ACTION[10],
+    'Look once more at whatever people will see from you tomorrow',
+  ],
+  11: [
+    'Ask a friend tonight whether they are free tomorrow',
+    TOMORROW_MOON_ACTION[11],
+    'Offer a friend a ride, a seat, or an hour of your time tomorrow',
+  ],
+  12: [
+    TOMORROW_MOON_ACTION[12],
+    'Set an earlier bedtime than usual, and keep to it',
+    'Keep one gap in tomorrow, and plan nothing for it',
+  ],
+};
+
+/**
+ * Two more practical steps per house for the tomorrow reading, which take turns with
+ * TOMORROW_DECISION and DAILY_CHECKPOINT as DAILY_STEP does in the today reading. They are its
+ * own, so the two pages never give one sign the same step on the same day or the day after.
+ */
+const TOMORROW_STEP: Record<number, readonly [string, string]> = {
+  1: [
+    'Write down how you would like tomorrow to end, and start with the part that is up to you',
+    'Let one person see what you are like when you are not trying to impress anyone',
+  ],
+  2: [
+    'Put one thing back where it belongs tonight, so tomorrow does not start with a search',
+    'Ask what a thing will cost to keep, and not only what it costs to get',
+  ],
+  3: [
+    'Give yourself ten more minutes for the journey, and use them to look around',
+    'Leave the long reply for later, and answer the two people who only need one word',
+  ],
+  4: [
+    'Choose which hour of tomorrow belongs to home, and tell anyone who might ask for it',
+    'Make tomorrow’s dinner an easy one, and eat it sitting down with someone if you can',
+  ],
+  5: [
+    'Ask the person you like spending time with what they would enjoy doing next',
+    'Let the game, the song, or the joke go on a little longer than planned',
+  ],
+  6: [
+    'Start with the job that gets harder the longer it waits, and give it your best hour',
+    'Build one proper break into the day, away from the work and the phone',
+  ],
+  7: [
+    'Put the thing you both keep postponing at the top of the next conversation',
+    'Let the other person pick the place, the movie, or the pace, and go along with it gladly',
+  ],
+  8: [
+    'Look over the shared bill, booking, or account, and raise anything odd while it is still small',
+    'Leave the question open if someone is not ready to answer it, and tell them you can wait',
+  ],
+  9: [
+    'Make tomorrow’s route a slightly different one, and notice what you would have missed',
+    'Ask someone who disagrees with you how they came to think so, and hear the whole story',
+  ],
+  10: [
+    'Ask what a good result looks like before you begin, so nobody moves the target halfway',
+    'Let the smaller tasks wait their turn, and tell the people who asked for them',
+  ],
+  11: [
+    'Put a name beside each job in the group plan, starting with your own',
+    'Give the friend who always organizes everything a day off, and do it for them',
+  ],
+  12: [
+    'Close the day at the time you said you would, and leave the rest for the morning',
+    'Leave one thought unsaid tomorrow, and see whether it still matters the day after',
+  ],
+};
+
 const TOMORROW_DECISION: Record<number, string> = {
   1: 'Leave room to revise the opening move once new information arrives',
   2: 'Choose the resource limit the plan must respect before it can proceed',
@@ -408,6 +830,215 @@ const CAREER_REVIEW: Record<number, string> = {
   10: 'Set a visible review standard before treating this professional direction as permanent',
   11: 'Give the collaboration an owner and next checkpoint so the network can improve it',
   12: 'Protect a private review interval before unfinished work is made public',
+};
+
+/**
+ * The love reading’s opening line from MOON_LED_LINES_FROM, by the Moon’s solar house and by
+ * moonThird, as DAILY_OPENING is.
+ */
+const LOVE_OPENING: Record<number, readonly [string, string, string]> = {
+  1: [
+    'let someone see you on an ordinary day, with nothing prepared',
+    LOVE_ACTION[1],
+    'put on whatever makes you feel most like yourself',
+  ],
+  2: [
+    'give something that costs nothing, such as an hour or a good song',
+    LOVE_ACTION[2],
+    'ask what they are saving for, and say what you are saving for',
+  ],
+  3: [
+    'write the short message that says you were thinking of them',
+    LOVE_ACTION[3],
+    'ask the second question, the one that shows you heard the first answer',
+  ],
+  4: [
+    'ask someone in, even if the place is not tidy',
+    LOVE_ACTION[4],
+    'ask about the home they grew up in, and tell them about yours',
+  ],
+  5: [
+    'let yourself be silly in front of someone you like',
+    LOVE_ACTION[5],
+    'make the first move on something fun, and keep it small',
+  ],
+  6: [
+    'make someone’s morning easier before they have to ask',
+    LOVE_ACTION[6],
+    'let an errand or a chore count as time together',
+  ],
+  7: [
+    'let them be right about something, and say so out loud',
+    LOVE_ACTION[7],
+    'ask how they are, and wait for more than the word fine',
+  ],
+  8: [
+    'let someone know you a little better than they did yesterday',
+    LOVE_ACTION[8],
+    'let someone help you with the thing you have been carrying alone',
+  ],
+  9: [
+    'ask where they would go if money and time were no object',
+    LOVE_ACTION[9],
+    'choose something you are both new to, and try it together',
+  ],
+  10: [
+    'put your work away while they tell you about theirs',
+    LOVE_ACTION[10],
+    'let other people see that you are proud of them',
+  ],
+  11: [
+    'ask them along to something your friends are doing',
+    LOVE_ACTION[11],
+    'put something you will both enjoy on the calendar, weeks from now',
+  ],
+  12: [
+    'leave the question for tomorrow if either of you is tired',
+    LOVE_ACTION[12],
+    'let a silence last a little, and notice that nothing is wrong',
+  ],
+};
+
+/**
+ * What the love reading’s second paragraph opens with from MOON_LED_LINES_FROM, by Venus’s solar house:
+ * at third 0 and at third 2. Between them it keeps LOVE_ACTION with its LOVE_RESPONSE. A line belongs
+ * to one third, so it cannot come back on the next day, whatever moved in between.
+ */
+const LOVE_STEP: Record<number, readonly [string, string]> = {
+  1: [
+    'let a compliment stand as it was meant, and leave out the joke about yourself',
+    'look after the way you talk about yourself, because people who like you are listening',
+  ],
+  2: [
+    'notice who keeps their word about small things, and let that count for more than a present',
+    'use the good plates on an ordinary evening, and let the person matter more than the occasion',
+  ],
+  3: [
+    'keep a note of the small things they mention, and ask about one of them later',
+    'say it in person if you can, and in a call before you say it in a text',
+  ],
+  4: [
+    'make the place you live easy to come back to, for you and for anyone you let in',
+    'decide what home should feel like, and start with the corner you can change this week',
+  ],
+  5: [
+    'make one plan that is only for fun, and leave the phones out of it',
+    'ask what they loved doing at ten years old, and try some version of it',
+  ],
+  6: [
+    'look at who does which chore, and swap one so that it feels fairer',
+    'keep one small habit with someone, such as the first coffee or the evening walk',
+  ],
+  7: [
+    'say what is going well before you say what could be better, and mean both',
+    'give the other person’s version of the story as much room as your own',
+  ],
+  8: [
+    'keep talk about money plain and short, and have it before it turns into a mood',
+    'let trust grow at the speed of the slower person, and treat that as normal',
+  ],
+  9: [
+    'ask what they believe now that they did not believe five years ago',
+    'pick a place you have both wanted to see, and find out what it would take',
+  ],
+  10: [
+    'check how much of the week your work has taken, and give one evening back',
+    'decide together what you tell other people, and what stays between you',
+  ],
+  11: [
+    'keep your own friends close, and ask about theirs by name',
+    'give them the same patience and good humor you keep for an old friend',
+  ],
+  12: [
+    'keep an hour of the day for yourself, and let them have one of their own',
+    'let an old argument stay finished, and say so if it comes up again',
+  ],
+};
+
+/**
+ * The career reading’s opening line from MOON_LED_LINES_FROM, by the Moon’s solar house and moonThird.
+ */
+const CAREER_OPENING: Record<number, readonly [string, string, string]> = {
+  1: [
+    'give your own view before you have heard everyone else’s',
+    CAREER_ACTION[1],
+    'say what you are good at in one plain sentence, and practice it',
+  ],
+  2: [
+    'check what the job really takes, in hours, before you agree to it',
+    CAREER_ACTION[2],
+    'put away three things on your desk that belong to finished work',
+  ],
+  3: [
+    'write back to the one person who is still waiting',
+    CAREER_ACTION[3],
+    'say it in two sentences before you write it in ten',
+  ],
+  4: [
+    'leave work where it is when you come in the door',
+    CAREER_ACTION[4],
+    'make the place where you work a little more comfortable',
+  ],
+  5: [
+    'make the dull part shorter, or turn it into a game',
+    CAREER_ACTION[5],
+    'start with the idea you would work on if nobody had asked',
+  ],
+  6: [
+    'look for the step everyone repeats, and ask whether it is needed',
+    CAREER_ACTION[6],
+    'give lunch its full time, away from wherever you work',
+  ],
+  7: [
+    'let someone else speak first, and build on what they said',
+    CAREER_ACTION[7],
+    'say yes or no, so the other person can get on with it',
+  ],
+  8: [
+    'check who else depends on your part, and tell them where it stands',
+    CAREER_ACTION[8],
+    'give back what you borrowed, and the favor with it',
+  ],
+  9: [
+    'ask how someone in a different job would solve it',
+    CAREER_ACTION[9],
+    'let someone show you the thing you keep working around',
+  ],
+  10: [
+    'choose the one result you want this week to be known for',
+    CAREER_ACTION[10],
+    'say what you finished, in one line, to the person who asked for it',
+  ],
+  11: [
+    'ask a colleague for help with something they are better at',
+    CAREER_ACTION[11],
+    'make room for someone newer than you in the conversation',
+  ],
+  12: [
+    'pick up the half-done thing at the bottom of the list',
+    CAREER_ACTION[12],
+    'keep one idea to yourself until it has had a night’s sleep',
+  ],
+};
+
+/**
+ * What the career reading’s second paragraph opens with at third 0, by the Sun’s solar house. At third 1
+ * it is CAREER_ACTION and at third 2 CAREER_REVIEW, each for the Sun’s house alone: the planets behind
+ * the signs share houses, and one line may reach three signs at most.
+ */
+const CAREER_STEP: Record<number, string> = {
+  1: 'keep one project where you make the decisions, however small, and give it a regular hour',
+  2: 'record where your working hours go for a week, and see which ones were worth it',
+  3: 'set hours for answering messages, and tell people what they are',
+  4: 'protect the sleep, meals, and quiet that the rest of your work is standing on',
+  5: 'keep a place for ideas that have no use yet, and look through it once a week',
+  6: 'write the steps down the next time you do it, so someone else could do it too',
+  7: 'choose who you work with as carefully as what you work on',
+  8: 'ask who is responsible for what before anything goes wrong, and write it down',
+  9: 'give an hour a week to learning something your job does not need yet',
+  10: 'decide what you want to be asked to do more of, and do that where people can see',
+  11: 'keep in touch with people you used to work with, even when you need nothing from them',
+  12: 'leave time between finishing and sending, so you can see the work with rested eyes',
 };
 
 const HOUSE_SECTION: Record<number, string> = {
@@ -777,7 +1408,7 @@ class EvidenceCatalog {
       body: body.body,
       sign: body.sign,
       degree: body.degree,
-      moonPhase: body.body === 'Moon' ? daily.moon.phase : undefined,
+      moonPhase: body.body === 'Moon' ? editionMoonPhase(daily) : undefined,
       retrograde: body.retrograde,
     });
     const house = solarHouse(body.sign, sunSign);
@@ -960,6 +1591,14 @@ function moonPhaseLabel(phase: string): string {
   return lower.endsWith(' moon') ? lower : `${lower} Moon`;
 }
 
+/**
+ * The same with the Moon's capital, "new Moon" and "full Moon", for the lines that start with
+ * NEW_DAILY_LINES_FROM and MOON_LED_LINES_FROM.
+ */
+function moonPhaseName(phase: string): string {
+  return moonPhaseLabel(phase).replace(/ moon$/u, ' Moon');
+}
+
 function passage(text: string, evidenceRefs: string[], heading?: string): HoroscopePassage {
   return {
     ...(heading ? { heading } : {}),
@@ -1045,6 +1684,119 @@ function padReading(
   return passages;
 }
 
+type MoonThird = 0 | 1 | 2;
+
+/**
+ * Which third of its sign the noon Moon is in: 0 under 10 degrees, 1 under 20, then 2. From one
+ * noon to the next the Moon covers 11.7 to 15.4 degrees, always into the next third or the one
+ * after it, so two days running never share one, whether or not it changes sign in between. At 0
+ * it has arrived since the noon before; at 2 it leaves before the next.
+ */
+function moonThird(moon: DailyBody): MoonThird {
+  return Math.floor(moon.degree / 10) as MoonThird;
+}
+
+/**
+ * The sign's own line for a date: three lines in turn, so each comes back every third day. The
+ * tomorrow reading is one turn ahead, on the line the today reading uses neither on the day both
+ * are published nor on the day after. Love and career have three lines of their own.
+ */
+function signDailyLine(surface: 'today' | 'tomorrow' | 'love' | 'career', sign: HoroscopeSign, date: string): string {
+  const own = SIGN_REGISTER[sign];
+  const lines = {
+    today: [own.daily, ...own.dailyTurns],
+    tomorrow: [own.daily, ...own.dailyTurns],
+    love: [own.love, ...own.loveTurns],
+    career: [own.career, ...own.careerTurns],
+  }[surface];
+  const day = Math.round(Date.parse(`${date}T00:00:00.000Z`) / 86_400_000);
+  return lines[(day + (surface === 'tomorrow' ? 1 : 0)) % 3];
+}
+
+interface DailyLines {
+  /** Whether these are the lines for this day, or the ones that never turn. */
+  turning: boolean;
+  opening: string;
+  signLine: string;
+  agenda: string;
+  /** Opens the second paragraph, on the second body's house. */
+  decision: string;
+  /** Opens the third: on the event's house, or the Moon's on a quiet day. */
+  step: string;
+}
+
+/** What a today and a tomorrow reading take turns with, and since when. The Moon's sentence has one version for each moonThird. */
+const DAILY_TURNS = {
+  today: {
+    from: NEW_DAILY_LINES_FROM,
+    opening: DAILY_OPENING,
+    step: DAILY_STEP,
+    agenda: [
+      (phase: string, theme: string) => `The ${phase} has just brought ${theme} onto the day’s agenda.`,
+      (phase: string, theme: string) => `The ${phase} puts ${theme} on the day’s agenda.`,
+      (phase: string, theme: string) => `The ${phase} spends one last day on ${theme}.`,
+    ],
+  },
+  tomorrow: {
+    from: MOON_LED_LINES_FROM,
+    opening: TOMORROW_OPENING,
+    step: TOMORROW_STEP,
+    agenda: [
+      (phase: string, theme: string) => `By tomorrow the ${phase} has moved on, and the day turns to ${theme}.`,
+      (phase: string, theme: string) => `Tomorrow the ${phase} brings ${theme} to the front of the day.`,
+      (phase: string, theme: string) => `Tomorrow is the last day the ${phase} spends on ${theme}.`,
+    ],
+  },
+} as const;
+
+/**
+ * The lines a today or tomorrow reading is built from. One dated NEW_DAILY_LINES_FROM or later,
+ * or MOON_LED_LINES_FROM for tomorrow, gets the lines for its own day; an earlier one keeps the
+ * lines that never turn.
+ */
+function dailyLines(
+  surface: 'today' | 'tomorrow',
+  sign: HoroscopeSign,
+  daily: Daily,
+  houses: { moon: number; secondary: number; exact?: number },
+): DailyLines {
+  const theme = HOUSE_THEME[houses.moon];
+  const phase = editionMoonPhase(daily);
+  const stepHouse = houses.exact ?? houses.moon;
+  const checkpoint = DAILY_CHECKPOINT[stepHouse][surface];
+  // Both paragraphs on one house: the third says what comes after the decision.
+  const followsUp = stepHouse === houses.secondary;
+  const turns = DAILY_TURNS[surface];
+  const fixed: DailyLines = {
+    turning: false,
+    opening: surface === 'today' ? HOUSE_ACTION[houses.moon] : TOMORROW_MOON_ACTION[houses.moon],
+    signLine: SIGN_REGISTER[sign].daily,
+    agenda: turns.agenda[1](moonPhaseLabel(phase), theme),
+    decision: surface === 'today' ? HOUSE_DECISION[houses.secondary].replace(/[.]$/u, '') : TOMORROW_DECISION[houses.secondary],
+    step: followsUp ? DAILY_SAME_HOUSE_FOLLOW_UP[stepHouse] : checkpoint,
+  };
+  if (daily.date < turns.from) return fixed;
+  const third = moonThird(body(daily, 'Moon'));
+  const day = {
+    turning: true,
+    opening: turns.opening[houses.moon][third],
+    signLine: signDailyLine(surface, sign, daily.date),
+    agenda: turns.agenda[third](moonPhaseName(phase), theme),
+  };
+  if (third === 0) {
+    return {
+      ...fixed,
+      ...day,
+      step: houses.exact || followsUp ? fixed.step : turns.step[stepHouse][0],
+    };
+  }
+  return {
+    ...day,
+    decision: turns.step[houses.secondary][third - 1],
+    step: houses.exact || third === 2 ? checkpoint : turns.step[stepHouse][1],
+  };
+}
+
 /**
  * `alternate` frames the same facts, house advice, and evidence in different
  * sentences. buildHoroscopeProgram asks for it only through
@@ -1056,6 +1808,7 @@ function dailySurface(
   daily: Daily,
   catalog: EvidenceCatalog,
   alternate = false,
+  lead: SkyLead | null = null,
 ): HoroscopeReading {
   const profile = SIGN_REGISTER[sign];
   const moon = body(daily, 'Moon');
@@ -1064,64 +1817,66 @@ function dailySurface(
   const secondary = body(daily, secondaryName);
   const moonHouse = solarHouse(moon.sign, sign);
   const secondaryHouse = solarHouse(secondary.sign, sign);
-  const dayWord = surface === 'today' ? 'Today' : 'Tomorrow';
   const exact = daily.events[0] as HoroscopeProgramEvent | undefined;
+  const lines = dailyLines(surface, sign, daily, {
+    moon: moonHouse, secondary: secondaryHouse, exact: exact && eventHouses(exact, sign)[0],
+  });
   const period = { from: daily.date, through: daily.date };
   const title = `${cap(sign)} horoscope for ${surface === 'today' ? dateLabel(daily.date) : `tomorrow, ${dateLabel(daily.date)}`}`;
+  if (lead) return skyFirstReading(sign, daily, lead, catalog, period, title, alternate);
   if (alternate) {
     return reading(surface, sign, period, title, alternateDailyPassages(
-      surface, sign, daily, catalog, { moon, secondary, moonHouse, secondaryHouse, exact },
+      surface, sign, daily, catalog, { moon, secondary, moonHouse, secondaryHouse, exact, lines },
     ));
   }
   const once = namesThemesOnce(daily);
   const sameArea = secondaryHouse === moonHouse;
   const named = new Set([moonHouse, secondaryHouse]);
+  const signSentence = `For ${cap(sign)}, ${lines.signLine}.`;
   const tomorrowOpening = exact
-    ? `${TOMORROW_MOON_ACTION[moonHouse]}. Use the lead time to ${profile.test}.`
-    : `${TOMORROW_MOON_ACTION[moonHouse]}, using the lead time to prepare the conditions around the decision before tomorrow begins.`;
+    ? `${lines.opening}. Use the lead time to ${profile.test}.`
+    : `${lines.opening}, using the lead time to prepare the conditions around the decision before tomorrow begins.`;
   const secondaryPlacement = `${secondary.body}${secondary.retrograde ? ' retrograde' : ''} in ${cap(secondary.sign)}`;
   const passages = surface === 'today'
     ? [
         passage(
-          `${dayWord}, ${HOUSE_ACTION[moonHouse]}. For ${cap(sign)}, ${profile.daily}. The ${moonPhaseLabel(daily.moon.phase)} puts ${HOUSE_THEME[moonHouse]} on the day’s agenda.`,
+          `Today, ${lines.opening}. ${signSentence} ${lines.agenda}`,
           catalog.position(daily, moon, sign),
         ),
         passage(
           once && sameArea
-            ? `${HOUSE_DECISION[secondaryHouse]} In this reading, ${secondaryPlacement} brings attention to the same area, which gives the day one clear center.`
-            : `${HOUSE_DECISION[secondaryHouse]} In this reading, ${secondaryPlacement} brings attention to ${HOUSE_THEME[secondaryHouse]}.`,
+            ? `${lines.decision}. In this reading, ${secondaryPlacement} brings attention to the same area, which gives the day one clear center.`
+            : `${lines.decision}. In this reading, ${secondaryPlacement} brings attention to ${HOUSE_THEME[secondaryHouse]}.`,
           catalog.position(daily, secondary, sign),
         ),
       ]
     : [
         passage(
-          `${tomorrowOpening} As the ${moonPhaseLabel(daily.moon.phase)} develops, tomorrow’s foreground shifts toward ${HOUSE_THEME[moonHouse]}.`,
+          lines.turning
+            ? `${lines.opening}. ${signSentence} ${lines.agenda}`
+            : `${tomorrowOpening} As the ${moonPhaseLabel(editionMoonPhase(daily))} develops, tomorrow’s foreground shifts toward ${HOUSE_THEME[moonHouse]}.`,
           catalog.position(daily, moon, sign),
         ),
         passage(
           once && sameArea
-            ? `${TOMORROW_DECISION[secondaryHouse]}; ${secondaryPlacement} is one of the conditions shaping the same area, so tomorrow has one clear center.`
-            : `${TOMORROW_DECISION[secondaryHouse]}; ${secondaryPlacement} is one of the conditions shaping ${HOUSE_THEME[secondaryHouse]}.`,
+            ? `${lines.decision}; ${secondaryPlacement} is one of the conditions shaping the same area, so tomorrow has one clear center.`
+            : `${lines.decision}; ${secondaryPlacement} is one of the conditions shaping ${HOUSE_THEME[secondaryHouse]}.`,
           catalog.position(daily, secondary, sign),
         ),
       ];
   if (exact) {
-    const exactHouse = eventHouses(exact, sign)[0];
-    const checkpoint = exactHouse === secondaryHouse
-      ? DAILY_SAME_HOUSE_FOLLOW_UP[exactHouse]
-      : DAILY_CHECKPOINT[exactHouse][surface];
     passages.push(passage(
       once
-        ? `${checkpoint}. ${eventSentenceOnce(exact, sign, named, false)}${eventFollowUp(exact, sign, named)}`
-        : `${checkpoint}. ${eventSentence(exact, sign)}`,
+        ? `${lines.step}. ${eventSentenceOnce(exact, sign, named, false)}${eventFollowUp(exact, sign, named)}`
+        : `${lines.step}. ${eventSentence(exact, sign)}`,
       catalog.event(exact, sign, { date: daily.date, sourceId: daily.eventsSource ?? `daily-snapshot:${daily.date}` }),
     ));
   } else if (once) {
     // The quiet close gathers the areas the first two paragraphs named, and adds the Moon's
     // practical step, so the reading keeps its length without restating either theme.
     const quietClose = sameArea
-      ? `Keep that one area at the center of the choice: ${uncap(DAILY_SAME_HOUSE_FOLLOW_UP[moonHouse])}. ${cap(profile.test)}.`
-      : `Keep both areas in one plan, starting with ${HOUSE_SECTION[moonHouse]}: ${uncap(DAILY_CHECKPOINT[moonHouse][surface])}. ${cap(profile.test)}.`;
+      ? `Keep that one area at the center of the choice: ${uncap(lines.step)}. ${cap(profile.test)}.`
+      : `Keep both areas in one plan, starting with ${HOUSE_SECTION[moonHouse]}: ${uncap(lines.step)}. ${cap(profile.test)}.`;
     passages.push(passage(
       quietClose,
       [...catalog.position(daily, moon, sign), ...catalog.position(daily, secondary, sign)],
@@ -1138,6 +1893,122 @@ function dailySurface(
   return reading(surface, sign, period, title, passages);
 }
 
+const TONE_BUILDING: Record<SkyLead['tone'], string> = {
+  join: 'side by side', ease: 'in step', friction: 'at odds',
+};
+const skyName = (name: string | undefined): string => (name === 'Sun' || name === 'Moon' ? `the ${name}` : name ?? '');
+
+/** What the second planet is doing in its area, in a verb of its own. */
+function placementSentence(placed: DailyBody, area: string): string {
+  const where = `${placed.body}${placed.retrograde ? ' retrograde' : ''} in ${cap(placed.sign)}`;
+  if (placed.body === 'Mercury') return `${where} has you ${placed.retrograde ? 'rethinking' : 'thinking and talking about'} ${area}.`;
+  if (placed.body === 'Venus') return `${where} ${placed.retrograde ? 'looks back at' : 'brings some warmth to'} ${area}.`;
+  if (placed.body === 'Mars') return `${where} ${placed.retrograde ? 'slows the pace of' : 'puts energy into'} ${area}.`;
+  return `${where} asks for patience with ${area}.`;
+}
+
+/** The sentence that names the event and the areas it touches. Three frames, so signs read apart. */
+function leadReason(lead: SkyLead, name: string, areas: readonly string[], frame: number): string {
+  const [first, second] = areas;
+  const open = ['Behind it:', 'The reason is', 'That is'][frame];
+  if (!second) {
+    return `${open} ${name}, ${['which puts the focus on', 'and it lands on', 'at work in'][frame]} ${first}.`;
+  }
+  if (lead.tone === 'friction') {
+    return `${open} ${name}, ${[`with ${first} on one side and ${second} on the other`, `which sets ${first} against ${second}`, `and it pulls ${first} away from ${second}`][frame]}.`;
+  }
+  return `${open} ${name}, ${[`joining ${first} with ${second}`, `which puts ${first} on good terms with ${second}`, `which links ${first} to ${second}`][frame]}.`;
+}
+
+/** The first paragraph of a today reading that opens with the sky. */
+function leadPassage(
+  lead: SkyLead,
+  sign: HoroscopeSign,
+  daily: Daily,
+  catalog: EvidenceCatalog,
+  frame: number,
+): { passage: HoroscopePassage; houses: number[]; bodies: string[] } {
+  const { event, when, tone } = lead;
+  const say = (name: string, houses: number[]) => (
+    `${cap(sign)}, ${lead.line}. ${leadReason(lead, name, houses.map((house) => HOUSE_THEME[house]), frame)}`
+  );
+  if (when === 'exact') {
+    const houses = eventHouses(event, sign);
+    const name = event.kind === 'aspect' ? `${eventName(event)}, exact today` : `${eventName(event)} today`;
+    return {
+      passage: passage(say(name, houses), catalog.event(event, sign, {
+        date: daily.date, sourceId: daily.eventsSource ?? `daily-snapshot:${daily.date}`,
+      })),
+      houses,
+      bodies: event.kind === 'aspect' ? [event.a!, event.b!] : [event.planet ?? 'Moon'],
+    };
+  }
+  const bodies = event.kind === 'aspect' ? [event.a!, event.b!] : [event.planet ?? 'Moon'];
+  // A lunation is read where it will fall, which can be one sign past where the Moon is today.
+  const readFrom = event.kind === 'lunation' ? [lunationHolder(event, daily.bodies)!] : bodies;
+  const placed = readFrom.map((name) => body(daily, name));
+  const houses = [...new Set(placed.map((item) => solarHouse(item.sign, sign)))];
+  const name = event.kind === 'aspect'
+    ? `${bodies.map(skyName).join(' and ')} ${TONE_BUILDING[tone]}, exact tomorrow`
+    : event.kind === 'station'
+      ? `${event.planet} slowing down to turn ${event.type} tomorrow`
+      : `the Moon, ${event.type} tomorrow`;
+  return {
+    passage: passage(say(name, houses), [
+      ...placed.flatMap((item) => catalog.position(daily, item, sign)),
+      // Named here but read elsewhere: cite where it is, not the area it is still in.
+      ...bodies.filter((item) => !readFrom.includes(item)).map((item) => catalog.position(daily, body(daily, item), sign)[0]),
+    ]),
+    houses,
+    bodies,
+  };
+}
+
+/** A today reading from SKY_FIRST_FROM, on a day with an event to open with. */
+function skyFirstReading(
+  sign: HoroscopeSign,
+  daily: Daily,
+  lead: SkyLead,
+  catalog: EvidenceCatalog,
+  period: { from: string; through: string },
+  title: string,
+  alternate: boolean,
+): HoroscopeReading {
+  const signIndex = SIGN_SLUGS.indexOf(sign);
+  const frame = (signIndex + (alternate ? 1 : 0)) % 3;
+  const opening = leadPassage(lead, sign, daily, catalog, frame);
+  const named = new Set(opening.houses);
+  const moon = body(daily, 'Moon');
+  const moonHouse = solarHouse(moon.sign, sign);
+  // The sign's second planet, or the next in turn when the event is already about that one.
+  const turns = ['Mercury', 'Venus', 'Mars', 'Saturn'];
+  const second = body(daily, [0, 1, 2, 3]
+    .map((step) => turns[(signIndex + step) % 4])
+    .find((name) => !opening.bodies.includes(name))!);
+  const secondHouse = solarHouse(second.sign, sign);
+  const lines = dailyLines('today', sign, daily, { moon: moonHouse, secondary: secondHouse });
+  const phase = moonPhaseName(editionMoonPhase(daily));
+  const agenda = !named.has(moonHouse)
+    ? lines.agenda
+    : opening.bodies.includes('Moon')
+      ? `The same ${phase} keeps ${HOUSE_SECTION[moonHouse]} in view all day.`
+      : `The ${phase} is there too, so the day leans toward ${HOUSE_SECTION[moonHouse]}.`;
+  const moonPassage = passage(`${cap(lines.opening)}. ${agenda} ${cap(lines.signLine)}.`, catalog.position(daily, moon, sign));
+  named.add(moonHouse);
+  const placement = named.has(secondHouse)
+    ? placementSentence(second, HOUSE_SECTION[secondHouse])
+    : placementSentence(second, HOUSE_THEME[secondHouse]);
+  const secondPassage = passage(`${lines.decision}. ${placement}`, catalog.position(daily, second, sign));
+  const passages = [opening.passage, moonPassage, secondPassage];
+  // A reading whose areas have short names can end under the floor: close it with the sign's own
+  // test, then with the first area's checkpoint, rather than with padReading's filler.
+  for (const close of [cap(SIGN_REGISTER[sign].test), DAILY_CHECKPOINT[opening.houses[0]].today]) {
+    if (horoscopeWordCount(passages.map((item) => item.text).join(' ')) >= HOROSCOPE_WORD_BOUNDS.today.min) break;
+    secondPassage.text = `${secondPassage.text} ${close}.`;
+  }
+  return reading('today', sign, period, title, passages);
+}
+
 function alternateDailyPassages(
   surface: 'today' | 'tomorrow',
   sign: HoroscopeSign,
@@ -1149,59 +2020,59 @@ function alternateDailyPassages(
     moonHouse: number;
     secondaryHouse: number;
     exact: HoroscopeProgramEvent | undefined;
+    lines: DailyLines;
   },
 ): HoroscopePassage[] {
-  const { moon, secondary, moonHouse, secondaryHouse, exact } = facts;
+  const { moon, secondary, moonHouse, secondaryHouse, exact, lines } = facts;
   const profile = SIGN_REGISTER[sign];
-  const phase = moonPhaseLabel(daily.moon.phase);
+  const phase = (lines.turning ? moonPhaseName : moonPhaseLabel)(editionMoonPhase(daily));
   const placement = `${secondary.body}${secondary.retrograde ? ' retrograde' : ''} in ${cap(secondary.sign)}`;
   const once = namesThemesOnce(daily);
   const sameArea = secondaryHouse === moonHouse;
   const named = new Set([moonHouse, secondaryHouse]);
+  const signSentence = `For ${cap(sign)}, ${lines.signLine}.`;
   const tomorrowOpening = exact
-    ? `${TOMORROW_MOON_ACTION[moonHouse]}. As part of that preparation, ${profile.test}.`
-    : `${TOMORROW_MOON_ACTION[moonHouse]}; preparing ahead keeps the decision from being made in a rush.`;
+    ? `${lines.opening}. As part of that preparation, ${profile.test}.`
+    : `${lines.opening}; preparing ahead keeps the decision from being made in a rush.`;
   const passages = surface === 'today'
     ? [
         passage(
-          `First, ${HOUSE_ACTION[moonHouse]}. For ${cap(sign)}, ${profile.daily}. Under the ${phase}, today’s agenda starts with ${HOUSE_THEME[moonHouse]}.`,
+          `First, ${lines.opening}. ${signSentence} Under the ${phase}, today’s agenda starts with ${HOUSE_THEME[moonHouse]}.`,
           catalog.position(daily, moon, sign),
         ),
         passage(
           once && sameArea
-            ? `${HOUSE_DECISION[secondaryHouse]} ${placement} keeps the same area in view, so there is one place to look.`
-            : `${HOUSE_DECISION[secondaryHouse]} ${placement} keeps ${HOUSE_THEME[secondaryHouse]} in view through the day.`,
+            ? `${lines.decision}. ${placement} keeps the same area in view, so there is one place to look.`
+            : `${lines.decision}. ${placement} keeps ${HOUSE_THEME[secondaryHouse]} in view through the day.`,
           catalog.position(daily, secondary, sign),
         ),
       ]
     : [
         passage(
-          `${tomorrowOpening} Tomorrow, the ${phase} brings ${HOUSE_THEME[moonHouse]} to the front of the day.`,
+          lines.turning
+            ? `First, ${uncap(lines.opening)}. ${signSentence} Under the ${phase}, the agenda for tomorrow starts with ${HOUSE_THEME[moonHouse]}.`
+            : `${tomorrowOpening} Tomorrow, the ${phase} brings ${HOUSE_THEME[moonHouse]} to the front of the day.`,
           catalog.position(daily, moon, sign),
         ),
         passage(
           once && sameArea
-            ? `${TOMORROW_DECISION[secondaryHouse]}. ${placement} points to the same area, so there is one clear place to look tomorrow.`
-            : `${TOMORROW_DECISION[secondaryHouse]}. ${placement} adds ${HOUSE_THEME[secondaryHouse]} to the conditions around that choice.`,
+            ? `${lines.decision}. ${placement} points to the same area, so there is one clear place to look tomorrow.`
+            : `${lines.decision}. ${placement} adds ${HOUSE_THEME[secondaryHouse]} to the conditions around that choice.`,
           catalog.position(daily, secondary, sign),
         ),
       ];
   if (exact) {
-    const exactHouse = eventHouses(exact, sign)[0];
-    const checkpoint = exactHouse === secondaryHouse
-      ? DAILY_SAME_HOUSE_FOLLOW_UP[exactHouse]
-      : DAILY_CHECKPOINT[exactHouse][surface];
     passages.push(passage(
       once
-        ? `${checkpoint}. ${eventSentenceOnce(exact, sign, named, true)}${eventFollowUp(exact, sign, named)}`
-        : `${checkpoint}. ${alternateEventSentence(exact, sign)}`,
+        ? `${lines.step}. ${eventSentenceOnce(exact, sign, named, true)}${eventFollowUp(exact, sign, named)}`
+        : `${lines.step}. ${alternateEventSentence(exact, sign)}`,
       catalog.event(exact, sign, { date: daily.date, sourceId: daily.eventsSource ?? `daily-snapshot:${daily.date}` }),
     ));
   } else if (once) {
     passages.push(passage(
       sameArea
-        ? `Let that one area set the terms of the choice: ${uncap(DAILY_SAME_HOUSE_FOLLOW_UP[moonHouse])}. ${cap(profile.test)}.`
-        : `Hold both areas in the same plan, beginning with ${HOUSE_SECTION[moonHouse]}: ${uncap(DAILY_CHECKPOINT[moonHouse][surface])}. ${cap(profile.test)}.`,
+        ? `Let that one area set the terms of the choice: ${uncap(lines.step)}. ${cap(profile.test)}.`
+        : `Hold both areas in the same plan, beginning with ${HOUSE_SECTION[moonHouse]}: ${uncap(lines.step)}. ${cap(profile.test)}.`,
       [...catalog.position(daily, moon, sign), ...catalog.position(daily, secondary, sign)],
     ));
   } else {
@@ -1231,6 +2102,7 @@ function separateSimilarDailyReadings(
   signs: HoroscopeSignProgram[],
   daily: Daily,
   catalog: EvidenceCatalog,
+  lead: SkyLead | null = null,
 ): void {
   const limit = HOROSCOPE_DISTINCTNESS_LIMITS[surface];
   signs.forEach((entry, index) => {
@@ -1238,12 +2110,64 @@ function separateSimilarDailyReadings(
       horoscopeShingleJaccard(earlier.readings[surface].text, candidate.text, 3) > limit
     ));
     if (!tooSimilar(entry.readings[surface])) return;
-    const alternate = dailySurface(surface, entry.sign, daily, catalog, true);
+    const alternate = dailySurface(surface, entry.sign, daily, catalog, true, lead);
     if (!tooSimilar(alternate)) entry.readings[surface] = alternate;
   });
 }
 
+/** The love reading's sentences on the Moon and on Venus, by moonThird, so none comes back the next day. */
+const LOVE_MOON = [
+  (phase: string, theme: string) => `The ${phase} has just turned the emotional weather toward ${theme}.`,
+  (phase: string, theme: string) => `The ${phase} keeps the emotional weather turned toward ${theme}.`,
+  (phase: string, theme: string) => `The emotional weather has one more day over ${theme} before the ${phase} changes sign.`,
+] as const;
+const LOVE_VENUS = [
+  (theme: string) => `Venus moves more slowly than the Moon, and keeps ${theme} in the relationship foreground.`,
+  (theme: string) => `Over these weeks, Venus keeps ${theme} in the relationship foreground.`,
+  (theme: string) => `The longer story belongs to Venus, which keeps ${theme} in the relationship foreground.`,
+] as const;
+/** On the days Venus and the Moon share a house, which they do for every sign at once: each names its own. */
+const LOVE_VENUS_WITH_MOON = [
+  (section: string) => `Venus is with ${section} as well, so the day holds one question rather than two.`,
+  (section: string) => `Venus keeps ${section} in the relationship foreground as well, so there is one place to look and no hurry to look anywhere else.`,
+  (section: string) => `Venus keeps ${section} in the relationship foreground too, so nothing has to be settled before the Moon moves on.`,
+] as const;
+
+/**
+ * A love reading dated MOON_LED_LINES_FROM or later. The Moon leads, and Venus follows with the
+ * slower story. Every sentence but the sign's own belongs to one third, so none comes back on the
+ * next day. That is why LOVE_ACTION keeps the middle third in both paragraphs, and why the second
+ * leaves it out when the Moon and Venus share a house.
+ */
+function moonLedLove(sign: HoroscopeSign, daily: Daily, catalog: EvidenceCatalog): HoroscopePassage[] {
+  const venus = body(daily, 'Venus');
+  const moon = body(daily, 'Moon');
+  const venusHouse = solarHouse(venus.sign, sign);
+  const moonHouse = solarHouse(moon.sign, sign);
+  const third = moonThird(moon);
+  const together = moonHouse === venusHouse;
+  const [arrival, lastDay] = LOVE_STEP[venusHouse];
+  const step = [
+    `${cap(arrival)}.`,
+    together ? `${LOVE_RESPONSE[venusHouse]}.` : `${cap(LOVE_ACTION[venusHouse])}. ${LOVE_RESPONSE[venusHouse]}.`,
+    `${cap(lastDay)}.`,
+  ][third];
+  return [
+    passage(
+      `${cap(LOVE_OPENING[moonHouse][third])}. For ${cap(sign)}, ${signDailyLine('love', sign, daily.date)}. ${LOVE_MOON[third](moonPhaseName(editionMoonPhase(daily)), HOUSE_THEME[moonHouse])}`,
+      catalog.position(daily, moon, sign),
+    ),
+    passage(
+      `${step} ${together ? LOVE_VENUS_WITH_MOON[third](HOUSE_SECTION[venusHouse]) : LOVE_VENUS[third](HOUSE_THEME[venusHouse])}`,
+      catalog.position(daily, venus, sign),
+    ),
+  ];
+}
+
 function loveSurface(sign: HoroscopeSign, daily: Daily, catalog: EvidenceCatalog): HoroscopeReading {
+  if (daily.date >= MOON_LED_LINES_FROM) {
+    return reading('love', sign, { from: daily.date, through: daily.date }, `${cap(sign)} love horoscope for ${dateLabel(daily.date)}`, moonLedLove(sign, daily, catalog));
+  }
   const venus = body(daily, 'Venus');
   const moon = body(daily, 'Moon');
   const venusHouse = solarHouse(venus.sign, sign);
@@ -1267,9 +2191,92 @@ function loveSurface(sign: HoroscopeSign, daily: Daily, catalog: EvidenceCatalog
   ]);
 }
 
+/** The planet a sign's career reading follows beside the Sun: Mercury, Saturn or Mars. */
+function workPlanet(sign: HoroscopeSign, daily: Daily): DailyBody {
+  return body(daily, ['Mercury', 'Saturn', 'Mars'][SIGN_SLUGS.indexOf(sign) % 3]);
+}
+
+/** The career reading's sentence on the Moon, by moonThird. */
+const CAREER_MOON = [
+  (phase: string, theme: string) => `The ${phase} has just turned to ${theme}.`,
+  (phase: string, theme: string) => `The ${phase} stays with ${theme} all day.`,
+  (phase: string, theme: string) => `The ${phase} gives its last day here to ${theme}.`,
+] as const;
+
+/**
+ * The career reading's sentence on the Sun and the work planet, by moonThird. An area the reading
+ * has named already goes by its short name, and no two signs get the same sentence.
+ */
+function careerSky(third: MoonThird, sun: string, planet: string, houses: { moon: number; sun: number; planet: number }): string {
+  const sunTheme = HOUSE_THEME[houses.sun];
+  const planetTheme = HOUSE_THEME[houses.planet];
+  const moonArea = HOUSE_SECTION[houses.moon];
+  if (houses.sun === houses.planet) {
+    return houses.sun === houses.moon
+      ? [
+          `${sun} and ${planet} both join the Moon on ${moonArea}, so the day has one clear center.`,
+          `${sun} and ${planet} are both on ${moonArea} as well, so there is one place to look.`,
+          `In the background, ${uncap(sun)} and ${planet} both share ${moonArea} with the Moon, so nothing pulls the other way.`,
+        ][third]
+      : [
+          `${sun} and ${planet} both keep ${sunTheme} in the work picture, so one long theme runs in the background.`,
+          `${planet} brings ${sunTheme} into the work picture and ${uncap(sun)} is there too, so one long theme runs in the background.`,
+          `In the background, ${uncap(sun)} and ${planet} are both with ${sunTheme}, which makes one long theme to come back to.`,
+        ][third];
+  }
+  if (houses.sun === houses.moon) {
+    return [
+      `${sun} joins the Moon on ${moonArea}, and ${planet} adds ${planetTheme}.`,
+      `${sun} is there too, and ${planet} brings ${planetTheme} into the work picture.`,
+      `In the background, ${uncap(sun)} shares ${moonArea} with the Moon, and ${planet} is with ${planetTheme}.`,
+    ][third];
+  }
+  return houses.planet === houses.moon
+    ? [
+        `${sun} keeps ${sunTheme} in the work picture, and ${planet} joins the Moon on ${moonArea}.`,
+        `${planet} is on ${moonArea} too, while ${uncap(sun)} widens the frame to ${sunTheme}.`,
+        `In the background, ${uncap(sun)} is with ${sunTheme}, and ${planet} shares ${moonArea} with the Moon.`,
+      ][third]
+    : [
+        `${sun} keeps ${sunTheme} in the work picture, and ${planet} adds ${planetTheme}.`,
+        `${planet} brings ${planetTheme} into the work picture, while ${uncap(sun)} widens the frame to ${sunTheme}.`,
+        `In the background, ${uncap(sun)} is with ${sunTheme}, and ${planet} is with ${planetTheme}.`,
+      ][third];
+}
+
+/**
+ * A career reading dated MOON_LED_LINES_FROM or later: the Moon leads, then the Sun's area for the
+ * month with the work planet beside it. As in moonLedLove, every sentence but the sign's own
+ * belongs to one third.
+ */
+function moonLedCareer(sign: HoroscopeSign, daily: Daily, catalog: EvidenceCatalog): HoroscopePassage[] {
+  const moon = body(daily, 'Moon');
+  const sun = body(daily, 'Sun');
+  const planet = workPlanet(sign, daily);
+  const houses = { moon: solarHouse(moon.sign, sign), sun: solarHouse(sun.sign, sign), planet: solarHouse(planet.sign, sign) };
+  const third = moonThird(moon);
+  const step = [
+    cap(CAREER_STEP[houses.sun]),
+    houses.sun === houses.moon ? `Keep the work on ${HOUSE_SECTION[houses.sun]} small enough to finish today` : cap(CAREER_ACTION[houses.sun]),
+    CAREER_REVIEW[houses.sun],
+  ][third];
+  return [
+    passage(
+      `${cap(CAREER_OPENING[houses.moon][third])}. For ${cap(sign)}, ${signDailyLine('career', sign, daily.date)}. ${CAREER_MOON[third](moonPhaseName(editionMoonPhase(daily)), HOUSE_THEME[houses.moon])}`,
+      catalog.position(daily, moon, sign),
+    ),
+    passage(
+      `${step}. ${careerSky(third, `The Sun in ${cap(sun.sign)}`, `${planet.body}${planet.retrograde ? ' retrograde' : ''}`, houses)}`,
+      [...catalog.position(daily, sun, sign), ...catalog.position(daily, planet, sign)],
+    ),
+  ];
+}
+
 function careerSurface(sign: HoroscopeSign, daily: Daily, catalog: EvidenceCatalog): HoroscopeReading {
-  const signIndex = SIGN_SLUGS.indexOf(sign);
-  const primary = body(daily, ['Mercury', 'Saturn', 'Mars'][signIndex % 3]);
+  if (daily.date >= MOON_LED_LINES_FROM) {
+    return reading('career', sign, { from: daily.date, through: daily.date }, `${cap(sign)} career horoscope for ${dateLabel(daily.date)}`, moonLedCareer(sign, daily, catalog));
+  }
+  const primary = workPlanet(sign, daily);
   const sun = body(daily, 'Sun');
   const primaryHouse = solarHouse(primary.sign, sign);
   const sunHouse = solarHouse(sun.sign, sign);
@@ -1697,10 +2704,16 @@ export function buildHoroscopeProgram(input: BuildHoroscopeProgramInput): Horosc
   });
   const yearComplete = (year: YearlyEdition) => yearlyCatalogs.some((entry) => entry.year === year && entry.complete);
   const catalog = new EvidenceCatalog();
+  // A snapshot lists a day's new and full Moons but not its eclipses; the yearly events do.
+  const eclipses = yearlyCatalogs.flatMap(({ events }) => events)
+    .filter((event) => event.kind === 'eclipse' && event.at.startsWith(input.anchorDate));
+  const lead = today && today.date >= SKY_FIRST_FROM
+    ? skyLead([...today.events as HoroscopeProgramEvent[], ...eclipses], tomorrow?.events as HoroscopeProgramEvent[] | undefined, today.bodies)
+    : null;
 
   const signs: HoroscopeSignProgram[] = SIGN_SLUGS.map((sign) => {
     const todayReading = today
-      ? dailySurface('today', sign, today, catalog)
+      ? dailySurface('today', sign, today, catalog, false, lead)
       : fallbackReading('today', sign, { from: input.anchorDate, through: input.anchorDate }, `the ${input.anchorDate} noon UTC snapshot was not supplied`);
     const tomorrowReading = tomorrow
       ? dailySurface('tomorrow', sign, tomorrow, catalog)
@@ -1730,7 +2743,7 @@ export function buildHoroscopeProgram(input: BuildHoroscopeProgramInput): Horosc
       },
     };
   });
-  if (today) separateSimilarDailyReadings('today', signs, today, catalog);
+  if (today) separateSimilarDailyReadings('today', signs, today, catalog, lead);
   if (tomorrow) separateSimilarDailyReadings('tomorrow', signs, tomorrow, catalog);
 
   return {

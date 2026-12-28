@@ -1,0 +1,398 @@
+{
+ "_meta": {
+  "source": "siteVoidOfCourseWindows(2026-12-01, 2027-03-01), src/data/void-of-course.ts, the range the English page prints on 2026-12-14 (this month and the two after)",
+  "convention": "last exact Ptolemaic aspect in a sign to the Moon entering the next"
+ },
+ "windows": [
+  {
+   "from": "2026-12-02T09:10:48.412Z",
+   "to": "2026-12-02T20:03:53.808Z",
+   "sign": "virgo",
+   "nextSign": "libra",
+   "lastAspect": {
+    "aspect": "sextile",
+    "body": "Mercury"
+   }
+  },
+  {
+   "from": "2026-12-04T22:40:22.315Z",
+   "to": "2026-12-05T04:35:02.926Z",
+   "sign": "libra",
+   "nextSign": "scorpio",
+   "lastAspect": {
+    "aspect": "sextile",
+    "body": "Jupiter"
+   }
+  },
+  {
+   "from": "2026-12-07T09:07:34.091Z",
+   "to": "2026-12-07T15:06:33.892Z",
+   "sign": "scorpio",
+   "nextSign": "sagittarius",
+   "lastAspect": {
+    "aspect": "square",
+    "body": "Jupiter"
+   }
+  },
+  {
+   "from": "2026-12-09T21:06:08.014Z",
+   "to": "2026-12-10T03:08:42.944Z",
+   "sign": "sagittarius",
+   "nextSign": "capricorn",
+   "lastAspect": {
+    "aspect": "trine",
+    "body": "Jupiter"
+   }
+  },
+  {
+   "from": "2026-12-10T19:12:06.398Z",
+   "to": "2026-12-12T16:05:38.413Z",
+   "sign": "capricorn",
+   "nextSign": "aquarius",
+   "lastAspect": {
+    "aspect": "square",
+    "body": "Saturn"
+   }
+  },
+  {
+   "from": "2026-12-14T22:39:30.122Z",
+   "to": "2026-12-15T04:35:38.257Z",
+   "sign": "aquarius",
+   "nextSign": "pisces",
+   "lastAspect": {
+    "aspect": "opposition",
+    "body": "Jupiter"
+   }
+  },
+  {
+   "from": "2026-12-17T05:42:38.538Z",
+   "to": "2026-12-17T14:34:21.193Z",
+   "sign": "pisces",
+   "nextSign": "aries",
+   "lastAspect": {
+    "aspect": "square",
+    "body": "Sun"
+   }
+  },
+  {
+   "from": "2026-12-19T16:39:52.629Z",
+   "to": "2026-12-19T20:29:42.775Z",
+   "sign": "aries",
+   "nextSign": "taurus",
+   "lastAspect": {
+    "aspect": "trine",
+    "body": "Sun"
+   }
+  },
+  {
+   "from": "2026-12-21T17:26:14.212Z",
+   "to": "2026-12-21T22:27:06.630Z",
+   "sign": "taurus",
+   "nextSign": "gemini",
+   "lastAspect": {
+    "aspect": "square",
+    "body": "Jupiter"
+   }
+  },
+  {
+   "from": "2026-12-23T17:01:01.609Z",
+   "to": "2026-12-23T21:58:24.110Z",
+   "sign": "gemini",
+   "nextSign": "cancer",
+   "lastAspect": {
+    "aspect": "sextile",
+    "body": "Jupiter"
+   }
+  },
+  {
+   "from": "2026-12-25T00:09:24.146Z",
+   "to": "2026-12-25T21:12:17.212Z",
+   "sign": "cancer",
+   "nextSign": "leo",
+   "lastAspect": {
+    "aspect": "trine",
+    "body": "Venus"
+   }
+  },
+  {
+   "from": "2026-12-27T16:38:28.892Z",
+   "to": "2026-12-27T22:12:50.992Z",
+   "sign": "leo",
+   "nextSign": "virgo",
+   "lastAspect": {
+    "aspect": "conjunction",
+    "body": "Jupiter"
+   }
+  },
+  {
+   "from": "2026-12-29T10:17:40.570Z",
+   "to": "2026-12-30T02:26:43.161Z",
+   "sign": "virgo",
+   "nextSign": "libra",
+   "lastAspect": {
+    "aspect": "sextile",
+    "body": "Venus"
+   }
+  },
+  {
+   "from": "2027-01-01T03:27:23.247Z",
+   "to": "2027-01-01T10:15:55.120Z",
+   "sign": "libra",
+   "nextSign": "scorpio",
+   "lastAspect": {
+    "aspect": "sextile",
+    "body": "Jupiter"
+   }
+  },
+  {
+   "from": "2027-01-03T13:33:02.573Z",
+   "to": "2027-01-03T20:56:58.989Z",
+   "sign": "scorpio",
+   "nextSign": "sagittarius",
+   "lastAspect": {
+    "aspect": "square",
+    "body": "Jupiter"
+   }
+  },
+  {
+   "from": "2027-01-06T01:23:02.076Z",
+   "to": "2027-01-06T09:17:14.071Z",
+   "sign": "sagittarius",
+   "nextSign": "capricorn",
+   "lastAspect": {
+    "aspect": "trine",
+    "body": "Jupiter"
+   }
+  },
+  {
+   "from": "2027-01-08T05:11:06.760Z",
+   "to": "2027-01-08T22:10:55.853Z",
+   "sign": "capricorn",
+   "nextSign": "aquarius",
+   "lastAspect": {
+    "aspect": "conjunction",
+    "body": "Mercury"
+   }
+  },
+  {
+   "from": "2027-01-11T01:58:36.113Z",
+   "to": "2027-01-11T10:35:49.268Z",
+   "sign": "aquarius",
+   "nextSign": "pisces",
+   "lastAspect": {
+    "aspect": "opposition",
+    "body": "Jupiter"
+   }
+  },
+  {
+   "from": "2027-01-13T07:32:19.280Z",
+   "to": "2027-01-13T21:13:34.644Z",
+   "sign": "pisces",
+   "nextSign": "aries",
+   "lastAspect": {
+    "aspect": "sextile",
+    "body": "Sun"
+   }
+  },
+  {
+   "from": "2027-01-15T20:34:30.834Z",
+   "to": "2027-01-16T04:43:48.241Z",
+   "sign": "aries",
+   "nextSign": "taurus",
+   "lastAspect": {
+    "aspect": "square",
+    "body": "Sun"
+   }
+  },
+  {
+   "from": "2027-01-18T04:57:34.140Z",
+   "to": "2027-01-18T08:32:48.880Z",
+   "sign": "taurus",
+   "nextSign": "gemini",
+   "lastAspect": {
+    "aspect": "trine",
+    "body": "Sun"
+   }
+  },
+  {
+   "from": "2027-01-20T01:01:16.248Z",
+   "to": "2027-01-20T09:21:00.771Z",
+   "sign": "gemini",
+   "nextSign": "cancer",
+   "lastAspect": {
+    "aspect": "sextile",
+    "body": "Jupiter"
+   }
+  },
+  {
+   "from": "2027-01-21T00:45:28.229Z",
+   "to": "2027-01-22T08:45:16.914Z",
+   "sign": "cancer",
+   "nextSign": "leo",
+   "lastAspect": {
+    "aspect": "sextile",
+    "body": "Mars"
+   }
+  },
+  {
+   "from": "2027-01-23T23:33:19.465Z",
+   "to": "2027-01-24T08:44:58.279Z",
+   "sign": "leo",
+   "nextSign": "virgo",
+   "lastAspect": {
+    "aspect": "conjunction",
+    "body": "Jupiter"
+   }
+  },
+  {
+   "from": "2027-01-25T17:56:04.525Z",
+   "to": "2027-01-26T11:12:20.242Z",
+   "sign": "virgo",
+   "nextSign": "libra",
+   "lastAspect": {
+    "aspect": "square",
+    "body": "Venus"
+   }
+  },
+  {
+   "from": "2027-01-28T07:46:05.722Z",
+   "to": "2027-01-28T17:21:15.364Z",
+   "sign": "libra",
+   "nextSign": "scorpio",
+   "lastAspect": {
+    "aspect": "trine",
+    "body": "Mercury"
+   }
+  },
+  {
+   "from": "2027-01-31T00:36:01.544Z",
+   "to": "2027-01-31T03:13:41.715Z",
+   "sign": "scorpio",
+   "nextSign": "sagittarius",
+   "lastAspect": {
+    "aspect": "square",
+    "body": "Mercury"
+   }
+  },
+  {
+   "from": "2027-02-02T13:05:14.778Z",
+   "to": "2027-02-02T15:32:59.071Z",
+   "sign": "sagittarius",
+   "nextSign": "capricorn",
+   "lastAspect": {
+    "aspect": "conjunction",
+    "body": "Venus"
+   }
+  },
+  {
+   "from": "2027-02-03T12:52:21.444Z",
+   "to": "2027-02-05T04:28:36.396Z",
+   "sign": "capricorn",
+   "nextSign": "aquarius",
+   "lastAspect": {
+    "aspect": "square",
+    "body": "Saturn"
+   }
+  },
+  {
+   "from": "2027-02-07T01:46:46.005Z",
+   "to": "2027-02-07T16:31:44.975Z",
+   "sign": "aquarius",
+   "nextSign": "pisces",
+   "lastAspect": {
+    "aspect": "opposition",
+    "body": "Jupiter"
+   }
+  },
+  {
+   "from": "2027-02-08T03:52:46.008Z",
+   "to": "2027-02-10T02:48:37.929Z",
+   "sign": "pisces",
+   "nextSign": "aries",
+   "lastAspect": {
+    "aspect": "conjunction",
+    "body": "Mercury"
+   }
+  },
+  {
+   "from": "2027-02-11T21:48:48.599Z",
+   "to": "2027-02-12T10:44:31.116Z",
+   "sign": "aries",
+   "nextSign": "taurus",
+   "lastAspect": {
+    "aspect": "sextile",
+    "body": "Sun"
+   }
+  },
+  {
+   "from": "2027-02-14T07:58:29.638Z",
+   "to": "2027-02-14T15:58:39.706Z",
+   "sign": "taurus",
+   "nextSign": "gemini",
+   "lastAspect": {
+    "aspect": "square",
+    "body": "Sun"
+   }
+  },
+  {
+   "from": "2027-02-16T14:49:54.481Z",
+   "to": "2027-02-16T18:38:25.582Z",
+   "sign": "gemini",
+   "nextSign": "cancer",
+   "lastAspect": {
+    "aspect": "trine",
+    "body": "Sun"
+   }
+  },
+  {
+   "from": "2027-02-17T21:49:10.514Z",
+   "to": "2027-02-18T19:31:03.886Z",
+   "sign": "cancer",
+   "nextSign": "leo",
+   "lastAspect": {
+    "aspect": "opposition",
+    "body": "Venus"
+   }
+  },
+  {
+   "from": "2027-02-20T16:01:48.515Z",
+   "to": "2027-02-20T19:59:04.812Z",
+   "sign": "leo",
+   "nextSign": "virgo",
+   "lastAspect": {
+    "aspect": "opposition",
+    "body": "Mercury"
+   }
+  },
+  {
+   "from": "2027-02-22T07:53:35.268Z",
+   "to": "2027-02-22T21:44:25.417Z",
+   "sign": "virgo",
+   "nextSign": "libra",
+   "lastAspect": {
+    "aspect": "trine",
+    "body": "Venus"
+   }
+  },
+  {
+   "from": "2027-02-24T23:58:34.548Z",
+   "to": "2027-02-25T02:24:17.588Z",
+   "sign": "libra",
+   "nextSign": "scorpio",
+   "lastAspect": {
+    "aspect": "sextile",
+    "body": "Mars"
+   }
+  },
+  {
+   "from": "2027-02-27T06:35:15.579Z",
+   "to": "2027-02-27T10:52:33.498Z",
+   "sign": "scorpio",
+   "nextSign": "sagittarius",
+   "lastAspect": {
+    "aspect": "square",
+    "body": "Mars"
+   }
+  }
+ ]
+}

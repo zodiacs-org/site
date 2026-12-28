@@ -118,6 +118,23 @@ describe('navigation first-paint reservation', () => {
     expect(value(rule('.nav__chip', phone), 'font-size')).toBe('var(--nav-lockup)');
   });
 
+  it('reserves the English tag inside the translated phone chip, clear of search', () => {
+    // 43px = the hairline's 13px + a 6px gap + the tag's fixed 24px. Without
+    // the last two the tag overflowed the chip and reached the next control.
+    const localizedTracks = '44px minmax(0, 1fr) calc(var(--nav-lockup) * 5.7 + 13px) calc(var(--nav-lockup) * 8.27 + 43px) minmax(0, 1fr) 44px';
+    const phone = css.split('@media (max-width: 919.5px) {')[1].split('\n  }\n')[0];
+    const between = css.split('@media (min-width: 920px) and (max-width: 1039.5px) {')[1].split('\n  }\n')[0];
+    expect(value(rule('.nav-wrap .nav--localized', phone), 'grid-template-columns')).toBe(localizedTracks);
+    expect(value(rule('.nav-wrap .nav', between), 'grid-template-columns')).toBe(localizedTracks);
+    for (const block of [phone, between]) {
+      const tag = rule('.nav__chip--deferred .nav__deferred', block);
+      expect(value(tag, 'box-sizing')).toBe('border-box');
+      expect(value(tag, 'inline-size')).toBe('24px');
+      expect(value(tag, 'padding-inline')).toBe('0');
+    }
+    expect(value(rule('.nav__chip--deferred'), 'gap')).toBe('6px');
+  });
+
   it('pins desktop link starts and provides a sixth localized Today track without truncation', () => {
     expect(value(rule('.nav__links'), 'grid-template-columns')).toBe('74px 74px 64px 62px minmax(0, 1fr)');
     expect(value(rule('.nav--localized .nav__links'), 'grid-template-columns'))
@@ -131,6 +148,21 @@ describe('navigation first-paint reservation', () => {
     expect(rule('.nav__link')).not.toMatch(/overflow:\s*hidden|text-overflow|font-size:\s*0/u);
     expect(value(rule('.nav__link'), 'white-space')).toBe('nowrap');
     expect(value(rule('.nav__dropdown-btn'), 'justify-content')).toBe('space-between');
+  });
+
+  it('gives French its own five tracks, since its labels do not fit the shared ones', () => {
+    // Measured in Chromium with 9px side padding: Outils 70.5, Signes 76.0,
+    // Aujourd’hui 93.6, Comprendre with its EN tag 130.8, Horoscopes 96.3.
+    // tests/locale-discovery-drive.mjs proves the fit in a browser.
+    const french = '.nav--localized.nav--with-today:lang(fr)';
+    const tracks = value(rule(`${french} .nav__links`), 'grid-template-columns');
+    expect(tracks).toBe('72px 77px 95px 132px minmax(0, 1fr)');
+    expect(tracks).not.toMatch(/\bauto\b|content/u);
+    expect(value(rule(`${french} .nav__link`), 'padding-inline')).toBe('9px');
+    const fixed = [...tracks.matchAll(/(\d+)px/gu)].map(([, width]) => Number(width));
+    const row = 484;
+    expect(row - fixed.reduce((sum, width) => sum + width, 0) - 4 * 2 - 96.33).toBeGreaterThanOrEqual(1);
+    for (const [index, label] of [70.5, 75.98, 93.59, 130.8].entries()) expect(fixed[index] - label).toBeGreaterThanOrEqual(1);
   });
 
   it.each([
