@@ -6,6 +6,7 @@ import { computeApiRateLimit } from '../lib/compute-api/handler';
 import { PERSONAL_SWITCH_ENV, PERSONAL_TOOL_NAMES, AI_TOOL_NAMES, ALL_AI_TOOL_NAMES, COVERAGE_SWITCH_ENV, COVERAGE_TOOL_NAMES, EVERY_AI_TOOL_NAME, OCCASIONS_SWITCH_ENV, HOROSCOPE_URI, PLACE_TOOL_NAMES, SKY_EVENTS_SWITCH_ENV, SKY_EVENTS_TOOL_NAMES, YEAR_SCORE_SWITCH_ENV, YEAR_SCORE_TOOL_NAMES, YEAR_SCORE_PEOPLE_SWITCH_ENV, SOLAR_RETURN_SWITCH_ENV, SOLAR_RETURN_TOOL_NAMES, NUMEROLOGY_SWITCH_ENV, NUMEROLOGY_TOOL_NAMES, GOOD_DAYS_SWITCH_ENV, GOOD_DAYS_TOOL_NAMES, TAROT_SWITCH_ENV, TAROT_TOOL_NAMES, STUDIO_URI, LEGACY_HOROSCOPE_URIS, LEGACY_OCCASIONS_URIS, LEGACY_STUDIO_URIS, OCCASIONS_URI, READINGS_SKY_EVENTS_URI, READINGS_URI, LEGACY_READINGS_SKY_EVENTS_URIS, LEGACY_READINGS_URIS, FEATURES_URI, LEGACY_FEATURES_URIS, AI_ROUTE_PARAM, AI_SWITCH_ENV, AI_VERSION, MAX_HTTP_BYTES, ORIGIN, inputSchemaFor, type AiToolName, type CoverageToolName, type GoodDaysToolName, type NumerologyToolName, type PlaceToolName, type SkyEventsToolName, type TarotToolName, type YearScoreToolName, type SolarReturnToolName, type PersonalToolName } from './contracts';
 import { createAiServer, hostZoneFrom } from './server';
 import { DE440_HEALTH_ROUTE, de440Health, describeDe440Tools } from './de440-contract';
+import { answerServerCard, DE440_SERVER_CARD_ROUTE, SERVER_CARD_ROUTE } from './server-card';
 import { priorityInputRefusal, coverageInputRefusal, isGoodDaysTool, isNumerologyTool, isSkyEventsTool, isTarotTool, isYearScoreTool, isSolarReturnTool, normaliseToolCall, type AiDependencies } from './tools';
 import { sanitizeProtocolMessage } from './sanitize';
 import { configuredStagingHost } from '../lib/staging-host';
@@ -125,6 +126,22 @@ export function createAiNodeHandler(options: AiHttpOptions = {}) {
     const validStagingHost = stagingHost !== null;
     const allowedHosts = options.allowedHosts ?? ['zodiacs.org', 'www.zodiacs.org', ...(validStagingHost ? [stagingHost] : [])];
     if (typeof host !== 'string' || !allowedHosts.includes(host.toLowerCase())) return send(res, 403, 'host-not-allowed');
+    // Only this connector's public card answers any Origin. Prefer the rewrite's first
+    // value over a parsed query that may have kept only the last duplicate.
+    let rawQuery: URLSearchParams | undefined;
+    try { rawQuery = new URL(req.url ?? '/mcp', ORIGIN).searchParams; }
+    catch { /* Preserve the Origin and preflight checks before refusing a malformed URL. */ }
+    const cardRoute = options.de440Route ? DE440_SERVER_CARD_ROUTE : SERVER_CARD_ROUTE;
+    const parsedRoute = req.query?.[AI_ROUTE_PARAM];
+    const firstRoute = rawQuery?.get(AI_ROUTE_PARAM) ?? (Array.isArray(parsedRoute) ? parsedRoute[0] : parsedRoute);
+    if (firstRoute === cardRoute) {
+      operation = 'server-card';
+      const siteOrigin = validStagingHost && host.toLowerCase() === stagingHost ? `https://${stagingHost}` : ORIGIN;
+      await answerServerCard(req, res, {
+        route: cardRoute, rawQuery, siteOrigin, env, rateLimit: options.rateLimit ?? computeApiRateLimit, refuse: send,
+      });
+      return;
+    }
     const origin = req.headers?.origin;
     if (origin !== undefined && (typeof origin !== 'string' || !ALLOWED_ORIGINS.has(origin))) return send(res, 403, 'origin-not-allowed');
     for (const [key, value] of Object.entries(SECURITY_HEADERS)) res.setHeader(key, value);
@@ -134,11 +151,9 @@ export function createAiNodeHandler(options: AiHttpOptions = {}) {
       res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Accept, MCP-Protocol-Version, MCP-Session-Id, MCP-Method, MCP-Name');
       res.statusCode = 204; res.end(); return;
     }
-    let rawQuery: URLSearchParams;
-    try { rawQuery = new URL(req.url ?? '/mcp', ORIGIN).searchParams; }
-    catch { return send(res, 400, 'invalid-query'); }
+    if (!rawQuery) return send(res, 400, 'invalid-query');
     const accountsOn = accountsEnabled(env);
-    const routeValue = typeof req.query?.[AI_ROUTE_PARAM] === 'string' ? req.query[AI_ROUTE_PARAM] : rawQuery.get(AI_ROUTE_PARAM);
+    const routeValue = typeof parsedRoute === 'string' ? parsedRoute : rawQuery.get(AI_ROUTE_PARAM);
     // The account routes do not exist while accounts are off.
     if (typeof routeValue === 'string' && ACCOUNT_ROUTES.includes(routeValue) && !accountsOn) return send(res, 404, 'not-found');
     // The consent page alone also receives the provider's authorization request ID.

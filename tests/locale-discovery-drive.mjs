@@ -53,13 +53,13 @@ export const LOCALE_COPY = {
     today: 'Aujourd’hui', birthday: 'Anniversaire (en anglais)', english: 'anglais',
     englishOnly: { suffix: ' (pour l’instant en anglais)', aria: 'Contenu pour l’instant en anglais' },
     capricornDates: 'du 22 déc. au 19 janv.',
-    tools: 'Outils d’astrologie gratuits',
+    tools: 'Outils d’astrologie gratuits', todayPromise: 'douze signes solaires',
   },
   it: {
     today: 'Oggi', birthday: 'Compleanni (in inglese)', english: 'inglese',
     englishOnly: { suffix: ' (per ora in inglese)', aria: 'Contenuto per ora in inglese' },
     capricornDates: 'dal 22 dic al 19 gen',
-    tools: 'Strumenti astrologici gratuiti',
+    tools: 'Strumenti astrologici gratuiti', todayPromise: 'dodici segni solari',
   },
   ru: {
     today: 'Сегодня', english: 'по-английски',

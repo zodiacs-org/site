@@ -14,12 +14,22 @@
  * time, birthplace or coordinates enter it;
  * each UID is a hash of what its event shows; the file name is the same for
  * everyone.
+ *
+ * The file is written in the edition's own language (edition.locale): the
+ * calendar's name, every summary, description and reminder, the reading's
+ * confidence label and the turning points, which Your 2027 sky writes in the
+ * same language. Its product identifier ends in the language's tag (RFC 5545,
+ * 3.7.3). Lines end in CRLF and fold at 75 octets without splitting a
+ * character (src/lib/ical.ts), so accented words survive Apple Calendar,
+ * Google Calendar and Outlook; calendar.test.ts holds every language to that.
+ * A staged language with no Your 2027 sky of its own (./edition.ts,
+ * almanacSiteLocale) keeps the turning points in English until it is released.
  */
 import { serializePersonalEvents, stableIcalUid, type PersonalCalendarEvent } from '../ical';
 import { ALL_DAY_ALARM } from '../personal-calendar/events';
 import { yearCalendarEvents } from '../year-sky/calendar';
-import { ALMANAC_CALENDAR_FILENAME, ALMANAC_PREVIEW_CALENDAR_FILENAME } from './edition';
-import { ALMANAC_WORDS as W } from './copy';
+import { ALMANAC_CALENDAR_FILENAME, ALMANAC_LANGUAGE_TAGS, ALMANAC_PREVIEW_CALENDAR_FILENAME, almanacSiteLocale, type AlmanacLocale } from './edition';
+import { almanacWords } from './copy';
 import type { AlmanacEdition } from './compose';
 
 export interface AlmanacCalendarOptions {
@@ -35,14 +45,20 @@ export function almanacCalendarFilename(edition: Pick<AlmanacEdition, 'unlocked'
   return edition.unlocked ? ALMANAC_CALENDAR_FILENAME : ALMANAC_PREVIEW_CALENDAR_FILENAME;
 }
 
+/** "-//Zodiacs.org//2027 Almanac 1.0//EN": the file's product identifier, ending in its language. */
+export function almanacCalendarProdId(locale: AlmanacLocale = 'en'): string {
+  return `-//Zodiacs.org//2027 Almanac 1.0//${ALMANAC_LANGUAGE_TAGS[locale].toUpperCase()}`;
+}
+
 export function almanacCalendarEvents(edition: AlmanacEdition, options: AlmanacCalendarOptions): PersonalCalendarEvent[] {
-  const confidence = `Reading confidence ${edition.confidence}%`;
+  const W = almanacWords(edition.locale);
+  const confidence = W.confidence(edition.confidence);
   const more = W.calendarMore(options.pageUrl);
   const events: PersonalCalendarEvent[] = [];
   for (const month of edition.months) {
     const spread = month.spread;
     if (!month.open || !spread) continue;
-    const summary = W.monthEvent(month.name, spread.score.toFixed(1));
+    const summary = W.monthEvent(month.name, W.decimal(spread.score.toFixed(1)));
     events.push({
       uid: stableIcalUid('almanac-month', [month.key, summary]),
       date: `${month.key}-01`,
@@ -64,7 +80,7 @@ export function almanacCalendarEvents(edition: AlmanacEdition, options: AlmanacC
       }
     }
   }
-  events.push(...yearCalendarEvents(edition.calendar, { locale: 'en', timeZone: edition.zone, generatedAt: options.generatedAt, pageUrl: options.pageUrl }));
+  events.push(...yearCalendarEvents(edition.calendar, { locale: almanacSiteLocale(edition.locale), timeZone: edition.zone, generatedAt: options.generatedAt, pageUrl: options.pageUrl }));
   return events;
 }
 
@@ -74,7 +90,7 @@ export function almanacCalendar(edition: AlmanacEdition, options: AlmanacCalenda
   if (!events.length) return null;
   return serializePersonalEvents(events, {
     generatedAt: options.generatedAt,
-    calendarName: W.calendarName,
-    prodId: '-//Zodiacs.org//2027 Almanac 1.0//EN',
+    calendarName: almanacWords(edition.locale).calendarName,
+    prodId: almanacCalendarProdId(edition.locale),
   });
 }

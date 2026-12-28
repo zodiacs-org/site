@@ -4,11 +4,9 @@
  * almanac's one-time checkout and its unlock. Native fetch and node:crypto
  * only; docs/YEARBOOK_2027.md has the switch-on steps.
  *
- * - Off unless PUBLIC_YEARBOOK_CHECKOUT_ENABLED is exactly '1': it answers 404
- *   and reads nothing, not even the body.
- * - It needs STRIPE_SECRET_KEY and YEARBOOK_UNLOCK_SECRET (and takes
- *   YEARBOOK_PRICE_CENTS, 1200 when unset); while one is missing or malformed
- *   it answers 503 and names none of them.
+ * - Both actions default to 404 before reading the body. Checkout enables
+ *   both. Codes alone enable verification, including returns from payments
+ *   already made. A signed code needs only YEARBOOK_UNLOCK_SECRET.
  * - Only POST, only JSON, at most 256 bytes, only from zodiacs.org or the
  *   Vercel deployment serving the request, and never cross-site.
  * - checkout takes exactly { kind: 'self' | 'gift' } and creates a Stripe
@@ -27,6 +25,7 @@
 import { createHmac, timingSafeEqual } from 'node:crypto';
 
 export const YEARBOOK_SWITCH = 'PUBLIC_YEARBOOK_CHECKOUT_ENABLED';
+export const YEARBOOK_CODES_SWITCH = 'PUBLIC_YEARBOOK_CODES_ENABLED';
 export const YEARBOOK_EDITION = 2027;
 export const YEARBOOK_PRODUCT = 'almanac-2027';
 export const DEFAULT_PRICE_CENTS = 1200;
@@ -328,8 +327,10 @@ async function paidSessionKind(fetcher: typeof fetch, key: string, sessionId: st
 
 export async function handleYearbookRequest(req: any, res: any, deps: YearbookApiDeps): Promise<void> {
   const { env } = deps;
-  if (env[YEARBOOK_SWITCH] !== '1') return send(res, 404, { error: 'not_found' });
   const action = req.query?.__zodiacs_yearbook;
+  if (env[YEARBOOK_SWITCH] !== '1' && !(action === 'verify' && env[YEARBOOK_CODES_SWITCH] === '1')) {
+    return send(res, 404, { error: 'not_found' });
+  }
   if (!(YEARBOOK_ACTIONS as readonly unknown[]).includes(action)) return send(res, 404, { error: 'not_found' });
   if (req.method !== 'POST') {
     res.setHeader('Allow', 'POST');
@@ -340,10 +341,8 @@ export async function handleYearbookRequest(req: any, res: any, deps: YearbookAp
   if (!/^application\/json(?:\s*;\s*charset=utf-8)?$/iu.test(header(req, 'content-type'))) return send(res, 415, { error: 'unsupported_media_type' });
   const declared = header(req, 'content-length');
   if (declared && (!/^\d+$/u.test(declared) || Number(declared) > MAX_BODY_BYTES)) return send(res, 413, { error: 'too_large' });
-  const key = env.STRIPE_SECRET_KEY ?? '';
   const secret = env.YEARBOOK_UNLOCK_SECRET ?? '';
-  const cents = priceCents(env);
-  if (!STRIPE_KEY.test(key) || secret.length < MIN_SECRET_LENGTH || cents === null) return send(res, 503, { error: 'unavailable' });
+  if (secret.length < MIN_SECRET_LENGTH) return send(res, 503, { error: 'unavailable' });
 
   let body: unknown;
   try {
@@ -356,6 +355,9 @@ export async function handleYearbookRequest(req: any, res: any, deps: YearbookAp
   const fetcher = deps.fetcher ?? fetch;
 
   if (action === 'checkout') {
+    const key = env.STRIPE_SECRET_KEY ?? '';
+    const cents = priceCents(env);
+    if (!STRIPE_KEY.test(key) || cents === null) return send(res, 503, { error: 'unavailable' });
     const kind = parseCheckoutBody(body);
     if (!kind) return send(res, 400, { error: 'invalid_request' });
     try {
@@ -381,6 +383,8 @@ export async function handleYearbookRequest(req: any, res: any, deps: YearbookAp
     const unlock: YearbookUnlock = { unlocked: true, kind: opened.kind, edition: YEARBOOK_EDITION, token: issueUnlockToken(opened.kind, secret, now), giftCode: opened.code };
     return send(res, 200, { ...unlock });
   }
+  const key = env.STRIPE_SECRET_KEY ?? '';
+  if (!STRIPE_KEY.test(key)) return send(res, 503, { error: 'unavailable' });
   const kind = await paidSessionKind(fetcher, key, request.sessionId);
   if (kind === 'unavailable') return send(res, 503, { error: 'unavailable' });
   if (!kind) return send(res, 402, { error: 'not_paid' });

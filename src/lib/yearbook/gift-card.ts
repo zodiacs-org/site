@@ -10,8 +10,13 @@
  * (reopenUrl). The giver's lines are printed on the paper only: never put in
  * the code, a link or storage, and never sent. No birth detail reaches this
  * module.
+ *
+ * A code is used where the checkout speaks the reader's language
+ * (./edition.ts, almanacOfferLocale): English only today, so every card
+ * and every reopen link opens the English page whatever language asks, and a
+ * translated page never prints an address its own page could not open.
  */
-import { ALMANAC_PATH } from './edition';
+import { ALMANAC_PATH, almanacOfferLocale, almanacUrl, type AlmanacLocale } from './edition';
 
 /** A gift code exactly as the server issues it (src/lib/yearbook/checkout-api.ts, issueCode). */
 export const GIFT_CODE = /^Z27G(?:-[0-9A-HJKMNP-TV-Z]{4}){4}$/u;
@@ -22,19 +27,25 @@ export const UNLOCK_CODE = /^Z27[SG](?:-[0-9A-HJKMNP-TV-Z]{4}){4}$/u;
 export const SAMPLE_GIFT_CODE = 'Z27G-SAMPLE-2027';
 
 export const GIFT_PAGE_URL = `https://zodiacs.org${ALMANAC_PATH}`;
+/** The page a code opens for a reader of this language: their own where the checkout speaks it, else the English page. */
+export function giftPageUrl(locale: AlmanacLocale = 'en'): string {
+  return almanacUrl(almanacOfferLocale(locale));
+}
 /** Where the sample card's QR code goes: the page, at its code box. */
 export const GIFT_REDEEM_URL = `${GIFT_PAGE_URL}#redeem`;
 
 const GIFT_HASH = '#gift=';
 
 /** The address a gift card's QR code opens, and a sent gift's link: the page with a real gift code in its fragment, else #redeem. */
-export function giftCardUrl(code: string | null | undefined): string {
-  return typeof code === 'string' && GIFT_CODE.test(code) ? `${GIFT_PAGE_URL}${GIFT_HASH}${code}` : GIFT_REDEEM_URL;
+export function giftCardUrl(code: string | null | undefined, locale: AlmanacLocale = 'en'): string {
+  const page = giftPageUrl(locale);
+  return typeof code === 'string' && GIFT_CODE.test(code) ? `${page}${GIFT_HASH}${code}` : `${page}#redeem`;
 }
 
 /** The link that opens the almanac again on any device with a code of either kind, or the page itself for anything else. */
-export function reopenUrl(code: string | null | undefined): string {
-  return typeof code === 'string' && UNLOCK_CODE.test(code) ? `${GIFT_PAGE_URL}${GIFT_HASH}${code}` : GIFT_PAGE_URL;
+export function reopenUrl(code: string | null | undefined, locale: AlmanacLocale = 'en'): string {
+  const page = giftPageUrl(locale);
+  return typeof code === 'string' && UNLOCK_CODE.test(code) ? `${page}${GIFT_HASH}${code}` : page;
 }
 
 /**

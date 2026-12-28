@@ -12,10 +12,12 @@
  * accessible name, and the navigation's small EN tag.
  */
 import ArtFrame from '../ArtFrame.astro';
+import { editionMoonPhase } from '../../lib/edition-moon';
 import PillarArt from '../art/PillarArt.astro';
 import SignIcon from '../SignIcon.astro';
 import ToolIcon from '../ToolIcon.astro';
 import RuHomeHero from './RuHomeHero.astro';
+import HeroMeasure from '../../home/HeroMeasure.astro';
 import SkyTicker from '../../islands/SkyTicker';
 import DemoChart from '../../islands/DemoChart';
 import WelcomeBack from '../../islands/WelcomeBack';
@@ -70,20 +72,24 @@ const toolCards = [
   { path: '/compatibility/', icon: 'compatibility' as const },
 ].map((tool, index) => ({ ...tool, ...c.tools.items[index], href: localizePath(locale, tool.path) }));
 
-/** The shared tools, as one light row under the four calculators. */
+/**
+ * The shared tools, as one light row under the four calculators. The full Moon
+ * calendar is among them so that the translated full Moon pages it lists stay
+ * three clicks from the English home, the most scripts/check-dist.mjs allows.
+ */
 const shortLabel = (path: string) => NAV_MORE.find((item) => item.href === path)!.label[locale];
 const together = [
   { path: '/group-charts/', label: shortLabel('/group-charts/') },
   { path: '/compatibility/invite/', label: shortLabel('/compatibility/invite/') },
   { path: '/big-three/', label: shortLabel('/big-three/') },
-  c.tools.extra,
+  ...c.tools.extra,
 ].map((item) => ({ ...item, ...route(item.path) }));
 
 /** The sign the Sun is in on the committed daily edition. */
 const sunNow = signForLongitude(daily.bodies.find((body) => body.body === 'Sun')!.lon).slug;
 const editionStamp = `${formatDate(locale, `${daily.date}T12:00:00Z`, {
   year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC',
-})} · ${moonPhaseLabel(locale, daily.moon.phase)}`;
+})} · ${moonPhaseLabel(locale, editionMoonPhase(daily))}`;
 /** ['21 mar', '19 abr']: the two edge days of a sign, compact enough for a twelve-column row. */
 const edgeDays = (slug: string) => {
   const dates = signDates(slug, locale);
@@ -115,6 +121,14 @@ const signTiles = SIGNS.map((sign) => ({
     {/* No reveal on the hero frame: the poster is the LCP and must paint
         before any script runs. */}
     <div class="lhero__frame">
+      <HeroMeasure
+        block="lhero"
+        title={c.hero.title}
+        sub={c.hero.sub}
+        primary={c.hero.cta}
+        secondary={horoscopes.english ? `${c.hero.horoscope}${cue.suffix}` : c.hero.horoscope}
+        trust={c.hero.trust}
+      />
       <picture>
         <source
           media="(max-width: 479px)"

@@ -20,10 +20,15 @@
  * chapter below the almanac; on a touch screen the first tap shows the month
  * and a second goes. The canvas itself is hidden from assistive technology:
  * the bezel's links are the way in, and they work without JavaScript.
+ *
+ * A translated page hands the plate its words (`words`, from
+ * src/lib/yearbook/plate-words.ts); the English page hands it none and the
+ * plate says them in English.
  */
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ALMANAC_WORDS as W } from '../../lib/yearbook/copy';
 import { MONTH_SEASON_SIGNS } from '../../lib/yearbook/edition';
+import { plateWords, type PlateWords } from '../../lib/yearbook/plate-words';
 import { monthAtPoint, type PlateMarks } from '../../lib/yearbook/sky-marks';
 import type { Scene, ScenePalette, SceneView } from '../art/scenes/scene';
 import AlmanacEmblemPrint from './AlmanacEmblemPrint';
@@ -39,6 +44,8 @@ export interface PlateMonth {
 interface Props {
   marks: PlateMarks;
   months: PlateMonth[];
+  /** The page's language; English without it. */
+  words?: PlateWords;
 }
 
 type PlateModule = typeof import('./scenes/meridian-plate');
@@ -63,7 +70,8 @@ function monthPage(key: string): HTMLElement | null {
   return document.getElementById(`yb-month-${key}`)?.closest<HTMLElement>('.yb-month') ?? null;
 }
 
-export default function MeridianPlate({ marks, months }: Props) {
+export default function MeridianPlate({ marks, months, words }: Props) {
+  const P = words ?? plateWords(W, marks.eclipses.length, marks.loops.length);
   const box = useRef<HTMLDivElement>(null);
   const surface = useRef<HTMLCanvasElement>(null);
   const plate = useRef<PlateModule | null>(null);
@@ -158,6 +166,7 @@ export default function MeridianPlate({ marks, months }: Props) {
         if (!alive) return;
         const hues = Object.fromEntries(MONTH_SEASON_SIGNS.map((sign) => [sign, tokenRgb(frame, `--sign-${sign}`, '198,204,218')]));
         loaded.setPlateData({ marks, hues });
+        loaded.setPlateLabels(P.short, P.cursor);
         loaded.setPlateFocus(shownRef.current);
         plate.current = loaded;
         scene = loaded.default;
@@ -253,16 +262,16 @@ export default function MeridianPlate({ marks, months }: Props) {
         <div class="yb-plate__lens" data-rest={month ? undefined : ''} aria-hidden="true">
           {month
             ? <>
-              <span class="yb-plate__name">{W.monthTitle(month.name)}</span>
-              <span class="yb-plate__season" style={`--crest:var(--sign-${MONTH_SEASON_SIGNS[shown]})`}><i />{W.season(MONTH_SEASON_SIGNS[shown])}</span>
+              <span class="yb-plate__name">{P.titles[shown]}</span>
+              <span class="yb-plate__season" style={`--crest:var(--sign-${MONTH_SEASON_SIGNS[shown]})`}><i />{P.seasons[shown]}</span>
               {month.events.length
                 ? <ul class="yb-plate__events">{month.events.map((event) => <li key={event}>{event}</li>)}</ul>
-                : <span class="yb-plate__events">{W.chapterQuiet}</span>}
+                : <span class="yb-plate__events">{P.quiet}</span>}
             </>
-            : <span class="yb-plate__rest">{W.plateRest(marks.eclipses.length, marks.loops.length)}</span>}
+            : <span class="yb-plate__rest">{P.rest}</span>}
         </div>
       </div>
-      <ol class="yb-plate__bezel" aria-label={W.plateMonths}>
+      <ol class="yb-plate__bezel" aria-label={P.months}>
         {months.map((entry, index) => (
           <li key={entry.key}>
             <a
@@ -281,7 +290,7 @@ export default function MeridianPlate({ marks, months }: Props) {
                 event.preventDefault();
                 go(index, event.detail === 0);
               }}
-            >{entry.name.charAt(0)}<i aria-hidden="true" /></a>
+            >{P.initials[index]}<i aria-hidden="true" /></a>
           </li>
         ))}
       </ol>

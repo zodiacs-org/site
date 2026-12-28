@@ -1,22 +1,12 @@
 /**
  * The 2027 almanac: the year read against one chart as a cover and month
- * spreads, with a calendar file and a print edition. Built with checkout off,
- * as every build is unless PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1, it is the
- * January edition, complete on its own: no offer, price, code box or gift
- * card is rendered, and nothing is framed as locked (docs/positioning/site.md).
- * Built with it on, the other eleven months open with a one-time unlock. A
- * device that holds an unlock keeps it in either build. The checkout's words
- * (src/lib/yearbook/copy-checkout.ts) are fetched only in that build, behind
- * the same switch as its client, so a build with checkout off carries none
- * of them.
+ * spreads, with a calendar file and a print edition. Both switches default
+ * off: January stands alone, and a device already unlocked keeps its year.
+ * Either switch enables code entry, gift links and payment returns. Only
+ * checkout enables purchases, including a gift without opening a chart.
  *
- * The almanac reads before it offers anything: the cover (with every month's
- * pace on its plate, in either edition), the year in brief, pace by month for
- * all twelve months, the open month spreads, then, with checkout on and the
- * year not yet open, the reader's own February and the offer, and only then
- * the calendar and print tools and the cover card to share. Before a chart is
- * open the checkout shows nothing but a quiet "Already have a gift or unlock
- * code?" under the chooser.
+ * The personal offer follows the reader's January. Neither a code on its
+ * way in nor a gift recipient sees a purchase prompt.
  *
  * The almanac is drawn as the "Observatory Folio" (docs/YEARBOOK_2027.md):
  * a cover plate (src/components/yearbook/CoverPlate.tsx) that arrives in one
@@ -35,8 +25,8 @@
  * "Save this chart on this device" in the offer before paying, which saves
  * the chart as any "Save this chart" on the site does
  * (src/lib/yearbook/keep-chart.ts); unticked, as it starts, nothing typed is
- * stored. The checkout (built in only with PUBLIC_YEARBOOK_CHECKOUT_ENABLED=1)
- * sends the kind, the payment session's id or a code, and nothing else. Back
+ * stored. Checkout sends only the kind. In sales and codes-only builds,
+ * verification sends just the payment session's id or a code. Back
  * from Stripe, the session's id stays in the address until the payment is
  * confirmed or refused, so a reload or Try again can ask again
  * (confirmReturnedSession, in the checkout client); once it is confirmed, a
@@ -64,8 +54,8 @@
  * gift's recipient is still never offered the buyer's way to send it on.
  *
  * Layout stability: the chooser keeps one reserved height from the server
- * render through hydration and the profile read; the code line under it keeps
- * one reserved line whether the year is closed or already open here, and a
+ * render through hydration and the profile read; the panel under it reserves
+ * room for code entry and, during sales, the direct gift action. A
  * code typed there opens the year in a short panel about the code form's
  * height. A return from paying, or a code arriving in a link, has no element
  * to scroll to, so the page opens at its top and the panel under the chooser
@@ -75,6 +65,18 @@
  * are added after the open ones; and the calendar and print notes share one
  * grid cell, so the year finishing moves nothing. Neither the calendar file
  * nor the print edition can be made until every open month has its days.
+ *
+ * Language: the island takes the page's `locale` (English without one). Every
+ * word comes from that language's almanac words (src/lib/yearbook/copy.ts and
+ * ./copy-{es,pt,fr,it}.ts). Each view is handed its words, or reads them from
+ * its edition's language; none uses a Preact context, so the Preact files
+ * every page of the site shares stay as they are (locales.test.ts). A
+ * translated page loads its words through a wrapper island
+ * (Yearbook2027Es.tsx and its siblings), so each page carries one language.
+ * The checkout and the code panel speak English only, so a translated page
+ * offers neither, whichever switch is on: that page is the January edition,
+ * and no price, offer, gift action or code box can reach it. An unlock this
+ * device already holds still opens the full year there.
  */
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import type { ComponentChildren, Ref } from 'preact';
@@ -97,21 +99,26 @@ import type { BirthDetails } from '../lib/good-days/personal';
 import type { AlmanacEdition, AlmanacMonth, AlmanacTurn, MonthDays } from '../lib/yearbook/compose';
 import {
   ALMANAC_CALENDAR_FILENAME,
-  ALMANAC_PATH,
+  ALMANAC_OFFER_LOCALES,
   ALMANAC_PREVIEW_CALENDAR_FILENAME,
   ALMANAC_YEAR,
+  almanacPath,
+  almanacSiteLocale,
+  almanacUrl,
   FREE_MONTH,
   MONTH_INDEXES,
   MONTH_SEASON_SIGNS,
   monthKey,
+  type AlmanacPageLocale,
 } from '../lib/yearbook/edition';
-import { ALMANAC_WORDS as W, dayName } from '../lib/yearbook/copy';
+import { ALMANAC_WORDS, almanacWords, type AlmanacWords } from '../lib/yearbook/copy';
+import type { CodeWords } from '../lib/yearbook/copy-codes';
 import type { CheckoutWords } from '../lib/yearbook/copy-checkout';
 import type { ReturnChartWait, TypedReading } from '../lib/yearbook/keep-chart';
 import type { UnlockArrival } from './Yearbook2027Checkout';
 import { eclipseMarks, PLANET_SIGN, retrogradeLoops } from '../lib/yearbook/sky-marks';
 import { almanacMinor } from '../lib/yearbook/guards';
-import { deviceStorage, readUnlock, writeUnlock, type AlmanacUnlock } from '../lib/yearbook/unlock';
+import { deviceStorage, purchasedGiftCodes, readUnlock, unlockForDevice, writeUnlock, type AlmanacUnlock } from '../lib/yearbook/unlock';
 import { yearbookCover, yearbookCoverQuery, yearbookCoverShare, yearbookCoverShareText, yearbookCoverShareUrl } from '../lib/yearbook/share';
 import {
   GIFT_LINE_LIMITS,
@@ -127,7 +134,9 @@ import StoryCardShare from '../components/StoryCardShare';
 import AlmanacEmblemPrint, { type EmblemMarks } from '../components/yearbook/AlmanacEmblemPrint';
 import CadenceRibbon, { type RibbonMonth } from '../components/yearbook/CadenceRibbon';
 import ChapterCrest from '../components/yearbook/ChapterCrest';
+import PaceMeter from '../components/yearbook/PaceMeter';
 import CoverPlate from '../components/yearbook/CoverPlate';
+import CoverShare from '../components/yearbook/CoverShare';
 import RhythmStrip from '../components/yearbook/RhythmStrip';
 import SharingBirthForm from './SharingBirthForm';
 import CalculationReload, { calculationError } from './CalculationReload';
@@ -141,57 +150,51 @@ const loadQr = createModuleLoader(() => import('../lib/yearbook/qr'));
 /** The cover card's drawing, loaded only when a reader asks for the card. */
 const loadCoverCard = createModuleLoader(() => import('../lib/yearbook/cover-card'));
 
-/** Built in only when the build sets the switch; otherwise the checkout code is never bundled. */
-const CHECKOUT_ENABLED = import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1';
-async function checkoutClient() {
-  if (import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED !== '1') return null;
-  return import('../lib/yearbook/checkout-client');
-}
-/** The checkout's words, behind the same switch: with it off they are neither fetched nor bundled. */
-async function importCheckoutWords() {
-  if (import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED !== '1') return null;
-  return import('../lib/yearbook/copy-checkout');
-}
-const loadCheckoutWords = createModuleLoader(importCheckoutWords);
-let arrivedCheckoutWords: CheckoutWords | null = null;
-/** The checkout's views (the code box, the offer, the open year, the gift card), behind the same switch. */
+/** Redemption can outlive sales. Keep the price and purchase copy out of both non-selling builds. */
+const CHECKOUT_BUILT = import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1';
+// Keep the build expressions at the imports so a disabled build omits the chunks entirely.
+const codeModules = import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1' || import.meta.env.PUBLIC_YEARBOOK_CODES_ENABLED === '1'
+  ? {
+    client: () => import('../lib/yearbook/checkout-client'),
+    words: import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED === '1'
+      ? () => import('../lib/yearbook/copy-checkout')
+      : () => import('../lib/yearbook/copy-codes'),
+    views: () => import('./Yearbook2027Checkout'),
+    keeper: () => import('../lib/yearbook/keep-chart'),
+  }
+  : null;
+const CODES_BUILT = codeModules !== null;
+const checkoutClient = createModuleLoader(async () => codeModules?.client() ?? null);
+const loadCheckoutWords = createModuleLoader(async () => codeModules?.words() ?? null);
+const loadOfferViews = createModuleLoader(async () => codeModules?.views() ?? null);
+const loadKeepChart = createModuleLoader(async () => codeModules?.keeper() ?? null);
+type PanelWords = CodeWords | CheckoutWords;
 type OfferViews = typeof import('./Yearbook2027Checkout');
-async function importOfferViews() {
-  if (import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED !== '1') return null;
-  return import('./Yearbook2027Checkout');
-}
-const loadOfferViews = createModuleLoader(importOfferViews);
+let arrivedCheckoutWords: PanelWords | null = null;
 let arrivedViews: OfferViews | null = null;
-/** Keeping the reader's chart for the way back from paying, behind the same switch. */
-async function importKeepChart() {
-  if (import.meta.env.PUBLIC_YEARBOOK_CHECKOUT_ENABLED !== '1') return null;
-  return import('../lib/yearbook/keep-chart');
-}
-const loadKeepChart = createModuleLoader(importKeepChart);
 
-/** Fetches the checkout's words, once; null in a build with the switch off. A render after they arrive reads them at once. */
-export async function offerWordsReady(): Promise<CheckoutWords | null> {
+/** Fetches the panel's words once when codes are enabled. A render after they arrive reads them at once. */
+export async function offerWordsReady(): Promise<PanelWords | null> {
   const module = await loadCheckoutWords();
   arrivedCheckoutWords = module?.default ?? null;
   return arrivedCheckoutWords;
 }
 
-/** Fetches the checkout's views, once; null in a build with the switch off. */
+/** Fetches the panel's views once when codes are enabled. */
 export async function offerViewsReady(): Promise<OfferViews | null> {
   arrivedViews = await loadOfferViews();
   return arrivedViews;
 }
 
 const PLANETS = new Set(['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']);
-const PAGE_URL = `https://zodiacs.org${ALMANAC_PATH}`;
 /** Each season's deeper ink (the brand ring's), which its marks wear on white paper. */
 const SEASON_INKS: Readonly<Record<string, string>> = TILTED_RING_INKS;
 
 const reducedMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches === true;
 
 /** A lens line: "Jan 10 Mars retrograde goes back over your Mars". */
-function lensLine(date: string, title: string): string {
-  return `${dayName(date).slice(0, 3)} ${Number(date.slice(8, 10))} ${title}`;
+function lensLine(W: AlmanacWords, date: string, title: string): string {
+  return `${W.shortDay(date)} ${title}`;
 }
 
 /** Every month's pace, January to December, as the cover, the ribbon and the cover card take them. */
@@ -204,7 +207,7 @@ export function editionPaces(edition: Pick<AlmanacEdition, 'pace'>): (number | n
  * month's first turning point on the chart, and for every other month the
  * first date everyone shares and nothing more of its spread.
  */
-export function ribbonMonths(edition: Pick<AlmanacEdition, 'months' | 'pace'>): RibbonMonth[] {
+export function ribbonMonths(edition: Pick<AlmanacEdition, 'months' | 'pace'>, W: AlmanacWords = ALMANAC_WORDS): RibbonMonth[] {
   return edition.months.map((month) => {
     const pace = edition.pace.find((entry) => entry.index === month.index) ?? null;
     const spread = month.open ? month.spread : null;
@@ -216,7 +219,7 @@ export function ribbonMonths(edition: Pick<AlmanacEdition, 'months' | 'pace'>): 
       score: pace ? pace.score : null,
       character: pace ? pace.character : null,
       open: month.open,
-      first: turn ? lensLine(turn.date!, turn.title) : shared ? lensLine(shared.date!, shared.title) : null,
+      first: turn ? lensLine(W, turn.date!, turn.title) : shared ? lensLine(W, shared.date!, shared.title) : null,
     };
   });
 }
@@ -228,6 +231,11 @@ function goToMonth(index: number) {
   target?.scrollIntoView({ block: 'start', behavior: reducedMotion() ? 'auto' : 'smooth' });
 }
 
+/** The cover's italic, asked for as the reader begins, so the cover arrives in its own face and nothing shifts as it loads. */
+function warmCoverFace() {
+  void document.fonts?.load('italic 400 20px "EB Garamond"').catch(() => {});
+}
+
 /** The chooser's first field, or its open button: where the hero's button and an opened gift bring the reader. */
 function focusChooser(scroll: boolean) {
   const form = document.querySelector<HTMLFormElement>('[data-yearbook-chooser]');
@@ -237,6 +245,8 @@ function focusChooser(scroll: boolean) {
 }
 
 interface Props {
+  /** The page's language; English without it. Its words must be loaded first (the wrapper islands do). */
+  locale?: AlmanacPageLocale;
   eclipses: EclipseRecord[];
   ingresses: IngressWindowRecord[];
   retrogrades: SkyRetrograde[];
@@ -278,7 +288,7 @@ const yieldToBrowser = () => new Promise<void>((resolve) => { setTimeout(resolve
 function DayList({ days, empty, kind }: { days: { date: string; when: string; verdict: string | null; reason: string }[]; empty: string; kind: 'focus' | 'reset' }) {
   if (!days.length) return <p class="yb-days__empty">{empty}</p>;
   return <ol class="yb-days__list">{days.map((day) => <li class="yb-day" key={day.date}>
-    <span class={`yb-day__chip yb-day__chip--${kind}`} aria-hidden="true" />
+    <span class={`yb-day__chip yb-day__chip--${kind}`} aria-hidden="true">{Number(day.date.slice(8, 10))}</span>
     <p class="yb-day__when"><time dateTime={day.date}>{day.when}</time>{day.verdict && <span class="yb-day__verdict">{day.verdict}</span>}</p>
     <p class="yb-day__reason">{day.reason}</p>
   </li>)}</ol>;
@@ -289,7 +299,7 @@ function DayList({ days, empty, kind }: { days: { date: string; when: string; ve
  * year is open, or "Working out the year…" while it is read. All three share
  * one grid cell, so the button keeps one width and its arrow never moves.
  */
-function OpenLabel({ busy, unlocked }: { busy: boolean; unlocked: boolean }) {
+function OpenLabel({ busy, unlocked, words: W }: { busy: boolean; unlocked: boolean; words: AlmanacWords }) {
   const shown = busy ? W.working : unlocked ? W.openFull : W.open;
   return <span class="yb-chooser__label">
     {[W.open, W.openFull, W.working].map((label) => <span key={label} data-on={label === shown ? '' : undefined} aria-hidden={label === shown ? undefined : 'true'}>{label}</span>)}
@@ -328,28 +338,39 @@ export function TurnTrack({ month, turn }: { month: number; turn: Pick<AlmanacTu
 }
 
 /**
- * One open month, as a page of the almanac: its crest, character and pace,
- * its rhythm strip, the takeaway, a card for each turning point, the focus
- * and reset days with the strip's own marks, a question, and the sky behind
- * it. Its reading confidence sits beside the reading's basis, the sky behind
- * the month, never beside its pace. While it is new (data-settle) its crest,
+ * One open month, as a page of the almanac. It opens on one panel that says
+ * the month at a glance: its crest, character and pace, its rhythm strip with
+ * a key to the marks, and the takeaway. Then a card for each turning point,
+ * the focus and reset days wearing the strip's own marks, a question, and the
+ * sky behind it. Its reading confidence sits beside the reading's basis, the
+ * sky behind the month, never beside its pace. While it is new (data-settle) its crest,
  * strip and tracks draw in once (src/styles/yearbook-plate.css).
  */
-export function MonthSpreadView({ month }: { month: AlmanacMonth }) {
+export function MonthSpreadView({ month, words: W = ALMANAC_WORDS }: { month: AlmanacMonth; words?: AlmanacWords }) {
   const spread = month.spread!;
   const days = typeof spread.days === 'object' ? spread.days : null;
   const sign = MONTH_SEASON_SIGNS[month.index];
+  // The strip sets a planet's glyph over each turning point's day: the key borrows the first one.
+  const marked = spread.turns.find((turn) => turn.date?.startsWith(month.key));
   return <section class="yb-month" aria-labelledby={`yb-month-${month.key}`} data-character={spread.character} data-settle style={`--crest:var(--sign-${sign});--crest-ink:${SEASON_INKS[sign]}`}>
+    <div class="yb-month__opening">
     <header class="yb-month__head">
       <p class="yb-month__running" aria-hidden="true"><span>{W.runningHead}</span><span>{W.monthTitle(month.name)}</span></p>
-      <ChapterCrest index={month.index} title={W.monthTitle(month.name)} titleId={`yb-month-${month.key}`} />
+      <ChapterCrest index={month.index} title={W.monthTitle(month.name)} titleId={`yb-month-${month.key}`} season={W.season(sign)} />
       <div class="yb-month__line">
         <p class="yb-month__character">{W.character[spread.character]}</p>
-        <p class="yb-month__pace">{W.pace(spread.score.toFixed(1))}</p>
+        <p class="yb-month__pace">{W.pace(W.decimal(spread.score.toFixed(1)))}</p>
+        <PaceMeter score={spread.score} />
       </div>
     </header>
     <RhythmStrip month={month.index} focus={days?.focus ?? []} reset={days?.reset ?? []} turns={spread.turns} />
+    <ul class="yb-strip-key" aria-hidden="true">
+      {Boolean(days?.focus.length) && <li><span class="yb-mark yb-mark--focus" />{W.stripKey.focus}</li>}
+      {Boolean(days?.reset.length) && <li><span class="yb-mark yb-mark--reset" />{W.stripKey.reset}</li>}
+      {marked && <li style={`--turn:var(--sign-${PLANET_SIGN[marked.body] ?? sign})`}><span class="yb-mark yb-mark--turn"><PlanetGlyph body={marked.body} size={14} /></span>{W.stripKey.turn}</li>}
+    </ul>
     <p class="yb-month__takeaway">{spread.takeaway}</p>
+    </div>
 
     <div class="yb-month__block">
       <h3>{W.turnsTitle}</h3>
@@ -361,18 +382,18 @@ export function MonthSpreadView({ month }: { month: AlmanacMonth }) {
           <p class="yb-turn__line">{turn.line}</p>
           <p class="yb-turn__detail">{turn.detail}</p>
           <TurnTrack month={month.index} turn={turn} />
-          {turn.confidence !== null && <p class="yb-confidence">{`Reading confidence ${turn.confidence}%`}</p>}
+          {turn.confidence !== null && <p class="yb-confidence">{W.confidence(turn.confidence)}</p>}
         </div>
       </li>)}</ul>}
     </div>
 
     <div class="yb-month__pair">
-      <div class="yb-month__block">
+      <div class="yb-month__block yb-month__days" data-kind="focus">
         <h3>{W.focusTitle}</h3>
         <p class="yb-month__lede">{W.focusLede}</p>
         {spread.days === 'failed' ? <p class="yb-days__empty">{W.daysFailed}</p> : days && <DayList days={days.focus} empty={W.focusEmpty} kind="focus" />}
       </div>
-      <div class="yb-month__block">
+      <div class="yb-month__block yb-month__days" data-kind="reset">
         <h3>{W.resetTitle}</h3>
         <p class="yb-month__lede">{W.resetLede}</p>
         {spread.days === 'failed' ? <p class="yb-days__empty">{W.daysFailed}</p> : days && <DayList days={days.reset} empty={W.resetEmpty} kind="reset" />}
@@ -385,7 +406,7 @@ export function MonthSpreadView({ month }: { month: AlmanacMonth }) {
     </div>
 
     <details class="yb-mechanics" data-yb-print-open>
-      <summary>{W.mechanicsTitle(month.name)} <span class="yb-confidence">{`Reading confidence ${spread.confidence}%`}</span></summary>
+      <summary>{W.mechanicsTitle(month.name)} <span class="yb-confidence">{W.confidence(spread.confidence)}</span></summary>
       <ul>{spread.mechanics.map((line, index) => <li key={index}>{line}</li>)}</ul>
     </details>
   </section>;
@@ -396,10 +417,10 @@ export function MonthSpreadView({ month }: { month: AlmanacMonth }) {
  * printed after January, never shown on screen. With checkout on, and its
  * words arrived, the lede says what the full almanac adds.
  */
-export function RestOfYear({ months, offerWords = null }: { months: readonly AlmanacMonth[]; offerWords?: CheckoutWords | null }) {
+export function RestOfYear({ months, offerWords = null, words: W = ALMANAC_WORDS }: { months: readonly AlmanacMonth[]; offerWords?: CheckoutWords | null; words?: AlmanacWords }) {
   return <section class="yb-appendix" aria-labelledby="yb-appendix-title">
     <h2 id="yb-appendix-title" class="display yb-appendix__title">{W.appendixTitle}</h2>
-    <p class="yb-month__lede">{CHECKOUT_ENABLED && offerWords ? offerWords.appendixLede : W.appendixLede}</p>
+    <p class="yb-month__lede">{CHECKOUT_BUILT && offerWords ? offerWords.appendixLede : W.appendixLede}</p>
     {months.filter((month) => !month.open).map((month) => <div class="yb-appendix__month" key={month.key}>
       <h3>{month.name}</h3>
       {month.shared.length === 0 ? <p class="yb-days__empty">{W.chapterQuiet}</p> : <ul>{month.shared.map((line) => <li key={line.key}><span class="yb-appendix__when">{line.when}</span> {line.title}</li>)}</ul>}
@@ -420,6 +441,7 @@ export function printAlmanac(edition: Pick<AlmanacEdition, 'complete'> | null, v
  * one grid cell, so the year finishing moves nothing.
  */
 export function AlmanacExports({ edition, onCalendar, onPrint }: { edition: AlmanacEdition; onCalendar: () => void; onPrint: () => void }) {
+  const W = almanacWords(edition.locale);
   const waiting = edition.complete ? undefined : 'yb-tools-waiting';
   return <>
     <div class="yb-tools__actions">
@@ -443,25 +465,31 @@ export function AlmanacExports({ edition, onCalendar, onPrint }: { edition: Alma
  * moves nothing.
  */
 export function AlmanacShare({ edition, paces, marks, origin }: {
-  edition: Pick<AlmanacEdition, 'signs' | 'score' | 'confidence'>;
+  /** The edition's language is the card's; English without one. */
+  edition: Pick<AlmanacEdition, 'signs' | 'score' | 'confidence'> & { locale?: AlmanacEdition['locale'] };
   /** Each month's pace, January to December, as the cover takes them. */
   paces: readonly (number | null)[];
   marks: EmblemMarks;
   origin: string;
 }) {
+  const locale = edition.locale ?? 'en';
+  const W = almanacWords(locale);
   const cover = yearbookCover({ signs: edition.signs, score: edition.score, confidence: edition.confidence, paces });
   if (!cover) return null;
   const share = yearbookCoverShare(cover);
+  const panel = {
+    cardKey: share ? yearbookCoverQuery(share) : `${cover.score.toFixed(1)}|${cover.paces.join(',')}|${cover.confidence}`,
+    prepare: async () => (await loadCoverCard()).prepareYearbookCoverCard(cover, marks, locale),
+    // The share page speaks English too, so a translated cover's link is its own almanac page.
+    pageUrl: locale === 'en' ? yearbookCoverShareUrl(origin, cover) ?? almanacUrl('en') : almanacUrl(locale),
+    shareText: yearbookCoverShareText(cover, locale),
+    heading: W.shareTitle,
+    lede: W.shareLede,
+    placeholder: <AlmanacEmblemPrint class="yb-share__emblem" paces={paces} year={cover.score} marks={marks} size={140} />,
+  };
+  // The site's own share panel speaks English; a translated page draws the almanac's, in its language.
   return <div id="yb-share" class="yb-share" data-yearbook-share>
-    <StoryCardShare
-      cardKey={share ? yearbookCoverQuery(share) : `${cover.score.toFixed(1)}|${cover.paces.join(',')}|${cover.confidence}`}
-      prepare={async () => (await loadCoverCard()).prepareYearbookCoverCard(cover, marks)}
-      pageUrl={yearbookCoverShareUrl(origin, cover) ?? PAGE_URL}
-      shareText={yearbookCoverShareText(cover)}
-      heading={W.shareTitle}
-      lede={W.shareLede}
-      placeholder={<AlmanacEmblemPrint class="yb-share__emblem" paces={paces} year={cover.score} marks={marks} size={140} />}
-    />
+    {locale === 'en' ? <StoryCardShare {...panel} /> : <CoverShare {...panel} words={W.shareCard!} />}
   </div>;
 }
 
@@ -487,10 +515,11 @@ export function AlmanacBook({ edition, sky, dedication, onDedication, status, on
   offerWords?: CheckoutWords | null;
   bookRef?: Ref<HTMLElement>;
 }) {
+  const W = almanacWords(edition.locale);
   const paces = editionPaces(edition);
   const shownMonths = edition.months.filter((month) => month.open && month.spread && month.spread.days !== 'pending');
   const pendingMonth = edition.months.find((month) => month.open && month.spread?.days === 'pending') ?? null;
-  return <article class="yb-book" tabIndex={-1} ref={bookRef} aria-labelledby="yb-cover-title" data-yearbook-book data-unlocked={edition.unlocked ? '' : undefined}>
+  return <article class="yb-book" style={{ '--cover-hue': `var(--sign-${edition.signs.sun ?? 'cancer'})` }} tabIndex={-1} ref={bookRef} aria-labelledby="yb-cover-title" data-yearbook-book data-unlocked={edition.unlocked ? '' : undefined}>
     <CoverPlate edition={edition} paces={paces} dedication={dedication} marks={sky} />
     <nav class="yb-jump" aria-label={W.jumpLabel} data-yearbook-jump>
       <ul>
@@ -501,26 +530,26 @@ export function AlmanacBook({ edition, sky, dedication, onDedication, status, on
     </nav>
 
     <div class="yb-overview">
-      {edition.highlights.length > 0 && <div class="yb-overview__block">
+      {edition.highlights.length > 0 && <div class="yb-overview__block yb-overview__brief">
         <h3>{W.briefTitle}</h3>
         <ol class="yb-brief">{edition.highlights.map((item) => <li key={item.key}>
-          <PlanetGlyph body={item.body} size={16} class="yb-glyph" />
-          <span>{item.title}</span>
+          <PlanetGlyph body={item.body} size={18} class="yb-glyph" />
+          <span class="yb-brief__title">{item.title}</span>
           <span class="yb-brief__when">{item.when}</span>
         </li>)}</ol>
       </div>}
-      {edition.allYear.length > 0 && <div class="yb-overview__block">
+      {edition.allYear.length > 0 && <div class="yb-overview__block yb-overview__all">
         <h3>{W.allYearTitle}</h3>
-        <ul class="yb-allyear">{edition.allYear.map((item) => <li key={item.key}><PlanetGlyph body={item.body} size={16} class="yb-glyph" /> {item.line}</li>)}</ul>
+        <ul class="yb-allyear">{edition.allYear.map((item) => <li key={item.key}><PlanetGlyph body={item.body} size={18} class="yb-glyph" /> <span>{item.line}</span></li>)}</ul>
       </div>}
-      <div class="yb-overview__block">
+      <div class="yb-overview__block yb-overview__pace">
         <h3>{W.paceTitle}</h3>
         <p class="yb-month__lede">{edition.unlocked ? W.paceLede : W.paceLedeJanuary}</p>
-        <CadenceRibbon months={ribbonMonths(edition)} eclipses={sky.eclipses} loops={sky.loops} onPick={goToMonth} />
+        <CadenceRibbon months={ribbonMonths(edition, W)} eclipses={sky.eclipses} loops={sky.loops} onPick={goToMonth} words={W} />
       </div>
     </div>
 
-    {shownMonths.map((month) => <MonthSpreadView key={month.key} month={month} />)}
+    {shownMonths.map((month) => <MonthSpreadView key={month.key} month={month} words={W} />)}
 
     <p class="yb-filling" role="status">{edition.unlocked && pendingMonth ? W.fillingMonth(pendingMonth.name, shownMonths.length) : ''}</p>
 
@@ -533,7 +562,7 @@ export function AlmanacBook({ edition, sky, dedication, onDedication, status, on
       <details class="yb-tools__dedication" data-yearbook-dedication>
         <summary>{W.dedicationToggle}</summary>
         <div class="field">
-          <label class="field__label" for="yb-dedication">{W.dedicationLabel} <span class="field__optional">{t('en', 'optional')}</span></label>
+          <label class="field__label" for="yb-dedication">{W.dedicationLabel} <span class="field__optional">{t(almanacSiteLocale(W.locale), 'optional')}</span></label>
           <input id="yb-dedication" class="field__input" value={dedication} maxLength={60} autoComplete="off" placeholder={W.dedicationPlaceholder} onInput={(event) => onDedication(event.currentTarget.value)} />
           <p class="field__help">{W.dedicationHelp}</p>
         </div>
@@ -543,11 +572,20 @@ export function AlmanacBook({ edition, sky, dedication, onDedication, status, on
 
     <AlmanacShare edition={edition} paces={paces} marks={sky} origin={origin} />
 
-    {!edition.unlocked && <RestOfYear months={edition.months} offerWords={offerWords} />}
+    {!edition.unlocked && <RestOfYear months={edition.months} offerWords={offerWords} words={W} />}
+    <p class="yb-colophon" aria-hidden="true"><span>{W.runningHead}</span><span>{edition.unlocked ? W.fullLabel : W.januaryLabel}</span><span>zodiacs.org{almanacPath(edition.locale)}</span></p>
   </article>;
 }
 
-export default function Yearbook2027({ eclipses, ingresses, retrogrades, general }: Props) {
+export default function Yearbook2027({ locale = 'en', eclipses, ingresses, retrogrades, general }: Props) {
+  const W = almanacWords(locale);
+  /** The language the site's own tools speak here: the form, Your 2027 sky and the errors. */
+  const site = almanacSiteLocale(locale);
+  const pageUrl = almanacUrl(locale);
+  /** The checkout on this page: built in with the switch on, and only where it speaks the page's language (English). */
+  const CHECKOUT_ENABLED = CHECKOUT_BUILT && ALMANAC_OFFER_LOCALES.includes(locale);
+  /** The code panel on this page, by the same rule: its words (copy-codes.ts) are English too. */
+  const CODES_ENABLED = CODES_BUILT && ALMANAC_OFFER_LOCALES.includes(locale);
   const engine = useEngine();
   const { profile } = useProfile();
   const [mounted, setMounted] = useState(false);
@@ -581,6 +619,8 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   const [saveChoice, setSaveChoice] = useState(false);
   const [dedication, setDedication] = useState('');
   const [giftOpen, setGiftOpen] = useState(false);
+  const [selectedGift, setSelectedGift] = useState<string | null>(null);
+  const [storageFailed, setStorageFailed] = useState(false);
   const [giftTo, setGiftTo] = useState('');
   const [giftFrom, setGiftFrom] = useState('');
   const [giftNote, setGiftNote] = useState('');
@@ -603,8 +643,9 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   const bookRef = useRef<HTMLElement>(null);
   /** The hero's button, wired once: it reads this render's state through here. */
   const start = useRef<() => void>(() => {});
-  /** The checkout's words and views: only ever set in a build with checkout on, once they have arrived. */
-  const [C, setCheckoutWords] = useState<CheckoutWords | null>(() => arrivedCheckoutWords);
+  /** Only builds that accept codes load the panel. */
+  const [C, setCheckoutWords] = useState<PanelWords | null>(() => arrivedCheckoutWords);
+  const sales = CHECKOUT_ENABLED && C && 'offerPrice' in C ? C : null;
   const [V, setViews] = useState<OfferViews | null>(() => arrivedViews);
   // The shared sky's marks on the cover and the ribbon, from the page's own tables.
   const sky = useMemo(() => ({
@@ -615,7 +656,8 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   const chosen = charts.find((chart) => chart.id === selected) ?? explicitSelfChart(charts) ?? charts[0] ?? null;
   const unlocked = unlock !== null;
   // The card carries a real code only for a gift bought here; otherwise it is the sample. A gift opened here with its code is the recipient's, never to send on.
-  const giftCode = unlock?.kind === 'gift' && !unlock.redeemed ? unlock.code : null;
+  const gifts = useMemo(() => purchasedGiftCodes(unlock), [unlock]);
+  const giftCode = selectedGift && gifts.includes(selectedGift) ? selectedGift : gifts[0] ?? null;
   const giftUrl = giftCardUrl(giftCode);
 
   useEffect(() => {
@@ -625,7 +667,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     const redeemAsked = location.hash.toLowerCase() === '#redeem';
     // A code in the address (a scanned card, a sent gift, a reopen link) leaves it at once, whatever the build, with no notice; it opens the year only where codes can be used.
     const scanned = takeGiftHash(location, history);
-    if (!CHECKOUT_ENABLED) return;
+    if (!CODES_ENABLED) return;
     let live = true;
     const sessionId = new URLSearchParams(location.search).get('session_id');
     // From the first render on, an arriving code holds back the offer and its price.
@@ -653,6 +695,8 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     returnWait.current?.cancel();
   }, []);
 
+  useEffect(() => { if (entering) warmCoverFace(); }, [entering]);
+
   // The hero's button jumps to the chooser by itself; once the island runs, the same click opens the birth details too.
   useEffect(() => {
     const click = (event: MouseEvent) => {
@@ -675,7 +719,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
         }
       }
       title = document.title;
-      document.title = giftCard ? 'Zodiacs.org 2027 Almanac gift card' : 'Zodiacs.org 2027 Almanac';
+      document.title = giftCard ? W.printGiftTitle : W.printTitle;
     };
     const after = () => {
       for (const details of opened.splice(0)) details.open = false;
@@ -690,7 +734,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   }, []);
 
   const edition: AlmanacEdition | null = useMemo(() => (reading && composer.current
-    ? composer.current.composeAlmanac({ ...reading, days, unlocked })
+    ? composer.current.composeAlmanac({ ...reading, days, unlocked, locale })
     : null), [reading, days, unlocked]);
 
   // Only a page holding an almanac prints as the book (src/styles/yearbook.css); without one it prints as any page.
@@ -699,6 +743,16 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     document.documentElement.toggleAttribute('data-yearbook-print', hasBook);
     return () => document.documentElement.removeAttribute('data-yearbook-print');
   }, [hasBook]);
+
+  // A link opened in this same tab may change only the fragment, without remounting the island.
+  useEffect(() => {
+    function onHashChange() {
+      const scanned = takeGiftHash(location, history);
+      if (CODES_ENABLED && scanned && !unlock && !offerBusy && !retrySession) void openArrivingCode(scanned);
+    }
+    window.addEventListener('hashchange', onHashChange);
+    return () => window.removeEventListener('hashchange', onHashChange);
+  }, [unlock, offerBusy, retrySession, edition]);
 
   // Once the year is unlocked, the months after January are worked out one by one and added in order.
   useEffect(() => {
@@ -795,6 +849,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   }
 
   function submit(event: Event) {
+    warmCoverFace();
     event.preventDefault();
     if (busy) return;
     choose();
@@ -825,8 +880,8 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
       } else {
         const mod = await engine();
         const typed = { ...entry };
-        const { chart, date } = await calculateEntry(typed, mod, 'en');
-        if (chart.flags.includes('outside-reference-span')) throw new RangeError(t('en', 'birthDateRange'));
+        const { chart, date } = await calculateEntry(typed, mod, site);
+        if (chart.flags.includes('outside-reference-span')) throw new RangeError(t(site, 'birthDateRange'));
         natal = {
           bodies: chart.bodies.filter((b) => PLANETS.has(b.body)).map(({ body, lon }) => ({ body, lon })),
           asc: chart.input.timeKnown ? chart.angles?.asc ?? null : null,
@@ -845,7 +900,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
         setError(W.savedRemoved);
         return;
       }
-      const personal = moments.personalYear(found, natal, { eclipses, ingresses }, 'en');
+      const personal = moments.personalYear(found, natal, { eclipses, ingresses }, site);
       const score = compute.almanacYearScore(natal.utc, natal.timeKnown);
       birth.current = details;
       const january = await monthDays(FREE_MONTH, zone);
@@ -867,7 +922,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
         requestAnimationFrame(() => { if (run === generation.current) setBusy(false); });
       });
     } catch (cause) {
-      if (run === generation.current) setError(entryRefusalMessage(cause) ?? calculationError(cause, 'en', W.error));
+      if (run === generation.current) setError(entryRefusalMessage(cause) ?? calculationError(cause, site, W.error));
     } finally {
       if (run === generation.current && !shown) setBusy(false);
     }
@@ -877,19 +932,21 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     if (!edition?.complete) return;
     try {
       const [calendar, download] = await Promise.all([loadCalendar(), loadDownload()]);
-      const file = calendar.almanacCalendar(edition, { generatedAt: new Date(), pageUrl: PAGE_URL });
+      const file = calendar.almanacCalendar(edition, { generatedAt: new Date(), pageUrl });
       if (!file) return;
       download.downloadCalendarFile(file, calendar.almanacCalendarFilename(edition));
       setStatus(W.calendarDone);
     } catch (cause) {
-      setStatus(calculationError(cause, 'en', W.error));
+      setStatus(calculationError(cause, site, W.error));
     }
   }
 
   /** Keeps an unlock on this device and says how it came, which decides what the panel under the chooser leads with. */
   function keep(next: AlmanacUnlock, how: Exclude<UnlockArrival, null>) {
-    writeUnlock(deviceStorage(), next);
-    setUnlock(next);
+    const storage = deviceStorage();
+    const local = unlockForDevice(storage, next);
+    setStorageFailed(!writeUnlock(storage, local));
+    setUnlock(local);
     setArrival(how);
     setArriving(null);
     setRetryCode(null);
@@ -979,8 +1036,9 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   }
 
   async function buy(kind: 'self' | 'gift') {
-    if (offerBusy || !C) return;
+    if (!sales || offerBusy) return;
     setOfferBusy(kind);
+    setCodeStatus('');
     setOfferStatus('');
     try {
       if (kind === 'self') await keepForReturn();
@@ -988,7 +1046,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
       if (!client) { setOfferBusy(null); return; }
       await client.startPayment(kind);
     } catch {
-      setOfferStatus(C.buyError);
+      setOfferStatus(sales.buyError);
       setOfferBusy(null);
     }
   }
@@ -1031,10 +1089,10 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     }
   }
 
-  async function copyCode() {
+  async function copyCode(value: string) {
     if (!unlock || !C) return;
     try {
-      await navigator.clipboard.writeText(unlock.code);
+      await navigator.clipboard.writeText(value);
       setCodeStatus(C.copied);
     } catch {
       setCodeStatus(C.copyFailed);
@@ -1042,9 +1100,9 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   }
 
   /** Sends a bought gift: the phone's share sheet where there is one, else the link copied, with words that name no one and no price. */
-  async function sendGift() {
-    if (!giftCode || !C) return;
-    const url = giftCardUrl(giftCode);
+  async function sendGift(value: string) {
+    if (!gifts.includes(value) || !C) return;
+    const url = giftCardUrl(value);
     if (typeof navigator.share === 'function') {
       try {
         await navigator.share({ title: C.giftSendTitle, text: C.giftSendText, url });
@@ -1061,8 +1119,17 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
     }
   }
 
-  function toggleGift() {
-    const next = !giftOpen;
+  function toggleGift(value: string | null) {
+    const changed = value !== selectedGift;
+    if (changed) {
+      // Never put the previous recipient's message on a different card.
+      setGiftTo('');
+      setGiftFrom('');
+      setGiftNote('');
+      setGiftQr(null);
+      setSelectedGift(value);
+    }
+    const next = changed || !giftOpen;
     setGiftOpen(next);
     if (!next) return;
     requestAnimationFrame(() => {
@@ -1072,9 +1139,9 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   }
 
   function closeGift() {
+    const opener = document.querySelector<HTMLButtonElement>('[data-yearbook-gift-toggle][aria-expanded="true"]');
     setGiftOpen(false);
-    // Focus goes back to the button that opened the card, in whichever panel is showing.
-    requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('[data-yearbook-gift-toggle]')?.focus());
+    requestAnimationFrame(() => opener?.focus());
   }
 
   function printCard() {
@@ -1090,7 +1157,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   };
 
   // The gift card: the sample from the offer, or the real one once a gift is open here; drawn in one place at a time.
-  const giftSection = CHECKOUT_ENABLED && C && V ? <V.GiftCard
+  const giftSection = CODES_ENABLED && C && V ? <V.GiftCard
     C={C}
     open={giftOpen}
     code={giftCode}
@@ -1110,9 +1177,10 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
   /> : null;
 
   // The offer follows January only while the year is closed and no arriving code is being opened.
-  const offer = CHECKOUT_ENABLED && C && V && edition && !edition.unlocked && arriving === null
+  const canOffer = sales && arriving === null && !retrySession && offerBusy !== 'verify';
+  const offer = canOffer && V && edition && !edition.unlocked
     ? <V.AlmanacOffer
-      C={C}
+      C={sales}
       edition={edition}
       typed={opened.current !== null && 'typed' in opened.current}
       save={saveChoice}
@@ -1121,11 +1189,15 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
       status={offerStatus}
       giftOpen={giftOpen}
       onBuy={(kind) => { void buy(kind); }}
-      onGiftToggle={toggleGift}
+      onGiftToggle={() => toggleGift(null)}
     >{giftSection}</V.AlmanacOffer>
     : null;
+  const recipient = unlock?.kind === 'gift' && unlock.redeemed;
+  const directGift = canOffer && !recipient && V && (unlocked || (!edition && !codeOpen))
+    ? <V.DirectGift C={sales} unlocked={unlocked} busy={offerBusy !== null} onBuy={buy} />
+    : null;
   // A code arriving in a link greets the reader in the chooser, by its kind, until a chart is open.
-  const welcome = CHECKOUT_ENABLED && C && V && arrival === 'code' && unlock && !edition ? (unlock.kind === 'gift' ? C.giftOpenTitle : C.codeOpenTitle) : null;
+  const welcome = CODES_ENABLED && C && V && arrival === 'code' && unlock && !edition ? (unlock.kind === 'gift' ? C.giftOpenTitle : C.codeOpenTitle) : null;
 
   return <div class="yb">
     <form class="yb-chooser" onSubmit={submit} aria-busy={busy} data-yearbook-chooser>
@@ -1137,7 +1209,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
           {charts.length > 1 && <select id="yb-chart" class="field__input yb-chooser__select" aria-label={W.chooserSaved} value={chosen?.id ?? ''} onChange={(event) => { choose(); clear(); setSelected(event.currentTarget.value); }}>
             {charts.map((chart) => <option key={chart.id} value={chart.id}>{chart.name}</option>)}
           </select>}
-          <button class="btn btn--primary" disabled={busy} data-yearbook-open><OpenLabel busy={busy} unlocked={unlocked} /><span class="orb" aria-hidden="true">↗</span></button>
+          <button class="btn btn--primary" disabled={busy} data-yearbook-open><OpenLabel busy={busy} unlocked={unlocked} words={W} /><span class="orb" aria-hidden="true">↗</span></button>
           {busy && <button class="btn btn--ghost" type="button" onClick={clear}>{W.cancel}</button>}
         </div>
       </> : !entering ? <>
@@ -1146,20 +1218,23 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
           <button class="btn btn--primary" type="button" onClick={() => { choose(); setEntering(true); }} data-yearbook-enter><span>{W.enterButton}</span><span class="orb" aria-hidden="true">↗</span></button>
         </div>
       </> : <>
-        <SharingBirthForm locale="en" entry={entry} warm={engine} onChange={(patch) => { choose(); clear(); setEntry((current) => ({ ...current, ...patch })); }} />
+        <SharingBirthForm locale={site} entry={entry} warm={engine} onChange={(patch) => { choose(); clear(); setEntry((current) => ({ ...current, ...patch })); }} />
         <div class="yb-chooser__actions">
-          <button class="btn btn--primary" disabled={busy} data-yearbook-open><OpenLabel busy={busy} unlocked={unlocked} /><span class="orb" aria-hidden="true">↗</span></button>
+          <button class="btn btn--primary" disabled={busy} data-yearbook-open><OpenLabel busy={busy} unlocked={unlocked} words={W} /><span class="orb" aria-hidden="true">↗</span></button>
           {busy && <button class="btn btn--ghost" type="button" onClick={clear}>{W.cancel}</button>}
           {charts.length > 0 && !busy && <button class="btn btn--ghost" type="button" onClick={() => { choose(); clear(); setEntering(false); }}>{W.useSaved}</button>}
         </div>
-        {charts.length === 0 && <p class="sharing-note">{W.saveHint} <a href={localizePath('en', '/birth-chart/')}>{W.saveChart} →</a></p>}
+        {charts.length === 0 && <p class="sharing-note">{W.saveHint} <a href={localizePath(site, '/birth-chart/')}>{W.saveChart} →</a></p>}
       </>}
       <p class="sharing-note yb-chooser__privacy">{W.privacy}</p>
       {error && <p class="field__error" role="alert" lang={birthDateRefusalLang(error)}>{error}</p>}
-      <CalculationReload error={error} locale="en" />
+      <CalculationReload error={error} locale={site} />
     </form>
 
-    {CHECKOUT_ENABLED && <section class="yb-unlock" ref={stripRef} aria-label={C ? (unlocked ? C.unlockedTitle : C.codeLabel) : undefined} data-yearbook-unlock data-ready={C ? '' : undefined}>
+    {CODES_ENABLED && <section class="yb-unlock" ref={stripRef}
+      data-giving={CHECKOUT_ENABLED && !recipient && !edition && !codeOpen && arrival === null ? '' : undefined}
+      aria-label={C ? (unlocked ? C.unlockedTitle : C.codeLabel) : undefined}
+      data-yearbook-unlock data-ready={C ? '' : undefined}>
       {C && V && <div class="yb-unlock__cell">
         {unlock
           ? <V.UnlockPanel
@@ -1169,14 +1244,17 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
             greeted={welcome !== null}
             expanded={keptOpen}
             onExpand={() => setKeptOpen(true)}
-            onCopy={() => { void copyCode(); }}
-            onSend={() => { void sendGift(); }}
+            onCopy={copyCode}
+            onSend={sendGift}
             onCard={toggleGift}
-            cardOpen={giftOpen}
+            openCard={giftOpen ? giftCode : null}
+            giftOffer={directGift}
           />
           : <V.CodeBox C={C} open={codeOpen} code={code} busy={offerBusy !== null} onOpen={() => setCodeOpen(true)} onCode={setCode} onSubmit={redeem} />}
       </div>}
-      <p class="yb-unlock__status" role="status">{codeStatus}</p>
+      {!unlock && directGift}
+      {C && storageFailed && <p class="yb-unlock__status" role="alert">{C.storageFailed}</p>}
+      <p class="yb-unlock__status" role="status">{codeStatus || (!offer && offerStatus)}</p>
       {C && retrySession && <button type="button" class="btn btn--ghost yb-unlock__retry" disabled={offerBusy !== null} onClick={() => { void confirmSession(retrySession); }} data-yearbook-verify-retry><span>{C.verifyRetry}</span></button>}
       {C && retryCode && <button type="button" class="btn btn--ghost yb-unlock__retry" disabled={offerBusy !== null} onClick={() => { void openArrivingCode(retryCode); }} data-yearbook-code-retry><span>{C.verifyRetry}</span></button>}
       {unlocked && giftCode && giftSection}
@@ -1193,7 +1271,7 @@ export default function Yearbook2027({ eclipses, ingresses, retrogrades, general
       onPrint={() => { printAlmanac(edition, window); }}
       origin={location.origin}
       offer={offer}
-      offerWords={C}
+      offerWords={sales}
       bookRef={bookRef}
     />}
   </div>;

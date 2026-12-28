@@ -10,8 +10,8 @@ const accountSyncV2Enabled = isAccountSyncV2Enabled({
 });
 const weeklyDigestEnabled = weeklyDigestSignupEnabled();
 const webPushEnabled = import.meta.env.PUBLIC_WEB_PUSH_ENABLED === '1';
-const updated = '10 dicembre 2026';
-const modifiedAt = '2026-12-10T00:00:00.000Z';
+const updated = '22 dicembre 2026';
+const modifiedAt = '2026-12-22T00:00:00.000Z';
 
 const jsonLd = [
   {
@@ -77,7 +77,7 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
       {accountSyncV2Enabled ? (
         <p>
           Le pagine del calcolatore del tema natale e del calcolatore di
-          compatibilità non caricano alcuno script di analisi e non inviano ad
+          compatibilità non caricano alcuno script di analisi di terze parti e non inviano ad
           altri servizi nulla di ciò che digiti, tranne un indirizzo email se scegli di iscriverti. Altre pagine, come la pagina
           sul <a href="/it/methodology/">metodo di calcolo</a>, caricano
           Plausible, il servizio di analisi del sito, descritto in «Hosting,
@@ -411,6 +411,13 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
         identificativo limitato a questo sito, a questo dispositivo e a questo
         giorno. L’IP e lo user agent originali non vengono conservati; il sale
         usato per quell’identificativo ruota e viene eliminato ogni 24 ore.
+        Per ogni visualizzazione di pagina e per ogni evento, Plausible conserva
+        la pagina interessata, la data e l’ora, una posizione approssimativa
+        ricavata dall’indirizzo IP (Paese, regione e città), il tipo di
+        dispositivo, il sistema operativo e il browser, con le relative
+        versioni. Registra anche fino a che punto scorri la pagina e quanto
+        tempo ci passi. Raggruppa le pagine di una stessa visita e conserva
+        questi dati finché usiamo il servizio.
         Plausible non riceve dati di nascita, indirizzi pubblici,
         identificativi del tema, identificativi dell’account collegato né
         l’elenco esatto dei segni detenuti. Non riceve nemmeno un
@@ -418,7 +425,7 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
         Gli eventi di Aura contengono solo categorie ammesse, come un esito e
         una fascia approssimativa del numero di segni detenuti; allo stesso
         modo, gli altri eventi registrano «è stato salvato un tema», mai di
-        chi.{accountSyncV2Enabled ? ' Nessuno script di analisi viene eseguito sulla tua pagina del profilo, sulla pagina di accesso né su alcuna pagina che può mostrare un tema salvato nel tuo browser o sincronizzato con il tuo account, come la home page, il tema natale o i transiti.' : ''}
+        chi.{accountSyncV2Enabled ? ' Nessuno script di analisi di terze parti viene eseguito sulla tua pagina del profilo, sulla pagina di accesso né su alcuna pagina che può mostrare un tema salvato nel tuo browser o sincronizzato con il tuo account, come la home page, il tema natale o i transiti.' : ''}
       </p>
       {webAnalyticsEnabled && (
         <p>
@@ -430,6 +437,10 @@ const webAnalyticsEnabled = vercelWebAnalyticsFlag(import.meta.env);
           nell’arco di uno stesso giorno tramite un hash derivato dalla
           richiesta, che viene scartato dopo quel giorno, e non riceve nessuno
           dei dati sugli eventi descritti sopra.
+          Per ogni visualizzazione può conservare anche la data e l’ora, una
+          posizione approssimativa (Paese, regione e città), il tipo di
+          dispositivo, il sistema operativo e il browser, con le relative
+          versioni.
         </p>
       )}
 

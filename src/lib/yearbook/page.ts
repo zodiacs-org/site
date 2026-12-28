@@ -8,10 +8,16 @@
  * the January edition, complete on its own: no price, no payment, no offer
  * in its structured data and nothing framed as locked, in what a visitor or a
  * search engine reads (docs/positioning/site.md). On, it offers the full year.
+ *
+ * The switch is read for the English page alone. The checkout's words exist
+ * in English only (./copy-checkout.ts), so every other language's page is the
+ * January edition in either build: almanacPage(checkout, locale) leaves the
+ * switch out for them, and no price, offer or locked month can reach a
+ * translated page, its structured data or its calendar file.
  */
 import { CONTACT_CONFIDENCE_FAQ } from '../reading-confidence-note';
-import { ALMANAC_PATH, FREE_MONTH } from './edition';
-import { ALMANAC_WORDS as W } from './copy';
+import { ALMANAC_OFFER_LOCALES, ALMANAC_LANGUAGE_TAGS, almanacUrl, FREE_MONTH, type AlmanacLocale } from './edition';
+import { almanacWords, ALMANAC_WORDS } from './copy';
 // Build time only: the page and the assistant's site guide run this, never the browser.
 import { CHECKOUT_WORDS as C } from './copy-checkout';
 
@@ -36,14 +42,24 @@ export interface AlmanacPage {
   jsonLd: Record<string, unknown>[];
 }
 
-export function almanacPage(checkout: boolean): AlmanacPage {
+/** Whether a page offers the full year: only in a language the checkout speaks (English), and only in a build with the switch on. */
+export function almanacCheckout(checkout: boolean, locale: AlmanacLocale = 'en'): boolean {
+  return checkout && ALMANAC_OFFER_LOCALES.includes(locale);
+}
+
+export function almanacPage(switchOn: boolean, locale: AlmanacLocale = 'en'): AlmanacPage {
+  const checkout = almanacCheckout(switchOn, locale);
+  const W = almanacWords(locale);
   const description = checkout ? C.pageDescription : W.pageDescription;
-  const faq = [...(checkout ? C.faq : W.faq), CONTACT_CONFIDENCE_FAQ];
+  // English keeps the site's own question about the label; every other language asks it in its own words.
+  const confidenceFaq = locale === 'en' ? CONTACT_CONFIDENCE_FAQ : { q: W.confidenceQuestion, a: W.confidenceNote };
+  const faq = [...(checkout ? C.faq : W.faq), confidenceFaq];
   const application = {
     '@type': 'WebApplication',
     name: W.heroTitle,
-    url: `https://zodiacs.org${ALMANAC_PATH}`,
+    url: almanacUrl(locale),
     description,
+    ...(locale === 'en' ? {} : { inLanguage: ALMANAC_LANGUAGE_TAGS[locale] }),
     applicationCategory: 'LifestyleApplication',
     operatingSystem: 'Web',
     ...(checkout
@@ -74,5 +90,5 @@ export function almanacPage(checkout: boolean): AlmanacPage {
 
 /** The short section on /year-score/ that links to the almanac: "The 2027 almanac" and then its text. */
 export function almanacYearScoreSection(checkout: boolean): { title: string; text: string } {
-  return checkout ? C.yearScoreSection : W.yearScoreSection;
+  return checkout ? C.yearScoreSection : ALMANAC_WORDS.yearScoreSection;
 }

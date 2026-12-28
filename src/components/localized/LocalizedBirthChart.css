@@ -58,7 +58,11 @@ html[data-chart-share-receiver] .calc > .shell { max-width: 640px; }
   font-variant-numeric: oldstyle-figures;
   text-wrap: balance;
 }
-.bc-lede { margin: 14px 0 0; max-width: 64ch; color: var(--text-2); font-size: var(--text-lg); line-height: 1.5; text-wrap: pretty; }
+/* The measure is 64ch of the web face, in em: ch follows the face on screen,
+   so the fallback's narrower ch re-wrapped the line when the face arrived.
+   A page that keeps the local faces (Russian) never swaps, and keeps its ch. */
+.bc-lede { margin: 14px 0 0; max-width: 42.624em; color: var(--text-2); font-size: var(--text-lg); line-height: 1.5; text-wrap: pretty; }
+:root[data-local-typography] .bc-lede { max-width: 64ch; }
 
 /* The calculator's form, as the mockup's single-column panel. The island
    keeps its own markup and hooks; this route only arranges and dresses it. */

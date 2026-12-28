@@ -29,6 +29,22 @@ describe('the hosted MCP review server', () => {
     expect(reviewTarget(['--candidate'])).toEqual({ port: 4521, candidate: true, path: '/mcp/de440' });
   });
 
+  it.each([false, true])('serves the matching card and preserves client queries (candidate %s)', async (candidate) => {
+    const { server, host } = await serveHostedMcp({ port: 0, candidate, shell: {} });
+    servers.push(server);
+    const endpoint = candidate ? '/mcp/de440' : '/mcp';
+    const url = `http://${host}${endpoint}/server-card`;
+    for (const suffix of ['', '/']) {
+      const response = await fetch(url + suffix);
+      expect(response.status).toBe(200);
+      expect(response.headers.get('content-type')).toBe('application/mcp-server-card+json');
+      expect(await response.json()).toMatchObject({
+        name: 'org.zodiacs/astrology', remotes: [{ url: `https://zodiacs.org${endpoint}` }],
+      });
+    }
+    for (const suffix of ['?x=1', '/?__zodiacs_ai=1']) expect((await fetch(url + suffix)).status).toBe(400);
+  }, 60_000);
+
   it('passes on only the switches the shell sets to exactly 1', () => {
     expect(reviewEnv({ ZODIACS_TAROT_ENABLED: '1', ZODIACS_COVERAGE_ENABLED: 'true', ZODIACS_ACCOUNTS_ENABLED: '1' })).toEqual({ ZODIACS_MCP_ENABLED: '1', ZODIACS_OCCASIONS_ENABLED: '1', ZODIACS_TAROT_ENABLED: '1' });
     // The website's tarot page switch, so the review server can show the page link.

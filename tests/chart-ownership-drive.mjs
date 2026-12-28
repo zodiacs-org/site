@@ -169,7 +169,8 @@ async function gate(subject, pattern) {
 }
 async function hydrated(subject, url = link()) {
   await subject.page.goto(url, { waitUntil: 'domcontentloaded' });
-  await subject.page.locator('astro-island[component-url*="ChartCalculator"]:not([ssr])').waitFor();
+  // Attached, not visible: a saved chart's page holds the form back until the chart is there.
+  await subject.page.locator('astro-island[component-url*="ChartCalculator"]:not([ssr])').waitFor({ state: 'attached' });
 }
 async function settled(subject) {
   await subject.page.waitForFunction(() => document.querySelector('.calc__form')?.getAttribute('aria-busy') === 'false');

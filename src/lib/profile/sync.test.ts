@@ -5,6 +5,7 @@ const auth = vi.hoisted(() => ({
   getSession: vi.fn(),
   signOut: vi.fn(),
   onAuthStateChange: vi.fn(),
+  stopAutoRefresh: vi.fn(async () => {}),
 }));
 const fake = vi.hoisted(() => ({ client: null as unknown }));
 const device = vi.hoisted(() => ({
@@ -32,6 +33,7 @@ import {
   CHART_UPLOAD_PAUSED,
   accountChartIdsFromLastRead,
   chartFoundInAccount,
+  forgetLocalSyncSession,
   getChartSaveStatus,
   getSyncSession,
   onSyncAuthChange,
@@ -242,5 +244,74 @@ describe('profile sync auth outcomes', () => {
     expect(chartFoundInAccount(kept)).toBe(false);
     expect(accountChartIdsFromLastRead()).toEqual([]);
     stop();
+  });
+});
+
+describe('a local sign-out the server did not confirm', () => {
+  const SESSION = 'sb-syntheticref000000-auth-token';
+  const kept = '11111111-1111-4111-8111-111111111111';
+
+  function browserStorage(seed: Record<string, string>, removeItem?: (key: string) => void) {
+    const map = new Map(Object.entries(seed));
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => map.get(key) ?? null,
+      removeItem: removeItem ?? ((key: string) => { map.delete(key); }),
+    });
+    return map;
+  }
+
+  beforeEach(() => {
+    fake.client = null;
+    auth.stopAutoRefresh.mockClear();
+    vi.stubEnv('PUBLIC_SUPABASE_URL', 'https://syntheticref000000.supabase.co');
+  });
+
+  afterEach(() => {
+    vi.unstubAllEnvs();
+    vi.unstubAllGlobals();
+  });
+
+  it('removes the stored session from this browser and forgets the chart ids found in the account', async () => {
+    const db = fakeSupabase({
+      profiles: [],
+      charts: [{ id: kept, payload: savedChart(kept, '2026-10-01T00:00:00Z'), updated_at: '2026-10-01T00:00:00Z' }],
+      chart_deletions: [],
+    });
+    const offline = new Error('Failed to fetch');
+    const client = db.client as { auth: Record<string, unknown> };
+    fake.client = { ...client, auth: { ...client.auth, signOut: async () => ({ error: offline }), stopAutoRefresh: auth.stopAutoRefresh } };
+    const stored = browserStorage({
+      [SESSION]: '{"refresh_token":"synthetic"}',
+      [`${SESSION}-code-verifier`]: 'synthetic',
+      [`${SESSION}-user`]: '{}',
+      'sb-otherprojectref0000-auth-token': '{"refresh_token":"other"}',
+      'zodiacs.profile.v1': '{}',
+    });
+    await expect(syncNow()).resolves.toBe(true);
+    expect(chartFoundInAccount(kept)).toBe(true);
+
+    await expect(signOutOfSyncLocal()).rejects.toBe(offline);
+    expect(stored.has(SESSION)).toBe(true);
+
+    expect(forgetLocalSyncSession()).toBe(true);
+    expect([...stored.keys()].sort()).toEqual(['sb-otherprojectref0000-auth-token', 'zodiacs.profile.v1']);
+    expect(auth.stopAutoRefresh).toHaveBeenCalledTimes(1);
+    expect(chartFoundInAccount(kept)).toBe(false);
+    expect(accountChartIdsFromLastRead()).toEqual([]);
+  });
+
+  it('reports a session it could not remove, and a stopped refresh does not hold it up', async () => {
+    auth.stopAutoRefresh.mockRejectedValueOnce(new Error('refresh timer already stopped'));
+    const stored = browserStorage({ [SESSION]: '{"refresh_token":"synthetic"}' }, () => { throw new Error('denied'); });
+    expect(forgetLocalSyncSession()).toBe(false);
+
+    vi.stubEnv('PUBLIC_SUPABASE_URL', '');
+    expect(forgetLocalSyncSession()).toBe(false);
+    expect([...stored.keys()]).toEqual([SESSION]);
+
+    vi.stubEnv('PUBLIC_SUPABASE_URL', 'https://syntheticref000000.supabase.co');
+    vi.stubGlobal('localStorage', { getItem: (key: string) => stored.get(key) ?? null, removeItem: (key: string) => { stored.delete(key); } });
+    expect(forgetLocalSyncSession()).toBe(true);
+    expect(stored.size).toBe(0);
   });
 });

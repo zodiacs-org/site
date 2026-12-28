@@ -4,7 +4,10 @@
  * validator with replay, the independent copy verifier, the assistant window
  * around each date, and, on the dated readings (today, tomorrow, love,
  * career), publishable status, the word floor without filler, no dash, and
- * each house theme named at most once from HOUSE_THEME_ONCE_FROM on.
+ * each house theme named at most once from HOUSE_THEME_ONCE_FROM on. No today
+ * reading dated NEW_DAILY_LINES_FROM or later may be the day before's, nor open
+ * with its first sentence, and no tomorrow, love or career reading dated
+ * MOON_LED_LINES_FROM or later; the count of such repeats is printed for all four.
  *
  * Not a CI gate: it is the proof for a renderer change and the tool for the
  * next clash. It never writes the committed program or window. Each dated
@@ -48,6 +51,10 @@ const DASH = /[\u2013\u2014]/u;
 const ALTERNATE_FRAME = /^First, |; preparing ahead keeps the decision|\. As part of that preparation, /u;
 /** The renderer's gate, when it has one; without one every dated reading is held to it. */
 const GATE = (renderer as { HOUSE_THEME_ONCE_FROM?: string }).HOUSE_THEME_ONCE_FROM ?? null;
+/** From these reading dates on a dated reading must be new; without one in the renderer, repeats are only counted. */
+const NEW_LINES = (renderer as { NEW_DAILY_LINES_FROM?: string }).NEW_DAILY_LINES_FROM ?? null;
+const MOON_LED_LINES = (renderer as { MOON_LED_LINES_FROM?: string }).MOON_LED_LINES_FROM ?? null;
+const newFrom = (surface: (typeof DATED_SURFACES)[number]) => (surface === 'today' ? NEW_LINES : MOON_LED_LINES);
 
 function option(name: string): string | undefined {
   const index = process.argv.indexOf(name);
@@ -106,6 +113,8 @@ async function editionInput(anchorDate: string): Promise<BuildHoroscopeProgramIn
 
 const failures: Array<{ date: string; rule: string; detail: string }> = [];
 const fail = (date: string, rule: string, detail: string) => failures.push({ date, rule, detail });
+/** A reading's first sentence, without the day word or the alternate frame's "First, ". */
+const openingLine = (text: string): string => text.split(/(?<=[.!?])\s+/u)[0].replace(/^(?:Today|First), /u, '');
 
 // The cached input must be the one the committed program is built from.
 {
@@ -125,6 +134,7 @@ let repeatedTheme = 0;
 let repeatedBeforeGate = 0;
 let alternateFrames = 0;
 let datedReadings = 0;
+const repeats = new Map(DATED_SURFACES.map((surface) => [surface, { whole: 0, opening: 0 }]));
 
 for (const date of [addDays(from, -1), ...anchors, addDays(through, 1)]) {
   const input = await editionInput(date);
@@ -138,7 +148,9 @@ for (const date of [addDays(from, -1), ...anchors, addDays(through, 1)]) {
   for (const violation of verifyHoroscopeProgramCopy(program)) {
     fail(date, `verifier:${violation.ruleId}`, `${violation.path}: ${violation.message}`);
   }
+  const dayBefore = programs.get(addDays(date, -1))!;
   for (const entry of program.signs) {
+    const before = dayBefore.signs.find(({ sign }) => sign === entry.sign)!.readings;
     for (const [surface, reading] of Object.entries(entry.readings) as Array<[HoroscopeSurface, typeof entry.readings.today]>) {
       if (reading.status === 'publishable') {
         minimumWords.set(surface, Math.min(minimumWords.get(surface) ?? Infinity, reading.wordCount));
@@ -153,6 +165,16 @@ for (const date of [addDays(from, -1), ...anchors, addDays(through, 1)]) {
         fail(date, 'range:WORDS', `${path} has ${reading.wordCount} words`);
       }
       if (PADDING.test(reading.text)) fail(date, 'range:PADDING', `${path} carries a filler sentence`);
+      const since = newFrom(surface);
+      const mustBeNew = since !== null && reading.period.from >= since;
+      if (reading.text === before[surface].text) {
+        repeats.get(surface)!.whole += 1;
+        if (mustBeNew) fail(date, 'range:SAME-READING', `${path} is the day before's`);
+      }
+      if (openingLine(reading.text) === openingLine(before[surface].text)) {
+        repeats.get(surface)!.opening += 1;
+        if (mustBeNew) fail(date, 'range:SAME-OPENING', `${path} opens as the day before did: ${openingLine(reading.text)}`);
+      }
       if (DASH.test(reading.text)) fail(date, 'range:DASH', `${path} has an em or en dash`);
       for (const { text } of reading.passages) {
         if (/^[a-z]|[.!?]\s+[a-z]/u.test(text)) fail(date, 'range:CAPITAL', `${path} has a sentence that starts in lower case`);
@@ -209,9 +231,12 @@ console.log(`\nverify-horoscope-range: ${from} to ${through}, ${anchors.length} 
 console.log(`  house-theme gate: ${GATE ?? 'none in this renderer (every dated reading checked)'}`);
 console.log(`  readings naming a house theme twice: ${repeatedTheme}${GATE ? ` (before the gate, not counted: ${repeatedBeforeGate})` : ''}`);
 console.log(`  alternate-frame today/tomorrow readings: ${alternateFrames}`);
+console.log(`  a new reading every day, by its own date: ${DATED_SURFACES.map((surface) => `${surface} ${newFrom(surface) ? `from ${newFrom(surface)}` : 'only counted'}`).join(', ')}`);
+console.log(`  same reading as the day before, of ${anchors.length * 12} each: ${[...repeats].map(([surface, count]) => `${surface} ${count.whole}`).join(', ')}`);
+console.log(`  same first sentence as the day before: ${[...repeats].map(([surface, count]) => `${surface} ${count.opening}`).join(', ')}`);
 console.log(`  minimum words: ${[...minimumWords].map(([surface, count]) => `${surface} ${count}`).join(', ')}`);
 if (!failures.length) {
-  console.log('  OK: no validator, verifier, window, word-floor, filler, dash, sentence-case, follow-up-verb or repeated-theme failure');
+  console.log('  OK: no validator, verifier, window, word-floor, filler, dash, sentence-case, follow-up-verb, repeated-theme or day-before failure');
   process.exit(0);
 }
 const dateList = (dates: string[]) => (dates.length > 12 ? `${dates.slice(0, 12).join(', ')}, ...` : dates.join(', '));

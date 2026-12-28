@@ -25,6 +25,7 @@ import DailyWheelLegend from '../DailyWheelLegend.astro';
 import DailyLocaleReading from '../DailyLocaleReading.astro';
 import { horoscopeModule } from '../../lib/locale-expansion/horoscope/modules';
 import { SUN_SIGN_READING_CONFIDENCE } from '../../lib/locale-expansion/confidence';
+import { editionMoonPhase } from '../../lib/edition-moon';
 import EvidenceDisclosure from '../EvidenceDisclosure.astro';
 import GuideQuickPrompts from '../GuideQuickPrompts.astro';
 import SignIcon from '../SignIcon.astro';
@@ -105,7 +106,7 @@ const moon = bodyOf('Moon');
 const sunSign = signBySlug(sun.sign);
 const moonSign = signBySlug(moon.sign);
 const illumination = Math.round(daily.moon.illumination * 100);
-const phase = moonPhaseLabel(locale, daily.moon.phase);
+const phase = moonPhaseLabel(locale, editionMoonPhase(daily));
 const moonAge = moonAgeDays(daily, skyData.moons);
 const rows = planetRows(daily);
 
@@ -132,7 +133,7 @@ const moonNote = moonAge !== null ? c.moonNote(number(moonAge), moonAge === 1, m
 
 // The lunar cycle, drawn as the Moon looks: lit on the right while waxing.
 const cycle = moonCycle(daily, skyData.moons, catalogs);
-const waxing = /waxing|first quarter/iu.test(daily.moon.phase);
+const waxing = /waxing|first quarter/iu.test(editionMoonPhase(daily));
 function moonPath(fraction: number, growing: boolean, r = 20): string {
   if (fraction >= 0.985) return 'full';
   if (fraction <= 0.015) return '';

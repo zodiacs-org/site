@@ -49,13 +49,13 @@ describe('localized discovery surfaces', () => {
   });
 
   it('labels the localized Today card for its sign edition, not saved-chart personalization', () => {
-    for (const locale of ['es', 'pt']) {
+    for (const locale of ['es', 'pt', 'fr', 'it']) {
       const page = read(`src/pages/${locale}/tools/index.astro`);
       const today = page.split('\n').find((line) => line.includes("href: '/today/'"));
       expect(today).toBeTruthy();
       expect(today).not.toContain('englishOnly: true');
-      expect(today).not.toMatch(/ingl[eê]s/u);
-      expect(today).toMatch(/doce signos solares|doze signos solares/u);
+      expect(today).not.toMatch(/ingl[eéê]s|anglais/u);
+      expect(today).toMatch(/doce signos solares|doze signos solares|douze signes solaires|dodici segni solari/u);
     }
   });
 

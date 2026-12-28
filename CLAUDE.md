@@ -107,6 +107,16 @@ The navigation regions on it, `public/thesis/index.html`, and
 by `node scripts/sync-wing-navigation.mjs` (predev/prebuild); edit the shared
 navigation source and run the synchronizer, leaving the rest hand-authored.
 
+- `public/assets/data/zodiac-cup.v1.json` ← `node scripts/update-zodiac-cup.mjs`
+  (the Zodiac Cup's daily points; `--check` verifies that every point follows
+  from the prices beside it). Daily Sky adds each finished UTC day inside its
+  own publication and Registry Market Snapshot catches up a miss, both best
+  effort. Points are only ever added: a scored day and a crowned month never
+  change. The `crowd` line (wallets and token supply, read once a day from
+  Jupiter) is shown and never scored, and is replaced whole. The rules live in `scripts/zodiac-cup-lib.mjs`, which the
+  Astrofolio page imports too. The one value a person sets is
+  `firstOfficialMonth`; months before it are shown as worked out from the
+  price record.
 - `public/developers/engine/reference/` ← `node scripts/build-engine-reference.mjs`
   (declarations of the digest-pinned archive the site vendors; `--check` verifies reproducibility;
   never edits the historical `public/sdk/engine/` reference). It retains the
@@ -257,7 +267,8 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   ← `node scripts/build-page-art.mjs --masters <dir>` (five photographs that
   took the place of five of the retired brass paintings, owner-approved
   2026-11-29, each in the same frame at the same size: the Sun over the Earth
-  behind the heading on /today/, a star over the sea behind /rising-sign/'s next-step
+  behind the heading on the translated /today/ pages (the English page opens with
+  the Moon), a star over the sea behind /rising-sign/'s next-step
   card, the half-lit Moon in /birth-chart/'s "No birth time?" section and on
   /rising-sign/'s moon sign card, the armillary sphere on the /tools/ help
   card, twelve candles on the birthday pages' chart form; the localized pages
@@ -270,6 +281,15 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   (`src/components/ElementMark.astro`) where the four element medallions
   stood. libvips output, so not in
   the drift job)
+- `public/assets/moon/face.webp` and `face-1280.webp` ← `node
+  scripts/build-moon-face.mjs --masters <dir>` (the face of the Moon that
+  /today/ lights for each day, `src/lib/today/moon-face.js`: brightness and
+  slopes as three grey squares, made from two of the site's own photographs,
+  `full-moon` and `moon-phases`. `<dir>` holds their full-size originals from
+  the storage branch `claude/art-masters-20261128`. The 1280px one is for the
+  large Moon on a sharp wide screen, the 640px one for every other. libvips
+  output, so not in the drift job; `src/lib/today/moon-face.test.ts` checks
+  that both are the same Moon)
 - `public/assets/birthday/eb-garamond-birthday-date-400-italic.woff2` ← `node
   scripts/build-birthday-date-font.mjs` (the birthday title's date face: the
   EB Garamond italic in `public/fonts/` cut by `pyftsubset` to the code points
@@ -424,8 +444,16 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   day's program; `verify-horoscope-window.ts --replay` checks it). It holds the
   editions for the day before, the day of and the day after the committed daily
   date; `api/_ai/handler.ts` reads it when a horoscope is asked for. Dated
-  readings from 2026-12-10 name each house theme once (`HOUSE_THEME_ONCE_FROM`);
-  earlier editions keep their words. `npx vite-node --script
+  readings from 2026-12-10 name each house theme once (`HOUSE_THEME_ONCE_FROM`),
+  and today readings from 2026-12-26 turn their lines with the Moon's place in
+  its sign, so none repeats the day before's (`NEW_DAILY_LINES_FROM`). Tomorrow,
+  love and career readings dated 2027-01-01 or later do the same, and the Moon
+  leads the first paragraph of love and career (`MOON_LED_LINES_FROM`). From the
+  same date a today reading opens with the day's biggest sky event, exact that day
+  or the next, in one plain sentence to the reader (`SKY_FIRST_FROM`; every opening
+  line is in `src/lib/sky-lead.ts`), and the edition names the Moon's phase by the
+  site's own rule (`src/lib/edition-moon.ts`), while `daily.json` keeps the engine's
+  name. Earlier editions keep their words. `npx vite-node --script
   scripts/verify-horoscope-range.ts -- --from <date> --through <date>` replays
   and checks any span of editions.
 - `api/_ai/runtime.mjs`, `plugins/zodiacs-developer/mcp/server.mjs` and the
@@ -519,7 +547,16 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `npx vite-node --script scripts/build-og-art-card-copy.ts --check`.
 - `public/assets/og/v10/` holds 120 sign and horoscope cards and 78 archived
   pair cards. Run `npm run data:og -- --only-v10-art-cards` for the sign and
-  horoscope cards. Keep the earlier pair images for shared links.
+  horoscope cards. Keep the earlier pair images for shared links. The twelve
+  `-2027.jpg` cards there are replaced ones (`REPLACED_YEAR_ART_CARDS`): no
+  run draws them again.
+- `public/assets/og/v12/horoscope/{sign}-2027.jpg` holds the twelve 2027
+  horoscope cards, each naming its sign's biggest moment of the year. The page
+  opens on the same words (`src/components/HoroscopeYearMoment.astro`). Run
+  `npm run data:og -- --only-year-moment-cards`, then `npm run
+  data:og:verify`. The rule and the words are in
+  `src/lib/year-moment-2027.mjs`; its test works the rule out again from the
+  site's sky data and holds each card to the date its page names.
 - `public/assets/og/v11/pair/` holds the 78 active compatibility previews.
   Run `npm run data:og -- --only-pair-art-cards`, then `npm run data:og:verify`.
   Pages and previews share `src/lib/pair-orbits.mjs`. Each sign appears once,
@@ -731,12 +768,20 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
 - `public/registry/index.html` (the hub shell, beyond the Aura marker
   region above) ← `node scripts/build-registry-hub.mjs` (predev/prebuild;
   `--check` for drift)
-- `public/astrofolio/index.html` story-first edition region (between the
-  `astrofolio-edition` comments, ZOD-427) ← `scripts/astrofolio-edition.mjs`
-  (committed on Leo, as the season bag is; `scripts/stamp-astrofolio-season.mjs`
-  re-renders both for the season at postbuild. The hydrated half is
-  `CampaignEdition` in `src/app.jsx`; `scripts/astrofolio-edition.test.mjs`
-  holds the region to the renderer and the two halves to the same words)
+- `public/assets/zodiac-cup.js` and `public/assets/zodiac-cup.css` ←
+  `node scripts/build-zodiac-cup.mjs` (source: `src/zodiac-cup/`; the Cup, the
+  thesis graphic and the buying steps of `/astrofolio/`. The app imports the
+  script on the page; no scores are baked in). Its films and pictures live in
+  the versioned `public/assets/zodiac-cup/v1/`, cached for a year: a changed
+  picture needs a new version folder. Their Blender source and render commands
+  are in `docs/design/zodiac-cup-film/`
+- `public/astrofolio/index.html` Zodiac Cup regions (between the `zodiac-cup`
+  and `zodiac-cup-record` comments) ← `scripts/zodiac-cup-page.mjs` (the Cup
+  without JavaScript, and the record the script reads. Committed on Leo with
+  one real day, as the season bag is; `scripts/stamp-astrofolio-season.mjs`
+  renders both again at postbuild from the newest points, so the daily job
+  never edits the page. `scripts/zodiac-cup-page.test.mjs` holds the regions
+  to the renderer)
 - `BUILD-REPORT.md` (repo root) ← `node scripts/build-build-report.mjs` —
   generated output, and a test fixture for
   `scripts/trust-surface-consistency.test.mjs`; several other root docs
@@ -834,6 +879,10 @@ anywhere (Warm Gilt is retired sitewide). Reserve `.shell`/`.core` bezels
 for elevated moments; grids of equal items use the light `.tile`. Kickers are
 sentence-case serif-italic (`.kicker`), not mono-caps eyebrows.
 
+On 17 December 2026 Dias approved one exception to the background rule.
+The 2027 Almanac cover folio on screen, its share card and its previews
+use a midnight sky gradient. The printed folio keeps dark ink on white.
+
 The brand signs with one lockup sitewide, the wing included (owner-chosen
 2026-10-19): the tilted twelve-dot ring and ZODIACS · ORG, drawn from
 `src/lib/brand-lockup.mjs` (DESIGN.md, "Brand Lockup"). Phones keep
@@ -914,8 +963,14 @@ Site Check's Build & Check, "Today's edition is on main (merge gate)", reads
 main's `daily.json` as main is when the step runs and runs the daily gate on it
 with `--strict`, so it fails while that edition is a day old. Build & Check is
 a required check, so while it is red GitHub refuses the merge and auto-merge
-waits. The step is skipped on pushes, dispatched runs and `publish/` pull
-requests, so publishing's runs end as before. A merge in that window would
+waits. One pull request passes it meanwhile: one whose own head carries
+today's edition (never one whose base alone does), because merging it is what
+puts the edition on main (Dias, 2026-12-25). That is the way in for an edition main cannot build, which has to
+land together with its repair, as #1326 and #1394 did before the step existed;
+such a pull request still needs his yes, a green run of everything else and an
+independent review. The step is skipped on pushes, dispatched runs and
+`publish/` pull requests, so publishing's runs end as before. Any other merge
+in that window would
 leave main's checks and the production build red, so the live site stays on
 its previous deploy, and move main under the publishing run in flight, which
 closes its pull request unmerged (`refuse_moved_base` in

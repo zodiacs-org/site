@@ -47,9 +47,13 @@ html[data-local-chrome-typography][lang='en'] {
 
 .hero__frame {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: end;
   overflow: hidden;
   border-radius: clamp(18px, 2.6vw, 30px);
   min-height: clamp(600px, calc(100svh - 40px), 900px);
+  padding: calc(clamp(100px, 13svh, 132px) + env(safe-area-inset-top)) clamp(28px, 5vw, 72px) clamp(36px, 6vw, 72px);
   background: var(--void-1);
   box-shadow:
     inset 0 0 0 1px rgba(198, 204, 218, 0.10),
@@ -121,18 +125,30 @@ html[data-local-chrome-typography][lang='en'] {
     linear-gradient(180deg, rgba(6, 7, 9, 0.42) 0%, rgba(6, 7, 9, 0) 16%);
 }
 
+/* The words stand on the bottom edge of the frame. An unseen copy of them
+   comes first in it (HeroMeasure.astro) and gives the words their full height,
+   so they fill their places from the top and a line that comes in late moves
+   nothing above it. Once the whole hero is in, the copy is gone. */
+.hero__measure,
 .hero__content {
-  position: relative;
-  z-index: 2;
-  height: 100%;
-  min-height: inherit;
+  grid-area: 1 / 1;
+  align-self: start;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: flex-end;
-  padding: calc(clamp(100px, 13svh, 132px) + env(safe-area-inset-top)) clamp(28px, 5vw, 72px) clamp(36px, 6vw, 72px);
   text-align: left;
 }
+.hero__content { position: relative; z-index: 2; }
+.hero__measure { visibility: hidden; }
+.hero__measure [data-label]::after { content: attr(data-label); }
+.hero__frame:has(> .hero__credit) > .hero__measure { display: none; }
+/* The newest piece of a page still coming in can break its lines again or
+   grow. So each piece is drawn once there is something after it. */
+.hero__frame:not(:has(> picture)),
+.hero__frame:not(:has(> .hero__credit)) > .hero__content > :not(:has(+ *)),
+.first-reading:not(:has(+ *)) :is(.hero__ask, .hero__signs > li):not(:has(+ *)),
+astro-island:not(:has(+ *)) > .wb-greeting,
+.home-sky:not(:has(+ *)) { visibility: hidden; }
 
 .hero__title {
   margin: 0;
@@ -180,6 +196,89 @@ html[data-local-chrome-typography][lang='en'] {
     0 12px 32px -14px rgba(0, 0, 0, 0.7);
 }
 
+/* Only the separate sign choice below the clock changes with the visit. */
+:root[data-home-known] .first-reading,
+:root[data-home-returning] .first-reading { display: none; }
+
+.hero__start {
+  width: 100%;
+  max-width: 29rem;
+  margin: 24px auto;
+  text-align: center;
+  font-family: 'Instrument Sans Hero', 'Instrument Sans Fallback', 'Instrument Sans Fallback Android', system-ui, -apple-system, sans-serif;
+}
+.hero__ask {
+  margin: 0;
+  color: var(--ink-0, #EEF1F7);
+  font-size: 1.0625rem;
+  font-weight: 550;
+  line-height: 1.35;
+  text-wrap: pretty;
+  text-shadow: 0 1px 14px rgba(6, 7, 9, 0.72);
+}
+/* Today shows the three cards up to 760px; wider, the sign's reading. */
+.hero__ask-reading { display: none; }
+.hero__signs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 8px;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.hero__signs a {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 6px;
+  min-height: 68px;
+  padding: 6px 2px;
+  border: 1px solid rgba(238, 241, 247, 0.16);
+  border-radius: 16px;
+  background: rgba(10, 12, 17, 0.62);
+  color: var(--ink-0, #EEF1F7);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.2;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.hero__signs a:focus-visible { outline: 2px solid var(--ink-0, #EEF1F7); outline-offset: 2px; }
+/* The disc's place, in the sign's colour, until its picture arrives. */
+.hero__disc {
+  display: block;
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  background: color-mix(in oklab, var(--sign) 32%, transparent);
+}
+.hero__disc .sign-icon { display: block; }
+.hero__sign-name { max-width: 100%; white-space: nowrap; }
+@media (hover: hover) {
+  .hero__signs a:hover { border-color: color-mix(in oklab, var(--sign) 64%, transparent); }
+}
+@media (min-width: 761px) {
+  .hero__ask-cards { display: none; }
+  .hero__ask-reading { display: inline; }
+}
+@media (max-width: 760px) {
+  .hero__start { max-width: none; margin: 20px auto; }
+  .hero__ask { font-size: min(0.9375rem, 4.4vw); line-height: 1.3; }
+  .hero__signs { gap: 6px; margin-top: 8px; }
+  .hero__signs a {
+    gap: 2px;
+    min-height: clamp(52px, 7.8svh, 64px);
+    padding: 3px 1px;
+    border-radius: 14px;
+    /* Sagittarius, the longest name, fits its tile down to 320px. */
+    font-size: min(12.5px, 3.5vw);
+  }
+}
+@media (min-width: 1100px) {
+  .hero__start { max-width: 36rem; }
+  .hero__signs { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
+
 .hero__trust {
   margin: 18px 0 0;
   font-family: 'Instrument Sans Hero', 'Instrument Sans Fallback', 'Instrument Sans Fallback Android', system-ui, -apple-system, sans-serif;
@@ -218,13 +317,12 @@ html[data-local-chrome-typography][lang='en'] {
 @media (max-width: 760px) {
   .hero__credit { display: none; }
   .hero.container { width: min(100% - 16px, 1440px); }
-  .hero__frame { min-height: clamp(540px, calc(100svh - 56px), 760px); border-radius: 24px; }
+  .hero__frame { min-height: clamp(540px, calc(100svh - 56px), 760px); padding: calc(clamp(96px, 15svh, 120px) + env(safe-area-inset-top)) 20px 26px; border-radius: 24px; }
   /* Phones: the earlier framing of the hero art, centred on the sign band. */
   .hero__poster { object-position: center 42%; }
   .hero__scrim {
     background: linear-gradient(180deg, rgba(6, 7, 9, 0.58) 0%, rgba(6, 7, 9, 0.25) 24%, rgba(6, 7, 9, 0.62) 46%, rgba(6, 7, 9, 0.78) 76%, rgba(6, 7, 9, 0.88) 100%);
   }
-  .hero__content { padding: calc(clamp(96px, 15svh, 120px) + env(safe-area-inset-top)) 20px 26px; }
   .hero__title { font-size: clamp(2.6rem, 13vw, 3.3rem); }
   .hero__sub { margin-top: 16px; font-size: 1.02rem; }
   .hero__ctas { flex-direction: column; align-items: stretch; width: 100%; margin-top: 22px; }

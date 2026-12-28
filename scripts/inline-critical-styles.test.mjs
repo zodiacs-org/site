@@ -9,6 +9,7 @@ import {
   inlineCriticalStyles,
   phoneFacePages,
 } from './inline-critical-styles.mjs';
+import { profileChartHandoffFragment } from '../src/lib/chart-handoff.ts';
 
 const temporaryRoots = [];
 
@@ -421,6 +422,23 @@ describe('deferred font loader', () => {
     expect(h.added).toEqual(h.loads.map(({ face }) => face));
     expect(h.changes).toEqual(['removed']);
     expect(h.events.has('pointerdown')).toBe(false);
+  });
+
+  // These links draw a chart as soon as it is computed, and Learn's goes on to
+  // an exercise far down the page, so what the held stylesheets lay out has to
+  // come first.
+  const savedChart = (options) => profileChartHandoffFragment('c5c1e710-ae43-4f98-a27c-2976aaf4a5de', options);
+  it.each([
+    ['starts at once for a link to a saved chart', savedChart(), 2],
+    ['starts at once for the practice link from Learn', savedChart({ practice: true }), 2],
+    ['starts at once for a chart from another tool', `h=${'0'.repeat(32)}`, 2],
+    ['still waits for the reader’s own details, to edit', 'edit-details', 0],
+  ])('%s', async (_label, fragment, started) => {
+    const h = await harness({ hash: `#${fragment}` });
+    expect(h.loads).toHaveLength(started);
+    h.events.get('load')();
+    h.timers[0].fn();
+    expect(h.loads).toHaveLength(2);
   });
 
   it('keeps a successful face when the other download fails', async () => {

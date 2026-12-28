@@ -64,7 +64,7 @@ describe('reference Sun downstream interpretation', () => {
     const sunSign = signForLongitude(75);
     const list = (locale: 'en' | 'ru') => evaluate(
       `const ${declarations.get('autoNameLocales')!.getText(ast)};\nreturn (${declarations.get('autoNames')!.initializer!.getText(ast)});`,
-      { locale, sunSign, signName, signPrepositional, signInRu, NAME_MAX, date: '', computedInput: { date: '2024-06-05' },
+      { locale, sun: sunSign, birthDate: '2024-06-05', signName, signPrepositional, signInRu, NAME_MAX,
         russianCopy: locale === 'ru' ? RUSSIAN_RUNTIME : null,
         CATALOG_LOCALES: ['en', 'es', 'pt', 'fr', 'it', 'ru'], RELEASED_LOCALES: ['en', 'es', 'pt', 'fr', 'it'],
         AUTO_NAME_SUN: { en: 'Sun', es: 'Sol', fr: 'Soleil', it: 'Sole', pt: 'Sol' } },
@@ -74,7 +74,7 @@ describe('reference Sun downstream interpretation', () => {
     expect(russian).toContain('Близнецы Солнце · 2024-06-05');
     const leo = evaluate(
       `const ${declarations.get('autoNameLocales')!.getText(ast)};\nreturn (${declarations.get('autoNames')!.initializer!.getText(ast)});`,
-      { locale: 'ru', sunSign: 'leo', signName, signPrepositional, signInRu, NAME_MAX, date: '', computedInput: { date: '2024-08-05' },
+      { locale: 'ru', sun: 'leo', birthDate: '2024-08-05', signName, signPrepositional, signInRu, NAME_MAX,
         russianCopy: RUSSIAN_RUNTIME, CATALOG_LOCALES: ['en', 'es', 'pt', 'fr', 'it', 'ru'], RELEASED_LOCALES: ['en', 'es', 'pt', 'fr', 'it'],
         AUTO_NAME_SUN: { en: 'Sun', es: 'Sol', fr: 'Soleil', it: 'Sole', pt: 'Sol' } },
     ) as string[];
@@ -113,8 +113,7 @@ describe('reference Sun downstream interpretation', () => {
     }
     const push = source.split('\n').find(line => line.includes('autoNames.push'))!;
     const autoNames: string[] = [];
-    evaluate(push, { autoNames, autoNameLocales: Object.keys(prefixes), AUTO_NAME_REFERENCE: prefixes,
-      computedInput: { date: '2024-04-19' }, date: '',
+    evaluate(push, { autoNames, autoNameLocales: Object.keys(prefixes), AUTO_NAME_REFERENCE: prefixes, birthDate: '2024-04-19',
       t: () => { throw new Error('No other client catalog is loaded'); } });
     expect(autoNames).toHaveLength(6);
     expect(autoNames).toContain('Ориентир · 2024-04-19');

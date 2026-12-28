@@ -12,7 +12,7 @@ import { SIGNS, signForLongitude } from '../lib/signs';
 import { birthDayEnvelope, settledSunSign } from '../lib/sun-settled';
 import { prepareLocalTime, resolveLocalToUtc } from '../lib/time/localToUtc';
 import type { City } from '../lib/geo/search';
-import { createModuleLoader } from '../lib/module-load';
+import { createModuleLoader, keepEarlyEntry } from '../lib/module-load';
 import { birthDayEnds, rangeWorthShowing, untimedScoreNote, type ScoreRange } from '../lib/year-score/range';
 import {
   SKIPPED_BIRTH_DATE,
@@ -198,7 +198,7 @@ export default function YearScoreCalculator() {
           <div class="calc__fields">
             <div class="field">
               <label class="field__label" for="ys-date">Birth date</label>
-              <input id="ys-date" class="field__input" type="date" required min="1800-01-01" max={maxDate} value={date}
+              <input ref={keepEarlyEntry} id="ys-date" class="field__input" type="date" required min="1800-01-01" max={maxDate} value={date}
                 onFocus={() => { void loadScorer(); }}
                 onInput={(e) => { invalidate(); setDate((e.target as HTMLInputElement).value); }} />
               <p class="field__help">A date alone gives a first reading. A birth time and place settle it and add the Moon.</p>

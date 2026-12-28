@@ -54,7 +54,7 @@ describe('Astrofolio canonical surface', () => {
     expect(sdk).toContain('href="/astrofolio/"');
     expect(guidance).toContain('https://zodiacs.org/astrofolio/');
     expect(guidance).toContain('official consumer collection experience');
-    expect(await read('public/astrofolio/index.html')).toContain('"dateModified": "2026-08-24"');
+    expect(await read('public/astrofolio/index.html')).toContain('"dateModified": "2026-12-23"');
     expect(JSON.parse(reviewed).continuity).toEqual({
       value: 'Astrofolio at zodiacs.org/astrofolio · the official consumer collection experience',
       asOf: '2026-08-23',

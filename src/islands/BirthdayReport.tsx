@@ -13,7 +13,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import PlaceSearch from './PlaceSearch';
 import { prepareLocalTime, resolveLocalToUtc } from '../lib/time/localToUtc';
 import type { City } from '../lib/geo/search';
-import { createModuleLoader } from '../lib/module-load';
+import { createModuleLoader, keepEarlyEntry } from '../lib/module-load';
 import { dayName, monthName, scoreTier } from '../lib/year-score/reading';
 import { BIRTHDAY_TRADITIONS_NOTE, birthdayReportShareUrl } from '../lib/birthday-report/share';
 import { NUMBER_MEANINGS, PERSONAL_YEAR_MEANINGS, type CoreNumber, type SingleDigit } from '../data/numerology-meanings';
@@ -219,7 +219,7 @@ export default function BirthdayReport({ yearScoreLink = false }: { yearScoreLin
           <div class="calc__fields">
             <div class="field">
               <label class="field__label" for="br-date">Birth date</label>
-              <input id="br-date" class="field__input" type="date" required min="1800-01-01" value={date} onFocus={() => { void loadReport(); }} onInput={(e) => { invalidate(); setDate((e.target as HTMLInputElement).value); }} />
+              <input ref={keepEarlyEntry} id="br-date" class="field__input" type="date" required min="1800-01-01" value={date} onFocus={() => { void loadReport(); }} onInput={(e) => { invalidate(); setDate((e.target as HTMLInputElement).value); }} />
               <p class="field__help">A date alone is enough. A birth time and place set the solar return on your birthplace's clock and add the Moon to the score. A birthplace is used only with a birth time.</p>
             </div>
           </div>

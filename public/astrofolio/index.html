@@ -95,7 +95,7 @@
         "url": "https://zodiacs.org/astrofolio/",
         "name": "Astrofolio · Choose your sign and see its official Zodiac token · Zodiacs.org",
         "description": "Twelve signs, twelve tokens. Meet each Zodiac’s design, story, merchandise and market, and check its verified public record.",
-        "dateModified": "2026-08-24",
+        "dateModified": "2026-12-23",
         "primaryImageOfPage": {
           "@type": "ImageObject",
           "url": "https://zodiacs.org/assets/og/astrofolio/v6/faces.jpg",
@@ -7804,6 +7804,7 @@
       .static-story-band__arrow { transform: none; }
     }
   </style>
+  <link rel="stylesheet" href="/assets/zodiac-cup.css" />
 
 <style data-terminal-split-styles>    /* Terminal consumer / Pro split styles are generated here. */
     .pro-masthead,
@@ -8279,7 +8280,6 @@
     }
 
     .consumer-registry > .consumer-buy,
-    .consumer-registry > .consumer-story,
     .consumer-registry > .consumer-shop,
     .consumer-registry > .consumer-snapshot,
     .consumer-registry > .consumer-terminal-strip,
@@ -8290,7 +8290,6 @@
     .consumer-registry > .consumer-verify,
     .consumer-registry > .consumer-purpose,
     .consumer-registry > .consumer-faq,
-    .consumer-registry > .consumer-market-gateway,
     .consumer-registry > .ftr {
       width: min(calc(100% - 48px), 1180px);
       margin-inline: auto;
@@ -8299,7 +8298,6 @@
       box-shadow: none;
     }
     .consumer-registry > .consumer-buy,
-    .consumer-registry > .consumer-story,
     .consumer-registry > .consumer-shop,
     .consumer-registry > .consumer-snapshot,
     .consumer-registry > .consumer-terminal-strip,
@@ -8308,8 +8306,7 @@
     .consumer-registry > .consumer-destinations,
     .consumer-registry > .consumer-how,
     .consumer-registry > .consumer-verify,
-    .consumer-registry > .consumer-faq,
-    .consumer-registry > .consumer-market-gateway {
+    .consumer-registry > .consumer-faq {
       position: relative;
       padding: clamp(64px, 8vw, 108px) 0;
     }
@@ -8331,12 +8328,10 @@
     .consumer-registry .consumer-section-head { max-width: 790px; }
     .consumer-registry .consumer-section-head h2,
     .consumer-registry .consumer-shop h2,
-    .consumer-registry .consumer-story h2,
     .consumer-registry .consumer-terminal-strip h2,
     .consumer-registry .consumer-cabinet-section h2,
     .consumer-registry .consumer-destinations h2,
-    .consumer-registry .consumer-purpose h2,
-    .consumer-registry .consumer-market-gateway h2 {
+    .consumer-registry .consumer-purpose h2 {
       max-width: 18ch;
       margin: 0;
       color: var(--ink);
@@ -8495,224 +8490,6 @@
       letter-spacing: .15em;
       text-transform: uppercase;
     }
-
-    .consumer-registry > .consumer-story { padding-top: clamp(36px, 5vw, 70px); }
-    .consumer-registry .consumer-story .consumer-thesis {
-      overflow: hidden;
-      border: 1px solid var(--hair-2);
-      border-radius: 26px 26px 7px 26px;
-      background: rgba(15, 18, 26, .72);
-      box-shadow: 0 32px 76px -62px rgba(0, 0, 0, .94);
-    }
-    .consumer-registry .consumer-story .consumer-thesis__link {
-      min-height: 440px;
-      display: grid;
-      grid-template-columns: minmax(0, 1.12fr) minmax(350px, .88fr);
-      color: inherit;
-      text-decoration: none;
-    }
-    .consumer-registry .consumer-story .consumer-thesis__visual { aspect-ratio: auto; min-height: 440px; }
-    .consumer-registry .consumer-story .consumer-purpose__essay {
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: clamp(34px, 5vw, 62px);
-    }
-    .consumer-registry .consumer-story .consumer-purpose__essay h2 {
-      max-width: 10ch;
-      font-size: clamp(38px, 4.6vw, 58px);
-    }
-
-    .consumer-registry > .consumer-market-gateway { padding-top: clamp(48px, 7vw, 88px); }
-    .consumer-market-gateway__shell {
-      min-width: 0;
-      min-height: 440px;
-      display: grid;
-      grid-template-columns: minmax(0, 1.12fr) minmax(350px, .88fr);
-      overflow: hidden;
-      border: 1px solid var(--hair-2);
-      border-radius: 26px 26px 7px 26px;
-      background: rgba(15, 18, 26, .74);
-      box-shadow: 0 32px 76px -62px rgba(0, 0, 0, .94);
-    }
-    .consumer-market-gateway__visual {
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      overflow: hidden;
-      border-right: 1px solid var(--hair-2);
-      background: #08090d;
-    }
-    .consumer-market-gateway__status {
-      min-height: 54px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 18px;
-      padding: 0 22px;
-      border-bottom: 1px solid var(--hair-2);
-      color: var(--ink-mute);
-      font: 500 9px/1 var(--mono);
-      letter-spacing: .14em;
-      text-transform: uppercase;
-    }
-    .consumer-market-gateway__status > span:first-child { color: var(--ink-2); }
-    .consumer-market-leaderboard { flex: 1; min-width: 0; border-bottom: 1px solid var(--hair-2); }
-    .consumer-market-leaderboard__labels,
-    .consumer-market-leaderboard li > a {
-      display: grid;
-      grid-template-columns: 42px minmax(126px, 1fr) minmax(88px, .62fr) minmax(70px, .45fr) 24px;
-      align-items: center;
-      column-gap: 10px;
-    }
-    .consumer-market-leaderboard__labels {
-      min-height: 34px;
-      padding: 0 14px;
-      border-bottom: 1px solid var(--hair);
-      color: var(--ink-mute);
-      font: 500 7px/1 var(--mono);
-      letter-spacing: .12em;
-      text-transform: uppercase;
-    }
-    .consumer-market-leaderboard__labels span:nth-child(n + 3) { text-align: right; }
-    .consumer-market-leaderboard ol { margin: 0; padding: 0; list-style: none; }
-    .consumer-market-leaderboard li { min-width: 0; border-bottom: 1px solid rgba(198,204,218,.085); }
-    .consumer-market-leaderboard li:last-child { border-bottom: 0; }
-    .consumer-market-leaderboard li > a {
-      position: relative;
-      isolation: isolate;
-      min-width: 0;
-      min-height: 48px;
-      padding: 4px 14px;
-      overflow: hidden;
-      color: inherit;
-      text-decoration: none;
-      transition: transform 380ms cubic-bezier(.32,.72,0,1), background-color 220ms cubic-bezier(.32,.72,0,1);
-    }
-    .consumer-market-leaderboard li > a::before {
-      position: absolute;
-      z-index: -1;
-      inset: 0;
-      transform: scaleX(var(--market-share, 0));
-      transform-origin: left center;
-      background: linear-gradient(90deg, rgba(198,204,218,.08), rgba(198,204,218,.012));
-      content: "";
-      transition: transform 700ms cubic-bezier(.32,.72,0,1), opacity 220ms cubic-bezier(.32,.72,0,1);
-    }
-    .consumer-market-leaderboard li.is-podium > a::before { background: linear-gradient(90deg, rgba(222,183,112,.13), rgba(222,183,112,.015)); }
-    .consumer-market-leaderboard li.is-active > a { background: rgba(238,241,247,.055); }
-    .consumer-market-leaderboard li.is-active > a::after {
-      position: absolute;
-      top: 8px;
-      bottom: 8px;
-      left: 0;
-      width: 2px;
-      border-radius: 0 2px 2px 0;
-      background: var(--active-sign, var(--ink-2));
-      content: "";
-    }
-    .consumer-market-leaderboard__rank { color: var(--ink-mute); font: 500 10px/1 var(--mono); font-variant-numeric: tabular-nums; }
-    .consumer-market-leaderboard li.is-podium .consumer-market-leaderboard__rank { color: #d9bc86; }
-    .consumer-market-leaderboard__identity { min-width: 0; display: flex; align-items: center; gap: 10px; }
-    .consumer-market-leaderboard__icon {
-      flex: 0 0 34px;
-      width: 34px;
-      height: 34px;
-      display: block;
-      border-radius: 50%;
-      box-shadow: 0 0 0 1px rgba(238,241,247,.12), 0 7px 16px -11px rgba(0,0,0,.9);
-    }
-    .consumer-market-leaderboard__icon img {
-      width: 100%;
-      height: 100%;
-      display: block;
-      border-radius: 50%;
-      filter: none;
-    }
-    .consumer-market-leaderboard__identity > span:last-child { min-width: 0; display: grid; gap: 3px; }
-    .consumer-market-leaderboard__identity strong { overflow: hidden; color: var(--ink); font: 520 13px/1 var(--sans); text-overflow: ellipsis; white-space: nowrap; }
-    .consumer-market-leaderboard__identity small { color: var(--ink-mute); font: 500 7px/1 var(--mono); letter-spacing: .1em; }
-    .consumer-market-leaderboard__metric,
-    .consumer-market-leaderboard__move { min-width: 0; display: grid; gap: 4px; text-align: right; }
-    .consumer-market-leaderboard__metric small,
-    .consumer-market-leaderboard__move small { color: var(--ink-mute); font: 500 7px/1 var(--mono); letter-spacing: .08em; text-transform: uppercase; }
-    .consumer-market-leaderboard__metric strong,
-    .consumer-market-leaderboard__move strong { overflow: hidden; color: var(--ink-2); font: 500 10px/1 var(--mono); font-variant-numeric: tabular-nums; text-overflow: ellipsis; white-space: nowrap; }
-    .consumer-market-leaderboard__move.is-up strong { color: var(--market-up); }
-    .consumer-market-leaderboard__move.is-down strong { color: var(--vermilion); }
-    .consumer-market-leaderboard__move.is-flat strong { color: var(--market-flat); }
-    .consumer-market-leaderboard__arrow { color: var(--ink-mute); font: 400 18px/1 var(--sans); text-align: right; transition: transform 320ms cubic-bezier(.32,.72,0,1), color 180ms cubic-bezier(.32,.72,0,1); }
-    .consumer-market-leaderboard li > a:hover { background: rgba(238,241,247,.045); }
-    .consumer-market-leaderboard li > a:hover .consumer-market-leaderboard__arrow { transform: translateX(2px); color: var(--ink); }
-    .consumer-market-leaderboard li > a:focus-visible { z-index: 1; outline: 2px solid var(--ink); outline-offset: -3px; }
-    .consumer-market-gateway__routes {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-    }
-    .consumer-market-gateway__routes > span { min-width: 0; display: grid; gap: 6px; padding: 18px 22px; }
-    .consumer-market-gateway__routes > span + span { border-left: 1px solid var(--hair-2); }
-    .consumer-market-gateway__routes small { color: var(--ink-mute); font: 500 8px/1 var(--mono); letter-spacing: .12em; text-transform: uppercase; }
-    .consumer-market-gateway__routes strong { color: var(--ink-2); font: 500 11px/1.35 var(--sans); }
-    .consumer-market-gateway__copy {
-      min-width: 0;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      padding: clamp(34px, 5vw, 62px);
-    }
-    .consumer-market-gateway__eyebrow {
-      display: block;
-      margin-bottom: 18px;
-      color: var(--ink-dim);
-      font: italic 500 14px/1.2 var(--serif);
-    }
-    .consumer-market-gateway__copy h2 { max-width: 11ch; }
-    .consumer-registry .consumer-market-gateway__copy > p,
-    .consumer-static .consumer-market-gateway__copy > p { max-width: 46ch; margin: 22px 0 0; color: var(--ink-dim); font: 400 14px/1.62 var(--sans); }
-    .consumer-market-gateway__actions { display: grid; gap: 10px; margin-top: 30px; }
-    .consumer-market-gateway__action {
-      min-width: 0;
-      min-height: 52px;
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      padding: 5px 6px 5px 20px;
-      border: 1px solid rgba(255, 255, 255, .24);
-      border-radius: 999px;
-      color: var(--ink-2);
-      background: rgba(238, 241, 247, .025);
-      font: 600 13px/1.3 var(--sans);
-      text-decoration: none;
-      transition: transform 80ms cubic-bezier(.23,1,.32,1), border-color 180ms cubic-bezier(.32,.72,0,1), background-color 180ms cubic-bezier(.32,.72,0,1);
-    }
-    .consumer-market-gateway__action > span:first-child { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .consumer-market-gateway__action > span:last-child {
-      flex: 0 0 40px;
-      width: 40px;
-      height: 40px;
-      display: grid;
-      place-items: center;
-      border-radius: 50%;
-      color: #111318;
-      background: #f0eee8;
-      font-size: 17px;
-    }
-    .consumer-market-gateway__action.is-primary { border-color: rgba(255, 255, 255, .36); color: #111318; background: #f0eee8; box-shadow: 0 18px 42px -26px rgba(0, 0, 0, .9); }
-    .consumer-market-gateway__action.is-primary > span:last-child { color: #f5f2eb; background: #111318; }
-    .consumer-market-gateway__action:hover { border-color: rgba(255, 255, 255, .5); }
-    .consumer-market-gateway__action:active { transform: scale(.98); }
-    .consumer-market-gateway__action:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
-    .consumer-market-gateway__action.is-secondary:visited { color: var(--ink-2); }
-    .consumer-market-gateway__action.is-secondary:hover,
-    .consumer-market-gateway__action.is-secondary:active,
-    .consumer-market-gateway__action.is-secondary:focus-visible { color: var(--ink-2); background: rgba(238, 241, 247, .055); }
-    .consumer-market-gateway__action.is-primary:hover,
-    .consumer-market-gateway__action.is-primary:active,
-    .consumer-market-gateway__action.is-primary:focus-visible,
-    .consumer-market-gateway__action.is-primary:visited { color: #111318; }
-    .consumer-registry .consumer-market-gateway__copy > .consumer-market-gateway__note,
-    .consumer-static .consumer-market-gateway__copy > .consumer-market-gateway__note { margin-top: 16px; color: var(--ink-mute); font-size: 11px; line-height: 1.5; }
 
     .consumer-registry > .consumer-shop {
       display: grid;
@@ -9222,7 +8999,6 @@
       padding: clamp(64px, 8vw, 110px) 0 clamp(78px, 10vw, 130px);
     }
     .consumer-registry > .consumer-purpose:not(:has(.consumer-collection)) { grid-template-columns: minmax(0, 1fr); }
-    .consumer-registry .consumer-thesis,
     .consumer-registry .consumer-collection {
       min-width: 0;
       overflow: hidden;
@@ -9232,52 +9008,12 @@
       background: rgba(15, 18, 26, .74);
       box-shadow: 0 28px 70px -58px rgba(0, 0, 0, .9);
     }
-    .consumer-registry .consumer-thesis { border-radius: 24px 24px 6px 24px; }
-    .consumer-registry .consumer-thesis__link,
     .consumer-registry .consumer-collection__link {
       height: 100%;
       display: flex;
       flex-direction: column;
       color: inherit;
       text-decoration: none;
-    }
-    .consumer-registry .consumer-thesis__link {
-      min-height: 100%;
-    }
-    .consumer-registry .consumer-thesis__visual {
-      position: relative;
-      flex: none;
-      aspect-ratio: 16 / 9;
-      overflow: hidden;
-      border: 0;
-      background: #08090d;
-    }
-    .consumer-registry .consumer-thesis__visual picture { display: block; width: 100%; height: 100%; }
-    .consumer-registry .consumer-thesis__visual::after {
-      position: absolute;
-      inset: 0;
-      background: linear-gradient(180deg, transparent 42%, rgba(6, 7, 9, .88));
-      content: "";
-      pointer-events: none;
-    }
-    .consumer-registry .consumer-thesis__visual img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: 50% 52%;
-      filter: saturate(1.02) contrast(1.04) brightness(.84);
-      transform: none;
-      transition: opacity 180ms linear;
-    }
-    .consumer-registry .consumer-thesis__line {
-      position: absolute;
-      z-index: 2;
-      bottom: 14px;
-      left: 18px;
-      color: rgba(238, 241, 247, .66);
-      font: 500 8px/1 var(--mono);
-      letter-spacing: .18em;
-      text-transform: uppercase;
     }
     .consumer-registry .consumer-purpose__essay {
       flex: 1;
@@ -9322,22 +9058,11 @@
       font-size: 17px;
       transition: none;
     }
-    .consumer-registry .consumer-story__cta {
-      align-self: flex-start;
-      width: fit-content;
-    }
-    .consumer-registry .consumer-thesis__link:hover .consumer-story__cta,
-    .consumer-registry .consumer-thesis__link:active .consumer-story__cta,
-    .consumer-registry .consumer-thesis__link:focus-visible .consumer-story__cta,
-    .consumer-registry .consumer-thesis__link:visited .consumer-story__cta,
     .consumer-registry .consumer-collection__link:hover .consumer-purpose__cta,
     .consumer-registry .consumer-collection__link:active .consumer-purpose__cta,
     .consumer-registry .consumer-collection__link:focus-visible .consumer-purpose__cta,
     .consumer-registry .consumer-collection__link:visited .consumer-purpose__cta { color: #111318; }
-    .consumer-registry .consumer-thesis__link:hover .consumer-thesis__visual img { transform: none; }
-    .consumer-registry .consumer-thesis__link:active .consumer-purpose__cta,
     .consumer-registry .consumer-collection__link:active .consumer-purpose__cta { transform: scale(.98); }
-    .consumer-registry .consumer-thesis__link:focus-visible,
     .consumer-registry .consumer-collection__link:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
 
     .consumer-registry .consumer-collection__copy { padding: clamp(22px, 3vw, 32px); }
@@ -9456,7 +9181,6 @@
 
     @media (max-width: 1020px) {
       .consumer-registry > .consumer-purpose { grid-template-columns: minmax(0, 1fr); }
-      .consumer-registry .consumer-thesis,
       .consumer-registry .consumer-collection { border-radius: 22px 22px 5px 22px; }
       .consumer-registry > .consumer-shop { grid-template-columns: minmax(250px, .78fr) minmax(0, 1.22fr); gap: 40px; }
       .consumer-registry .consumer-shop__products { min-height: 480px; }
@@ -9464,31 +9188,20 @@
 
     @media (max-width: 899px) {
       .consumer-registry > .consumer-buy,
-      .consumer-registry > .consumer-story,
-      .consumer-registry > .consumer-shop,
-      .consumer-registry > .consumer-snapshot,
-      .consumer-registry > .consumer-terminal-strip,
-      .consumer-registry > .consumer-cabinet-section,
-      .consumer-registry > .consumer-registry-guide,
-      .consumer-registry > .consumer-destinations,
-      .consumer-registry > .consumer-how,
-      .consumer-registry > .consumer-verify,
-      .consumer-registry > .consumer-purpose,
-      .consumer-registry > .consumer-faq,
-      .consumer-registry > .consumer-market-gateway,
-      .consumer-registry > .ftr { width: min(calc(100% - 32px), 620px); }
+    .consumer-registry > .consumer-shop,
+    .consumer-registry > .consumer-snapshot,
+    .consumer-registry > .consumer-terminal-strip,
+    .consumer-registry > .consumer-cabinet-section,
+    .consumer-registry > .consumer-registry-guide,
+    .consumer-registry > .consumer-destinations,
+    .consumer-registry > .consumer-how,
+    .consumer-registry > .consumer-verify,
+    .consumer-registry > .consumer-purpose,
+    .consumer-registry > .consumer-faq,
+    .consumer-registry > .ftr { width: min(calc(100% - 32px), 620px); }
       .consumer-registry .consumer-buy__opening { grid-template-columns: minmax(0, 1fr); align-items: start; }
       .consumer-registry > .consumer-shop,
       .consumer-registry .consumer-registry-guide__grid { grid-template-columns: minmax(0, 1fr); }
-      .consumer-registry .consumer-story .consumer-thesis__link {
-        min-height: 0;
-        grid-template-columns: minmax(0, 1fr);
-      }
-      .consumer-registry .consumer-story .consumer-thesis__visual { min-height: 0; aspect-ratio: 16 / 10; }
-      .consumer-registry .consumer-story .consumer-purpose__essay { padding: 30px 26px 34px; }
-      .consumer-market-gateway__shell { min-height: 0; grid-template-columns: minmax(0, 1fr); border-radius: 22px 22px 5px 22px; }
-      .consumer-market-gateway__visual { min-height: 390px; border-right: 0; border-bottom: 1px solid var(--hair-2); }
-      .consumer-market-gateway__copy { padding: 30px 26px 34px; }
       .consumer-registry > .consumer-shop { gap: 38px; }
       .consumer-registry .consumer-shop__copy > p { max-width: 48ch; }
       .consumer-registry .consumer-shop__products { min-height: 520px; }
@@ -9524,7 +9237,6 @@
       .consumer-registry .consumer-steps > li { min-height: 236px; }
       .consumer-registry .consumer-proof { grid-template-columns: minmax(0, 1fr); }
       .consumer-registry .consumer-proof span + span { border-top: 1px solid var(--hair); border-left: 0; }
-      .consumer-registry .consumer-thesis__visual { aspect-ratio: 16 / 10; }
       .consumer-registry .consumer-purpose__essay { padding: 24px 22px; }
       .consumer-registry .consumer-collection__art { margin-inline: 12px; }
       .consumer-registry .consumer-collection__cta { margin-inline: 20px; }
@@ -9536,13 +9248,11 @@
       .consumer-registry .astrofolio-lockup { gap: 10px; margin-bottom: 11px; }
       .consumer-registry .astrofolio-lockup__avatar { width: 52px; height: 52px; flex-basis: 52px; }
       .consumer-registry .astrofolio-lockup__copy small { font-size: 10px; }
-      .consumer-registry > .consumer-story,
       .consumer-registry > .consumer-shop,
-      .consumer-registry > .consumer-snapshot,
-      .consumer-registry > .consumer-cabinet-section,
-      .consumer-registry > .consumer-registry-guide,
-      .consumer-registry > .consumer-faq,
-      .consumer-registry > .consumer-market-gateway { padding-block: 38px; }
+    .consumer-registry > .consumer-snapshot,
+    .consumer-registry > .consumer-cabinet-section,
+    .consumer-registry > .consumer-registry-guide,
+    .consumer-registry > .consumer-faq { padding-block: 38px; }
       .consumer-registry .consumer-shop__products {
         min-height: 720px;
         grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -9563,36 +9273,12 @@
       .btn--fomo__arrow { width: 31px; height: 31px; flex-basis: 31px; }
       .consumer-registry .consumer-purpose__cta { min-height: 50px; padding-left: 18px; }
       .consumer-registry .consumer-purpose__arrow { width: 38px; height: 38px; }
-      .consumer-market-gateway__status { min-height: 50px; padding-inline: 14px; font-size: 9px; letter-spacing: .08em; }
-      .consumer-market-leaderboard__labels,
-      .consumer-market-leaderboard li > a {
-        grid-template-columns: 32px minmax(116px, 1fr) 78px 14px;
-        column-gap: 7px;
-      }
-      .consumer-market-leaderboard__labels span:nth-child(4),
-      .consumer-market-leaderboard__move { display: none; }
-      .consumer-market-leaderboard__labels { padding-inline: 10px; }
-      .consumer-market-leaderboard li > a { min-height: 51px; padding-inline: 10px; }
-      .consumer-market-leaderboard__identity { gap: 8px; }
-      .consumer-market-leaderboard__icon { width: 34px; height: 34px; flex-basis: 34px; }
-      .consumer-market-leaderboard__identity strong { font-size: 12px; }
-      .consumer-market-leaderboard__identity small,
-      .consumer-market-leaderboard__metric small,
-      .consumer-market-leaderboard__move small { display: none; }
-      .consumer-market-leaderboard__metric strong { font-size: 11px; }
-      .consumer-market-gateway__routes { grid-template-columns: minmax(0, 1fr); }
-      .consumer-market-gateway__routes > span { padding: 15px 16px; }
-      .consumer-market-gateway__routes > span + span { border-top: 1px solid var(--hair-2); border-left: 0; }
-      .consumer-market-gateway__visual { min-height: 0; }
-      .consumer-market-gateway__copy { padding: 28px 22px 30px; }
-      .consumer-market-gateway__actions { margin-top: 26px; }
-      .consumer-market-gateway__action { width: 100%; }
       .consumer-registry .vrf { grid-template-columns: minmax(0, 1fr); }
       .consumer-registry .vrf__submit { width: 100%; }
     }
 
     /* Compact lockup and clearer movement colours (owner-approved mobile
-       Option A, carried into the Campaign caption and runway). */
+       Option A, carried into the Campaign caption). */
     .consumer-registry .astrofolio-lockup__copy,
     .static-astrofolio-lockup > span { display: flex; align-items: center; justify-content: space-between; flex: 1; gap: 12px; }
     .consumer-registry .astrofolio-lockup__copy small,
@@ -9631,19 +9317,18 @@
       .consumer-registry .reveal { opacity: 1; }
       .consumer-registry .vrf__submit:active,
       .consumer-registry .vrf__example:active,
-      .consumer-registry .consumer-thesis__link:active .consumer-purpose__cta,
       .consumer-registry .consumer-collection__link:active .consumer-purpose__cta,
-      .consumer-registry .consumer-purpose__arrow,
-      .consumer-market-gateway__action:active { transform: none; }
+      .consumer-registry .consumer-purpose__arrow { transform: none; }
     }
 
     /* Astrofolio · Campaign
        The owner-selected launch layout (2026-09-23). The same classes dress
        the hydrated page and the no-JavaScript shell, so the first screen does
        not move when the application takes over. The scroll-driven stage
-       (pinned film and sideways runway) exists only on wide screens with
-       motion allowed; phones, reduced motion, and the static shell read the
-       same markup as a still film and a swipeable runway. */
+       (the pinned film) exists only on wide screens with motion allowed;
+       phones, reduced motion, and the static shell read the same markup as a
+       still film. The Cup, the buying steps and the thesis graphic below it
+       have their own sheet (src/zodiac-cup/styles.css). */
     .consumer-campaign,
     .static-campaign {
       --sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
@@ -9735,337 +9420,6 @@
       align-items: center;
       color: var(--ink-2);
       text-underline-offset: 4px;
-    }
-
-    /* ── The Sign Edition: the story before the market (ZOD-427) ──
-       The first screen: one sign's artwork, its heritage line and three
-       plain answers, before any price or purchase control. The bag, the
-       runway's prices and the leaderboard wait one step below. The same
-       markup dresses the hydrated page and the no-JavaScript shell
-       (scripts/astrofolio-edition.mjs), and all twelve stories share one
-       grid cell, so choosing a sign never changes the section's height: the
-       story crossfades in place and the artwork rises into its fixed frame.
-       Motion is opacity and transform only, never on a keyboard choice, and
-       none with reduced motion. The fallback faces below hold the
-       Garamond and Instrument Sans metrics while the web fonts load, so the
-       first screen keeps its lines when they swap in. */
-    @font-face { font-family: 'Instrument Sans Fallback'; src: local('Arial'), local('Liberation Sans'); size-adjust: 103.5%; ascent-override: 93.7198%; descent-override: 24.1546%; line-gap-override: 0%; }
-    @font-face { font-family: 'Instrument Sans Fallback Android'; src: local('Roboto'); size-adjust: 103.5%; ascent-override: 93.7198%; descent-override: 24.1546%; line-gap-override: 0%; }
-    @font-face { font-family: 'EB Garamond Fallback'; src: local('Georgia'); size-adjust: 76.8%; ascent-override: 131.12%; descent-override: 38.8%; line-gap-override: 0%; }
-    @font-face { font-family: 'EB Garamond Fallback Android'; src: local('Noto Serif'); size-adjust: 79.64%; ascent-override: 126.44%; descent-override: 37.42%; line-gap-override: 0%; }
-    @font-face { font-family: 'EB Garamond Fallback Times'; src: local('Times New Roman'), local('Liberation Serif'); size-adjust: 87.49%; ascent-override: 115.1%; descent-override: 34.06%; line-gap-override: 0%; }
-    .edition {
-      --edition-ease: cubic-bezier(.23, 1, .32, 1);
-      --edition-serif: 'EB Garamond', 'EB Garamond Fallback', 'EB Garamond Fallback Android', 'EB Garamond Fallback Times', Georgia, serif;
-      --edition-sans: 'Instrument Sans', 'Instrument Sans Fallback', 'Instrument Sans Fallback Android', system-ui, -apple-system, sans-serif;
-      --edition-art: clamp(300px, min(38vw, calc(100svh - 230px)), 520px);
-      position: relative;
-      isolation: isolate;
-      padding: clamp(112px, 14vh, 144px) var(--campaign-gutter) clamp(36px, 5vh, 64px);
-      color: var(--ink);
-      font-family: var(--edition-sans);
-    }
-    .edition__inner {
-      max-width: 1180px;
-      margin: 0 auto;
-      display: grid;
-      grid-template-columns: var(--edition-art) minmax(0, 1fr);
-      grid-template-rows: auto auto minmax(0, 1fr) auto auto;
-      grid-template-areas:
-        "art head"
-        "art story"
-        "art picker"
-        "explain explain"
-        "onward onward";
-      column-gap: clamp(40px, 6vw, 88px);
-    }
-    .edition__head { grid-area: head; min-width: 0; }
-    .edition__kicker { margin: 0 0 12px; color: var(--ink-2); font: italic 400 clamp(18px, 1.6vw, 22px)/1.2 var(--edition-serif); }
-    /* Widths here are in px or em, never ch: ch follows the face, so a
-       ch measure would re-wrap the headline when the web font swaps in. */
-    .edition h1 {
-      margin: 0;
-      color: var(--ink);
-      font: 400 clamp(36px, 3.4vw, 54px)/1.02 var(--edition-serif);
-      letter-spacing: -.03em;
-      text-wrap: balance;
-    }
-
-    .edition__art {
-      grid-area: art;
-      position: relative;
-      width: 100%;
-      aspect-ratio: 1;
-      margin: 0;
-      overflow: hidden;
-      border: 1px solid var(--hair);
-      border-radius: 32px;
-      background: #0b0d12;
-      isolation: isolate;
-    }
-    .edition__layer {
-      position: absolute;
-      inset: 0;
-      opacity: 0;
-      transform: translateY(8px) scale(.985);
-      transition: opacity 160ms ease-out, transform 160ms ease-out;
-    }
-    /* Each layer carries its sign's own glow, so the glow crossfades with
-       the artwork instead of jumping to the new hue. */
-    .edition__layer::before {
-      position: absolute;
-      inset: 0;
-      background: radial-gradient(70% 62% at 50% 46%, color-mix(in srgb, var(--sign) 15%, transparent), transparent 72%);
-      content: "";
-    }
-    .edition__layer.is-shown {
-      opacity: 1;
-      transform: none;
-      transition: opacity 280ms var(--edition-ease), transform 300ms var(--edition-ease);
-    }
-    .edition__stars {
-      position: absolute;
-      top: 7%;
-      left: 5%;
-      width: 90%;
-      height: 78%;
-      object-fit: contain;
-      opacity: .72;
-      mix-blend-mode: lighten;
-      pointer-events: none;
-      /* The map's own caption line sits in its lower corner; the frame shows
-         the stars and guide lines, and credits them below. */
-      -webkit-mask-image: linear-gradient(180deg, #000 68%, transparent 88%);
-      mask-image: linear-gradient(180deg, #000 68%, transparent 88%);
-    }
-    .edition__figure {
-      position: absolute;
-      top: 10%;
-      left: 9%;
-      width: 82%;
-      height: 76%;
-      object-fit: contain;
-      filter: drop-shadow(0 26px 30px rgba(0,0,0,.75));
-      transition: transform 260ms var(--edition-ease);
-    }
-    .edition__fallback {
-      position: absolute;
-      inset: 0;
-      display: grid;
-      place-items: center;
-      color: var(--sign);
-      font: 400 120px/1 var(--edition-serif);
-    }
-    .edition__credit {
-      position: absolute;
-      z-index: 2;
-      right: 18px;
-      bottom: 14px;
-      left: 18px;
-      margin: 0;
-      color: var(--ink-mute);
-      font: 500 11px/1.4 var(--edition-sans);
-      text-align: right;
-    }
-
-    .edition__stories { grid-area: story; display: grid; min-width: 0; margin-top: clamp(24px, 3vw, 40px); }
-    .edition__story {
-      grid-area: 1 / 1;
-      min-width: 0;
-      visibility: hidden;
-      opacity: 0;
-      transition: opacity 140ms ease-out, visibility 0s linear 140ms;
-    }
-    .edition__story.is-active {
-      visibility: visible;
-      opacity: 1;
-      transition: opacity 260ms var(--edition-ease) 70ms, visibility 0s;
-    }
-    .edition__meta { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px 12px; margin: 0; color: var(--ink-mute); font: 500 13px/1.3 var(--edition-sans); }
-    .edition__meta b { color: var(--ink-2); font: 400 12px/1 var(--mono); letter-spacing: .06em; }
-    .edition__tag { margin-left: auto; color: var(--ink); font: italic 400 16px/1 var(--edition-serif); white-space: nowrap; }
-    .edition__tag:empty { display: none; }
-    /* Scoped under .edition: the application's .consumer-registry h2 reset
-       must not reach the sign's name, so both renders keep one geometry. */
-    .edition .edition__name {
-      margin: 10px 0 0;
-      color: var(--ink);
-      font: 400 clamp(52px, 6vw, 92px)/.92 var(--edition-serif);
-      letter-spacing: -.035em;
-      overflow-wrap: anywhere;
-    }
-    /* Clears the name's descenders (Sagittarius), which hang below its tight line. */
-    .edition__nature { margin: clamp(14px, 1.6vw, 24px) 0 0; color: var(--sign); font: 500 14px/1.3 var(--edition-sans); }
-    .edition__bio { max-width: 26em; margin: 14px 0 0; color: var(--ink-2); font: 400 clamp(16px, 1.25vw, 18px)/1.6 var(--edition-sans); text-wrap: pretty; }
-    .edition__links { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 22px; margin: 22px 0 0; }
-    .edition__record {
-      min-height: 48px;
-      display: inline-flex;
-      align-items: center;
-      gap: 12px;
-      padding: 0 7px 0 20px;
-      border: 1px solid var(--hair-3);
-      border-radius: 999px;
-      color: var(--ink);
-      background: rgba(238,241,247,.04);
-      font: 550 14px/1 var(--edition-sans);
-      text-decoration: none;
-      touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
-      transition: transform 120ms var(--edition-ease);
-    }
-    .edition__record span:last-child {
-      width: 34px;
-      height: 34px;
-      display: grid;
-      place-items: center;
-      border-radius: 50%;
-      background: rgba(238,241,247,.08);
-      transition: transform 200ms var(--edition-ease);
-    }
-    .edition__record:active { transform: scale(.98); }
-    .edition .edition__guide {
-      min-height: 44px;
-      display: inline-flex;
-      align-items: center;
-      color: var(--ink-2);
-      font: 500 14px/1.3 var(--edition-sans);
-      text-decoration: underline;
-      text-decoration-color: var(--hair-3);
-      text-underline-offset: 4px;
-      touch-action: manipulation;
-    }
-    .edition__record:focus-visible,
-    .edition__guide:focus-visible,
-    .edition__onward a:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-
-    .edition__picker {
-      --edition-columns: 12;
-      grid-area: picker;
-      align-self: end;
-      display: grid;
-      grid-template-columns: repeat(var(--edition-columns), 44px);
-      gap: 2px;
-      margin-top: 28px;
-    }
-    .edition__sign {
-      position: relative;
-      width: 44px;
-      height: 44px;
-      display: grid;
-      place-items: center;
-      padding: 0;
-      border: 0;
-      border-radius: 50%;
-      background: none;
-      cursor: pointer;
-      opacity: .5;
-      touch-action: manipulation;
-      -webkit-tap-highlight-color: transparent;
-      -webkit-user-select: none;
-      user-select: none;
-      transition: opacity 180ms ease, transform 140ms var(--edition-ease);
-    }
-    .edition__sign img { width: 30px; height: 30px; display: block; border-radius: 50%; }
-    .edition__sign::after {
-      position: absolute;
-      inset: 4px;
-      border: 1px solid var(--sign);
-      border-radius: 50%;
-      opacity: 0;
-      transition: opacity 180ms ease;
-      content: "";
-    }
-    .edition__sign[aria-pressed="true"],
-    .edition__sign[aria-current="true"],
-    .edition__sign[aria-pressed="true"]::after,
-    .edition__sign[aria-current="true"]::after { opacity: 1; }
-    .edition__sign:active { transform: scale(.92); }
-    .edition__sign:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-
-    .edition__explain {
-      grid-area: explain;
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: 12px;
-      margin: clamp(32px, 4vw, 48px) 0 0;
-    }
-    .edition__box {
-      min-width: 0;
-      padding: 18px 20px 20px;
-      border: 1px solid var(--hair);
-      border-radius: 20px;
-      background: rgba(238,241,247,.025);
-    }
-    .edition__box dt { color: var(--ink); font: italic 400 19px/1.2 var(--edition-serif); }
-    .edition__box dd { margin: 8px 0 0; color: var(--ink-2); font: 400 14.5px/1.55 var(--edition-sans); text-wrap: pretty; }
-    .edition__onward { grid-area: onward; margin: 22px 0 0; text-align: center; }
-    .edition__onward a {
-      min-height: 44px;
-      display: inline-flex;
-      align-items: center;
-      gap: 10px;
-      color: var(--ink-2);
-      font: 500 14px/1.3 var(--edition-sans);
-      text-decoration: none;
-      touch-action: manipulation;
-    }
-    /* A keyboard choice lands at once: no crossfade, no rising picture. */
-    .edition.is-instant .edition__layer,
-    .edition.is-instant .edition__story,
-    .edition.is-instant .edition__sign,
-    .edition.is-instant .edition__sign::after { transition: none; }
-    @media (hover: hover) and (pointer: fine) {
-      .edition__sign:hover { opacity: .9; }
-      .edition__art:hover .edition__figure { transform: translateY(-4px); }
-      .edition__record:hover { border-color: rgba(238,241,247,.7); background-color: rgba(238,241,247,.08); }
-      .edition__record:hover span:last-child { transform: translateX(2px); }
-      .edition__guide:hover { color: var(--ink); text-decoration-color: currentColor; }
-      .edition__onward a:hover { color: var(--ink); }
-    }
-    /* Where the story's column is narrower than a row of twelve discs, they
-       sit in two rows of six, every one still a 44px target. */
-    @media (min-width: 901px) and (max-width: 1160px) {
-      .edition__picker { --edition-columns: 6; grid-template-columns: repeat(6, 44px); gap: 4px 2px; }
-    }
-    @media (max-width: 900px) {
-      .edition {
-        --edition-art: min(100%, 460px);
-        padding: calc(92px + env(safe-area-inset-top, 0px)) 16px 28px;
-      }
-      .edition__inner {
-        max-width: 640px;
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-rows: none;
-        grid-template-areas: "head" "art" "story" "picker" "explain" "onward";
-      }
-      .edition__art { width: var(--edition-art); justify-self: center; margin-top: 22px; }
-      .edition__stories { margin-top: 24px; }
-      .edition__picker { align-self: auto; margin-top: 24px; }
-      .edition__explain { grid-template-columns: minmax(0, 1fr); gap: 10px; }
-    }
-    @media (max-width: 600px) {
-      .edition h1 { font-size: clamp(34px, 10vw, 44px); }
-      .edition__art { aspect-ratio: 5 / 4; border-radius: 26px; }
-      .edition .edition__name { font-size: clamp(46px, 14vw, 60px); }
-      .edition__picker { --edition-columns: 6; grid-template-columns: repeat(6, minmax(44px, 1fr)); gap: 4px 0; }
-      .edition__sign { width: 100%; border-radius: 14px; }
-      .edition__sign::after { inset: auto; width: 38px; height: 38px; }
-      .edition__box { padding: 16px 18px 18px; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .edition__layer,
-      .edition__story,
-      .edition__sign,
-      .edition__sign::after,
-      .edition__figure,
-      .edition__record,
-      .edition__record span:last-child { transition: none !important; }
-      .edition__layer,
-      .edition__sign:active,
-      .edition__record:active,
-      .edition__record:hover span:last-child,
-      .edition__art:hover .edition__figure { transform: none !important; }
     }
 
     /* ── Opening: Astro [film] folio ─────────────────────────────── */
@@ -10167,7 +9521,7 @@
       position: absolute;
       z-index: 3;
       right: var(--campaign-gutter);
-      /* Clears the bag, which shows once the edition has left the screen. */
+      /* Clears the bag's row at the bottom of the screen. */
       bottom: clamp(100px, 12vh, 124px);
       left: var(--campaign-gutter);
       max-width: 980px;
@@ -10183,9 +9537,7 @@
     .campaign-hero__caption .static-astrofolio-lockup > span { flex: 0 1 auto; justify-content: flex-start; gap: 12px; }
     .campaign-hero__caption .astrofolio-lockup__copy small,
     .campaign-hero__caption .static-astrofolio-lockup small { color: var(--ink-2); font-size: 12px; }
-    /* The page's one h1 is the edition's; the opening's headline is the
-       collection's h2 and keeps its display setting. */
-    .campaign-hero__caption h2 {
+    .campaign-hero__caption h1 {
       max-width: 12ch;
       margin: 0;
       color: var(--ink);
@@ -10325,8 +9677,7 @@
     .campaign-bag__move.is-up { color: var(--campaign-up); }
     .campaign-bag__move.is-down { color: var(--campaign-down); }
     /* Without the application, the season's bag waits in the flow after the
-       opening, one step below the edition, rather than over the first
-       screen. */
+       opening rather than over the first screen. */
     .campaign-bag.campaign-bag--static {
       position: relative;
       right: auto;
@@ -10343,244 +9694,12 @@
       .campaign-hero__foot p { display: none; }
     }
 
-    /* ── Runway: all twelve ──────────────────────────────────────── */
-    .campaign-runway { --runway-inset: max(24px, calc((100% - 1180px) / 2)); position: relative; }
-    /* The opening and the runway carry their own clearance for the floating
-       navigation, so a link to either lands exactly where it pins. */
-    .campaign-hero,
-    .campaign-runway,
-    .campaign-runway > .terminal-compat-target { scroll-margin-top: 0; }
-    .campaign-runway__pin {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      padding: clamp(72px, 9vw, 110px) 0 clamp(36px, 5vw, 60px);
-    }
-    .campaign-runway__head {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: end;
-      gap: 20px 24px;
-      padding-inline: var(--runway-inset);
-    }
-    .campaign-runway__head h2 {
-      max-width: 16ch;
-      margin: 0;
-      color: var(--ink);
-      font: 400 clamp(40px, 4.6vw, 72px)/.95 var(--serif);
-      letter-spacing: -.035em;
-      text-wrap: balance;
-    }
-    .campaign-runway__side { display: grid; justify-items: end; gap: 12px; }
-    .campaign-runway__count { margin: 0; color: var(--ink-mute); font: 400 13px/1 var(--mono); }
-    .campaign-runway__count b { color: var(--ink); font-weight: 400; }
-    .campaign-runway__dots {
-      --campaign-dot-columns: 12;
-      display: grid;
-      grid-template-columns: repeat(var(--campaign-dot-columns), 44px);
-      gap: 2px;
-    }
-    .campaign-dot {
-      position: relative;
-      width: 44px;
-      height: 44px;
-      display: grid;
-      place-items: center;
-      padding: 0;
-      border: 0;
-      border-radius: 50%;
-      background: none;
-      cursor: pointer;
-      opacity: .5;
-      transition: opacity 180ms ease;
-    }
-    .campaign-dot img { width: 30px; height: 30px; display: block; border-radius: 50%; }
-    .campaign-dot::after {
-      position: absolute;
-      inset: 4px;
-      border: 1px solid var(--sign);
-      border-radius: 50%;
-      opacity: 0;
-      transition: opacity 180ms ease;
-      content: "";
-    }
-    .campaign-dot.is-active,
-    .campaign-dot.is-active::after { opacity: 1; }
-    .campaign-dot:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
-    /* Arrow-key browsing changes the choice immediately, old ring included. */
-    .campaign-runway__dots:has(.campaign-dot:focus-visible) .campaign-dot,
-    .campaign-runway__dots:has(.campaign-dot:focus-visible) .campaign-dot::after { transition: none; }
-    @media (hover: hover) and (pointer: fine) {
-      .campaign-dot:hover { opacity: .9; }
-    }
-    .campaign-runway__track {
-      position: relative;
-      display: flex;
-      align-items: stretch;
-      gap: 18px;
-      padding: 30px var(--runway-inset) 22px;
-    }
-    .campaign-runway[data-mode="pinned"] .campaign-runway__pin {
-      position: sticky;
-      top: 0;
-      height: 100vh;
-      overflow: clip;
-      grid-template-rows: auto minmax(0, 1fr) auto;
-      padding: 92px 0 22px;
-    }
-    .campaign-runway[data-mode="pinned"] .campaign-runway__track { min-height: 0; will-change: transform; }
-    .campaign-runway[data-mode="carousel"] .campaign-runway__track {
-      overflow-x: auto;
-      overscroll-behavior-x: contain;
-      scroll-padding-inline: var(--runway-inset);
-      scroll-snap-type: x mandatory;
-      scrollbar-width: none;
-    }
-    .campaign-runway[data-mode="carousel"] .campaign-runway__track::-webkit-scrollbar { display: none; }
-    .campaign-runway[data-mode="carousel"] .campaign-look { scroll-snap-align: start; }
-    .campaign-runway__note {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px 18px;
-      margin: 0;
-      padding: 0 var(--runway-inset);
-      color: var(--ink-mute);
-      font: 500 11.5px/1.5 var(--sans);
-    }
-    .campaign-runway__note a { color: var(--ink-2); text-underline-offset: 4px; }
-
-    .campaign-look {
-      --sign: var(--ink-2);
-      position: relative;
-      isolation: isolate;
-      flex: 0 0 clamp(300px, 29vw, 420px);
-      max-height: 680px;
-      min-height: 0;
-      display: grid;
-      grid-template-rows: auto auto minmax(0, 1fr) auto auto auto;
-      padding: 22px 22px 14px;
-      overflow: hidden;
-      border: 1px solid var(--hair);
-      border-radius: 28px;
-      background:
-        radial-gradient(120% 70% at 50% 40%, color-mix(in srgb, var(--sign) 9%, transparent), transparent 64%),
-        #0c0e14;
-      transition: border-color 360ms var(--ease);
-    }
-    .campaign-look::before {
-      position: absolute;
-      inset: 0 0 auto;
-      height: 2px;
-      background: var(--sign);
-      opacity: .85;
-      content: "";
-    }
-    .campaign-look.is-active,
-    .campaign-look.is-season { border-color: var(--hair-2); }
-    .campaign-look__top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 12px;
-      margin: 0;
-      color: var(--ink-mute);
-      font: 500 12.5px/1.3 var(--sans);
-    }
-    .campaign-look__top b { color: var(--ink-2); font: 400 12px/1 var(--mono); letter-spacing: .06em; }
-    .campaign-look__tag { color: var(--ink); font: italic 400 15px/1 var(--serif); }
-    .campaign-look:not(.is-season) .campaign-look__tag,
-    .campaign-look.is-season .campaign-look__dates { display: none; }
-    .campaign-look h3 {
-      margin: 12px 0 0;
-      color: var(--ink);
-      font: 400 clamp(42px, 3.9vw, 60px)/.95 var(--serif);
-      letter-spacing: -.03em;
-    }
-    .campaign-look__art {
-      position: relative;
-      min-height: 160px;
-      display: grid;
-      grid-template-rows: minmax(0, 1fr);
-      grid-template-columns: minmax(0, 1fr);
-      place-items: center;
-      padding: 6px 0;
-    }
-    .campaign-look__stars {
-      position: absolute;
-      inset: 4% -6%;
-      width: 112%;
-      height: 92%;
-      object-fit: contain;
-      opacity: .75;
-      mix-blend-mode: lighten;
-      pointer-events: none;
-      /* The map's own caption line sits in its lower corner; the stars and
-         guide lines above it are what the look needs. */
-      -webkit-mask-image: linear-gradient(180deg, #000 68%, transparent 86%);
-      mask-image: linear-gradient(180deg, #000 68%, transparent 86%);
-    }
-    .campaign-look__figure {
-      position: relative;
-      width: 100%;
-      height: 100%;
-      min-height: 0;
-      max-height: 330px;
-      object-fit: contain;
-      filter: drop-shadow(0 26px 30px rgba(0,0,0,.75));
-      transition: transform 260ms cubic-bezier(.23,1,.32,1);
-    }
-    .campaign-look__fallback { display: none; }
-    .campaign-look__art.is-fallback .campaign-look__figure { display: none; }
-    .campaign-look__art.is-fallback .campaign-look__fallback {
-      position: relative;
-      display: grid;
-      place-items: center;
-      color: var(--sign);
-      font: 400 110px/1 var(--serif);
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .campaign-look:hover { border-color: var(--hair-2); }
-      .campaign-look:hover .campaign-look__figure { transform: translateY(-6px) scale(1.02); }
-    }
-    .campaign-look__stats {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 120px;
-      align-items: end;
-      gap: 12px;
-      padding-top: 12px;
-      border-top: 1px solid var(--hair);
-    }
-    .campaign-look .vitrine-price { display: grid; gap: 4px; margin: 0; font: 400 13px/1.3 var(--sans); }
-    .campaign-look .vitrine-price > span[aria-hidden="true"] { display: none; }
-    .campaign-look .vitrine-price__figure { color: var(--ink); font: 500 17px/1.2 var(--mono); font-variant-numeric: tabular-nums; }
-    .campaign-look .vitrine-price.is-pending .vitrine-price__figure { color: var(--ink-dim); font: 500 13px/1.3 var(--sans); }
-    .campaign-look .vitrine-price__movement { color: var(--ink-dim); font-weight: 600; }
-    .campaign-look .vitrine-price__movement.is-up { color: var(--campaign-up); }
-    .campaign-look .vitrine-price__movement.is-down { color: var(--campaign-down); }
-    .campaign-spark { width: 120px; height: 40px; overflow: visible; }
-    .campaign-spark__area { fill: color-mix(in srgb, var(--sign) 14%, transparent); }
-    .campaign-spark__line { fill: none; stroke: var(--sign); stroke-width: 1.5; stroke-linejoin: round; stroke-linecap: round; }
-    .campaign-look__actions {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 6px 14px;
-      margin-top: 14px;
-    }
-    .campaign-look__explore {
-      min-height: 44px;
-      display: inline-flex;
-      align-items: center;
-      color: var(--ink-2);
-      font: 550 13px/1.3 var(--sans);
-      text-decoration: underline;
-      text-decoration-color: var(--hair-3);
-      text-underline-offset: 4px;
-    }
+    /* The opening carries its own clearance for the floating navigation, so a
+       link to it lands exactly where it pins. */
+    .campaign-hero { scroll-margin-top: 0; }
 
     /* ── What is Astrofolio? ──────────────────────────────────────── */
-    /* Under the looks, three plain answers in the order a newcomer asks,
+    /* Under the Cup, three plain answers in the order a newcomer asks,
        then one line on risk. A row of three on wide screens, a ruled
        column on phones. */
     .consumer-registry > .campaign-about {
@@ -10631,46 +9750,11 @@
     }
 
     /* ── In the Fomo app ─────────────────────────────────────────── */
-    .consumer-registry > .campaign-app {
-      position: relative;
-      width: min(calc(100% - 48px), 1180px);
-      margin-inline: auto;
-      padding: clamp(72px, 9vw, 128px) 0;
-    }
-    .campaign-app__head {
-      display: grid;
-      grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
-      gap: clamp(32px, 6vw, 96px);
-      align-items: end;
-    }
-    .consumer-campaign .campaign-app__head h2,
-    .static-campaign .campaign-app__head h2 {
-      max-width: 10ch;
-      margin: 0;
-      color: var(--ink);
-      font: 400 clamp(48px, 6vw, 96px)/.92 var(--serif);
-      letter-spacing: -.035em;
-      text-wrap: balance;
-    }
-    .campaign-app__lede > p:first-child { max-width: 42ch; margin: 0; color: var(--ink-2); font: 400 17px/1.6 var(--sans); }
-    .campaign-stores { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 14px; margin-top: 26px; }
     .campaign-store { display: inline-flex; border: 0; border-radius: 8px; line-height: 0; }
     .campaign-store img { display: block; width: auto; }
     .campaign-store--apple img { height: 48px; }
     .campaign-store--google img { height: 71.43px; margin: -11.71px; }
     .campaign-store:focus-visible { outline: 1.5px solid var(--ink); outline-offset: 4px; }
-    .campaign-app__web { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 16px 0 0; color: var(--ink-mute); font: 500 13.5px/1.5 var(--sans); }
-    .campaign-app__web a { border: 0; color: var(--ink-2); text-decoration: underline; text-decoration-color: var(--hair-3); text-underline-offset: 4px; }
-    .campaign-app__stage {
-      max-width: 1080px;
-      display: grid;
-      grid-template-columns: 1fr 1.18fr 1fr;
-      gap: clamp(20px, 4vw, 64px);
-      align-items: start;
-      margin: clamp(56px, 8vw, 112px) auto 0;
-    }
-    .campaign-phone { position: relative; margin: 0; }
-    .campaign-phone--side { margin-top: 110px; }
     .campaign-phone__screen {
       position: relative;
       overflow: hidden;
@@ -10695,39 +9779,6 @@
       transition: opacity 560ms ease;
     }
     .campaign-phone__screen[data-playing="true"] .campaign-phone__video { opacity: 1; }
-    .campaign-phone figcaption { display: grid; gap: 5px; margin-top: 18px; }
-    .campaign-phone figcaption strong { color: var(--ink); font: 400 24px/1.1 var(--serif); letter-spacing: -.01em; }
-    .campaign-phone figcaption span { max-width: 32ch; color: var(--ink-dim); font: 400 14.5px/1.5 var(--sans); }
-    /* The Fomo alert has its own row after the phones, clear of every screen. */
-    .campaign-alert {
-      max-width: 1080px;
-      display: grid;
-      grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
-      gap: clamp(24px, 5vw, 72px);
-      align-items: center;
-      margin: clamp(48px, 7vw, 96px) auto 0;
-    }
-    /* The render's shadow is near-transparent above and below the card;
-       trimming it keeps the row about the card, not the empty shadow. */
-    .campaign-alert__render img {
-      width: 100%;
-      max-width: 560px;
-      height: auto;
-      aspect-ratio: 900 / 420;
-      display: block;
-      margin-inline: auto;
-      object-fit: cover;
-      object-position: 50% 52%;
-    }
-    .campaign-alert figcaption { display: grid; gap: 12px; }
-    .campaign-alert figcaption strong {
-      max-width: 15ch;
-      color: var(--ink);
-      font: 400 clamp(32px, 3.6vw, 52px)/1 var(--serif);
-      letter-spacing: -.02em;
-      text-wrap: balance;
-    }
-    .campaign-alert figcaption span { max-width: 40ch; color: var(--ink-2); font: 400 16.5px/1.6 var(--sans); }
 
     /* ── The record ──────────────────────────────────────────────── */
     .campaign-record__identity { margin-top: clamp(28px, 4vw, 44px); }
@@ -10818,20 +9869,6 @@
        phones, and "View the collection" sits under the merchandise. Phones
        keep the stacked order above. */
     @media (min-width: 901px) {
-      .campaign-app { display: grid; grid-template-columns: minmax(0, 1fr); }
-      .campaign-app__head { display: contents; }
-      .campaign-app__stage { order: 1; width: 100%; }
-      .campaign-app__lede {
-        order: 2;
-        display: grid;
-        justify-items: center;
-        margin-top: clamp(56px, 6vw, 80px);
-        text-align: center;
-      }
-      .campaign-app__lede > p:first-child { max-width: 46ch; }
-      .campaign-app__lede .campaign-stores,
-      .campaign-app__lede .campaign-app__web { justify-content: center; }
-      .campaign-alert { order: 3; width: 100%; }
 
       .consumer-campaign > .consumer-shop {
         display: grid;
@@ -10896,7 +9933,7 @@
       .campaign-hero__caption .static-astrofolio-lockup,
       .campaign-hero__caption > p:not(.campaign-hero__name),
       .campaign-hero__actions { display: none; }
-      .campaign-hero__caption h2 {
+      .campaign-hero__caption h1 {
         max-width: none;
         color: var(--ink);
         font: 500 11.5px/1.4 var(--sans);
@@ -10949,38 +9986,7 @@
       }
       .campaign-bag.is-hidden { transform: translateY(140%); }
       .campaign-bag__who small > span:only-child { white-space: normal; }
-
-      .campaign-runway { --runway-inset: 16px; }
-      .campaign-runway__pin { padding: 72px 0 36px; }
-      .campaign-runway__head { flex-direction: column; align-items: stretch; gap: 20px; }
-      .campaign-runway__side { justify-items: stretch; }
-      .campaign-runway__count { display: none; }
-      .campaign-runway__dots { --campaign-dot-columns: 6; grid-template-columns: repeat(6, minmax(44px, 1fr)); gap: 2px; }
-      .campaign-dot { width: 100%; height: 48px; border-radius: 14px; }
-      .campaign-dot img { width: 34px; height: 34px; }
-      .campaign-dot::after { inset: auto; width: 40px; height: 40px; }
-      .campaign-runway__track { gap: 12px; padding-block: 24px 18px; }
-      .campaign-look { flex-basis: min(84vw, 380px); padding: 20px 18px 12px; }
-      .campaign-look h3 { font-size: 44px; }
-
-      .consumer-registry > .campaign-app { width: calc(100% - 32px); }
-      .campaign-app__head,
       .campaign-record__grid { grid-template-columns: minmax(0, 1fr); }
-      .campaign-app__stage {
-        display: flex;
-        overflow-x: auto;
-        gap: 16px;
-        margin-inline: -16px;
-        padding: 0 16px 8px;
-        scroll-snap-type: x mandatory;
-        scrollbar-width: none;
-      }
-      .campaign-app__stage::-webkit-scrollbar { display: none; }
-      .campaign-phone { flex: 0 0 min(70vw, 300px); scroll-snap-align: center; }
-      .campaign-phone--main { order: -1; }
-      .campaign-phone--side { margin-top: 0; }
-      .campaign-alert { grid-template-columns: minmax(0, 1fr); gap: 8px; margin-top: 40px; }
-      .campaign-alert__render img { max-width: 460px; }
 
       .consumer-campaign .consumer-shop__copy { grid-template-columns: minmax(0, 1fr); }
       .consumer-campaign .consumer-shop__copy > h2,
@@ -11001,33 +10007,19 @@
         translate: 0 -78px;
       }
     }
-    /* Phones: as the page moves on, the film stays in place and dims, the
-       caption lifts away and fades, and the looks rise over the dimmed film,
-       in two beats after rolex.com: the film falls nearly black and the
-       caption goes first, then the runway's track of looks comes up from
-       below the screen and settles as the runway reaches the top.
-       All of it is a scroll-driven animation on the page's own scroll, so the
-       browser runs it with the scroll itself and it never waits on script
-       or drifts from the thumb. The edition comes first (ZOD-427), so every
-       beat runs on the stack's own view timeline, whose contain range begins
-       as the stack's top reaches the top of the screen. The opening is one
-       small-viewport screen tall (at least 560px), so the runway rises over
-       the stack's first --stack-span of scroll; svh stays put while a
-       phone's toolbar comes and goes. The track moves as one piece, not look by look, so
-       nothing overflows the swipeable track and a vertical swipe on a look
-       always scrolls the page. With reduced motion, or in a browser without
-       scroll-driven animations, the page is the plain column: the opening
-       scrolls away before the runway, with nothing moving on its own. The
-       opening sticks only inside .campaign-stack, so it is the backdrop of
-       the runway and never of later sections. */
+    /* Phones: as the page moves on, the film stays in place and dims, its
+       caption lifts away and fades, and the Cup comes up over it. All of it
+       is a scroll-driven animation on the page's own scroll, so the browser
+       runs it with the scroll itself and it never waits on script or drifts
+       from the thumb. Every beat runs on the stack's own view timeline, and
+       the opening is one small-viewport screen tall (at least 560px), so the
+       Cup covers it over the stack's first --stack-span of scroll; svh stays
+       put while a phone's toolbar comes and goes. With reduced motion, or in
+       a browser without scroll-driven animations, the opening simply scrolls
+       away. It sticks only inside .campaign-stack, so it is the backdrop of
+       the Cup and never of later sections. */
     @media (max-width: 900px) {
       .campaign-stack { position: relative; --stack-span: max(100svh, 560px); }
-      .campaign-stack > .campaign-runway { z-index: 1; }
-      /* Discover more lands the runway at the top, its heading clear of the
-         floating navigation. */
-      .consumer-registry .campaign-stack > .campaign-runway { scroll-margin-top: 0; }
-      .campaign-stack > .campaign-runway .campaign-runway__pin { padding-top: 92px; }
-      .campaign-stack > .campaign-runway[data-mode="carousel"] .campaign-runway__track { overflow-y: hidden; }
     }
     @supports (view-timeline: --campaign-stack block) and (animation-range: 0% 100%) {
       @media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
@@ -11050,18 +10042,6 @@
           animation-timeline: --campaign-stack, --campaign-stack;
           animation-range: contain 0% contain calc(var(--stack-span) * .38), contain 0% contain var(--stack-span);
         }
-        /* The track rises through the middle half of the way up, easing out,
-           so it arrives fast and settles; the disc row follows it in. */
-        .campaign-stack > .campaign-runway[data-mode="carousel"] .campaign-runway__track {
-          animation: campaign-runway-rise cubic-bezier(.215, .61, .355, 1) both;
-          animation-timeline: --campaign-stack;
-          animation-range: contain calc(var(--stack-span) * .3) contain calc(var(--stack-span) * .8);
-        }
-        .campaign-stack > .campaign-runway[data-mode="carousel"] .campaign-runway__dots {
-          animation: campaign-dots-in linear both;
-          animation-timeline: --campaign-stack;
-          animation-range: contain calc(var(--stack-span) * .55) contain calc(var(--stack-span) * .85);
-        }
       }
     }
     @media (max-width: 900px) and (prefers-reduced-motion: reduce) {
@@ -11070,69 +10050,6 @@
     @keyframes campaign-film-dim { from { opacity: 0; } to { opacity: .9; } }
     @keyframes campaign-caption-fade { from { opacity: 1; } to { opacity: 0; } }
     @keyframes campaign-caption-lift { from { transform: none; } to { transform: translateY(-30vh); } }
-    @keyframes campaign-runway-rise { from { transform: translateY(48vh); } to { transform: none; } }
-    @keyframes campaign-dots-in { from { opacity: 0; } to { opacity: 1; } }
-    /* Phones: one look per screen, after rolex.com's cards. The heading
-       stays for screen readers, the twelve discs take one slim row, and each
-       look is sized to the screen: numeral and dates, the figure, the name
-       and a one-line price. Buying is the bag's job (it stays over the
-       runway on phones); the whole look opens its sign's page. */
-    @media (max-width: 900px) {
-      .campaign-runway {
-        /* Pin top, disc row, track padding and the bag's clearance. */
-        --look-top: 92px;
-        --look-room: calc(var(--look-top) + 44px + 24px + 92px + env(safe-area-inset-bottom, 0px));
-      }
-      .campaign-runway__head > div:first-child {
-        position: absolute;
-        width: 1px;
-        height: 1px;
-        overflow: hidden;
-        clip-path: inset(50%);
-        white-space: nowrap;
-      }
-      .campaign-runway__dots { --campaign-dot-columns: 12; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0; }
-      .campaign-dot { height: 44px; border-radius: 12px; }
-      .campaign-dot img { width: min(26px, 6.6vw); height: min(26px, 6.6vw); }
-      .campaign-dot::after { width: calc(min(26px, 6.6vw) + 8px); height: calc(min(26px, 6.6vw) + 8px); }
-      .campaign-runway__track { padding-block: 12px; }
-      .campaign-look {
-        height: clamp(360px, calc(100svh - var(--look-room)), 640px);
-        max-height: none;
-        grid-template-rows: auto minmax(0, 1fr) auto auto;
-        padding: 18px 18px 16px;
-      }
-      .campaign-look__art { order: 1; padding: 0; }
-      .campaign-look__figure { max-height: none; }
-      .campaign-look h3 { order: 2; margin: 4px 0 0; font-size: clamp(34px, 10.5vw, 44px); }
-      .campaign-look__stats { order: 3; display: block; margin-top: 8px; padding-top: 10px; }
-      .campaign-look .campaign-spark { display: none; }
-      .campaign-look .vitrine-price { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; }
-      .campaign-look__actions { display: contents; }
-      .campaign-look__actions > .btn--fomo,
-      .campaign-look > .vitrine-buy-options { display: none; }
-      .campaign-look__explore {
-        position: absolute;
-        z-index: 3;
-        inset: 0;
-        min-height: 0;
-        border-radius: inherit;
-        color: transparent;
-        font-size: 0;
-        text-decoration: none;
-      }
-      .campaign-look__explore:focus-visible { outline: 2px solid var(--ink); outline-offset: -4px; }
-      /* The notes start below the bag, so a look on screen has nothing
-         behind the bag but the page. */
-      .campaign-runway__note { margin-top: calc(96px + env(safe-area-inset-bottom, 0px)); }
-      .campaign-runway__note > span:nth-child(2) { display: none; }
-    }
-    /* On phones the top bar slides away as the page scrolls down, so the
-       runway keeps no clearance for it. */
-    @media (max-width: 599.5px) {
-      .campaign-runway { --look-top: max(16px, env(safe-area-inset-top, 0px)); }
-      .campaign-stack > .campaign-runway .campaign-runway__pin { padding-top: var(--look-top); }
-    }
     /* The bag's sign opens a sheet of all twelve (phones). */
     .campaign-bag__pick {
       min-height: 48px;
@@ -11266,12 +10183,6 @@
       .campaign-hero__foot { display: none; }
       .campaign-hero__caption { opacity: 1; transform: none; pointer-events: auto; }
     }
-    @media (min-width: 901px) and (max-height: 780px) {
-      .campaign-runway[data-mode="pinned"] .campaign-runway__pin { padding-top: 84px; }
-      .campaign-runway__head h2 { font-size: clamp(34px, 3.6vw, 52px); }
-      .campaign-runway[data-mode="pinned"] .campaign-runway__track { padding-block: 18px 14px; }
-      .campaign-look h3 { font-size: clamp(34px, 3vw, 46px); }
-    }
     @media (prefers-reduced-motion: reduce) {
       .static-campaign *,
       .static-campaign *::before,
@@ -11281,44 +10192,18 @@
         transition: none !important;
       }
       .campaign-button:active,
-      .consumer-registry .btn.btn--fomo:active,
-      .static-campaign .btn.btn--fomo:active,
-      .campaign-look:hover .campaign-look__figure,
-      .consumer-campaign .consumer-shop__product:hover img { transform: none; }
+    .consumer-registry .btn.btn--fomo:active,
+    .static-campaign .btn.btn--fomo:active,
+    .consumer-campaign .consumer-shop__product:hover img { transform: none; }
     }
 
     .campaign-motion { position: absolute; right: 14px; bottom: 14px; z-index: 5; min-height: 44px; padding: 0 14px; border: 1px solid var(--hair-2); border-radius: 999px; background: rgba(8,9,12,.9); color: var(--ink); font: 500 12px var(--sans); cursor: pointer; }
-    .campaign-look__shine { grid-area: 1 / 1; position: absolute; width: 100%; height: 100%; max-height: 330px; pointer-events: none; overflow: hidden; -webkit-mask: var(--collectible-mask) center / contain no-repeat; mask: var(--collectible-mask) center / contain no-repeat; mix-blend-mode: screen; }
-    .campaign-look__shine::after { content: ''; position: absolute; inset: -30% -90%; background: linear-gradient(110deg, transparent 42%, rgba(255,255,255,.08) 47%, rgba(255,255,255,.44) 50%, rgba(255,255,255,.08) 53%, transparent 58%); animation: collectible-shine 18s cubic-bezier(.45,0,.2,1) infinite paused; opacity: 0; }
-    .campaign-look__art[data-art-visible="true"][data-tab-visible="true"]:not([data-motion-paused="true"]) .campaign-look__shine::after { animation-play-state: running; }
-    .campaign-look__art.is-fallback .campaign-look__shine { display: none; }
-    @keyframes collectible-shine { 0%, 6% { opacity: 0; transform: translateX(-45%); } 10%, 25% { opacity: .22; } 32%, 100% { opacity: 0; transform: translateX(45%); } }
-    .campaign-look__figure { transition: transform 260ms cubic-bezier(.23,1,.32,1); }
-    .campaign-look .vitrine-price { min-height: 44px; }
-    @media (hover: hover) and (pointer: fine) { .campaign-look:hover .campaign-look__figure { transform: translateY(-3px); } .campaign-look:hover .campaign-look__shine { transform: translateY(-3px); } }
-    @media (max-width: 900px) {
-      .campaign-runway__dots { display: flex; overflow-x: auto; scroll-snap-type: x proximity; scrollbar-width: thin; }
-      .campaign-dot { flex: 0 0 44px; scroll-snap-align: center; }
-      .campaign-look { grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
-      .campaign-look__figure, .campaign-look__shine { max-height: none; }
-      .campaign-look h3 { position: relative; z-index: 2; margin-top: -20px; }
-      .campaign-look__explore { position: static; order: 4; z-index: 3; min-height: 44px; color: var(--ink-2); font-size: 13px; justify-content: space-between; text-decoration: none; }
-      .campaign-look__explore::after { content: ''; position: absolute; inset: 0; }
-      .campaign-look__explore:focus-visible { outline-offset: 2px; }
-    }
-    @media (prefers-reduced-motion: reduce) { .campaign-look__shine { display: none; } .campaign-motion { display: none; } .campaign-look__figure { transition: none; transform: none !important; } }
+    @media (prefers-reduced-motion: reduce) { .campaign-motion { display: none; } }
 
 .campaign-hero__pin > .campaign-motion { top: 80px; bottom: auto; right: 16px; z-index: 8; }
 @media (max-width: 599px) { .campaign-hero__pin > .campaign-motion { top: calc(60px + env(safe-area-inset-top)); } }
 
-.campaign-look__shine { transition: transform 260ms cubic-bezier(.23,1,.32,1); }
-body:has(:focus-visible) .campaign-look__shine::after { animation-play-state: paused !important; }
-@media (prefers-reduced-motion: reduce) { .campaign-look__shine { transition: none; } }
-
 .campaign-motion[hidden] { display: none; }
-@media (max-width: 900px) { .campaign-runway__dots { scrollbar-width: none; } .campaign-runway__dots::-webkit-scrollbar { display: none; } }
-
-@media (max-width: 900px) { .campaign-look__figure { object-position: center bottom; } .campaign-look__shine { -webkit-mask-position: center bottom; mask-position: center bottom; } }
 </style>
 </head>
 <body>
@@ -11326,8 +10211,8 @@ body:has(:focus-visible) .campaign-look__shine::after { animation-play-state: pa
     <a class="skip" href="#main">Skip to content</a>
     <main class="static-campaign" id="main">
       <nav class="static-campaign__nav" aria-label="Astrofolio navigation">
-        <a href="#edition" aria-current="page">Astrofolio</a>
-        <a href="#the-twelve">The collection</a>
+        <a href="#official-twelve" aria-current="page">Astrofolio</a>
+        <a href="#the-twelve">The Zodiac Cup</a>
         <a href="#buy">How to buy</a>
         <a href="#shop">Shop</a>
         <a href="#market-layer">Markets</a>
@@ -11335,204 +10220,12 @@ body:has(:focus-visible) .campaign-look__shine::after { animation-play-state: pa
         <a href="#faq">Questions</a>
       </nav>
 
-      <!-- astrofolio-edition:start -->
-      <section class="edition" id="edition" aria-labelledby="static-edition-title" data-edition="leo" style="--sign:#E0A9B4">
-        <div class="edition__inner">
-          <header class="edition__head">
-            <p class="edition__kicker">Astrofolio</p>
-            <h1 id="static-edition-title">Every sign has a story.</h1>
-          </header>
-          <figure class="edition__art">
-            <div class="edition__layer is-shown" data-edition-layer="leo" style="--sign:#E0A9B4">
-              <img class="edition__stars" src="/assets/constellations/leo.svg" width="720" height="460" alt="" decoding="async">
-              <img class="edition__figure" src="/assets/sculptures/512/leo.webp" srcset="/assets/sculptures/512/leo.webp 512w, /assets/sculptures/768/leo.webp 768w, /assets/sculptures/1024/leo.webp 1024w" sizes="(max-width: 492px) calc(61vw - 21px), (max-width: 600px) 280px, (max-width: 900px) 380px, 440px" width="512" height="512" alt="Leo Zodiac artwork" fetchpriority="high" decoding="async">
-            </div>
-            <figcaption class="edition__credit">Star positions: HYG Database v4.0, CC BY-SA 4.0.</figcaption>
-          </figure>
-          <div class="edition__stories">
-            <div class="edition__story" data-edition-story="aries" style="--sign:#DE8E79" aria-hidden="true" inert>
-              <p class="edition__meta"><b>I</b><span>March 21 to April 19</span><span class="edition__tag" data-edition-tag></span></p>
-              <h2 class="edition__name">Aries</h2>
-              <p class="edition__nature">Cardinal fire sign</p>
-              <p class="edition__bio">The first spark. Aries marks the vernal equinox, long honored across civilizations as the renewal of time and the opening of the symbolic year.</p>
-              <p class="edition__links"><a class="edition__record" href="/registry/aries/"><span>See the Aries record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/aries/">Read the free Aries guide</a></p>
-            </div>
-            <div class="edition__story" data-edition-story="taurus" style="--sign:#B9D4BE" aria-hidden="true" inert>
-              <p class="edition__meta"><b>II</b><span>April 20 to May 20</span><span class="edition__tag" data-edition-tag></span></p>
-              <h2 class="edition__name">Taurus</h2>
-              <p class="edition__nature">Fixed earth sign</p>
-              <p class="edition__bio">The bull held sacred from Çatalhöyük to Knossos. Taurus carries a long memory of fertility, endurance, and material stewardship.</p>
-              <p class="edition__links"><a class="edition__record" href="/registry/taurus/"><span>See the Taurus record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/taurus/">Read the free Taurus guide</a></p>
-            </div>
-            <div class="edition__story" data-edition-story="gemini" style="--sign:#B29DD0" aria-hidden="true" inert>
-              <p class="edition__meta"><b>III</b><span>May 21 to June 20</span><span class="edition__tag" data-edition-tag></span></p>
-              <h2 class="edition__name">Gemini</h2>
-              <p class="edition__nature">Mutable air sign</p>
-              <p class="edition__bio">The twins. From Castor and Pollux to the dual nature of language itself, Gemini holds the symbol of human exchange and discourse.</p>
-              <p class="edition__links"><a class="edition__record" href="/registry/gemini/"><span>See the Gemini record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/gemini/">Read the free Gemini guide</a></p>
-            </div>
-            <div class="edition__story" data-edition-story="cancer" style="--sign:#B6D4E4" aria-hidden="true" inert>
-              <p class="edition__meta"><b>IV</b><span>June 21 to July 22</span><span class="edition__tag" data-edition-tag></span></p>
-              <h2 class="edition__name">Cancer</h2>
-              <p class="edition__nature">Cardinal water sign</p>
-              <p class="edition__bio">The crab at the summer solstice. Cancer preserves the ancient image of home, memory, and the inner tide.</p>
-              <p class="edition__links"><a class="edition__record" href="/registry/cancer/"><span>See the Cancer record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/cancer/">Read the free Cancer guide</a></p>
-            </div>
-            <div class="edition__story is-active" data-edition-story="leo" style="--sign:#E0A9B4">
-              <p class="edition__meta"><b>V</b><span>July 23 to August 22</span><span class="edition__tag" data-edition-tag>In season now</span></p>
-              <h2 class="edition__name">Leo</h2>
-              <p class="edition__nature">Fixed fire sign</p>
-              <p class="edition__bio">The lion. Older than empires. Leo carries the sun at the height of summer. The symbol of radiant authority and visible self.</p>
-              <p class="edition__links"><a class="edition__record" href="/registry/leo/"><span>See the Leo record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/leo/">Read the free Leo guide</a></p>
-            </div>
-            <div class="edition__story" data-edition-story="virgo" style="--sign:#B7D9B0" aria-hidden="true" inert>
-              <p class="edition__meta"><b>VI</b><span>August 23 to September 22</span><span class="edition__tag" data-edition-tag></span></p>
-              <h2 class="edition__name">Virgo</h2>
-              <p class="edition__nature">Mutable earth sign</p>
-              <p class="edition__bio">The maiden of the harvest. Virgo preserves the long lineage of craft, discernment, and the discipline of measure.</p>
-              <p class="edition__links"><a class="edition__record" href="/registry/virgo/"><span>See the Virgo record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/virgo/">Read the free Virgo guide</a></p>
-            </div>
-            <div class="edition__story" data-edition-story="libra" style="--sign:#D3A9DE" aria-hidden="true" inert>
-              <p class="edition__meta"><b>VII</b><span>September 23 to October 22</span><span class="edition__tag" data-edition-tag></span></p>
-              <h2 class="edition__name">Libra</h2>
-              <p class="edition__nature">Cardinal air sign</p>
-              <p class="edition__bio">The scales. The autumn equinox. Libra holds the symbol of balance, civic measure, and the law as a cultural form.</p>
-              <p class="edition__links"><a class="edition__record" href="/registry/libra/"><span>See the Libra record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/libra/">Read the free Libra guide</a></p>
-            </div>
-            <div class="edition__story" data-edition-story="scorpio" style="--sign:#B9DCE8" aria-hidden="true" inert>
-              <p class="edition__meta"><b>VIII</b><span>October 23 to November 21</span><span class="edition__tag" data-edition-tag></span></p>
-              <h2 class="edition__name">Scorpio</h2>
-              <p class="edition__nature">Fixed water sign</p>
-              <p class="edition__bio">The scorpion of the deep year. Scorpio carries the rites of transformation. The threshold between what passes and what endures.</p>
-              <p class="edition__links"><a class="edition__record" href="/registry/scorpio/"><span>See the Scorpio record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/scorpio/">Read the free Scorpio guide</a></p>
-            </div>
-            <div class="edition__story" data-edition-story="sagittarius" style="--sign:#E0B080" aria-hidden="true" inert>
-              <p class="edition__meta"><b>IX</b><span>November 22 to December 21</span><span class="edition__tag" data-edition-tag></span></p>
-              <h2 class="edition__name">Sagittarius</h2>
-              <p class="edition__nature">Mutable fire sign</p>
-              <p class="edition__bio">The archer at the galactic center. Sagittarius preserves the impulse to travel, to inquire, to chart what lies beyond the known.</p>
-              <p class="edition__links"><a class="edition__record" href="/registry/sagittarius/"><span>See the Sagittarius record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/sagittarius/">Read the free Sagittarius guide</a></p>
-            </div>
-            <div class="edition__story" data-edition-story="capricorn" style="--sign:#C0DEA8" aria-hidden="true" inert>
-              <p class="edition__meta"><b>X</b><span>December 22 to January 19</span><span class="edition__tag" data-edition-tag></span></p>
-              <h2 class="edition__name">Capricorn</h2>
-              <p class="edition__nature">Cardinal earth sign</p>
-              <p class="edition__bio">The sea-goat. The winter solstice. Capricorn carries the long pattern of structure, lineage, and the building of enduring forms.</p>
-              <p class="edition__links"><a class="edition__record" href="/registry/capricorn/"><span>See the Capricorn record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/capricorn/">Read the free Capricorn guide</a></p>
-            </div>
-            <div class="edition__story" data-edition-story="aquarius" style="--sign:#AE8FC9" aria-hidden="true" inert>
-              <p class="edition__meta"><b>XI</b><span>January 20 to February 18</span><span class="edition__tag" data-edition-tag></span></p>
-              <h2 class="edition__name">Aquarius</h2>
-              <p class="edition__nature">Fixed air sign</p>
-              <p class="edition__bio">The water-bearer. Aquarius holds the symbol of the unbound mind: invention, dissent, the long arc of cultural shift.</p>
-              <p class="edition__links"><a class="edition__record" href="/registry/aquarius/"><span>See the Aquarius record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/aquarius/">Read the free Aquarius guide</a></p>
-            </div>
-            <div class="edition__story" data-edition-story="pisces" style="--sign:#A9D4C4" aria-hidden="true" inert>
-              <p class="edition__meta"><b>XII</b><span>February 19 to March 20</span><span class="edition__tag" data-edition-tag></span></p>
-              <h2 class="edition__name">Pisces</h2>
-              <p class="edition__nature">Mutable water sign</p>
-              <p class="edition__bio">Two fishes bound by a silver cord. Pisces closes the wheel. The symbol of dissolution, depth, and the world before the next renewal.</p>
-              <p class="edition__links"><a class="edition__record" href="/registry/pisces/"><span>See the Pisces record</span><span aria-hidden="true">→</span></a><a class="edition__guide" href="/pisces/">Read the free Pisces guide</a></p>
-            </div>
-          </div>
-          <div class="edition__picker" role="group" aria-label="Choose a sign">
-            <a class="edition__sign" href="/registry/aries/" data-edition-sign="aries" aria-label="Aries, March 21 to April 19" style="--sign:#DE8E79"><img src="/assets/zodiac-icons/48/aries.webp" width="48" height="48" alt="" decoding="async"></a>
-            <a class="edition__sign" href="/registry/taurus/" data-edition-sign="taurus" aria-label="Taurus, April 20 to May 20" style="--sign:#B9D4BE"><img src="/assets/zodiac-icons/48/taurus.webp" width="48" height="48" alt="" decoding="async"></a>
-            <a class="edition__sign" href="/registry/gemini/" data-edition-sign="gemini" aria-label="Gemini, May 21 to June 20" style="--sign:#B29DD0"><img src="/assets/zodiac-icons/48/gemini.webp" width="48" height="48" alt="" decoding="async"></a>
-            <a class="edition__sign" href="/registry/cancer/" data-edition-sign="cancer" aria-label="Cancer, June 21 to July 22" style="--sign:#B6D4E4"><img src="/assets/zodiac-icons/48/cancer.webp" width="48" height="48" alt="" decoding="async"></a>
-            <a class="edition__sign" href="/registry/leo/" data-edition-sign="leo" aria-label="Leo, July 23 to August 22" aria-current="true" style="--sign:#E0A9B4"><img src="/assets/zodiac-icons/48/leo.webp" width="48" height="48" alt="" decoding="async"></a>
-            <a class="edition__sign" href="/registry/virgo/" data-edition-sign="virgo" aria-label="Virgo, August 23 to September 22" style="--sign:#B7D9B0"><img src="/assets/zodiac-icons/48/virgo.webp" width="48" height="48" alt="" decoding="async"></a>
-            <a class="edition__sign" href="/registry/libra/" data-edition-sign="libra" aria-label="Libra, September 23 to October 22" style="--sign:#D3A9DE"><img src="/assets/zodiac-icons/48/libra.webp" width="48" height="48" alt="" decoding="async"></a>
-            <a class="edition__sign" href="/registry/scorpio/" data-edition-sign="scorpio" aria-label="Scorpio, October 23 to November 21" style="--sign:#B9DCE8"><img src="/assets/zodiac-icons/48/scorpio.webp" width="48" height="48" alt="" decoding="async"></a>
-            <a class="edition__sign" href="/registry/sagittarius/" data-edition-sign="sagittarius" aria-label="Sagittarius, November 22 to December 21" style="--sign:#E0B080"><img src="/assets/zodiac-icons/48/sagittarius.webp" width="48" height="48" alt="" decoding="async"></a>
-            <a class="edition__sign" href="/registry/capricorn/" data-edition-sign="capricorn" aria-label="Capricorn, December 22 to January 19" style="--sign:#C0DEA8"><img src="/assets/zodiac-icons/48/capricorn.webp" width="48" height="48" alt="" decoding="async"></a>
-            <a class="edition__sign" href="/registry/aquarius/" data-edition-sign="aquarius" aria-label="Aquarius, January 20 to February 18" style="--sign:#AE8FC9"><img src="/assets/zodiac-icons/48/aquarius.webp" width="48" height="48" alt="" decoding="async"></a>
-            <a class="edition__sign" href="/registry/pisces/" data-edition-sign="pisces" aria-label="Pisces, February 19 to March 20" style="--sign:#A9D4C4"><img src="/assets/zodiac-icons/48/pisces.webp" width="48" height="48" alt="" decoding="async"></a>
-          </div>
-          <dl class="edition__explain">
-            <div class="edition__box"><dt>What it is</dt><dd>One of twelve official Zodiac tokens, one for each sign, with its own artwork and a public record you can check.</dd></div>
-            <div class="edition__box"><dt>What it is not</dt><dd>Not a reading, a forecast or financial advice. Prices can swing sharply and may fall to zero.</dd></div>
-            <div class="edition__box"><dt>Zero pressure</dt><dd>The astrology tools and guides stay free whether you buy or not. Buying never adds Race points.</dd></div>
-          </dl>
-          <p class="edition__onward"><a href="#official-twelve"><span>See all twelve and how buying works</span><span aria-hidden="true">↓</span></a></p>
-        </div>
-      </section>
-      <script>
-        (function () {
-          var edition = document.getElementById('edition');
-          if (!edition) return;
-          var data = {"ranges":{"aries":[321,419],"taurus":[420,520],"gemini":[521,620],"cancer":[621,722],"leo":[723,822],"virgo":[823,922],"libra":[923,1022],"scorpio":[1023,1121],"sagittarius":[1122,1221],"capricorn":[1222,119],"aquarius":[120,218],"pisces":[219,320]},"hues":{"aries":"#DE8E79","taurus":"#B9D4BE","gemini":"#B29DD0","cancer":"#B6D4E4","leo":"#E0A9B4","virgo":"#B7D9B0","libra":"#D3A9DE","scorpio":"#B9DCE8","sagittarius":"#E0B080","capricorn":"#C0DEA8","aquarius":"#AE8FC9","pisces":"#A9D4C4"},"season":"In season now"};
-          var signs = Object.keys(data.ranges);
-          function valid(value) {
-            value = String(value || '').toLowerCase();
-            return Object.prototype.hasOwnProperty.call(data.ranges, value) ? value : '';
-          }
-          function season() {
-            var now = new Date();
-            var day = (now.getUTCMonth() + 1) * 100 + now.getUTCDate();
-            for (var index = 0; index < signs.length; index += 1) {
-              var range = data.ranges[signs[index]];
-              if (range[0] <= range[1] ? day >= range[0] && day <= range[1] : day >= range[0] || day <= range[1]) return signs[index];
-            }
-            return signs[0];
-          }
-          var requested = '';
-          try { requested = valid(new URLSearchParams(location.search).get('sign')); } catch (error) {}
-          var current = season();
-          function show(slug) {
-            var hue = data.hues[slug];
-            edition.setAttribute('data-edition', slug);
-            edition.style.setProperty('--sign', hue);
-            var panels = edition.querySelectorAll('[data-edition-story]');
-            for (var index = 0; index < panels.length; index += 1) {
-              var panel = panels[index];
-              var own = panel.getAttribute('data-edition-story');
-              var on = own === slug;
-              panel.classList.toggle('is-active', on);
-              if (on) { panel.removeAttribute('aria-hidden'); panel.removeAttribute('inert'); }
-              else { panel.setAttribute('aria-hidden', 'true'); panel.setAttribute('inert', ''); }
-              var tag = panel.querySelector('[data-edition-tag]');
-              if (tag) tag.textContent = own === current ? data.season : '';
-            }
-            var discs = edition.querySelectorAll('[data-edition-sign]');
-            for (var item = 0; item < discs.length; item += 1) {
-              if (discs[item].getAttribute('data-edition-sign') === slug) discs[item].setAttribute('aria-current', 'true');
-              else discs[item].removeAttribute('aria-current');
-            }
-            var layer = edition.querySelector('[data-edition-layer]');
-            if (!layer || layer.getAttribute('data-edition-layer') === slug) return;
-            var name = edition.querySelector('[data-edition-story="' + slug + '"] .edition__name');
-            var stars = layer.querySelector('.edition__stars');
-            var figure = layer.querySelector('.edition__figure');
-            layer.setAttribute('data-edition-layer', slug);
-            layer.style.setProperty('--sign', hue);
-            if (stars) stars.src = '/assets/constellations/' + slug + '.svg';
-            if (figure) {
-              figure.srcset = '/assets/sculptures/512/' + slug + '.webp 512w, /assets/sculptures/768/' + slug + '.webp 768w, /assets/sculptures/1024/' + slug + '.webp 1024w';
-              figure.src = '/assets/sculptures/512/' + slug + '.webp';
-              figure.alt = (name ? name.textContent : slug) + ' Zodiac artwork';
-            }
-          }
-          show(requested || current);
-          edition.addEventListener('click', function (event) {
-            if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-            var disc = event.target && event.target.closest ? event.target.closest('[data-edition-sign]') : null;
-            if (!disc) return;
-            event.preventDefault();
-            var slug = disc.getAttribute('data-edition-sign');
-            show(slug);
-            edition.setAttribute('data-edition-picked', slug);
-          });
-        }());
-      </script>
-      <!-- astrofolio-edition:end -->
-
       <section class="campaign-hero campaign-hero--static" id="official-twelve" aria-labelledby="static-astrofolio-title" data-caption="rest">
         <div class="campaign-hero__pin">
           <div class="campaign-hero__film">
             <picture class="campaign-hero__poster">
               <source srcset="/assets/fomo/fomo-film-poster.avif" type="image/avif">
-              <img src="/assets/fomo/fomo-film-poster.webp" width="1080" height="1920" alt="" loading="lazy" decoding="async">
+              <img src="/assets/fomo/fomo-film-poster.webp" width="1080" height="1920" alt="" fetchpriority="high" decoding="async">
             </picture>
             <span class="campaign-hero__shade" aria-hidden="true"></span>
           </div>
@@ -11544,10 +10237,10 @@ body:has(:focus-visible) .campaign-look__shine::after { animation-play-state: pa
               <img src="/assets/astrofolio/v2/zodiac-ring-192.png" width="52" height="52" alt="">
               <span><em class="static-astrofolio-kicker">Astrofolio</em><small><strong data-astrofolio-season-name style="--season-hue:#E0A9B4">Leo</strong> Season</small></span>
             </div>
-            <h2 id="static-astrofolio-title">Twelve signs. Twelve tokens.</h2>
-            <p>One for every sign, each with its own design and a public record. Find yours, then buy it in the Fomo app.</p>
+            <h1 id="static-astrofolio-title">Twelve signs. Twelve tokens.</h1>
+            <p>One for every sign, each with its own design and a public record. Pick yours, join its stand and see who takes this month’s trophy.</p>
             <div class="campaign-hero__actions">
-              <a class="campaign-button campaign-button--light" href="#the-twelve"><span>Find your sign</span><span aria-hidden="true">↓</span></a>
+              <a class="campaign-button campaign-button--light" href="#the-twelve"><span>See who’s winning</span><span aria-hidden="true">↓</span></a>
               <a class="campaign-button" href="#buy"><span>How buying works</span></a>
             </div>
             <p class="campaign-hero__name">Astro<em>folio</em></p>
@@ -11564,119 +10257,69 @@ body:has(:focus-visible) .campaign-look__shine::after { animation-play-state: pa
       </aside>
       <!-- astrofolio-season-bag:end -->
 
-      <section class="campaign-runway campaign-runway--static" id="the-twelve" aria-labelledby="static-runway-title" data-mode="carousel">
+      <!-- zodiac-cup:start -->
+      <section class="cup-static" id="the-twelve" aria-labelledby="static-cup-title">
         <span id="consumer-sign-preview" class="terminal-compat-target" aria-hidden="true"></span>
         <span id="market-snapshot" class="terminal-compat-target" aria-hidden="true"></span>
+        <span id="market-layer" class="terminal-compat-target" aria-hidden="true"></span>
         <span id="terminal" class="terminal-compat-target" aria-hidden="true"></span>
-        <div class="campaign-runway__pin">
-          <header class="campaign-runway__head">
-            <div>
-              <span class="consumer-eyebrow">The collection</span>
-              <h2 id="static-runway-title">All twelve, in zodiac order.</h2>
-            </div>
-          </header>
-          <div class="campaign-runway__track">
-            <article class="campaign-look" data-static-sign="aries" style="--sign:#DE8E79" aria-labelledby="static-aries-title">
-              <p class="campaign-look__top"><b>I</b><span class="campaign-look__dates">March 21 to April 19</span><span class="campaign-look__tag">In season now</span></p>
-              <h3 id="static-aries-title">Aries</h3>
-              <div class="campaign-look__art"><img class="campaign-look__stars" src="/assets/constellations/aries.svg" width="720" height="460" alt="" loading="lazy" decoding="async"><img class="campaign-look__figure" src="/assets/sculptures/512/aries.webp" width="512" height="512" alt="Aries Zodiac artwork" loading="lazy" decoding="async"></div>
-              <div class="campaign-look__stats"><p class="vitrine-price is-pending"><span class="vitrine-price__figure">Price unavailable</span><span aria-hidden="true">·</span><span class="vitrine-price__movement">movement unavailable</span></p></div>
-              <div class="campaign-look__actions"><a class="btn btn--fomo" href="https://fomo.family/coin?address=GhFiFrExPY3proVF96oth1gESWA5QPQzdtb8cy8b1YZv&amp;chainId=1399811149" rel="external nofollow" aria-label="Open Fomo to buy Aries" data-fomo-buy="aries"><img src="/assets/venues/fomo-official.svg" width="34" height="34" alt=""><span class="btn--fomo__copy"><small>Aries <span class="btn--fomo__zodiac-emoji" aria-hidden="true">♈️</span></small><strong>Buy with Fomo</strong></span><span class="btn--fomo__arrow" aria-hidden="true">↗</span></a><a class="campaign-look__explore" href="/registry/aries/">Explore Aries</a></div>
-              <p class="vitrine-buy-options"><a href="/astrofolio/how-to-buy/aries/">Other ways to buy</a><span aria-hidden="true">·</span><span>Opens the Fomo app</span></p>
-            </article>
-            <article class="campaign-look" data-static-sign="taurus" style="--sign:#B9D4BE" aria-labelledby="static-taurus-title">
-              <p class="campaign-look__top"><b>II</b><span class="campaign-look__dates">April 20 to May 20</span><span class="campaign-look__tag">In season now</span></p>
-              <h3 id="static-taurus-title">Taurus</h3>
-              <div class="campaign-look__art"><img class="campaign-look__stars" src="/assets/constellations/taurus.svg" width="720" height="460" alt="" loading="lazy" decoding="async"><img class="campaign-look__figure" src="/assets/sculptures/512/taurus.webp" width="512" height="512" alt="Taurus Zodiac artwork" loading="lazy" decoding="async"></div>
-              <div class="campaign-look__stats"><p class="vitrine-price is-pending"><span class="vitrine-price__figure">Price unavailable</span><span aria-hidden="true">·</span><span class="vitrine-price__movement">movement unavailable</span></p></div>
-              <div class="campaign-look__actions"><a class="btn btn--fomo" href="https://fomo.family/coin?address=EjkkxYpfSwS6TAtKKuiJuNMMngYvumc1t1v9ZX1WJKMp&amp;chainId=1399811149" rel="external nofollow" aria-label="Open Fomo to buy Taurus" data-fomo-buy="taurus"><img src="/assets/venues/fomo-official.svg" width="34" height="34" alt=""><span class="btn--fomo__copy"><small>Taurus <span class="btn--fomo__zodiac-emoji" aria-hidden="true">♉️</span></small><strong>Buy with Fomo</strong></span><span class="btn--fomo__arrow" aria-hidden="true">↗</span></a><a class="campaign-look__explore" href="/registry/taurus/">Explore Taurus</a></div>
-              <p class="vitrine-buy-options"><a href="/astrofolio/how-to-buy/taurus/">Other ways to buy</a><span aria-hidden="true">·</span><span>Opens the Fomo app</span></p>
-            </article>
-            <article class="campaign-look" data-static-sign="gemini" style="--sign:#B29DD0" aria-labelledby="static-gemini-title">
-              <p class="campaign-look__top"><b>III</b><span class="campaign-look__dates">May 21 to June 20</span><span class="campaign-look__tag">In season now</span></p>
-              <h3 id="static-gemini-title">Gemini</h3>
-              <div class="campaign-look__art"><img class="campaign-look__stars" src="/assets/constellations/gemini.svg" width="720" height="460" alt="" loading="lazy" decoding="async"><img class="campaign-look__figure" src="/assets/sculptures/512/gemini.webp" width="512" height="512" alt="Gemini Zodiac artwork" loading="lazy" decoding="async"></div>
-              <div class="campaign-look__stats"><p class="vitrine-price is-pending"><span class="vitrine-price__figure">Price unavailable</span><span aria-hidden="true">·</span><span class="vitrine-price__movement">movement unavailable</span></p></div>
-              <div class="campaign-look__actions"><a class="btn btn--fomo" href="https://fomo.family/coin?address=ARiZfq6dK19uNqxWyRudhbM2MswLyYhVUHdndGkffdGc&amp;chainId=1399811149" rel="external nofollow" aria-label="Open Fomo to buy Gemini" data-fomo-buy="gemini"><img src="/assets/venues/fomo-official.svg" width="34" height="34" alt=""><span class="btn--fomo__copy"><small>Gemini <span class="btn--fomo__zodiac-emoji" aria-hidden="true">♊️</span></small><strong>Buy with Fomo</strong></span><span class="btn--fomo__arrow" aria-hidden="true">↗</span></a><a class="campaign-look__explore" href="/registry/gemini/">Explore Gemini</a></div>
-              <p class="vitrine-buy-options"><a href="/astrofolio/how-to-buy/gemini/">Other ways to buy</a><span aria-hidden="true">·</span><span>Opens the Fomo app</span></p>
-            </article>
-            <article class="campaign-look" data-static-sign="cancer" style="--sign:#B6D4E4" aria-labelledby="static-cancer-title">
-              <p class="campaign-look__top"><b>IV</b><span class="campaign-look__dates">June 21 to July 22</span><span class="campaign-look__tag">In season now</span></p>
-              <h3 id="static-cancer-title">Cancer</h3>
-              <div class="campaign-look__art"><img class="campaign-look__stars" src="/assets/constellations/cancer.svg" width="720" height="460" alt="" loading="lazy" decoding="async"><img class="campaign-look__figure" src="/assets/sculptures/512/cancer.webp" width="512" height="512" alt="Cancer Zodiac artwork" loading="lazy" decoding="async"></div>
-              <div class="campaign-look__stats"><p class="vitrine-price is-pending"><span class="vitrine-price__figure">Price unavailable</span><span aria-hidden="true">·</span><span class="vitrine-price__movement">movement unavailable</span></p></div>
-              <div class="campaign-look__actions"><a class="btn btn--fomo" href="https://fomo.family/coin?address=CmomKM8iPKRSMN7y1jqyW1QKj5bGoZmbvNZXWBJSUdnZ&amp;chainId=1399811149" rel="external nofollow" aria-label="Open Fomo to buy Cancer" data-fomo-buy="cancer"><img src="/assets/venues/fomo-official.svg" width="34" height="34" alt=""><span class="btn--fomo__copy"><small>Cancer <span class="btn--fomo__zodiac-emoji" aria-hidden="true">♋️</span></small><strong>Buy with Fomo</strong></span><span class="btn--fomo__arrow" aria-hidden="true">↗</span></a><a class="campaign-look__explore" href="/registry/cancer/">Explore Cancer</a></div>
-              <p class="vitrine-buy-options"><a href="/astrofolio/how-to-buy/cancer/">Other ways to buy</a><span aria-hidden="true">·</span><span>Opens the Fomo app</span></p>
-            </article>
-            <article class="campaign-look is-season" data-static-sign="leo" style="--sign:#E0A9B4" aria-labelledby="static-leo-title">
-              <p class="campaign-look__top"><b>V</b><span class="campaign-look__dates">July 23 to August 22</span><span class="campaign-look__tag">In season now</span></p>
-              <h3 id="static-leo-title">Leo</h3>
-              <div class="campaign-look__art"><img class="campaign-look__stars" src="/assets/constellations/leo.svg" width="720" height="460" alt="" loading="lazy" decoding="async"><img class="campaign-look__figure" src="/assets/sculptures/512/leo.webp" width="512" height="512" alt="Leo Zodiac artwork" loading="lazy" decoding="async"></div>
-              <div class="campaign-look__stats"><p class="vitrine-price is-pending"><span class="vitrine-price__figure">Price unavailable</span><span aria-hidden="true">·</span><span class="vitrine-price__movement">movement unavailable</span></p></div>
-              <div class="campaign-look__actions"><a class="btn btn--fomo" href="https://fomo.family/coin?address=8Cd7wXoPb5Yt9cUGtmHNqAEmpMDrhfcVqnGbLC48b8Qm&amp;chainId=1399811149" rel="external nofollow" aria-label="Open Fomo to buy Leo" data-fomo-buy="leo"><img src="/assets/venues/fomo-official.svg" width="34" height="34" alt=""><span class="btn--fomo__copy"><small>Leo <span class="btn--fomo__zodiac-emoji" aria-hidden="true">♌️</span></small><strong>Buy with Fomo</strong></span><span class="btn--fomo__arrow" aria-hidden="true">↗</span></a><a class="campaign-look__explore" href="/registry/leo/">Explore Leo</a></div>
-              <p class="vitrine-buy-options"><a href="/astrofolio/how-to-buy/leo/">Other ways to buy</a><span aria-hidden="true">·</span><span>Opens the Fomo app</span></p>
-            </article>
-            <article class="campaign-look" data-static-sign="virgo" style="--sign:#B7D9B0" aria-labelledby="static-virgo-title">
-              <p class="campaign-look__top"><b>VI</b><span class="campaign-look__dates">August 23 to September 22</span><span class="campaign-look__tag">In season now</span></p>
-              <h3 id="static-virgo-title">Virgo</h3>
-              <div class="campaign-look__art"><img class="campaign-look__stars" src="/assets/constellations/virgo.svg" width="720" height="460" alt="" loading="lazy" decoding="async"><img class="campaign-look__figure" src="/assets/sculptures/512/virgo.webp" width="512" height="512" alt="Virgo Zodiac artwork" loading="lazy" decoding="async"></div>
-              <div class="campaign-look__stats"><p class="vitrine-price is-pending"><span class="vitrine-price__figure">Price unavailable</span><span aria-hidden="true">·</span><span class="vitrine-price__movement">movement unavailable</span></p></div>
-              <div class="campaign-look__actions"><a class="btn btn--fomo" href="https://fomo.family/coin?address=Ez4bst5qu5uqX3AntYWUdafw9XvtFeJ3gugytKKbSJso&amp;chainId=1399811149" rel="external nofollow" aria-label="Open Fomo to buy Virgo" data-fomo-buy="virgo"><img src="/assets/venues/fomo-official.svg" width="34" height="34" alt=""><span class="btn--fomo__copy"><small>Virgo <span class="btn--fomo__zodiac-emoji" aria-hidden="true">♍️</span></small><strong>Buy with Fomo</strong></span><span class="btn--fomo__arrow" aria-hidden="true">↗</span></a><a class="campaign-look__explore" href="/registry/virgo/">Explore Virgo</a></div>
-              <p class="vitrine-buy-options"><a href="/astrofolio/how-to-buy/virgo/">Other ways to buy</a><span aria-hidden="true">·</span><span>Opens the Fomo app</span></p>
-            </article>
-            <article class="campaign-look" data-static-sign="libra" style="--sign:#D3A9DE" aria-labelledby="static-libra-title">
-              <p class="campaign-look__top"><b>VII</b><span class="campaign-look__dates">September 23 to October 22</span><span class="campaign-look__tag">In season now</span></p>
-              <h3 id="static-libra-title">Libra</h3>
-              <div class="campaign-look__art"><img class="campaign-look__stars" src="/assets/constellations/libra.svg" width="720" height="460" alt="" loading="lazy" decoding="async"><img class="campaign-look__figure" src="/assets/sculptures/512/libra.webp" width="512" height="512" alt="Libra Zodiac artwork" loading="lazy" decoding="async"></div>
-              <div class="campaign-look__stats"><p class="vitrine-price is-pending"><span class="vitrine-price__figure">Price unavailable</span><span aria-hidden="true">·</span><span class="vitrine-price__movement">movement unavailable</span></p></div>
-              <div class="campaign-look__actions"><a class="btn btn--fomo" href="https://fomo.family/coin?address=7Zt2KUh5mkpEpPGcNcFy51aGkh9Ycb5ELcqRH1n2GmAe&amp;chainId=1399811149" rel="external nofollow" aria-label="Open Fomo to buy Libra" data-fomo-buy="libra"><img src="/assets/venues/fomo-official.svg" width="34" height="34" alt=""><span class="btn--fomo__copy"><small>Libra <span class="btn--fomo__zodiac-emoji" aria-hidden="true">♎️</span></small><strong>Buy with Fomo</strong></span><span class="btn--fomo__arrow" aria-hidden="true">↗</span></a><a class="campaign-look__explore" href="/registry/libra/">Explore Libra</a></div>
-              <p class="vitrine-buy-options"><a href="/astrofolio/how-to-buy/libra/">Other ways to buy</a><span aria-hidden="true">·</span><span>Opens the Fomo app</span></p>
-            </article>
-            <article class="campaign-look" data-static-sign="scorpio" style="--sign:#B9DCE8" aria-labelledby="static-scorpio-title">
-              <p class="campaign-look__top"><b>VIII</b><span class="campaign-look__dates">October 23 to November 21</span><span class="campaign-look__tag">In season now</span></p>
-              <h3 id="static-scorpio-title">Scorpio</h3>
-              <div class="campaign-look__art"><img class="campaign-look__stars" src="/assets/constellations/scorpio.svg" width="720" height="460" alt="" loading="lazy" decoding="async"><img class="campaign-look__figure" src="/assets/sculptures/512/scorpio.webp" width="512" height="512" alt="Scorpio Zodiac artwork" loading="lazy" decoding="async"></div>
-              <div class="campaign-look__stats"><p class="vitrine-price is-pending"><span class="vitrine-price__figure">Price unavailable</span><span aria-hidden="true">·</span><span class="vitrine-price__movement">movement unavailable</span></p></div>
-              <div class="campaign-look__actions"><a class="btn btn--fomo" href="https://fomo.family/coin?address=J4fQTRN13MKpXhVE74t99msKJLbrjegjEgLBnzEv2YH1&amp;chainId=1399811149" rel="external nofollow" aria-label="Open Fomo to buy Scorpio" data-fomo-buy="scorpio"><img src="/assets/venues/fomo-official.svg" width="34" height="34" alt=""><span class="btn--fomo__copy"><small>Scorpio <span class="btn--fomo__zodiac-emoji" aria-hidden="true">♏️</span></small><strong>Buy with Fomo</strong></span><span class="btn--fomo__arrow" aria-hidden="true">↗</span></a><a class="campaign-look__explore" href="/registry/scorpio/">Explore Scorpio</a></div>
-              <p class="vitrine-buy-options"><a href="/astrofolio/how-to-buy/scorpio/">Other ways to buy</a><span aria-hidden="true">·</span><span>Opens the Fomo app</span></p>
-            </article>
-            <article class="campaign-look" data-static-sign="sagittarius" style="--sign:#E0B080" aria-labelledby="static-sagittarius-title">
-              <p class="campaign-look__top"><b>IX</b><span class="campaign-look__dates">November 22 to December 21</span><span class="campaign-look__tag">In season now</span></p>
-              <h3 id="static-sagittarius-title">Sagittarius</h3>
-              <div class="campaign-look__art"><img class="campaign-look__stars" src="/assets/constellations/sagittarius.svg" width="720" height="460" alt="" loading="lazy" decoding="async"><img class="campaign-look__figure" src="/assets/sculptures/512/sagittarius.webp" width="512" height="512" alt="Sagittarius Zodiac artwork" loading="lazy" decoding="async"></div>
-              <div class="campaign-look__stats"><p class="vitrine-price is-pending"><span class="vitrine-price__figure">Price unavailable</span><span aria-hidden="true">·</span><span class="vitrine-price__movement">movement unavailable</span></p></div>
-              <div class="campaign-look__actions"><a class="btn btn--fomo" href="https://fomo.family/coin?address=8x17zMmVjJxqswjX4hNpxVPc7Tr5UabVJF3kv8TKq8Y3&amp;chainId=1399811149" rel="external nofollow" aria-label="Open Fomo to buy Sagittarius" data-fomo-buy="sagittarius"><img src="/assets/venues/fomo-official.svg" width="34" height="34" alt=""><span class="btn--fomo__copy"><small>Sagittarius <span class="btn--fomo__zodiac-emoji" aria-hidden="true">♐️</span></small><strong>Buy with Fomo</strong></span><span class="btn--fomo__arrow" aria-hidden="true">↗</span></a><a class="campaign-look__explore" href="/registry/sagittarius/">Explore Sagittarius</a></div>
-              <p class="vitrine-buy-options"><a href="/astrofolio/how-to-buy/sagittarius/">Other ways to buy</a><span aria-hidden="true">·</span><span>Opens the Fomo app</span></p>
-            </article>
-            <article class="campaign-look" data-static-sign="capricorn" style="--sign:#C0DEA8" aria-labelledby="static-capricorn-title">
-              <p class="campaign-look__top"><b>X</b><span class="campaign-look__dates">December 22 to January 19</span><span class="campaign-look__tag">In season now</span></p>
-              <h3 id="static-capricorn-title">Capricorn</h3>
-              <div class="campaign-look__art"><img class="campaign-look__stars" src="/assets/constellations/capricorn.svg" width="720" height="460" alt="" loading="lazy" decoding="async"><img class="campaign-look__figure" src="/assets/sculptures/512/capricorn.webp" width="512" height="512" alt="Capricorn Zodiac artwork" loading="lazy" decoding="async"></div>
-              <div class="campaign-look__stats"><p class="vitrine-price is-pending"><span class="vitrine-price__figure">Price unavailable</span><span aria-hidden="true">·</span><span class="vitrine-price__movement">movement unavailable</span></p></div>
-              <div class="campaign-look__actions"><a class="btn btn--fomo" href="https://fomo.family/coin?address=3C2SN1FjzE9MiLFFVRp7Jhkp8Gjwpk29S2TCSJ2jkHn2&amp;chainId=1399811149" rel="external nofollow" aria-label="Open Fomo to buy Capricorn" data-fomo-buy="capricorn"><img src="/assets/venues/fomo-official.svg" width="34" height="34" alt=""><span class="btn--fomo__copy"><small>Capricorn <span class="btn--fomo__zodiac-emoji" aria-hidden="true">♑️</span></small><strong>Buy with Fomo</strong></span><span class="btn--fomo__arrow" aria-hidden="true">↗</span></a><a class="campaign-look__explore" href="/registry/capricorn/">Explore Capricorn</a></div>
-              <p class="vitrine-buy-options"><a href="/astrofolio/how-to-buy/capricorn/">Other ways to buy</a><span aria-hidden="true">·</span><span>Opens the Fomo app</span></p>
-            </article>
-            <article class="campaign-look" data-static-sign="aquarius" style="--sign:#AE8FC9" aria-labelledby="static-aquarius-title">
-              <p class="campaign-look__top"><b>XI</b><span class="campaign-look__dates">January 20 to February 18</span><span class="campaign-look__tag">In season now</span></p>
-              <h3 id="static-aquarius-title">Aquarius</h3>
-              <div class="campaign-look__art"><img class="campaign-look__stars" src="/assets/constellations/aquarius.svg" width="720" height="460" alt="" loading="lazy" decoding="async"><img class="campaign-look__figure" src="/assets/sculptures/512/aquarius.webp" width="512" height="512" alt="Aquarius Zodiac artwork" loading="lazy" decoding="async"></div>
-              <div class="campaign-look__stats"><p class="vitrine-price is-pending"><span class="vitrine-price__figure">Price unavailable</span><span aria-hidden="true">·</span><span class="vitrine-price__movement">movement unavailable</span></p></div>
-              <div class="campaign-look__actions"><a class="btn btn--fomo" href="https://fomo.family/coin?address=C49Ut3om3QFTDrMZ5Cr8VcTKPpHDcQ2Fv8mmuJHHigDt&amp;chainId=1399811149" rel="external nofollow" aria-label="Open Fomo to buy Aquarius" data-fomo-buy="aquarius"><img src="/assets/venues/fomo-official.svg" width="34" height="34" alt=""><span class="btn--fomo__copy"><small>Aquarius <span class="btn--fomo__zodiac-emoji" aria-hidden="true">♒️</span></small><strong>Buy with Fomo</strong></span><span class="btn--fomo__arrow" aria-hidden="true">↗</span></a><a class="campaign-look__explore" href="/registry/aquarius/">Explore Aquarius</a></div>
-              <p class="vitrine-buy-options"><a href="/astrofolio/how-to-buy/aquarius/">Other ways to buy</a><span aria-hidden="true">·</span><span>Opens the Fomo app</span></p>
-            </article>
-            <article class="campaign-look" data-static-sign="pisces" style="--sign:#A9D4C4" aria-labelledby="static-pisces-title">
-              <p class="campaign-look__top"><b>XII</b><span class="campaign-look__dates">February 19 to March 20</span><span class="campaign-look__tag">In season now</span></p>
-              <h3 id="static-pisces-title">Pisces</h3>
-              <div class="campaign-look__art"><img class="campaign-look__stars" src="/assets/constellations/pisces.svg" width="720" height="460" alt="" loading="lazy" decoding="async"><img class="campaign-look__figure" src="/assets/sculptures/512/pisces.webp" width="512" height="512" alt="Pisces Zodiac artwork" loading="lazy" decoding="async"></div>
-              <div class="campaign-look__stats"><p class="vitrine-price is-pending"><span class="vitrine-price__figure">Price unavailable</span><span aria-hidden="true">·</span><span class="vitrine-price__movement">movement unavailable</span></p></div>
-              <div class="campaign-look__actions"><a class="btn btn--fomo" href="https://fomo.family/coin?address=3JsSsmGzjWDNe9XCw2L9vznC5JU9wSqQeB6ns5pAkPeE&amp;chainId=1399811149" rel="external nofollow" aria-label="Open Fomo to buy Pisces" data-fomo-buy="pisces"><img src="/assets/venues/fomo-official.svg" width="34" height="34" alt=""><span class="btn--fomo__copy"><small>Pisces <span class="btn--fomo__zodiac-emoji" aria-hidden="true">♓️</span></small><strong>Buy with Fomo</strong></span><span class="btn--fomo__arrow" aria-hidden="true">↗</span></a><a class="campaign-look__explore" href="/registry/pisces/">Explore Pisces</a></div>
-              <p class="vitrine-buy-options"><a href="/astrofolio/how-to-buy/pisces/">Other ways to buy</a><span aria-hidden="true">·</span><span>Opens the Fomo app</span></p>
-            </article>
-          </div>
-          <p class="campaign-runway__note"><span>Live prices appear once the page has loaded.</span><span>Star positions: HYG Database v4.0, CC BY-SA 4.0.</span><a href="/registry/technical/#market-transparency">Data &amp; methodology</a></p>
-        </div>
+        <picture class="cup-static__stadium"><source media="(max-width: 1000px)" srcset="/assets/zodiac-cup/v1/film/pisces-tall.webp" width="1200" height="1500"><img src="/assets/zodiac-cup/v1/film/pisces.webp" width="2400" height="1500" alt="A night stadium seen from above, with the Pisces stand in first place at the top. Its twelve stands form the zodiac wheel." loading="lazy" decoding="async"></picture>
+        <h2 id="static-cup-title">The Zodiac Cup</h2>
+        <p>36,457 wallets fill the stands. One trophy a month.</p>
+        <ol class="cup-static__table" role="list" aria-label="December table">
+          <li class="cup-static__row" data-static-sign="pisces" style="--h:#A9D4C4">
+            <span class="cup-static__place">1</span><img src="/assets/zodiac-icons/48/pisces.webp" width="34" height="34" alt="" loading="lazy" decoding="async"><b>Pisces</b><span class="cup-static__points">161.5 points</span>
+            <span class="cup-static__links"><a href="https://fomo.family/coin?address=3JsSsmGzjWDNe9XCw2L9vznC5JU9wSqQeB6ns5pAkPeE&amp;chainId=1399811149" rel="external nofollow" data-fomo-buy="pisces">Buy Pisces with Fomo</a><a href="/astrofolio/how-to-buy/pisces/">Other ways to buy</a><a href="/registry/pisces/">Pisces token record</a><a href="/pisces/">Free Pisces guide</a></span>
+          </li>
+          <li class="cup-static__row" data-static-sign="aries" style="--h:#DE8E79">
+            <span class="cup-static__place">2</span><img src="/assets/zodiac-icons/48/aries.webp" width="34" height="34" alt="" loading="lazy" decoding="async"><b>Aries</b><span class="cup-static__points">155 points</span>
+            <span class="cup-static__links"><a href="https://fomo.family/coin?address=GhFiFrExPY3proVF96oth1gESWA5QPQzdtb8cy8b1YZv&amp;chainId=1399811149" rel="external nofollow" data-fomo-buy="aries">Buy Aries with Fomo</a><a href="/astrofolio/how-to-buy/aries/">Other ways to buy</a><a href="/registry/aries/">Aries token record</a><a href="/aries/">Free Aries guide</a></span>
+          </li>
+          <li class="cup-static__row" data-static-sign="taurus" style="--h:#B9D4BE">
+            <span class="cup-static__place">3</span><img src="/assets/zodiac-icons/48/taurus.webp" width="34" height="34" alt="" loading="lazy" decoding="async"><b>Taurus</b><span class="cup-static__points">153.5 points</span>
+            <span class="cup-static__links"><a href="https://fomo.family/coin?address=EjkkxYpfSwS6TAtKKuiJuNMMngYvumc1t1v9ZX1WJKMp&amp;chainId=1399811149" rel="external nofollow" data-fomo-buy="taurus">Buy Taurus with Fomo</a><a href="/astrofolio/how-to-buy/taurus/">Other ways to buy</a><a href="/registry/taurus/">Taurus token record</a><a href="/taurus/">Free Taurus guide</a></span>
+          </li>
+          <li class="cup-static__row" data-static-sign="scorpio" style="--h:#B9DCE8">
+            <span class="cup-static__place">4</span><img src="/assets/zodiac-icons/48/scorpio.webp" width="34" height="34" alt="" loading="lazy" decoding="async"><b>Scorpio</b><span class="cup-static__points">153 points</span>
+            <span class="cup-static__links"><a href="https://fomo.family/coin?address=J4fQTRN13MKpXhVE74t99msKJLbrjegjEgLBnzEv2YH1&amp;chainId=1399811149" rel="external nofollow" data-fomo-buy="scorpio">Buy Scorpio with Fomo</a><a href="/astrofolio/how-to-buy/scorpio/">Other ways to buy</a><a href="/registry/scorpio/">Scorpio token record</a><a href="/scorpio/">Free Scorpio guide</a></span>
+          </li>
+          <li class="cup-static__row" data-static-sign="gemini" style="--h:#B29DD0">
+            <span class="cup-static__place">5</span><img src="/assets/zodiac-icons/48/gemini.webp" width="34" height="34" alt="" loading="lazy" decoding="async"><b>Gemini</b><span class="cup-static__points">146 points</span>
+            <span class="cup-static__links"><a href="https://fomo.family/coin?address=ARiZfq6dK19uNqxWyRudhbM2MswLyYhVUHdndGkffdGc&amp;chainId=1399811149" rel="external nofollow" data-fomo-buy="gemini">Buy Gemini with Fomo</a><a href="/astrofolio/how-to-buy/gemini/">Other ways to buy</a><a href="/registry/gemini/">Gemini token record</a><a href="/gemini/">Free Gemini guide</a></span>
+          </li>
+          <li class="cup-static__row" data-static-sign="virgo" style="--h:#B7D9B0">
+            <span class="cup-static__place">5</span><img src="/assets/zodiac-icons/48/virgo.webp" width="34" height="34" alt="" loading="lazy" decoding="async"><b>Virgo</b><span class="cup-static__points">146 points</span>
+            <span class="cup-static__links"><a href="https://fomo.family/coin?address=Ez4bst5qu5uqX3AntYWUdafw9XvtFeJ3gugytKKbSJso&amp;chainId=1399811149" rel="external nofollow" data-fomo-buy="virgo">Buy Virgo with Fomo</a><a href="/astrofolio/how-to-buy/virgo/">Other ways to buy</a><a href="/registry/virgo/">Virgo token record</a><a href="/virgo/">Free Virgo guide</a></span>
+          </li>
+          <li class="cup-static__row is-season" data-static-sign="leo" style="--h:#E0A9B4">
+            <span class="cup-static__place">7</span><img src="/assets/zodiac-icons/48/leo.webp" width="34" height="34" alt="" loading="lazy" decoding="async"><b>Leo</b><span class="cup-static__points">141 points</span>
+            <span class="cup-static__links"><a href="https://fomo.family/coin?address=8Cd7wXoPb5Yt9cUGtmHNqAEmpMDrhfcVqnGbLC48b8Qm&amp;chainId=1399811149" rel="external nofollow" data-fomo-buy="leo">Buy Leo with Fomo</a><a href="/astrofolio/how-to-buy/leo/">Other ways to buy</a><a href="/registry/leo/">Leo token record</a><a href="/leo/">Free Leo guide</a></span>
+          </li>
+          <li class="cup-static__row" data-static-sign="capricorn" style="--h:#C0DEA8">
+            <span class="cup-static__place">8</span><img src="/assets/zodiac-icons/48/capricorn.webp" width="34" height="34" alt="" loading="lazy" decoding="async"><b>Capricorn</b><span class="cup-static__points">140 points</span>
+            <span class="cup-static__links"><a href="https://fomo.family/coin?address=3C2SN1FjzE9MiLFFVRp7Jhkp8Gjwpk29S2TCSJ2jkHn2&amp;chainId=1399811149" rel="external nofollow" data-fomo-buy="capricorn">Buy Capricorn with Fomo</a><a href="/astrofolio/how-to-buy/capricorn/">Other ways to buy</a><a href="/registry/capricorn/">Capricorn token record</a><a href="/capricorn/">Free Capricorn guide</a></span>
+          </li>
+          <li class="cup-static__row" data-static-sign="sagittarius" style="--h:#E0B080">
+            <span class="cup-static__place">9</span><img src="/assets/zodiac-icons/48/sagittarius.webp" width="34" height="34" alt="" loading="lazy" decoding="async"><b>Sagittarius</b><span class="cup-static__points">139.5 points</span>
+            <span class="cup-static__links"><a href="https://fomo.family/coin?address=8x17zMmVjJxqswjX4hNpxVPc7Tr5UabVJF3kv8TKq8Y3&amp;chainId=1399811149" rel="external nofollow" data-fomo-buy="sagittarius">Buy Sagittarius with Fomo</a><a href="/astrofolio/how-to-buy/sagittarius/">Other ways to buy</a><a href="/registry/sagittarius/">Sagittarius token record</a><a href="/sagittarius/">Free Sagittarius guide</a></span>
+          </li>
+          <li class="cup-static__row" data-static-sign="cancer" style="--h:#B6D4E4">
+            <span class="cup-static__place">10</span><img src="/assets/zodiac-icons/48/cancer.webp" width="34" height="34" alt="" loading="lazy" decoding="async"><b>Cancer</b><span class="cup-static__points">137.5 points</span>
+            <span class="cup-static__links"><a href="https://fomo.family/coin?address=CmomKM8iPKRSMN7y1jqyW1QKj5bGoZmbvNZXWBJSUdnZ&amp;chainId=1399811149" rel="external nofollow" data-fomo-buy="cancer">Buy Cancer with Fomo</a><a href="/astrofolio/how-to-buy/cancer/">Other ways to buy</a><a href="/registry/cancer/">Cancer token record</a><a href="/cancer/">Free Cancer guide</a></span>
+          </li>
+          <li class="cup-static__row" data-static-sign="libra" style="--h:#D3A9DE">
+            <span class="cup-static__place">11</span><img src="/assets/zodiac-icons/48/libra.webp" width="34" height="34" alt="" loading="lazy" decoding="async"><b>Libra</b><span class="cup-static__points">126.5 points</span>
+            <span class="cup-static__links"><a href="https://fomo.family/coin?address=7Zt2KUh5mkpEpPGcNcFy51aGkh9Ycb5ELcqRH1n2GmAe&amp;chainId=1399811149" rel="external nofollow" data-fomo-buy="libra">Buy Libra with Fomo</a><a href="/astrofolio/how-to-buy/libra/">Other ways to buy</a><a href="/registry/libra/">Libra token record</a><a href="/libra/">Free Libra guide</a></span>
+          </li>
+          <li class="cup-static__row" data-static-sign="aquarius" style="--h:#AE8FC9">
+            <span class="cup-static__place">12</span><img src="/assets/zodiac-icons/48/aquarius.webp" width="34" height="34" alt="" loading="lazy" decoding="async"><b>Aquarius</b><span class="cup-static__points">116.5 points</span>
+            <span class="cup-static__links"><a href="https://fomo.family/coin?address=C49Ut3om3QFTDrMZ5Cr8VcTKPpHDcQ2Fv8mmuJHHigDt&amp;chainId=1399811149" rel="external nofollow" data-fomo-buy="aquarius">Buy Aquarius with Fomo</a><a href="/astrofolio/how-to-buy/aquarius/">Other ways to buy</a><a href="/registry/aquarius/">Aquarius token record</a><a href="/aquarius/">Free Aquarius guide</a></span>
+          </li>
+        </ol>
+        <p class="cup-static__note">Each day the signs are ranked by price move. First gets 12 points, last gets 1. Counted to 22 December, day 22 of 31. A place in the table says nothing about what a price will do next.</p>
+        <p class="cup-static__note">Prices can swing sharply and may fall to zero. Buy only what you can afford to lose. <a href="/registry/technical/#market-transparency">How ranking works</a> <a href="/terminal/?rank=marketCap">View full market</a></p>
       </section>
-
+      <!-- zodiac-cup:end -->
       <div class="static-site consumer-static">
       <section class="static-site__section campaign-about campaign-about--static" id="about" aria-labelledby="static-about-title">
         <h2 id="static-about-title">What is Astrofolio?</h2>
@@ -11694,55 +10337,55 @@ body:has(:focus-visible) .campaign-look__shine::after { animation-play-state: pa
             <p>Pick your sign and tap Buy with Fomo. <a href="#buy">Fomo</a> is a free app for iPhone, Android and the web.</p>
           </div>
         </div>
-        <p class="campaign-about__risk">Prices can swing sharply and may fall to zero. Buy only what you can afford to lose.</p>
+        <p class="campaign-about__risk">The astrology tools and guides stay free whether you buy or not. Prices can swing sharply and may fall to zero. Buy only what you can afford to lose.</p>
       </section>
-      <section class="static-site__section campaign-app campaign-app--static" id="buy" aria-labelledby="static-buy-title">
-        <div class="campaign-app__head">
-          <div>
-            <span class="consumer-eyebrow">In the Fomo app</span>
-            <h2 id="static-buy-title">Buy yours in a few taps.</h2>
-          </div>
-          <div class="campaign-app__lede">
-            <p>All twelve Zodiacs are in Fomo, a free trading app for iPhone, Android and the web. Buy with Fomo opens your sign ready to buy; after that you can follow friends and see what they hold.</p>
-            <div class="campaign-stores">
-              <a class="campaign-store campaign-store--apple" href="https://apps.apple.com/us/app/fomo-never-miss-out/id6741115427" rel="external nofollow noopener"><img src="/assets/badges/app-store-en.svg" width="144" height="48" alt="Download on the App Store" loading="lazy" decoding="async"></a>
-              <a class="campaign-store campaign-store--google" href="https://play.google.com/store/apps/details?id=family.fomo.app" rel="external nofollow noopener"><img src="/assets/badges/google-play-en.png" width="185" height="71" alt="Get it on Google Play" loading="lazy" decoding="async"></a>
-            </div>
-            <p class="campaign-app__web"><span>On a computer:</span><a href="https://fomo.family/" rel="external nofollow noopener">fomo.family <span aria-hidden="true">↗</span></a><a href="/fomo/">Zodiacs on Fomo <span aria-hidden="true">→</span></a></p>
-          </div>
+      <section class="static-site__section taps taps--static" id="buy" aria-labelledby="static-buy-title">
+        <div class="taps__tell">
+          <span class="consumer-eyebrow">In the Fomo app</span>
+          <h2 id="static-buy-title">Buy yours in a few&nbsp;taps.</h2>
+          <ol class="taps__steps">
+            <li>
+              <h3>Get the app</h3>
+              <p>Fomo is a free trading app. Sign in with an email address or Apple ID.</p>
+              <div class="taps__stores">
+                <a class="campaign-store campaign-store--apple" href="https://apps.apple.com/us/app/fomo-never-miss-out/id6741115427" rel="external nofollow noopener"><img src="/assets/badges/app-store-en.svg" width="144" height="48" alt="Download on the App Store" loading="lazy" decoding="async"></a>
+                <a class="campaign-store campaign-store--google" href="https://play.google.com/store/apps/details?id=family.fomo.app" rel="external nofollow noopener"><img src="/assets/badges/google-play-en.png" width="185" height="71" alt="Get it on Google Play" loading="lazy" decoding="async"></a>
+                <a class="taps__web" href="https://fomo.family/" rel="external nofollow noopener">Use it on a computer</a>
+              </div>
+            </li>
+            <li>
+              <h3>Add funds</h3>
+              <p>Use Apple Pay where it is offered, or send money from a wallet or exchange you already have. Start small.</p>
+            </li>
+            <li>
+              <h3>Open your sign</h3>
+              <p>Buy with Fomo takes you straight to your sign. Read the screen, then buy.</p>
+            </li>
+          </ol>
+          <p class="taps__more">You can also follow friends and get alerts when your sign moves. Nobody ever needs your recovery phrase. <a href="/fomo/">Zodiacs on Fomo</a></p>
         </div>
-        <div class="campaign-app__stage">
-          <figure class="campaign-phone campaign-phone--side">
-            <div class="campaign-phone__screen"><picture><source srcset="/assets/fomo/fomo-friends.avif" type="image/avif"><img src="/assets/fomo/fomo-friends.webp" width="720" height="1397" alt="Fomo's friends list, showing each trader's returns" loading="lazy" decoding="async"></picture></div>
-            <figcaption><strong>Follow your friends</strong><span>Add the people you trust and see their buys and sells as they happen.</span></figcaption>
-          </figure>
-          <figure class="campaign-phone campaign-phone--main">
-            <div class="campaign-phone__screen"><picture><source srcset="/assets/fomo/fomo-zodiacs-poster.avif" type="image/avif"><img src="/assets/fomo/fomo-zodiacs-poster.webp" width="720" height="1566" alt="The Fomo app listing the twelve Zodiacs" loading="lazy" decoding="async"></picture></div>
-            <figcaption><strong>Open your sign</strong><span>Each sign has its own sheet: the chart, your position, and buy and sell at the foot.</span></figcaption>
-          </figure>
-          <figure class="campaign-phone campaign-phone--side">
-            <div class="campaign-phone__screen"><picture><source srcset="/assets/fomo/fomo-thesis.avif" type="image/avif"><img src="/assets/fomo/fomo-thesis.webp" width="720" height="1466" alt="A trader writing a thesis for a Sagittarius position in Fomo" loading="lazy" decoding="async"></picture></div>
-            <figcaption><strong>Write your thesis</strong><span>When you buy, say why. It posts with the trade, so followers get the reasoning.</span></figcaption>
-          </figure>
-        </div>
-        <figure class="campaign-alert">
-          <picture class="campaign-alert__render"><source srcset="/assets/fomo/fomo-alert-900.avif" type="image/avif"><img src="/assets/fomo/fomo-alert-900.webp" width="900" height="697" alt="A Fomo notification: Capricorn is up 5.98 percent, and 50 top traders bought $88,203.12." loading="lazy" decoding="async"></picture>
-          <figcaption><strong>Alerts when your sign moves</strong><span>Fomo sends price alerts like this one for the Zodiacs you watch, so you hear about a move without keeping a chart open.</span></figcaption>
+        <figure class="taps__phone">
+          <div class="campaign-phone__screen"><picture><source srcset="/assets/fomo/fomo-zodiacs-poster.avif" type="image/avif"><img src="/assets/fomo/fomo-zodiacs-poster.webp" width="720" height="1566" alt="The Fomo app listing the twelve Zodiacs in one account, each with its value and change" loading="lazy" decoding="async"></picture></div>
+          <figcaption>One account’s holdings, recorded in September 2026. Values have changed since.</figcaption>
         </figure>
       </section>
-
-      <section class="static-site__section static-purpose" id="story" aria-labelledby="static-story-title">
-        <article class="static-story-band">
-          <a class="static-story-band__link" href="/thesis/">
-            <picture>
-              <source srcset="/assets/art/zodiac-clock-1280.avif" type="image/avif">
-              <img src="/assets/art/zodiac-clock-1280.jpg" width="1280" height="720" alt="Astronomical clock encircled by the twelve zodiac signs" loading="lazy" decoding="async">
-            </picture>
-            <span class="static-story-band__copy"><strong id="static-story-title">The story behind the collection</strong><span>The twelve signs have travelled through calendars, charts, jewellery, and screens. Astrofolio gives their designs and token records one public home.</span><b><span>Read the story</span><span class="static-story-band__arrow" aria-hidden="true">→</span></b></span>
-          </a>
-        </article>
+      <section class="static-site__section outlived outlived--static" id="story" aria-labelledby="static-story-title">
+        <div class="outlived__tell">
+          <span class="consumer-eyebrow">The story behind the collection</span>
+          <h2 id="static-story-title">It has outlived everything that carried&nbsp;it.</h2>
+          <ol class="outlived__forms">
+          <li><b>About 450 BC</b><span>Babylonian sky-watchers fix twelve equal signs.</span></li>
+          <li><b>By AD 150</b><span>Greek astronomers chart them along the Sun’s path.</span></li>
+          <li><b>By 1150</b><span>Scholars copy them by hand, in Arabic, then in Latin.</span></li>
+          <li><b>About 1500</b><span>The printing press puts them in yearly almanacs.</span></li>
+          <li><b>1930</b><span>A London paper prints a horoscope for a newborn princess. The column is born.</span></li>
+          <li><b>1993</b><span>Each sign gets a symbol that every computer shares.</span></li>
+          <li><b>About 2010</b><span>They reach the keyboard on your phone.</span></li>
+          <li><b>July 2024</b><span>Twelve tokens are made, one for each sign. The newest carrier, and the least proven.</span></li>
+          </ol>
+          <p class="outlived__foot"><a class="campaign-button campaign-button--light" href="/thesis/"><span>Read the story</span><span aria-hidden="true">→</span></a></p>
+        </div>
       </section>
-
       <section class="static-site__section consumer-destinations static-shop" id="shop" aria-labelledby="static-shop-title">
         <h2 id="static-shop-title">Shop your sign</h2>
         <p>Explore Astrofolio merchandise inspired by the collection.</p>
@@ -11796,42 +10439,6 @@ body:has(:focus-visible) .campaign-look__shine::after { animation-play-state: pa
         <details class="static-disclosure"><summary>Why the address matters</summary><div><p>A copied name or ticker can look convincing. Only an exact match with the published Registry verifies the token.</p><a href="/registry/technical/#records-networks">Learn about Registry records</a></div></details>
       </section>
 
-      <section class="static-site__section consumer-market-gateway" id="market-layer" aria-labelledby="static-market-gateway-title">
-        <article class="consumer-market-gateway__shell">
-          <div class="consumer-market-gateway__visual">
-            <div class="consumer-market-gateway__status"><span>The Twelve / leaderboard</span><span>Snapshot · Aug 24</span></div>
-            <div class="consumer-market-leaderboard">
-              <div class="consumer-market-leaderboard__labels" aria-hidden="true"><span>Rank</span><span>Sign</span><span>Market cap</span><span>24h</span><span></span></div>
-              <ol role="list" aria-label="Zodiac market-cap leaderboard" data-market-snapshot-date="2026-08-24">
-                <li class="is-podium"><a href="/astrofolio/?sign=gemini#consumer-sign-preview" style="--market-share:1"><span class="consumer-market-leaderboard__rank">01</span><span class="consumer-market-leaderboard__identity"><picture class="consumer-market-leaderboard__icon" aria-hidden="true"><source srcset="/assets/zodiac-icons/48/gemini.avif" type="image/avif"><img src="/assets/zodiac-icons/48/gemini.webp" width="34" height="34" alt="" loading="lazy" decoding="async"></picture><span><strong>Gemini</strong><small>GEMINI</small></span></span><span class="consumer-market-leaderboard__metric"><small>Market cap</small><strong>$215.5K</strong></span><span class="consumer-market-leaderboard__move is-down"><small>24h</small><strong>-1.88%</strong></span><span class="consumer-market-leaderboard__arrow" aria-hidden="true">›</span></a></li>
-                <li class="is-podium"><a href="/astrofolio/?sign=libra#consumer-sign-preview" style="--market-share:.612"><span class="consumer-market-leaderboard__rank">02</span><span class="consumer-market-leaderboard__identity"><picture class="consumer-market-leaderboard__icon" aria-hidden="true"><source srcset="/assets/zodiac-icons/48/libra.avif" type="image/avif"><img src="/assets/zodiac-icons/48/libra.webp" width="34" height="34" alt="" loading="lazy" decoding="async"></picture><span><strong>Libra</strong><small>LIBRA</small></span></span><span class="consumer-market-leaderboard__metric"><small>Market cap</small><strong>$131.8K</strong></span><span class="consumer-market-leaderboard__move is-up"><small>24h</small><strong>+4.98%</strong></span><span class="consumer-market-leaderboard__arrow" aria-hidden="true">›</span></a></li>
-                <li class="is-podium"><a href="/astrofolio/?sign=aquarius#consumer-sign-preview" style="--market-share:.561"><span class="consumer-market-leaderboard__rank">03</span><span class="consumer-market-leaderboard__identity"><picture class="consumer-market-leaderboard__icon" aria-hidden="true"><source srcset="/assets/zodiac-icons/48/aquarius.avif" type="image/avif"><img src="/assets/zodiac-icons/48/aquarius.webp" width="34" height="34" alt="" loading="lazy" decoding="async"></picture><span><strong>Aquarius</strong><small>AQUARIUS</small></span></span><span class="consumer-market-leaderboard__metric"><small>Market cap</small><strong>$120.9K</strong></span><span class="consumer-market-leaderboard__move is-up"><small>24h</small><strong>+0.39%</strong></span><span class="consumer-market-leaderboard__arrow" aria-hidden="true">›</span></a></li>
-                <li><a href="/astrofolio/?sign=taurus#consumer-sign-preview" style="--market-share:.524"><span class="consumer-market-leaderboard__rank">04</span><span class="consumer-market-leaderboard__identity"><picture class="consumer-market-leaderboard__icon" aria-hidden="true"><source srcset="/assets/zodiac-icons/48/taurus.avif" type="image/avif"><img src="/assets/zodiac-icons/48/taurus.webp" width="34" height="34" alt="" loading="lazy" decoding="async"></picture><span><strong>Taurus</strong><small>TAURUS</small></span></span><span class="consumer-market-leaderboard__metric"><small>Market cap</small><strong>$112.9K</strong></span><span class="consumer-market-leaderboard__move is-up"><small>24h</small><strong>+12.75%</strong></span><span class="consumer-market-leaderboard__arrow" aria-hidden="true">›</span></a></li>
-                <li><a href="/astrofolio/?sign=sagittarius#consumer-sign-preview" style="--market-share:.523"><span class="consumer-market-leaderboard__rank">05</span><span class="consumer-market-leaderboard__identity"><picture class="consumer-market-leaderboard__icon" aria-hidden="true"><source srcset="/assets/zodiac-icons/48/sagittarius.avif" type="image/avif"><img src="/assets/zodiac-icons/48/sagittarius.webp" width="34" height="34" alt="" loading="lazy" decoding="async"></picture><span><strong>Sagittarius</strong><small>SAGITTARIUS</small></span></span><span class="consumer-market-leaderboard__metric"><small>Market cap</small><strong>$112.6K</strong></span><span class="consumer-market-leaderboard__move is-up"><small>24h</small><strong>+13.29%</strong></span><span class="consumer-market-leaderboard__arrow" aria-hidden="true">›</span></a></li>
-                <li class="is-active"><a href="/astrofolio/?sign=aries#consumer-sign-preview" style="--market-share:.500" aria-current="true"><span class="consumer-market-leaderboard__rank">06</span><span class="consumer-market-leaderboard__identity"><picture class="consumer-market-leaderboard__icon" aria-hidden="true"><source srcset="/assets/zodiac-icons/48/aries.avif" type="image/avif"><img src="/assets/zodiac-icons/48/aries.webp" width="34" height="34" alt="" loading="lazy" decoding="async"></picture><span><strong>Aries</strong><small>ARIES</small></span></span><span class="consumer-market-leaderboard__metric"><small>Market cap</small><strong>$107.6K</strong></span><span class="consumer-market-leaderboard__move is-up"><small>24h</small><strong>+9.45%</strong></span><span class="consumer-market-leaderboard__arrow" aria-hidden="true">›</span></a></li>
-                <li><a href="/astrofolio/?sign=leo#consumer-sign-preview" style="--market-share:.496"><span class="consumer-market-leaderboard__rank">07</span><span class="consumer-market-leaderboard__identity"><picture class="consumer-market-leaderboard__icon" aria-hidden="true"><source srcset="/assets/zodiac-icons/48/leo.avif" type="image/avif"><img src="/assets/zodiac-icons/48/leo.webp" width="34" height="34" alt="" loading="lazy" decoding="async"></picture><span><strong>Leo</strong><small>LEO</small></span></span><span class="consumer-market-leaderboard__metric"><small>Market cap</small><strong>$106.8K</strong></span><span class="consumer-market-leaderboard__move is-up"><small>24h</small><strong>+1.01%</strong></span><span class="consumer-market-leaderboard__arrow" aria-hidden="true">›</span></a></li>
-                <li><a href="/astrofolio/?sign=virgo#consumer-sign-preview" style="--market-share:.494"><span class="consumer-market-leaderboard__rank">08</span><span class="consumer-market-leaderboard__identity"><picture class="consumer-market-leaderboard__icon" aria-hidden="true"><source srcset="/assets/zodiac-icons/48/virgo.avif" type="image/avif"><img src="/assets/zodiac-icons/48/virgo.webp" width="34" height="34" alt="" loading="lazy" decoding="async"></picture><span><strong>Virgo</strong><small>VIRGO</small></span></span><span class="consumer-market-leaderboard__metric"><small>Market cap</small><strong>$106.5K</strong></span><span class="consumer-market-leaderboard__move is-up"><small>24h</small><strong>+12.82%</strong></span><span class="consumer-market-leaderboard__arrow" aria-hidden="true">›</span></a></li>
-                <li><a href="/astrofolio/?sign=scorpio#consumer-sign-preview" style="--market-share:.491"><span class="consumer-market-leaderboard__rank">09</span><span class="consumer-market-leaderboard__identity"><picture class="consumer-market-leaderboard__icon" aria-hidden="true"><source srcset="/assets/zodiac-icons/48/scorpio.avif" type="image/avif"><img src="/assets/zodiac-icons/48/scorpio.webp" width="34" height="34" alt="" loading="lazy" decoding="async"></picture><span><strong>Scorpio</strong><small>SCORPIO</small></span></span><span class="consumer-market-leaderboard__metric"><small>Market cap</small><strong>$105.9K</strong></span><span class="consumer-market-leaderboard__move is-up"><small>24h</small><strong>+8.77%</strong></span><span class="consumer-market-leaderboard__arrow" aria-hidden="true">›</span></a></li>
-                <li><a href="/astrofolio/?sign=capricorn#consumer-sign-preview" style="--market-share:.491"><span class="consumer-market-leaderboard__rank">10</span><span class="consumer-market-leaderboard__identity"><picture class="consumer-market-leaderboard__icon" aria-hidden="true"><source srcset="/assets/zodiac-icons/48/capricorn.avif" type="image/avif"><img src="/assets/zodiac-icons/48/capricorn.webp" width="34" height="34" alt="" loading="lazy" decoding="async"></picture><span><strong>Capricorn</strong><small>CAPRICORN</small></span></span><span class="consumer-market-leaderboard__metric"><small>Market cap</small><strong>$105.8K</strong></span><span class="consumer-market-leaderboard__move is-up"><small>24h</small><strong>+4.94%</strong></span><span class="consumer-market-leaderboard__arrow" aria-hidden="true">›</span></a></li>
-                <li><a href="/astrofolio/?sign=pisces#consumer-sign-preview" style="--market-share:.488"><span class="consumer-market-leaderboard__rank">11</span><span class="consumer-market-leaderboard__identity"><picture class="consumer-market-leaderboard__icon" aria-hidden="true"><source srcset="/assets/zodiac-icons/48/pisces.avif" type="image/avif"><img src="/assets/zodiac-icons/48/pisces.webp" width="34" height="34" alt="" loading="lazy" decoding="async"></picture><span><strong>Pisces</strong><small>PISCES</small></span></span><span class="consumer-market-leaderboard__metric"><small>Market cap</small><strong>$105.2K</strong></span><span class="consumer-market-leaderboard__move is-up"><small>24h</small><strong>+11.94%</strong></span><span class="consumer-market-leaderboard__arrow" aria-hidden="true">›</span></a></li>
-                <li><a href="/astrofolio/?sign=cancer#consumer-sign-preview" style="--market-share:.486"><span class="consumer-market-leaderboard__rank">12</span><span class="consumer-market-leaderboard__identity"><picture class="consumer-market-leaderboard__icon" aria-hidden="true"><source srcset="/assets/zodiac-icons/48/cancer.avif" type="image/avif"><img src="/assets/zodiac-icons/48/cancer.webp" width="34" height="34" alt="" loading="lazy" decoding="async"></picture><span><strong>Cancer</strong><small>CANCER</small></span></span><span class="consumer-market-leaderboard__metric"><small>Market cap</small><strong>$104.8K</strong></span><span class="consumer-market-leaderboard__move is-up"><small>24h</small><strong>+9.65%</strong></span><span class="consumer-market-leaderboard__arrow" aria-hidden="true">›</span></a></li>
-              </ol>
-            </div>
-            <div class="consumer-market-gateway__routes"><span><small>Ranking</small><strong>Reported market cap</strong></span><span><small>Source</small><strong>Dex Screener · Solana</strong></span></div>
-          </div>
-          <div class="consumer-market-gateway__copy">
-            <span class="consumer-market-gateway__eyebrow">Latest market snapshot</span>
-            <h2 id="static-market-gateway-title">Who&rsquo;s leading today?</h2>
-            <p>The latest available snapshot ranks the Twelve by reported market cap. Tap any row to jump back to that Zodiac.</p>
-            <div class="consumer-market-gateway__actions">
-              <a class="consumer-market-gateway__action is-secondary" href="/registry/technical/#market-transparency"><span>How ranking works</span><span aria-hidden="true">→</span></a>
-              <a class="consumer-market-gateway__action is-primary" href="/terminal/?rank=marketCap"><span>View full market</span><span aria-hidden="true">↗</span></a>
-            </div>
-            <p class="consumer-market-gateway__note">Market data comes from an independent index and can be delayed, incomplete, unavailable, or wrong. It is context, not a recommendation.</p>
-          </div>
-        </article>
-      </section>
-
       <section class="static-site__section consumer-faq" id="faq" aria-labelledby="static-faq-title">
         <h2 id="static-faq-title">Questions</h2>
         <div class="consumer-faq__list static-faq">
@@ -11869,6 +10476,9 @@ body:has(:focus-visible) .campaign-look__shine::after { animation-play-state: pa
       <p class="zfooter__tag">Our astrology tools and guides are free, with no signup required. Zodiacs.org also operates Astrofolio, the Zodiac token collection. <a href="/disclosure/">Read our disclosure</a>.</p>
     </footer>
   </div>
+  <!-- zodiac-cup-record:start -->
+  <script type="application/json" id="zodiac-cup-record">{"schema":"zodiacs.zodiac-cup.v1","firstOfficialMonth":"2027-01","signs":["aries","taurus","gemini","cancer","leo","virgo","libra","scorpio","sagittarius","capricorn","aquarius","pisces"],"scoredTo":"2026-12-22","month":"2026-12","opening":[0.000029184133523200316,0.000032516404594118555,0.00006044610009771116,0.00003111630909397079,0.000028438942657902648,0.000028478128032040953,0.0000425033831889262,0.00003054915158852679,0.00002898409884237571,0.000028588246829330722,0.00004708527702723776,0.000028672526288701468],"crowd":{"readAt":"2026-12-23T09:00:00.568Z","holders":[2410,2549,3332,2468,2793,2422,6646,2949,2845,2939,2790,2314],"supply":[999596295,999949736,999823945,999916367,999790603,999901149,999716463,999990858,999518717,999981266,999986134,999915659]},"days":[{"date":"2026-12-01","closes":[0.00003888551069022475,0.00003993403296803459,0.00007364818336630701,0.000038821135460642405,0.000036367083736292544,0.000036763556638104927,0.00005217059856987441,0.00003839485434382668,0.00003651585229518764,0.00003751550894517113,0.000058209583664134796,0.00003639770022982766],"points":[12,3,1,5,9,10,2,6,7,11,4,8]},{"date":"2026-12-02","closes":[0.00003850723578609475,0.000040120294099211105,0.00007268316945349526,0.0000379012646172449,0.000036367083736292544,0.000036763556638104927,0.00005058886056048532,0.00003839485434382668,0.000036422551673069326,0.000036986993131262146,0.000058209583664134796,0.00003639770022982766],"points":[5,12,4,2,9,9,1,9,6,3,9,9]},{"date":"2026-12-03","closes":[0.0000344495916938962,0.00003650273474501667,0.00006719998407385095,0.000038151027771169554,0.0000320933351335532,0.00003276019003630209,0.00004953805132489615,0.00003699986875103931,0.000033741170936666766,0.000034153612962373936,0.000058209583664134796,0.00003418371328890493],"points":[3,4,6,12,1,2,10,9,7,5,11,8]},{"date":"2026-12-04","closes":[0.000030477377235391585,0.000032449338824838385,0.00005402704337322431,0.000038151027771169554,0.00002859304884953243,0.000031302109137886695,0.000041733537703530066,0.000029396212386726964,0.000026861847390990896,0.00002848738663067633,0.00004613980420986926,0.000027481934539164736],"points":[8,9,5,12,10,11,7,2,3,6,1,4]},{"date":"2026-12-05","closes":[0.000029610672566308472,0.000032110660537386685,0.00004618920598072919,0.00003119774479752007,0.000027913580219539558,0.000027460700527552885,0.000040207294992109085,0.000029324936978785178,0.000026774712759607054,0.000027898584881608348,0.00004504777542507302,0.00002733531059337805],"points":[5,9,2,1,6,3,4,12,11,8,7,10]},{"date":"2026-12-06","closes":[0.00003248597843421675,0.00003252382759673498,0.00005434682165977978,0.000031798060823163444,0.000030218150667205455,0.00003038618785623976,0.000044001368307322426,0.000029324936978785178,0.000027631455914261822,0.0000311417973656545,0.00004953308887296052,0.00002785159535057523],"points":[8,2,12,4,6,10,7,1,5,11,9,3]},{"date":"2026-12-07","closes":[0.00003248597843421675,0.00003353587736368771,0.000054693909343743235,0.000033735229672891045,0.000029702639957169957,0.00002966094768496491,0.000042341234575246306,0.00003169133801638143,0.000028169179093696156,0.000030778454515392976,0.000050520748415222595,0.000028806818680401942],"points":[5,9,6,11,3,2,1,12,7,4,8,10]},{"date":"2026-12-08","closes":[0.00003141518094832327,0.000033489465907638035,0.00005220460556447797,0.000032898592468571174,0.000030063424010035555,0.000030411286623876455,0.00004239347503148934,0.00003128956125981247,0.00003067253654911726,0.000029947420305380635,0.000050156038082277266,0.000029293153176326263],"points":[2,7,1,4,9,11,8,5,12,3,6,10]},{"date":"2026-12-09","closes":[0.00003212319149104638,0.000034237945282869745,0.00005265948294202763,0.0000335284714030048,0.00003073981687137331,0.00003106688905683526,0.0000432732802242451,0.00003196405915303039,0.000031386722036550274,0.00003053743595482625,0.00005062271173640568,0.00003015569915513469],"points":[10,8,1,3,9,7,5,6,11,4,2,12]},{"date":"2026-12-10","closes":[0.00003212319149104638,0.000034237945282869745,0.00005128174704247118,0.00003245402077361201,0.000029586509094775916,0.000030857935605437606,0.00003958726671341307,0.00003094180815985473,0.000031163706091183054,0.000029237009825638073,0.000048529408697622724,0.00003015569915513469],"points":[11,11,7,5,4,9,1,6,8,2,3,11]},{"date":"2026-12-11","closes":[0.00002999129972025297,0.0000317092755496198,0.00004905491632361715,0.00003126109595964596,0.000028827000866085924,0.000028922661322308657,0.000038640805312529535,0.000029726724068250666,0.00002903649254269546,0.000028176466502594457,0.00004176087250651788,0.00002775270842849328],"points":[5,3,7,9,11,6,12,8,4,10,1,2]},{"date":"2026-12-12","closes":[0.000030493987369995007,0.00003184645776316863,0.00004996765562656689,0.00003126109595964596,0.00002891483347693996,0.000029060042080442832,0.000038640805312529535,0.000029768447235120937,0.000029191623255664874,0.00002821654668410324,0.00004176087250651788,0.00002775270842849328],"points":[11,8,12,2.5,7,9,2.5,5,10,6,2.5,2.5]},{"date":"2026-12-13","closes":[0.000030493987369995007,0.00003184645776316863,0.00004996765562656689,0.00003126109595964596,0.000029437668976985545,0.000029060042080442832,0.00003942248062468856,0.000030132374723809825,0.000028958427497423935,0.000028441836057442455,0.000040068440161066846,0.000028252221999902998],"points":[5,5,5,5,11,5,12,9,2,8,1,10]},{"date":"2026-12-14","closes":[0.000030493987369995007,0.00003184645776316863,0.00004996765562656689,0.00003126109595964596,0.00002921300749182159,0.000028639717711774572,0.0000384889727175482,0.00002976736596555232,0.000028850789068851983,0.000028292008380554686,0.000040068440161066846,0.000028252221999902998],"points":[9.5,9.5,9.5,9.5,4,2,1,3,6,5,9.5,9.5]},{"date":"2026-12-15","closes":[0.00002896138169206425,0.00003082758608635852,0.00004853802036491667,0.000030259679077493828,0.00002871494544777001,0.000028677591242785674,0.000037632283338148626,0.000029326006206500788,0.000028850789068851983,0.00002765361854290893,0.00003833408268106558,0.000027395026434242722],"points":[1,4,6,3,9,12,8,10,11,7,2,5]},{"date":"2026-12-16","closes":[0.000028147749168749172,0.000029798114834116298,0.00004653942171628612,0.000029431942081705818,0.000027620402356643666,0.000027411807155916072,0.00003631968341212341,0.00002821349031032558,0.000026974567602532944,0.000026672528782806697,0.00003657716930517179,0.000026168968272693877],"points":[11,10,5,12,6,4,9,7,1,8,2,3]},{"date":"2026-12-17","closes":[0.000029590608263788272,0.000031243027066960725,0.00004653942171628612,0.0000295743016423586,0.00002583316263106006,0.000027557714985235917,0.00003868094285805093,0.000029083558039569495,0.00002686773907554581,0.000028374692004910815,0.00005134557907245611,0.000026087477810578083],"points":[9,8,4,5,1,6,11,7,2,10,12,3]},{"date":"2026-12-18","closes":[0.000028867673069828015,0.000031243027066960725,0.000050324541641436504,0.000028975922269770952,0.000024878815199413427,0.000026821823214218123,0.00003872216587200215,0.000029083558039569495,0.00002655227135494449,0.000027317898305509296,0.00005099231468245644,0.000026087477810578083],"points":[4,9,12,5,2,3,11,9,6,1,7,9]},{"date":"2026-12-19","closes":[0.00003122915732065757,0.00003208897020155332,0.000054677586334786094,0.00003084641541309788,0.000026810783838363122,0.000027787108601954066,0.000033560284100283186,0.00002686952348648219,0.000027324045247327184,0.000028439018978881136,0.00005314860143799073,0.00002614786475390567],"points":[11,4,12,9,10,6,1,2,5,7,8,3]},{"date":"2026-12-20","closes":[0.00003124072939674443,0.00003208897020155332,0.00005506417315247871,0.00003073819529797203,0.000026784728385115748,0.000027659147200678818,0.00003320936213929277,0.00002711585382272599,0.00002716329059707309,0.000028545383282090587,0.00004312657895530801,0.00002640740247136118],"points":[8,7,10,5,6,4,2,11,3,9,1,12]},{"date":"2026-12-21","closes":[0.00003124072939674443,0.000030717217759188554,0.00005506417315247871,0.00003073819529797203,0.000025832146214032875,0.000027015299633855188,0.00003241334541763953,0.000026053153207805088,0.00002716329059707309,0.00002825040065129204,0.00004312657895530801,0.00002640740247136118],"points":[9.5,1,9.5,9.5,3,5,4,2,9.5,6,9.5,9.5]},{"date":"2026-12-22","closes":[0.000030124383746450274,0.000033256301531704704,0.00005835081279797644,0.00003073324825882132,0.00002587846706885102,0.000028976699356323224,0.000032669802035566,0.000028322815569845742,0.00002631386147387611,0.000028450354647129874,0.00004104974275827767,0.000027851430478396132],"points":[2,11,9,4,5,10,7,12,3,6,1,8]}],"past":[{"month":"2026-07","winner":"aries","totals":[217.5,192.5,198,189.5,211,201,213.5,200.5,205.5,186.5,214,188.5]},{"month":"2026-08","winner":"gemini","totals":[197,201.5,220,203,198,203,203.5,191.5,199.5,193,208.5,199.5]},{"month":"2026-09","winner":"gemini","totals":[201,193,212,209,199,192,194.5,192,184,186,189,188.5]},{"month":"2026-10","winner":"gemini","totals":[199,200.5,249,205.5,199.5,203.5,189.5,188,204,176.5,203.5,199.5]},{"month":"2026-11","winner":"aquarius","totals":[180,205.5,180,189.5,187.5,196,203.5,204,197.5,194.5,208,194]}]}</script>
+  <!-- zodiac-cup-record:end -->
 
   <script>
   (function () {

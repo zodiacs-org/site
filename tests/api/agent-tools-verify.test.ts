@@ -25,8 +25,10 @@ describe('Agent Tools ownership proof', () => {
     for (const rule of [...(config.rewrites ?? []), ...(config.redirects ?? [])].filter(forCanonicalHost)) {
       expect(sourcePattern(rule.source).test(PATH), rule.source).toBe(false);
     }
+    // Only the two site-wide rules: every page's headers, and the frame refusal
+    // every page but the embeds carries.
     const rules = matchingHeaderRules(config, PATH);
-    expect(rules.map((rule: any) => rule.source)).toEqual(['/(.*)']);
+    expect(rules.map((rule: any) => rule.source)).toEqual(['/(.*)', '/((?!embed/).*)']);
     expect(rules.flatMap((rule: any) => rule.headers.map((h: any) => h.key.toLowerCase()))).not.toContain('content-type');
   });
 });

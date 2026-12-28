@@ -27,6 +27,7 @@ const HOOK_SOURCES = [
   'src/components/return-visits/ReturnToolPage.astro',
   'src/pages/feeds/index.astro',
   'src/pages/developers/index.astro',
+  'src/components/events/EclipseHero.astro',
   'src/pages/eclipses/2027/index.astro',
   'src/pages/full-moon-calendar/2027/index.astro',
   'src/pages/mercury-retrograde/2027/index.astro',
@@ -70,6 +71,7 @@ describe('retention hook links', () => {
   it('marks the 2027 calendar files and the feeds page and developer links', () => {
     for (const [path, feed] of [
       ['src/pages/eclipses/2027/index.astro', 'eclipses'],
+      ['src/components/events/EclipseHero.astro', 'eclipses'],
       ['src/pages/full-moon-calendar/2027/index.astro', 'full_moons'],
       ['src/pages/mercury-retrograde/2027/index.astro', 'mercury_retrograde'],
     ]) {

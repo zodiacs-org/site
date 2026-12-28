@@ -1,35 +1,39 @@
 /**
- * The chart's five cards (ZOD-467): on a phone, an English full birth chart
- * opens with Sun, Moon, Rising, one thing that stands out and the whole chart
- * as cards in a row, the most shareable facts first. The full result follows
+ * The way into the chart reader, which says a birth chart in plain words with
+ * the chart itself beside them (src/lib/chart-words, by the site owner's
+ * request, 18 December 2026), for an English full birth chart. A phone's
+ * result opens with it and with a placement selector that drives the page's
+ * own wheel; there the reader took the place of the five cards of ZOD-467. A
+ * wide screen shows one invitation between the chart's title and its big
+ * three, in place of the short guide to the wheel. The full result follows
  * below, unchanged. Fetched with the engine when a chart starts calculating
- * on a phone, and drawn in the same render as the result, so nothing above or
- * below it moves when it appears.
+ * and drawn in the same render as the result, so nothing above or below it
+ * moves when it appears.
  *
- * Nothing on the cards moves by itself (docs/MOTION.md: results never wait).
- * The row is the reader's own scroll, snapping card by card; Next and Done
- * move it one card with the browser's smooth scroll, and jump with reduced
- * motion. Each card's count and progress bars are its own, so no script
- * follows the scroll.
+ * Nothing here moves by itself (docs/MOTION.md: results never wait). The
+ * reader's code is fetched when its button is pressed, and it opens in a
+ * dialog over the page.
  *
- * Privacy: the discs are `signIcon`'s, which fetch all twelve signs of a size
- * whichever chart is shown, and the cards draw no sign painting, which would
- * be fetched for the shown sign alone. Nothing is stored or sent.
+ * Privacy: this part of the page shows no sign picture, and the reader asks
+ * for all twelve whichever chart is shown. The reader keeps its answers in
+ * memory until the chart changes or the page is left; nothing is stored or sent.
  */
-import { useRef } from 'preact/hooks';
-import Wheel from '../lib/wheel/Wheel';
-import PlanetGlyph from '../components/PlanetGlyph';
-import AspectGlyph from '../components/AspectGlyph';
-import { revealCards, type PlacementCard, type PlacementKind } from '../lib/chart-reveal';
-import { moonAspectsUnsettled } from '../lib/moon-certainty';
-import { signBySlug, signName } from '../lib/signs';
-import { signIcon } from '../lib/sign-icon';
+import type { EntityRef } from '../lib/scene/types';
+import { useEffect, useRef, useState } from 'preact/hooks';
+import { ShareIcon } from './StoryShare';
+import { birthDateUnder18 } from '../lib/birth-date-policy';
+import { placementCards, type PlacementCard, type PlacementKind } from '../lib/chart-reveal';
+import type { ChartWords, ReaderProgress } from '../lib/chart-words/sheet';
+import { createModuleLoader } from '../lib/module-load';
+import { SIGNS, signBySlug, signName } from '../lib/signs';
 import { t } from '../lib/i18n';
 import type { Chart } from '../lib/engine/types';
 import { CHART_REVEAL_CSS } from './chart-reveal-sheet';
 
-// The cards bring their own sheet (chart-reveal-sheet.ts): added when this
-// module first runs, which is before the result that holds them is drawn.
+const loadChartWords = createModuleLoader(() => import('../lib/chart-words/sheet'));
+
+// This part of the result brings its own sheet (chart-reveal-sheet.ts): added
+// when the module first runs, which is before the result that holds it is drawn.
 if (typeof document !== 'undefined' && !document.querySelector('style[data-chart-reveal-css]')) {
   const sheet = document.createElement('style');
   sheet.setAttribute('data-chart-reveal-css', '');
@@ -41,27 +45,31 @@ export interface ChartRevealProps {
   chart: Chart;
   read: (kind: PlacementKind, slug: string) => string;
   subject: 'self' | 'other';
-  saveLabel: string;
+  /** The reader came for something in the full reading (practice from Learn), so it starts open. */
+  fullReading?: boolean;
+  /** The Gregorian civil date the chart was computed from (birth-date-policy.ts). */
+  birthDate?: string;
+  saveError?: string | null;
   saved: boolean;
   onSave: (trigger: EventTarget | null) => void;
   shareLabel: string;
   shareDisabled: boolean;
   onShare: () => void;
-  onAddTime: (event: MouseEvent) => void;
+  wheelSelection?: { label: string; placement:number };
+  onPlacement?: (index: number) => void;
+  onAddTime: (event: Pick<MouseEvent, 'currentTarget'>) => void;
+  onReader?: (step: 'opened' | 'finished') => void;
 }
 
-// English only: the cards carry the English interpretation text.
+// English only: the lines are the English interpretation text.
 const KIND_LABEL: Record<PlacementKind, string> = { sun: t('en', 'sun'), moon: t('en', 'moon'), rising: t('en', 'rising') };
 const NEEDS_TIME = t('en', 'needsBirthTime');
-const STANDOUT_KICKER = 'One thing that stands out';
 /** Why each placement waits for a birth time, in the result's own notices. */
 const NEEDS_TIME_NOTE: Record<PlacementKind, string> = {
   sun: t('en', 'unknownTimeSunReference'),
   moon: t('en', 'moonUnverifiedNotice'),
   rising: t('en', 'risingTimeHelp'),
 };
-const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
-const reduced = () => globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
 
 function hueOf(card: PlacementCard): string | undefined {
   if (card.state === 'sign') return signBySlug(card.slug).hue;
@@ -69,183 +77,157 @@ function hueOf(card: PlacementCard): string | undefined {
   return undefined;
 }
 
-export default function ChartReveal({
-  chart, read, subject, saveLabel, saved, onSave, shareLabel, shareDisabled, onShare, onAddTime,
-}: ChartRevealProps) {
-  const rowRef = useRef<HTMLDivElement>(null);
-  const endRef = useRef<HTMLParagraphElement>(null);
-  const cards = revealCards(chart, read);
-  const { count } = cards;
-  const wholeKicker = subject === 'other' ? 'The full chart' : 'Your full chart';
-  // Each card's kicker, in row order, for the Next buttons' names.
-  const kickers = [
-    ...cards.placements.map((card) => KIND_LABEL[card.kind]),
-    ...(cards.standout ? [STANDOUT_KICKER] : []),
-    wholeKicker,
-  ];
+export function wheelReading(selection: EntityRef | null, describe: (ref: EntityRef) => string) {
+  if (selection?.kind !== 'body' && selection?.kind !== 'angle') return undefined;
+  return {
+    label: describe(selection),
+    placement: selection.kind === 'angle' ? (selection.angle === 'asc' ? 2 : -1) : ['Sun', 'Moon'].indexOf(selection.body),
+  };
+}
 
-  // Next and Done: one card along the row, as a swipe would take it.
-  const next = (index: number) => {
-    const row = rowRef.current;
-    const target = row?.children[index + 1] as HTMLElement | undefined;
-    const first = row?.firstElementChild as HTMLElement | null;
-    if (!row || !target || !first) return;
-    // Leave the notice in view until the reader chooses to move on. On
-    // short phones the notice can push the next card's controls below the dock.
-    const dock = document.querySelector('.mobile-dock')?.getBoundingClientRect();
-    const limit = dock?.height ? Math.min(dock.top, window.innerHeight) : window.innerHeight;
-    if (row.getBoundingClientRect().bottom > limit) {
-      row.scrollIntoView({ block: 'start', inline: 'nearest', behavior: 'instant' });
+/** The chart reader for this chart: opened by its button, kept while the chart is, gone with it. */
+function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: ChartRevealProps) {
+  const button = useRef<HTMLButtonElement | null>(null);
+  const words = useRef<ChartWords | null>(null);
+  const [progress, setProgress] = useState<ReaderProgress | null>(null);
+  const [state, setState] = useState<'ready' | 'loading' | 'failed'>('ready');
+  const young = birthDate ? birthDateUnder18(birthDate) : false;
+  const shown = useRef<Chart | null>(null);
+  const calls = useRef({ onAddTime, onReader });
+  calls.current = { onAddTime, onReader };
+  useEffect(() => {
+    shown.current = chart;
+    setProgress(null);
+    setState('ready');
+    return () => {
+      shown.current = null;
+      words.current?.destroy();
+      words.current = null;
+    };
+  }, [chart, subject, young]);
+
+  const open = async (from: HTMLButtonElement) => {
+    button.current = from;
+    if (state === 'loading') return;
+    if (!words.current) {
+      setState('loading');
+      try {
+        const { createChartWords } = await loadChartWords();
+        if (shown.current !== chart) return;
+        let finished = false;
+        words.current ??= createChartWords({
+          chart,
+          subject,
+          young,
+          onAddTime: () => calls.current.onAddTime({ currentTarget: button.current }),
+          onProgress: (next) => {
+            setProgress(next);
+            if (next.read === next.of && !finished) { finished = true; calls.current.onReader?.('finished'); }
+          },
+        });
+        calls.current.onReader?.('opened');
+      } catch {
+        if (shown.current === chart) setState('failed');
+        return;
+      }
+      setState('ready');
     }
-    row.scrollTo({ left: target.offsetLeft - first.offsetLeft, behavior: reduced() ? 'auto' : 'smooth' });
-    target.focus({ preventScroll: true });
+    words.current.open(button.current);
   };
-  // Down to the full result, which starts right after the cards.
-  const toResult = () => {
-    const end = endRef.current;
-    if (!end) return;
-    end.scrollIntoView({ block: 'start', behavior: reduced() ? 'auto' : 'smooth' });
-    end.focus({ preventScroll: true });
-  };
+  const warm = () => void loadChartWords().catch(() => {});
+  return { open, warm, progress, state };
+}
 
-  const frame = (index: number, kicker: string, body: preact.ComponentChildren, hue?: string, foot = true) => {
-    const id = `chart-reveal-${index + 1}`;
-    const last = index === count - 1;
-    const goesToEnd = index === count - 2;
-    return (
-      <article
-        class="chart-reveal__card"
-        key={id}
-        id={id}
-        tabIndex={-1}
-        aria-labelledby={`${id}-k ${id}-h`}
-        style={hue ? `--sign:${hue}` : undefined}
-        data-tinted={hue ? '' : undefined}
-      >
-        <span class="chart-reveal__ticks" aria-hidden="true">
-          {Array.from({ length: count }, (_, tick) => <i key={tick} class={tick <= index ? 'on' : undefined} />)}
-        </span>
-        <p class="chart-reveal__top">
-          <span class="chart-reveal__kicker" id={`${id}-k`}>{kicker}</span>
-          <span class="chart-reveal__count">{index + 1} of {count}</span>
-        </p>
-        {body}
-        {foot && !last && (
-          <p class="chart-reveal__foot">
-            <button type="button" class="chart-reveal__go" onClick={() => next(index)}
-              aria-label={goesToEnd ? undefined : `Next: ${kickers[index + 1]}`} data-chart-reveal-go>
-              {goesToEnd ? 'Done' : 'Next'}<span class="chart-reveal__orb" aria-hidden="true">→</span>
-            </button>
-          </p>
-        )}
-      </article>
-    );
-  };
-
-  const addTime = (
-    <button type="button" class="btn btn--ghost chart-reveal__add-time" onClick={onAddTime} data-chart-reveal-add-time>
-      <span>Add a birth time</span><span class="orb" aria-hidden="true">+</span>
-    </button>
+/** A point of the little chart below: degrees clockwise from three o'clock, distance from its middle. */
+const dot = (degrees: number, r: number) => {
+  const turn = degrees * Math.PI / 180;
+  return `${(84 + r * Math.cos(turn)).toFixed(1)} ${(84 + r * Math.sin(turn)).toFixed(1)}`;
+};
+/** What the reader looks like, for no chart in particular: one slice of the wheel lit, and a line from its symbol to a card. */
+const Preview = () => {
+  const lit = signBySlug('leo').hue;
+  return (
+    <svg class="chart-invite__preview" viewBox="0 0 400 168" width="400" height="168" aria-hidden="true">
+      <g fill="none" stroke-width="13">
+        {SIGNS.map((sign, i) => <path key={sign.slug} d={`M${dot(30 * i - 88.5 - 120, 64)}A64 64 0 0 1 ${dot(30 * i - 61.5 - 120, 64)}`} stroke={sign.hue} opacity={sign.hue === lit ? 1 : 0.5} />)}
+      </g>
+      <path d={`M${dot(271.5, 24)}L${dot(271.5, 55)}A55 55 0 0 1 ${dot(298.5, 55)}L${dot(298.5, 24)}Z`} fill={lit} opacity=".16" />
+      <circle cx="84" cy="84" r="22" fill="none" stroke="var(--hair-2)" />
+      <circle cx={dot(285, 38).split(' ')[0]} cy={dot(285, 38).split(' ')[1]} r="8" fill="var(--void-3)" stroke="var(--ink-0)" stroke-width="1.4" />
+      <path d={`M${dot(285, 73)}L${dot(285, 80)}A80 80 0 0 1 ${dot(356, 80)}Q164 84 170 84L236 84`} fill="none" stroke={lit} stroke-width="1.3" />
+      <rect x="242.5" y="10.5" width="152" height="147" rx="16" fill="#0B0E15" stroke="var(--hair-2)" />
+      <rect x="248.5" y="16.5" width="140" height="135" rx="11" fill="none" stroke={lit} stroke-opacity=".5" />
+      <text x="318.5" y="90" text-anchor="middle"><tspan font-style="italic">home</tspan> + <tspan fill={lit}>warm</tspan> = ?</text>
+    </svg>
   );
+};
 
-  const placement = (card: PlacementCard, index: number) => {
-    const id = `chart-reveal-${index + 1}`;
-    const kicker = KIND_LABEL[card.kind];
-    if (card.state === 'sign') {
-      return frame(index, kicker, (
-        <>
-          <img class="chart-reveal__disc" src={signIcon(128, card.slug)} width="64" height="64" alt="" decoding="async" />
-          <h3 class="chart-reveal__sign" id={`${id}-h`}>{signName(card.slug)}</h3>
-          {card.degree && <p class="chart-reveal__data">{card.degree}</p>}
-          <p class="chart-reveal__line">{card.line}</p>
-        </>
-      ), hueOf(card));
-    }
-    if (card.state === 'either') {
-      return frame(index, kicker, (
-        <>
-          <span class="chart-reveal__discs">
-            {card.candidates.map((slug) => (
-              <img key={slug} class="chart-reveal__disc" src={signIcon(128, slug)} width="64" height="64" alt="" decoding="async" />
-            ))}
-          </span>
-          <h3 class="chart-reveal__sign" id={`${id}-h`}>{card.candidates.map((slug) => signName(slug)).join(' or ')}</h3>
-          <p class="chart-reveal__data">{NEEDS_TIME}</p>
-          {addTime}
-        </>
-      ), hueOf(card));
-    }
-    return frame(index, kicker, (
-      <>
-        <span class="chart-reveal__disc chart-reveal__disc--open" aria-hidden="true" />
-        <h3 class="chart-reveal__sign chart-reveal__sign--open" id={`${id}-h`}>{NEEDS_TIME}</h3>
-        <p class="chart-reveal__note">{NEEDS_TIME_NOTE[card.kind]}</p>
-        {addTime}
-      </>
-    ));
-  };
-
-  const standout = cards.standout && frame(3, STANDOUT_KICKER, (
-    <>
-      <span class="chart-reveal__link" aria-hidden="true">
-        <span class="chart-reveal__planet"><PlanetGlyph body={cards.standout.aspect.a} size={22} /></span>
-        <span class="chart-reveal__line-mark" />
-        <span class="chart-reveal__aspect"><AspectGlyph type={cards.standout.aspect.type} size={18} /></span>
-        <span class="chart-reveal__line-mark" />
-        <span class="chart-reveal__planet"><PlanetGlyph body={cards.standout.aspect.b} size={22} /></span>
-      </span>
-      <h3 class="chart-reveal__sign chart-reveal__sign--pair" id="chart-reveal-4-h">
-        {cards.standout.aspect.a} {cards.standout.aspect.type} {cards.standout.aspect.b}
-      </h3>
-      <p class="chart-reveal__data">{cap(cards.standout.aspect.type)} · {cards.standout.aspect.orb.toFixed(1)}° orb</p>
-      <p class="chart-reveal__line chart-reveal__line--long">{cards.standout.line}</p>
-    </>
-  ));
-
-  const moonOut = moonAspectsUnsettled(chart);
-  const wheelIndex = count - 1;
-  const whole = frame(wheelIndex, wholeKicker, (
-    <>
-      <h3 class="sr-only" id={`chart-reveal-${wheelIndex + 1}-h`}>Birth chart wheel</h3>
-      <div class="chart-reveal__wheel">
-        <Wheel
-          bodies={chart.bodies.filter((b) => b.body !== 'South Node')}
-          asc={chart.angles?.asc ?? null}
-          mc={chart.angles?.mc ?? null}
-          cusps={chart.houses?.cusps ?? null}
-          aspects={chart.aspects.filter((a) => a.orb < 6 && (!moonOut || (a.a !== 'Moon' && a.b !== 'Moon')))}
-        />
-      </div>
-      <div class="chart-reveal__actions">
-        <button type="button" class="btn btn--primary" onClick={toResult} data-chart-reveal-result>
-          <span>See the full result</span><span class="orb" aria-hidden="true">↓</span>
-        </button>
-        <button
-          type="button"
-          class="btn btn--ghost"
-          onClick={saved ? undefined : (event) => onSave(event.currentTarget)}
-          aria-disabled={saved}
-          data-chart-reveal-save
-        >
-          <span>{saveLabel}</span><span class="orb" aria-hidden="true">{saved ? '✓' : '+'}</span>
-        </button>
-        <button type="button" class="btn btn--ghost" onClick={onShare} disabled={shareDisabled} data-chart-reveal-share>
-          <span>{shareLabel}</span><span class="orb" aria-hidden="true">↗</span>
-        </button>
-      </div>
-    </>
-  ), undefined, false);
+export default function ChartReveal(props: ChartRevealProps) {
+  const {
+    chart, read, subject, onPlacement, wheelSelection, saveError, saved, onSave, shareLabel, shareDisabled, onShare, onAddTime,
+  } = props;
+  const placements = placementCards(chart, read);
+  const [expanded, setExpanded] = useState(props.fullReading ?? false);
+  const [picked, select] = useState(0);
+  const selected = wheelSelection?.placement ?? picked;
+  const current = placements[selected];
+  const { open, warm, progress, state } = useChartWords(props);
+  const failed = state === 'failed'
+    && <span role="alert" class="calc__error">The cards could not be loaded. Check your connection and try again.</span>;
 
   return (
-    <section class="chart-reveal" aria-label={`${subject === 'other' ? 'The chart' : 'Your chart'} in ${count} cards`} data-chart-reveal>
-      <div class="chart-reveal__row" ref={rowRef}>
-        {cards.placements.map((card, index) => placement(card, index))}
-        {standout}
-        {whole}
+    <section class="chart-reveal" aria-label={subject === 'other' ? 'The chart' : 'Your chart'} data-chart-reveal>
+      <div class="chart-invite">
+        <div>
+          <h3>{subject === 'other' ? 'This chart in plain words' : 'Your chart in plain words'}</h3>
+          <p>One short card for each symbol. You say which ones sound like {subject === 'other' ? 'them' : 'you'}.</p>
+          <button type="button" class="btn btn--primary" aria-haspopup="dialog" aria-busy={state === 'loading'}
+            onPointerDown={warm} onClick={(event) => void open(event.currentTarget)} data-chart-words-invite>
+            {!progress?.read ? 'Start reading' : progress.read < progress.of ? 'Keep reading' : 'Read it again'}
+          </button>
+          {failed}
+        </div>
+        <Preview />
       </div>
-      <p class="chart-reveal__end" tabIndex={-1} ref={endRef}>
-        <span class="sr-only">The full result</span>
-      </p>
+      <div class="chart-glance">
+        <div class="chart-glance__head">
+          <h3>{subject === 'other' ? 'Their birth chart' : 'Your birth chart'}</h3>
+          <button type="button" onClick={onShare} disabled={shareDisabled} aria-label={shareLabel}><ShareIcon /></button>
+        </div>
+        {/* The dock hides its own save button when this row has one. */}
+        <div class={`chart-glance__acts${subject === 'other' ? '' : ' chart-glance__save'}`}>
+          <button type="button" class="chart-glance__read" aria-haspopup="dialog" aria-busy={state === 'loading'}
+            onPointerDown={warm} onClick={(event) => void open(event.currentTarget)} data-chart-words-open>
+            {!progress?.read ? 'Read it in plain words' : progress.read < progress.of ? 'Keep reading' : 'Read it again'}
+          </button>
+          {subject !== 'other' && (saved ? <>
+            <a href="/today/" data-saved-today>Saved · See Today <span aria-hidden="true">→</span></a>
+            <span class="sr-only" role="status">Saved on this device</span>
+          </> : <>
+            <button type="button" data-chart-reveal-save aria-describedby={saveError ? 'phone-save-error' : undefined}
+              onClick={event => onSave(event.currentTarget)}>Save on this device</button>
+            {saveError && <span role="alert" class="calc__error" id="phone-save-error">{saveError}</span>}
+          </>)}
+          {failed}
+        </div>
+        <div class="chart-glance__choices" role="group" aria-label="Choose a placement">
+          {placements.map((card, index) => (
+            <button key={card.kind} type="button" aria-pressed={index === selected}
+              style={{ '--sign': hueOf(card) ?? 'var(--ink-1)' }} onClick={() => { select(index); onPlacement?.(index); }}>
+              <span>{KIND_LABEL[card.kind]}</span>
+              <strong>{card.state === 'sign' ? signName(card.slug) : card.state === 'either'
+                ? card.candidates.map((slug) => signName(slug)).join(' or ') : NEEDS_TIME}</strong>
+            </button>
+          ))}
+        </div>
+        <div class="chart-glance__reading" aria-live="polite" aria-atomic="true">
+          <p>{!current ? wheelSelection?.label : current.state === 'sign' ? current.line : NEEDS_TIME_NOTE[current.kind]}</p>
+          {current && current.state !== 'sign' && <button type="button" onClick={onAddTime}>Add a birth time</button>}
+        </div>
+      </div>
+      <div class="chart-glance__tools">
+        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? 'Less detail' : 'Full reading'}</button>
+      </div>
     </section>
   );
 }

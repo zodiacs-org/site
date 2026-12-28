@@ -33,6 +33,10 @@
  *
  * 8 December 2026: the Mercury retrograde year page shares the hub's redrawn
  * share card, on the owner's picture of Mercury.
+ *
+ * 22 December 2026: the event pages of Moons, eclipses and retrogrades say that
+ * your question is not sent until you send it. They said that nothing is, and
+ * these pages' views are counted (owner-approved 22 December 2026).
  */
 export const MERCURY_RETROGRADE_2027_UPDATED = '2026-12-08';
 export const FULL_MOON_CALENDAR_2027_UPDATED = '2026-11-26';
@@ -40,6 +44,9 @@ export const ECLIPSES_2027_UPDATED = '2026-11-14';
 export const BIRTHDAY_HUB_UPDATED = '2026-11-30';
 /** The template every /birthday/{month}-{day}/ page shares. */
 export const BIRTHDAY_DAY_UPDATED = '2026-11-29';
+
+/** The line above the Guide questions, on every event page that has them (WATCH_FAMILIES, src/lib/events/watch.ts). */
+export const EVENT_GUIDE_NOTE_UPDATED = '2026-12-22';
 
 /** The JSON-LD form of a date-only constant. */
 export function updatedIso(day: string): string {

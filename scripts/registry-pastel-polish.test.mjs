@@ -31,72 +31,50 @@ function cssRule(source, selector) {
 }
 
 describe('registry pastel polish', () => {
-  it('uses canonical sign discs and gold artwork derivatives in the Campaign runway', async () => {
-    const source = await read('src/app.jsx');
-    const runway = source.slice(source.indexOf('    function CampaignRunway('), source.indexOf('\n    function CampaignApp('));
-    const look = source.slice(source.indexOf('    function CampaignLook('), source.indexOf('\n    function CampaignRunway('));
+  it('uses the canonical pastel sign discs everywhere a sign is chosen', async () => {
+    const [source, table, stand, page] = await Promise.all([
+      read('src/app.jsx'), read('src/zodiac-cup/table.mjs'), read('src/zodiac-cup/stand.mjs'), read('scripts/zodiac-cup-page.mjs'),
+    ]);
     const bag = source.slice(source.indexOf('    function CampaignBag('), source.indexOf('\n    const ASTROFOLIO_SHOP_PRODUCTS'));
-    expect(runway).toContain('src={`/assets/zodiac-icons/48/${item.asset.sign}.webp`}');
-    expect(look).toContain('src={`/assets/sculptures/512/${slug}.webp`}');
-    expect(look).toContain('srcSet={artworkSrcset(slug)}');
-    expect(source).toContain('return `/assets/sculptures/512/${slug}.webp 512w, /assets/sculptures/768/${slug}.webp 768w, /assets/sculptures/1024/${slug}.webp 1024w`;');
-    expect(look).toContain('alt={`${item.name} Zodiac artwork`}');
-    expect(look).toContain('src={`/assets/constellations/${slug}.svg`}');
     expect(bag).toContain('src={`/assets/zodiac-icons/128/${sign.asset.sign}.webp`}');
+    expect(table).toContain('/assets/zodiac-icons/');
+    expect(stand).toContain('icon(');
+    expect(page).toContain('/assets/zodiac-icons/48/${slug}.webp');
+    // The gold artwork left the opening and the cards (owner, 2026-12).
+    for (const text of [table, stand, page]) expect(text).not.toContain('/assets/sculptures/');
   });
 
-  it('keeps every selector disc pastel, reserves the selected hue for atmosphere, and colors movement by direction', async () => {
-    const [css, html] = await Promise.all([
+  it('keeps the page dark, its chroma to the sign hues, and colors movement by direction', async () => {
+    const [css, html, cup] = await Promise.all([
       read('src/terminal/split-styles.css'),
       read('public/astrofolio/index.html'),
+      read('src/zodiac-cup/styles.css'),
     ]);
     const campaign = css.slice(css.indexOf('/* Astrofolio · Campaign'));
     expect(campaign).toContain('--campaign-up: #8dd9ad;');
     expect(campaign).toContain('--campaign-down: #f28e87;');
-    expect(campaign).toContain('.campaign-look .vitrine-price__movement.is-up { color: var(--campaign-up); }');
-    expect(campaign).toContain('.campaign-look .vitrine-price__movement.is-down { color: var(--campaign-down); }');
     expect(campaign).toContain('.campaign-bag__move.is-up { color: var(--campaign-up); }');
     expect(campaign).toContain('.campaign-bag__move.is-down { color: var(--campaign-down); }');
-    const disc = cssRule(campaign, '.campaign-dot img {');
-    expect(disc).toContain('border-radius: 50%;');
-    expect(disc).not.toMatch(/filter|grayscale/u);
-    const ring = cssRule(campaign, '.campaign-dot::after {');
-    expect(ring).toContain('border: 1px solid var(--sign);');
-    expect(ring).toContain('border-radius: 50%;');
-    expect(campaign).toContain('.campaign-dot.is-active::after { opacity: 1; }');
-    expect(campaign).toContain('.campaign-runway__dots:has(.campaign-dot:focus-visible) .campaign-dot::after { transition: none; }');
-    const lookGlow = cssRule(campaign, '\n    .campaign-look {');
-    expect(lookGlow).toContain('color-mix(in srgb, var(--sign) 9%, transparent)');
     expect(cssRule(css, '.consumer-registry .astrofolio-lockup__avatar {')).toContain('radial-gradient(circle, #010204');
     expect(cssRule(html, '.static-astrofolio-lockup > img {')).toContain('radial-gradient(circle, #010204');
-    expect(html).toContain('<img class="campaign-look__stars" src="/assets/constellations/leo.svg"');
     expect(html).not.toContain('class="static-snapshot"');
     expect(campaign).not.toContain('var(--gold)');
     expect(campaign).not.toContain('var(--gold-bright)');
     expect(campaign).not.toContain('var(--gold-deep)');
     expect(campaign).not.toMatch(/215, ?173, ?105/u);
+    // The Cup takes each sign's hue from its own row, never from a fixed colour.
+    expect(cup).toContain('var(--h)');
+    expect(cup).not.toMatch(/--gold|215, ?173, ?105|#d7ad69/iu);
+    // Nothing on it loops, glows or bounces.
+    expect(cup).not.toMatch(/\binfinite\b|@keyframes|text-shadow/u);
   });
 
-  it('keeps all twelve signs reachable and gives the final Astrofolio market gateway touch-safe chrome', async () => {
+  it('keeps the shop pictures inside their frames', async () => {
     const css = await read('src/terminal/split-styles.css');
-    const campaign = css.slice(css.indexOf('/* Astrofolio · Campaign'));
-    const dots = cssRule(campaign, '.campaign-runway__dots {');
-    const gateway = cssRule(css, '.consumer-market-gateway__action {');
     const staticShopImage = cssRule(css, '.consumer-static .static-shop__image {');
     const staticShopAsset = cssRule(css, '.consumer-static .static-shop__image img {');
 
-    expect(dots).toContain('--campaign-dot-columns: 12;');
-    expect(dots).toContain('grid-template-columns: repeat(var(--campaign-dot-columns), 44px);');
-    expect(cssRule(campaign, '.campaign-dot {')).toContain('width: 44px;');
-    expect(cssRule(campaign, '.campaign-dot {')).toContain('height: 44px;');
-    expect(campaign).toContain('.campaign-runway__dots { --campaign-dot-columns: 6; grid-template-columns: repeat(6, minmax(44px, 1fr)); gap: 2px; }');
-    expect(campaign).toContain('.campaign-dot { width: 100%; height: 48px; border-radius: 14px; }');
-    expect(cssRule(campaign, '.campaign-runway[data-mode="carousel"] .campaign-runway__track {')).toContain('scroll-snap-type: x mandatory;');
     expect(css).not.toContain('.consumer-registry .vitrine-disc-picker');
-
-    expect(gateway).toContain('min-height: 52px;');
-    expect(gateway).toContain('border-radius: 999px;');
-    expect(gateway).toContain('text-decoration: none;');
     expect(css).not.toContain('.consumer-registry .vitrine-official-note');
     expect(staticShopImage).toContain('width: 100%;');
     expect(staticShopImage).toContain('max-width: 100%;');
@@ -105,17 +83,11 @@ describe('registry pastel polish', () => {
     expect(staticShopAsset).toContain('height: auto;');
   });
 
-  it('keeps the sign-hued artwork glow, neutral Explore chrome, and branded Fomo action', async () => {
+  it('keeps the branded Fomo action', async () => {
     const css = await read('src/terminal/split-styles.css');
     const campaign = css.slice(css.indexOf('/* Astrofolio · Campaign'));
-    const explore = cssRule(campaign, '.campaign-look__explore {');
     const fomo = cssRule(campaign, '.consumer-registry .btn.btn--fomo,');
     const fomoIcon = cssRule(campaign, '.consumer-registry .btn--fomo img,');
-    const leaderboardIconShell = cssRule(css, '.consumer-market-leaderboard__icon {');
-    const leaderboardIcon = cssRule(css, '.consumer-market-leaderboard__icon img {');
-    expect(cssRule(campaign, '.campaign-look__figure {')).toContain('filter: drop-shadow(0 26px 30px rgba(0,0,0,.75));');
-    expect(explore).toContain('color: var(--ink-2);');
-    expect(explore).toContain('min-height: 44px;');
     expect(fomo).toContain('height: 48px;');
     expect(fomo).toContain('justify-content: flex-start;');
     expect(fomo).toContain('border: 1px solid rgba(255,255,255,.78);');
@@ -125,12 +97,6 @@ describe('registry pastel polish', () => {
     expect(fomo).not.toMatch(/--active-sign|--sign|215, 173, 105/u);
     expect(fomoIcon).toContain('width: 34px;');
     expect(fomoIcon).toContain('height: 34px;');
-    expect(leaderboardIconShell).toContain('flex: 0 0 34px;');
-    expect(leaderboardIconShell).toContain('width: 34px;');
-    expect(leaderboardIconShell).toContain('height: 34px;');
-    expect(leaderboardIcon).toContain('filter: none;');
-    expect(leaderboardIcon).toContain('border-radius: 50%;');
-    expect(css).toContain('.consumer-market-leaderboard__icon { width: 34px; height: 34px; flex-basis: 34px; }');
     expect(css).toContain('.btn--fomo__arrow {');
     expect(css).toContain('flex: 0 0 31px;');
     expect(css).toContain('.btn--fomo__arrow { width: 31px; height: 31px; flex-basis: 31px; }');
@@ -148,28 +114,18 @@ describe('registry pastel polish', () => {
     const campaign = css.slice(css.indexOf('/* Astrofolio · Campaign'));
     expect(cssRule(css, '.consumer-registry .terminal-consumer-hero__kicker {')).toContain('font: italic 500');
     expect(cssRule(campaign, '.campaign-hero__word {')).toContain('var(--serif)');
-    // The film's headline is the collection's h2 since the story-first
-    // edition took the page's h1 (ZOD-427).
-    expect(cssRule(campaign, '.campaign-hero__caption h2 {')).toContain('var(--serif)');
-    expect(campaign).not.toContain('.campaign-hero__caption h1');
-    expect(cssRule(campaign, '.edition h1 {')).toContain('var(--edition-serif)');
-    expect(cssRule(campaign, '.edition__name {')).toContain('var(--edition-serif)');
-    expect(cssRule(campaign, '.edition__kicker {')).toContain('italic 400');
-    expect(cssRule(campaign, '.campaign-runway__head h2 {')).toContain('var(--serif)');
-    expect(cssRule(campaign, '.campaign-look h3 {')).toContain('var(--serif)');
+    // The film's headline is the page's one h1.
+    expect(cssRule(campaign, '.campaign-hero__caption h1 {')).toContain('var(--serif)');
+    expect(campaign).not.toContain('.campaign-hero__caption h2');
     expect(cssRule(css, '.consumer-registry .consumer-section-head h2,')).toContain('var(--serif)');
-    expect(cssRule(campaign, '.campaign-look .vitrine-price__figure {')).toContain('var(--mono)');
-    expect(cssRule(campaign, '.campaign-look .vitrine-price__figure {')).toContain('font-variant-numeric: tabular-nums;');
     expect(cssRule(campaign, '.campaign-button {')).toContain('var(--sans)');
     // Phones: the headline becomes a tracked sans line above the serif name.
     const phoneCaption = campaign.slice(campaign.indexOf('/* The phone opening ends like a campaign page'));
-    expect(cssRule(phoneCaption, '.campaign-hero__caption h2 {')).toContain('text-transform: uppercase;');
-    expect(cssRule(phoneCaption, '.campaign-hero__caption h2 {')).toContain('var(--sans)');
+    expect(cssRule(phoneCaption, '.campaign-hero__caption h1 {')).toContain('text-transform: uppercase;');
+    expect(cssRule(phoneCaption, '.campaign-hero__caption h1 {')).toContain('var(--sans)');
     expect(cssRule(phoneCaption, '.campaign-hero__caption > .campaign-hero__name {')).toContain('var(--serif)');
     expect(cssRule(phoneCaption, '.campaign-discover__pill {')).toContain('min-height: 44px;');
     expect(campaign).toContain('.campaign-hero__caption > .campaign-hero__name,\n    .campaign-discover { display: none; }');
-    expect(cssRule(campaign, '.campaign-alert figcaption strong {')).toContain('var(--serif)');
-    expect(campaign).toContain('.campaign-alert figcaption span { max-width: 40ch; color: var(--ink-2); font: 400 16.5px/1.6 var(--sans); }');
     const eyebrow = cssRule(campaign, '.consumer-campaign .consumer-eyebrow,');
     expect(eyebrow).toContain('font: italic 400');
     expect(eyebrow).toContain('var(--serif)');
@@ -194,9 +150,7 @@ describe('registry pastel polish', () => {
     expect(pin).toContain('--film-w: min(27vw, 40vh);');
     expect(pin).toContain('position: sticky;');
     expect(pin).toContain('height: 100vh;');
-    expect(cssRule(campaign, '.campaign-runway[data-mode="pinned"] .campaign-runway__pin {')).toContain('height: 100vh;');
     expect(campaign).toContain('.campaign-hero__pin { position: relative; height: 100svh; min-height: 560px; }');
-    expect(campaign).toContain('.campaign-look { flex-basis: min(84vw, 380px); padding: 20px 18px 12px; }');
   });
 
   it('pins the press responses and disables all consumer motion on request', async () => {
@@ -211,8 +165,7 @@ describe('registry pastel polish', () => {
     expect(consumerReduced).toContain('transition: none !important;');
     expect(consumerReduced).toContain('.consumer-registry .reveal { opacity: 1; }');
     expect(consumerReduced).toContain('.consumer-registry .vrf__example:active,');
-    expect(consumerReduced).toContain('.consumer-registry .consumer-purpose__arrow,');
-    expect(consumerReduced).toContain('.consumer-market-gateway__action:active { transform: none; }');
+    expect(consumerReduced).toContain('.consumer-registry .consumer-purpose__arrow { transform: none; }');
     const reducedRules = [];
     postcss.parse(campaign).walkAtRules('media', (rule) => { if (rule.params.includes('prefers-reduced-motion: reduce')) reducedRules.push(rule.toString()); });
     const campaignReduced = reducedRules.join('\n');
@@ -221,19 +174,16 @@ describe('registry pastel polish', () => {
     expect(campaignReduced).toContain('transition: none !important;');
     expect(campaignReduced).toContain('.campaign-button:active,');
     expect(campaignReduced).toContain('.consumer-registry .btn.btn--fomo:active,');
-    // Reduced motion also keeps the film still and the runway unpinned.
+    // Reduced motion also keeps the film still.
     const stack = campaign.slice(campaign.indexOf('/* Phones: as the page moves on, the film stays in place and dims'), campaign.indexOf('@media (min-width: 601px) and (max-width: 900px)'));
     // The opening is one small-viewport screen tall, so the beats are set
     // against that span, which holds still while a phone's toolbar comes and
-    // goes. The swipeable track never scrolls vertically.
+    // goes.
     expect(stack).toContain('.campaign-stack { position: relative; --stack-span: max(100svh, 560px); }');
-    expect(stack).toContain('.campaign-stack > .campaign-runway[data-mode="carousel"] .campaign-runway__track { overflow-y: hidden; }');
     // Every beat is a scroll-driven animation on the page's own scroll, set
     // only where the browser runs them and motion is welcome. Everywhere else
-    // the opening scrolls away before the runway as a plain column. Since the
-    // story-first edition comes first (ZOD-427), the beats run on the stack's
-    // own view timeline: its contain range begins as the stack's top meets
-    // the top of the screen, where the page's scroll began before.
+    // the opening scrolls away before the Cup as a plain column. The beats
+    // run on the stack's own view timeline.
     const supports = '@supports (view-timeline: --campaign-stack block) and (animation-range: 0% 100%) {';
     const beats = stack.slice(stack.indexOf(supports), stack.indexOf('@media (max-width: 900px) and (prefers-reduced-motion: reduce) {'));
     expect(beats).toContain(`${supports}\n      @media (max-width: 900px) and (prefers-reduced-motion: no-preference) {\n        .campaign-stack { view-timeline: --campaign-stack block; }\n        .campaign-stack > .campaign-hero { position: sticky; top: 0; z-index: 0; }`);
@@ -241,16 +191,9 @@ describe('registry pastel polish', () => {
     expect(beats).not.toContain('scroll(root)');
     expect(beats).toContain('animation: campaign-film-dim linear both;\n          animation-timeline: --campaign-stack;\n          animation-range: contain 0% contain calc(var(--stack-span) * .56);');
     expect(beats).toContain('animation: campaign-caption-fade linear both, campaign-caption-lift linear both;\n          animation-timeline: --campaign-stack, --campaign-stack;\n          animation-range: contain 0% contain calc(var(--stack-span) * .38), contain 0% contain var(--stack-span);');
-    // The looks rise as one track, easing out, so they arrive fast and
-    // settle; the disc row follows them in.
-    expect(beats).toContain('.campaign-stack > .campaign-runway[data-mode="carousel"] .campaign-runway__track {\n          animation: campaign-runway-rise cubic-bezier(.215, .61, .355, 1) both;\n          animation-timeline: --campaign-stack;\n          animation-range: contain calc(var(--stack-span) * .3) contain calc(var(--stack-span) * .8);');
-    expect(beats).toContain('.campaign-stack > .campaign-runway[data-mode="carousel"] .campaign-runway__dots {\n          animation: campaign-dots-in linear both;\n          animation-timeline: --campaign-stack;\n          animation-range: contain calc(var(--stack-span) * .55) contain calc(var(--stack-span) * .85);');
-    expect(beats).not.toContain('.campaign-look');
     expect(stack).toContain('@keyframes campaign-film-dim { from { opacity: 0; } to { opacity: .9; } }');
     expect(stack).toContain('@keyframes campaign-caption-fade { from { opacity: 1; } to { opacity: 0; } }');
     expect(stack).toContain('@keyframes campaign-caption-lift { from { transform: none; } to { transform: translateY(-30vh); } }');
-    expect(stack).toContain('@keyframes campaign-runway-rise { from { transform: translateY(48vh); } to { transform: none; } }');
-    expect(stack).toContain('@keyframes campaign-dots-in { from { opacity: 0; } to { opacity: 1; } }');
     // Nothing reads values a script writes per frame, and nothing is timed.
     for (const retired of ['var(--stack,', 'var(--rise', '--look-rise', '--rise-order', 'data-rise', 'scale(calc(1 - var(--stack']) {
       expect(stack).not.toContain(retired);
@@ -264,27 +207,8 @@ describe('registry pastel polish', () => {
     expect(source).toContain('return matchesMedia(CAMPAIGN_WIDE_QUERY) && !matchesMedia(CAMPAIGN_REDUCED_MOTION_QUERY);');
   });
 
-  it('fits one look per phone screen and changes sign from the bag', async () => {
+  it('changes sign from the bag on phones', async () => {
     const campaign = await read('src/terminal/split-styles.css');
-    const phone = campaign.slice(campaign.indexOf('/* Phones: one look per screen, after rolex.com'), campaign.indexOf('/* The bag\'s sign opens a sheet of all twelve (phones). */'));
-    expect(phone).toContain('@media (max-width: 900px) {');
-    // The heading stays for screen readers; the discs take one slim row.
-    expect(phone).toContain('.campaign-runway__head > div:first-child {');
-    expect(phone).toContain('clip-path: inset(50%);');
-    expect(phone).toContain('.campaign-runway__dots { --campaign-dot-columns: 12; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0; }');
-    expect(phone).toContain('.campaign-dot { height: 44px; border-radius: 12px; }');
-    // Each look is sized to the screen, above the bag.
-    expect(phone).toContain('--look-top: 92px;');
-    expect(phone).toContain('--look-room: calc(var(--look-top) + 44px + 24px + 92px + env(safe-area-inset-bottom, 0px));');
-    // The phone top bar slides away on the way down, so the runway keeps no
-    // clearance for it there.
-    expect(phone).toContain('@media (max-width: 599.5px) {\n      .campaign-runway { --look-top: max(16px, env(safe-area-inset-top, 0px)); }\n      .campaign-stack > .campaign-runway .campaign-runway__pin { padding-top: var(--look-top); }');
-    expect(phone).toContain('height: clamp(360px, calc(100svh - var(--look-room)), 640px);');
-    expect(phone).toContain('.campaign-look h3 { order: 2;');
-    // Buying is the bag's job; the whole look opens its page.
-    expect(phone).toContain('.campaign-look__actions > .btn--fomo,\n      .campaign-look > .vitrine-buy-options { display: none; }');
-    expect(phone).toContain('.campaign-look__explore {\n        position: absolute;\n        z-index: 3;\n        inset: 0;');
-    expect(phone).toContain('.campaign-look .campaign-spark { display: none; }');
     const sheet = campaign.slice(campaign.indexOf('/* The bag\'s sign opens a sheet of all twelve (phones). */'), campaign.indexOf('@media (min-width: 601px) and (max-width: 900px)'));
     expect(sheet).toContain('.campaign-bag__pick {\n      min-height: 48px;');
     // The picker remains beside long names instead of wrapping into a
@@ -298,7 +222,7 @@ describe('registry pastel polish', () => {
     expect(sheet).toContain('@media (prefers-reduced-motion: reduce) {\n      .campaign-sheet[open] .campaign-sheet__panel,\n      .campaign-sheet[open]::backdrop { animation: none; }');
   });
 
-  it('uses deliberate hierarchy hairlines and one editorial market gateway', async () => {
+  it('uses deliberate hierarchy hairlines', async () => {
     const [source, css] = await Promise.all([
       read('src/app.jsx'),
       read('src/terminal/split-styles.css'),
@@ -316,22 +240,9 @@ describe('registry pastel polish', () => {
     expect(css).toContain('--gold-bright: var(--ink);');
     expect(css).toContain('outline-color: var(--ink-2);');
     expect(css).not.toContain('outline-color: var(--active-sign');
-    expect(css).toContain('grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr);');
-    expect(css).toContain('.consumer-registry .consumer-thesis { border-radius: 24px 24px 6px 24px; }');
-    expect(css).toContain('aspect-ratio: 16 / 9;');
-    expect(css).toContain('@media (max-width: 1020px) {');
-    expect(css).toContain('.consumer-registry .consumer-thesis__visual { aspect-ratio: 16 / 10; }');
     expect(css).not.toContain('min-height: clamp(520px, 50vw, 620px);');
-    expect(css).toContain('.consumer-market-gateway__shell {');
-    expect(css).toContain('grid-template-columns: minmax(0, 1.12fr) minmax(350px, .88fr);');
-    expect(css).toContain('border-radius: 26px 26px 7px 26px;');
-    expect(css).toContain('.consumer-market-gateway__action.is-primary:visited { color: #111318; }');
     expect(css).toContain('.consumer-registry .ftr .mark .g { color: var(--ink-2); }');
-    expect(css).toContain('.consumer-registry .consumer-thesis__link:hover .consumer-thesis__visual img { transform: none; }');
-    expect(cssRule(css, '.consumer-registry .consumer-thesis__visual img {')).not.toContain('grayscale');
     expect(cssRule(css, '.consumer-registry .consumer-purpose__cta {')).toContain('border-radius: 999px;');
-    expect(cssRule(css, '.consumer-registry .consumer-story__cta {')).toContain('width: fit-content;');
-    expect(cssRule(css, '.consumer-registry .consumer-story__cta {')).not.toContain('background: transparent;');
     expect(cssRule(css, '.consumer-registry .consumer-purpose__arrow {')).toContain('border-radius: 50%;');
   });
 

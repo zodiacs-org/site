@@ -16,6 +16,7 @@ import {
   type Language,
   type PlaygroundExample,
 } from '../lib/developer-playground';
+import { keepEarlyEntry } from '../lib/module-load';
 import { CopyLinkButton, type CopyLinkState } from './CopyLinkButton';
 
 interface Answer {
@@ -395,7 +396,9 @@ export default function DeveloperPlayground() {
           <h3 id="pg-link">A link to this request</h3>
           <label class="pg__check">
             <input
+              ref={keepEarlyEntry}
               type="checkbox"
+              autocomplete="off"
               checked={includeRequest}
               onChange={(event) => {
                 setIncludeRequest((event.currentTarget as HTMLInputElement).checked);

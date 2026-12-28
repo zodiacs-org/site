@@ -3,6 +3,7 @@ import type { City } from '../lib/geo/search';
 import { preloadIndex, searchCities } from '../lib/geo/search';
 import { SIGNS, signForLongitude, type Sign } from '../lib/signs';
 import { signIcon } from '../lib/sign-icon';
+import { keepEarlyEntry } from '../lib/module-load';
 import { prepareLocalTime, resolveLocalToUtc } from '../lib/time/localToUtc';
 import { birthDateRefusal, birthDateRefusalLang, birthDateRefusalText } from '../lib/birth-date-policy';
 import { WIDGET_EN, widgetSignName } from '../strings/widgets';
@@ -150,11 +151,11 @@ export default function MiniBirthChartWidget({ trustCopy }: { trustCopy: { intro
       <form action="#widget" onSubmit={compute} class="mini-chart__form">
         <label class="mini-chart__field">
           <span>{WIDGET_EN.dateLabel}</span>
-          <input type="date" min="1800-01-01" max="2199-12-31" required value={date} onInput={(event) => setDate((event.currentTarget as HTMLInputElement).value)} />
+          <input ref={keepEarlyEntry} type="date" min="1800-01-01" max="2199-12-31" required value={date} onInput={(event) => setDate((event.currentTarget as HTMLInputElement).value)} />
         </label>
         <label class="mini-chart__field">
           <span>{WIDGET_EN.timeLabel}</span>
-          <input type="time" required value={time} onInput={(event) => setTime((event.currentTarget as HTMLInputElement).value)} />
+          <input ref={keepEarlyEntry} type="time" required value={time} onInput={(event) => setTime((event.currentTarget as HTMLInputElement).value)} />
         </label>
         <div class="mini-chart__field mini-chart__place" onFocusOut={(event) => {
           if (!(event.currentTarget as HTMLDivElement).contains(event.relatedTarget as Node | null)) {
@@ -177,6 +178,7 @@ export default function MiniBirthChartWidget({ trustCopy }: { trustCopy: { intro
           ) : (
             <>
               <input
+                ref={keepEarlyEntry}
                 id="mini-chart-place"
                 type="text"
                 role="combobox"

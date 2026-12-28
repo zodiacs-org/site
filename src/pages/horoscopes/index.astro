@@ -2,22 +2,24 @@
 import Base from '../../layouts/Base.astro';
 import { SAVED_RESULT_FORWARD } from '../../lib/profile/saved-result-link';
 import EditionText from '../../components/EditionText.astro';
+import HoroscopeDial from '../../components/HoroscopeDial.astro';
 import RaceRamp from '../../components/RaceRamp.astro';
 import SignIcon from '../../components/SignIcon.astro';
 import AskGuideLine from '../../components/AskGuideLine.astro';
 import GuideQuickPrompts from '../../components/GuideQuickPrompts.astro';
+import AstrologerLetter from '../../components/AstrologerLetter.astro';
 import EmailCapture from '../../components/EmailCapture.astro';
 import { launchFlagOn } from '../../lib/launch-flags';
 import programData from '../../data/horoscope-program.json';
-import { horoscopeHubTeaser, pageReadingFromProgram } from '../../lib/horoscope-page-data';
+import { dialReading, dialStartCss } from '../../lib/horoscope-dial';
 import type { HoroscopeProgram } from '../../lib/horoscope-program';
+import { signArtAvifSrcset, signArtSrcset, SIGN_ART_SIZE } from '../../lib/sign-art';
 import { SIGNS, signBySlug } from '../../lib/signs';
 import { signDateRange } from '../../lib/sign-display';
 import { currentSunSeason } from '../../lib/seasons/windows';
 import { artPageCard, artPageCardAlt } from '../../lib/og-art-cards.mjs';
-import { signCardGlideCss } from '../../lib/sign-card-glide.mjs';
 import { READING_CONFIDENCE_NOTE } from '../../lib/reading-confidence-note';
-import { SUN_SIGN_READING_CONFIDENCE_LABEL } from '../../lib/sun-sign-reading-confidence';
+import { SUN_SIGN_BASIS, SUN_SIGN_READING_CONFIDENCE_LABEL } from '../../lib/sun-sign-reading-confidence';
 
 const program = programData as HoroscopeProgram;
 const dateLabel = new Intl.DateTimeFormat('en-US', {
@@ -31,46 +33,11 @@ const dateLabel = new Intl.DateTimeFormat('en-US', {
 const seasonWindow = currentSunSeason(new Date(`${program.anchorDate}T12:00:00.000Z`));
 const seasonNow = seasonWindow ? signBySlug(seasonWindow.sign) : null;
 
-const cards = SIGNS.map((sign) => {
-  const reading = pageReadingFromProgram(program, sign.slug, 'today');
-  return { sign, reading, teaser: horoscopeHubTeaser(reading.sections[0]?.body ?? reading.intro) };
-});
+const cards = SIGNS.map((sign) => ({ sign, ...dialReading(program, sign.slug) }));
 
-// A sign remembered on this device (the one picked on Today) leads the list
-// on a phone, on its own painting. The page's head reads that preference
-// before first paint and names the sign on <html>; these rules, written per
-// sign at build time, do the rest, so nothing moves once the list is drawn.
-// The preference never leaves the device.
-const yours = `:is(${SIGNS.map((sign) => `:root[data-your-sign="${sign.slug}"] .horo-card[data-sign="${sign.slug}"]`).join(',')})`;
-const yourSignCss = [
-  ...SIGNS.map((sign) => `.horo-card[data-sign="${sign.slug}"]{--horo-art:url('/assets/sign-card/${sign.slug}-720.webp?v=vespro')}`),
-  `@media (max-width:640px){`,
-  // Row one is held for the remembered sign from the first byte: the empty
-  // box keeps the other eleven out of it while the list is still arriving.
-  `:root[data-your-sign] .horo-grid{grid-template-rows:minmax(346px,auto)}`,
-  `:root[data-your-sign] .horo-hero p:not(.dateline){display:none}`,
-  `:root[data-your-sign] .horo-grid::before{content:'';grid-area:1/1}`,
-  `${yours}{grid-area:1/1;grid-template-columns:44px minmax(0,1fr) auto;grid-template-rows:minmax(96px,1fr) auto auto auto;grid-template-areas:'art art art' 'icon name yours' 'today today today' 'go go go';row-gap:10px;margin-bottom:14px;padding:0 18px 18px;overflow:hidden;border:1px solid color-mix(in oklab,var(--sign) 35%,var(--hair-1));border-radius:22px;background:color-mix(in oklab,var(--sign) 6%,var(--void-1))}`,
-  `${yours}::before{content:'';grid-area:art;place-self:stretch;margin:0 -18px -22px;background:var(--void-2) var(--horo-art) 50% 30%/cover no-repeat;-webkit-mask-image:linear-gradient(180deg,#000 52%,transparent);mask-image:linear-gradient(180deg,#000 52%,transparent)}`,
-  `${yours} .horo-card__icon{position:relative;align-self:center;border-radius:50%;box-shadow:0 0 0 3px var(--void-1)}`,
-  `${yours} .horo-card__name{align-self:center}`,
-  `${yours} .horo-card__name{position:relative;font-family:var(--font-serif);font-size:1.6rem;font-weight:500;line-height:1.1}`,
-  `${yours} .horo-card__dates{display:none}`,
-  `${yours} .horo-card__yours{display:block}`,
-  `${yours} .horo-card__today{color:var(--text-2);font-size:1.0625rem;line-height:1.5;-webkit-line-clamp:5}`,
-  `${yours} .horo-card__go{justify-self:start;color:var(--ink-0);font-size:0.9375rem;font-weight:550}`,
-  `${yours}:active{background:color-mix(in oklab,var(--sign) 9%,var(--void-1))}`,
-  `${yours} .horo-card__go::after{content:none}`,
-  `}`,
-  // The same card as Today's: its clock face turns under the figure as the
-  // page scrolls (src/lib/sign-card-glide.mjs).
-  signCardGlideCss({
-    slugs: SIGNS.map((sign) => sign.slug),
-    signCard: (slug) => `.horo-card[data-sign="${slug}"]`,
-    card: yours,
-    maxWidth: 640,
-  }),
-].join('');
+// The page opens on the dial. The sign of the season is where it starts for a
+// reader whose own sign this device does not know.
+const dialSeason = seasonNow?.slug ?? SIGNS[0].slug;
 
 const jsonLd = [
   {
@@ -93,8 +60,9 @@ const jsonLd = [
 ];
 ---
 <Base
+  accountSurface
   stableTypography
-  localTypography
+  localTypography="phones"
   title={`Daily Horoscopes | ${dateLabel}, All 12 Signs | Zodiacs.org`}
   description={`Daily horoscopes for all twelve signs on ${dateLabel}, with a clear theme and one useful move for each sign.`}
   path="/horoscopes/"
@@ -113,14 +81,32 @@ const jsonLd = [
         if (/^(aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)$/.test(sign || '')) {
           document.documentElement.setAttribute('data-your-sign', sign);
         }
+        // With no sign remembered, a chart kept on this device may name one.
+        // Keep the dial's space empty until it has been read, and only look
+        // at key names until the account boundary has granted profile access.
+        // A remembered sign opens the dial at once; if the chart names
+        // another, the dial moves there when it has been read.
+        var root = document.documentElement;
+        var waiting = false;
+        for (var i = 0; !waiting && i < localStorage.length; i++) {
+          waiting = localStorage.key(i) === 'zodiacs.profile.v1';
+        }
+        for (var j = 0; !waiting && j < sessionStorage.length; j++) {
+          waiting = (sessionStorage.key(j) || '').startsWith('zodiacs.visit-chart.v1.');
+        }
+        if (waiting && !root.hasAttribute('data-your-sign')) {
+          root.setAttribute('data-horo-wait', '');
+          // Open on the season if the module never loads.
+          setTimeout(function () { root.removeAttribute('data-horo-wait'); }, 5000);
+        }
       } catch (error) {}
     })();
   </script>
-  <style slot="head" is:inline set:html={yourSignCss}></style>
+  <style slot="head" is:inline set:html={dialStartCss(dialSeason)}></style>
   <section class="section--tight container container--narrow" data-edition-content="true">
     <div class="horo-hero">
       <h1 class="display">Daily horoscopes</h1>
-      <p class="dateline">Daily edition · {dateLabel}</p>
+      <p class="dateline"><span>Daily edition · </span>{dateLabel}</p>
       <p>
         Find your sign for <EditionText current="today’s" editionDate={program.anchorDate} /> focus, pressure point, and most useful move.
         Read your Sun sign first, and your rising sign too, if you know it.
@@ -128,7 +114,9 @@ const jsonLd = [
       <span class="horo-hero__stamp">Updated daily · {dateLabel}</span>
     </div>
 
-    <p class="horo-jump-label">Jump to your sign</p>
+    <HoroscopeDial program={program} season={dialSeason} />
+
+    <h2 class="horo-all">All twelve signs</h2>
     <nav class="horo-picker" aria-label="Choose your horoscope sign">
       {cards.map(({ sign }) => (
         <a href={`/horoscopes/${sign.slug}/`} data-name={sign.name} style={`--sign:${sign.hue}`}>
@@ -138,25 +126,30 @@ const jsonLd = [
       ))}
     </nav>
 
-    <h2 class="display horo-preview-title">A look at today’s readings</h2>
+    {/* Wide screens: the twelve paintings again, each with what the day is about for its sign, to look over at once. */}
     <div class="horo-grid">
-      {cards.map(({ sign, reading, teaser }) => (
-        <a class="tile horo-card" href={`/horoscopes/${sign.slug}/`} data-sign={sign.slug} style={`--sign:${sign.hue}`}>
-          <SignIcon sign={sign.slug} size={48} class="horo-card__icon" />
-          <span class="horo-card__name">{sign.name}</span>
-          <span class="horo-card__yours">Your sign</span>
-          <span class="horo-card__dates">{signDateRange(sign)}</span>
-          <span class="horo-card__today">
-            <span class="horo-card__today-label">{reading.label}</span>
-            <EditionText current={teaser} editionDate={program.anchorDate} />
+      {cards.map(({ sign, topic, line }) => (
+        <a class="horo-card" href={`/horoscopes/${sign.slug}/`} data-sign={sign.slug} style={`--sign:${sign.hue}`}>
+          <span class="horo-card__art">
+            <picture>
+              {/* No picture of its own on the <img>: a phone, which does not show the cards, would fetch all twelve. */}
+              <source media="(min-width: 919.51px)" type="image/avif" sizes="(min-width: 1296px) 360px, 28vw" srcset={signArtAvifSrcset(sign.slug)} />
+              <source media="(min-width: 919.51px)" type="image/webp" sizes="(min-width: 1296px) 360px, 28vw" srcset={signArtSrcset(sign.slug)} />
+              <img alt="" width={SIGN_ART_SIZE.width} height={SIGN_ART_SIZE.height} loading="lazy" decoding="async" />
+            </picture>
           </span>
-          <span class="horo-card__go"><EditionText current="Read today →" editionDate={program.anchorDate} /></span>
+          <span class="horo-card__name">{sign.name}</span>
+          <span class="horo-card__dates">{signDateRange(sign)}</span>
+          {topic && <b class="horo-card__topic">{topic}</b>}
+          <span class="horo-card__line"><EditionText current={line} editionDate={program.anchorDate} /></span>
         </a>
       ))}
     </div>
     {/* Every forecast carries its reading confidence (AGENTS.md): a Sun sign
         alone. The readings lead; how much birth detail they used follows. */}
-    <p class="horo-confidence" data-reading-confidence><strong>{SUN_SIGN_READING_CONFIDENCE_LABEL}</strong>. {READING_CONFIDENCE_NOTE}</p>
+    <p class="horo-confidence" data-reading-confidence><strong>{SUN_SIGN_BASIS}</strong> {SUN_SIGN_READING_CONFIDENCE_LABEL}. {READING_CONFIDENCE_NOTE}</p>
+
+    <AstrologerLetter date={program.anchorDate} />
 
     <EmailCapture placement="horoscopes" />
 
@@ -193,10 +186,13 @@ const jsonLd = [
 
 <style>
   .horo-hero { max-width: 62ch; margin-bottom: clamp(26px, 5vw, 42px); }
-  .horo-jump-label { margin: 0 0 8px; font-size: 13px; color: var(--muted); }
-  .horo-preview-title { margin: 28px 0 18px; font-size: 30px; font-weight: 400; }
+  .horo-all { display: none; }
+  /* On paper: a plain list of all twelve. The paintings are for a wide screen, below. */
+  .horo-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; }
+  .horo-card { display: grid; align-content: start; gap: 2px; color: var(--ink-0); text-decoration: none; }
+  .horo-card__art { display: none; }
+  .horo-card__name { font: 500 1.375rem / 1.2 var(--font-serif); }
   .horo-confidence { max-width: 62ch; margin: 16px 0 0; font-size: 14px; color: var(--ink-2, #b9bfcc); }
-  .horo-card__yours { display: none; grid-area: yours; align-self: center; color: var(--sign); font-family: var(--font-serif); font-size: 1rem; font-style: italic; }
   .horo-hero h1 { margin: 14px 0; font-size: var(--text-2xl); line-height: 1.04; }
   .horo-hero p { margin: 0; color: var(--muted); font-size: var(--text-lg); text-wrap: pretty; }
   .horo-hero__stamp {
@@ -218,52 +214,6 @@ const jsonLd = [
   .horo-picker a:focus-visible { outline: 2px solid var(--sign); outline-offset: 3px; }
   @media (max-width: 359px) { .horo-picker { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
   @media (min-width: 700px) { .horo-picker { grid-template-columns: repeat(6, minmax(0, 1fr)); } }
-  .horo-grid {
-    display: grid;
-    gap: 10px;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  @media (min-width: 700px) { .horo-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-  @media (min-width: 1000px) { .horo-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
-  .horo-card {
-    display: grid;
-    grid-template-rows: auto auto auto 1fr auto;
-    justify-items: center;
-    gap: 8px;
-    min-width: 0;
-    padding: 22px 14px 17px;
-    color: var(--text);
-    text-align: center;
-    text-decoration: none;
-  }
-  .horo-card :global(img) { border-radius: 50%; }
-  .horo-card__name { font-weight: 650; letter-spacing: -0.01em; }
-  .horo-card__dates { color: var(--faint); font-size: 12.5px; letter-spacing: 0; font-variant-numeric: tabular-nums; }
-  .horo-card__today {
-    margin-top: 6px;
-    padding-top: 10px;
-    border-top: 1px solid var(--hair-1);
-    color: var(--text-2);
-    font-size: 12px;
-    line-height: 1.5;
-    text-wrap: pretty;
-  }
-  .horo-card__today-label {
-    display: block;
-    margin-bottom: 5px;
-    color: var(--faint);
-    font-size: 12px;
-    letter-spacing: 0;
-    font-variant-numeric: tabular-nums;
-  }
-  .horo-card__go {
-    margin-top: 4px;
-    color: var(--faint);
-    font-size: 12.5px;
-    letter-spacing: 0;
-  }
-  .horo-card:hover .horo-card__go { color: var(--text); }
-
   .horo-note { margin-top: clamp(22px, 4vw, 34px); color: var(--muted); font-size: var(--text-sm); }
   .horo-note a { color: var(--text); }
   .horo-ask { margin-top: clamp(18px, 3vw, 26px); }
@@ -273,56 +223,94 @@ const jsonLd = [
   .horo-method p { margin: 0 0 14px; }
   .horo-method a { color: var(--text); }
 
-  /* Phones: the twelve signs once, as a list to scan with a thumb. Each row
-     is the sign's disc, its name and dates, the opening of today's reading
-     and the way in; the chip picker above would only repeat the same twelve,
-     so it steps aside. A remembered sign leads the list (the inline rules in
-     the head). */
-  @media (max-width: 640px) {
-    .horo-hero { margin-bottom: 18px; }
-    .horo-hero h1 { margin: 6px 0 8px; font-size: 2.25rem; }
-    .horo-hero p { font-size: 1rem; line-height: 1.5; }
-    .horo-hero p.dateline { margin-bottom: 6px; }
-    .horo-hero__stamp,
-    .horo-jump-label,
-    .horo-picker { display: none; }
-    .horo-preview-title { margin: 22px 0 10px; font-size: 1.375rem; }
-    .horo-grid { grid-template-columns: minmax(0, 1fr); gap: 0; }
-    .horo-card {
-      grid-template-columns: 44px auto minmax(0, 1fr) 14px;
-      grid-template-rows: auto auto;
-      grid-template-areas: 'icon name dates go' 'icon today today go';
-      justify-items: start;
+  /* Phones open on the dial, under the page's name. The twelve named links
+     below it are the direct route to every sign; the previews would list the
+     same twelve a third time. */
+  @media screen and (max-width: 919.5px) {
+    section:has(> .horo-hero) { display: flow-root; padding-top: 0; }
+    .horo-hero {
+      position: absolute;
+      z-index: 1;
+      inset: 10px 0 auto;
+      display: flex;
+      justify-content: space-between;
       align-items: baseline;
-      column-gap: 12px;
-      row-gap: 3px;
-      padding: 15px 2px;
-      border: 0;
-      border-bottom: 1px solid var(--hair-1);
-      border-radius: 0;
-      background: none;
-      box-shadow: none;
-      text-align: start;
-    }
-    .horo-card :global(.horo-card__icon) { grid-area: icon; align-self: start; width: 44px; height: 44px; }
-    .horo-card__name { grid-area: name; font-size: 1.0625rem; }
-    .horo-card__dates { grid-area: dates; }
-    .horo-card__today {
-      display: -webkit-box;
-      grid-area: today;
+      max-width: none;
       margin: 0;
-      padding: 0;
-      overflow: hidden;
-      border: 0;
-      color: var(--muted);
-      font-size: 0.875rem;
-      line-height: 1.5;
-      -webkit-box-orient: vertical;
-      -webkit-line-clamp: 2;
+      pointer-events: none;
     }
-    .horo-card__today-label { display: none; }
-    .horo-card__go { grid-area: go; align-self: center; margin: 0; font-size: 0; }
-    .horo-card__go::after { content: '→'; color: var(--faint); font-size: 14px; }
-    .horo-card:active { background: rgba(198, 204, 218, 0.04); }
+    .horo-hero h1 { margin: 0; font: italic 400 1.125rem / 1.3 var(--font-serif); letter-spacing: 0; }
+    .horo-hero p.dateline { margin: 0; color: var(--ink-1); font-size: 0.8125rem; line-height: 1.3; }
+    .horo-hero .dateline span,
+    .horo-hero p:not(.dateline),
+    .horo-hero__stamp,
+    .horo-grid { display: none; }
+    .horo-all { display: block; margin: 34px 0 12px; font: 400 1.5rem / 1.2 var(--font-serif); }
+    .horo-picker { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+    .horo-picker a {
+      grid-template-columns: minmax(0, 1fr);
+      grid-template-areas: "icon" "label";
+      justify-items: center;
+      align-content: center;
+      gap: 5px;
+      min-height: clamp(66px, 10svh, 84px);
+      border-color: var(--hair-1);
+      border-radius: 16px;
+      background: var(--void-1);
+      font-size: .875rem;
+    }
+    .horo-picker a:active { background: color-mix(in oklab, var(--sign) 14%, var(--void-1)); }
+    .horo-picker a :global(.sign-icon) { width: 30px; height: 30px; }
+  }
+
+  /* Wide screens open on the same dial, edge to edge; the rest of the page keeps the site's measure. */
+  @media screen and (min-width: 919.51px) {
+    /* The opening alone just fills the window: a scrollbar is there from the first paint and never moves it aside later. */
+    :global(body) { min-height: calc(100dvh + 1px); }
+    section:has(> .horo-hero) { position: relative; display: flow-root; width: auto; padding-top: 0; }
+    section:has(> .horo-hero) > :global(:not(.horo-dial, .horo-hero)) { width: min(1200px, 100% - 96px); margin-inline: auto; }
+    .horo-hero {
+      position: absolute;
+      z-index: 2;
+      top: 14px;
+      left: calc(12px + max(clamp(30px, 5vw, 76px), min((100vw - 1480px) / 2, 220px)));
+      display: flex;
+      align-items: baseline;
+      gap: 14px;
+      max-width: none;
+      margin: 0;
+    }
+    /* As wide as its words in any face, so the date beside it stands still. */
+    .horo-hero h1 { width: 7.3em; margin: 0; color: var(--ink-0); font: italic 400 1.375rem / 1.3 var(--font-serif); letter-spacing: 0; white-space: nowrap; }
+    .horo-hero p.dateline { color: var(--ink-1); font-size: 0.9375rem; }
+    .horo-hero .dateline span,
+    .horo-hero p:not(.dateline),
+    .horo-hero__stamp,
+    .horo-picker { display: none; }
+    .horo-confidence { max-width: none; }
+    .horo-all { display: block; margin-block: clamp(56px, 6vw, 92px) clamp(22px, 2.4vw, 34px); font: 500 clamp(2.25rem, 3.4vw, 3.25rem) / 1.05 var(--font-serif); letter-spacing: -0.02em; }
+
+    .horo-grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: clamp(30px, 3.2vw, 46px) clamp(16px, 1.6vw, 22px); }
+    .horo-card { grid-template: "art art" auto "name dates" auto "topic topic" auto "line line" 1fr / 1fr auto; align-items: baseline; gap: 0; min-width: 0; }
+    .horo-card__art { grid-area: art; display: block; overflow: hidden; margin-bottom: 16px; border-radius: 18px; background: color-mix(in oklab, var(--sign) 10%, var(--void-1)); }
+    .horo-card__art img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; transform: scale(1.24); }
+    .horo-card__name { grid-area: name; font: 500 1.625rem / 1.1 var(--font-serif); letter-spacing: -0.012em; }
+    .horo-card__dates { grid-area: dates; color: var(--ink-2); font-size: 0.8125rem; font-variant-numeric: tabular-nums; }
+    .horo-card__topic::first-letter { text-transform: uppercase; }
+    .horo-card__topic { grid-area: topic; margin-top: 8px; color: var(--sign); font: 500 1.1875rem / 1.3 var(--font-serif); }
+    .horo-card__line { grid-area: line; margin-top: 3px; color: var(--ink-1); font-size: 0.9375rem; line-height: 1.5; text-wrap: pretty; }
+    .horo-card:focus-visible { outline: 2px solid var(--sign); outline-offset: 6px; border-radius: 18px; }
+    @media (hover: hover) and (pointer: fine) {
+      .horo-card__art img { transition: transform 420ms cubic-bezier(0.23, 1, 0.32, 1); }
+      .horo-card:hover .horo-card__art img { transform: scale(1.31); }
+      .horo-card:hover .horo-card__name { text-decoration: underline; text-decoration-color: var(--sign); text-decoration-thickness: 1px; text-underline-offset: 6px; }
+    }
+  }
+
+  @media screen and (641px <= width < 920px) {
+    section:has(> .horo-hero) { max-width: 744px; }
+    .horo-picker { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px; }
+    .horo-picker a { min-height: clamp(78px, 10svh, 100px); gap: 8px; font-size: .95rem; }
+    .horo-picker a :global(.sign-icon) { width: 36px; height: 36px; }
   }
 </style>

@@ -41,7 +41,8 @@
  * stroke-dashoffset only; the pass ends by 2.2 s (the greatest-eclipse ring
  * at 1.8 s plus its 400 ms fade), inside the 2.5 s every story ends by.
  *
- * Every word arrives as a prop, so a translated page can pass its own.
+ * Every word arrives as a prop, so a translated page can pass its own. A page
+ * about one eclipse passes just that one, and gets the map without the chooser.
  */
 import {
   MAP_H, MAP_W, STORY_MARK_TOP, captionWhere, eclipseVisibility, landDotsPath, layerShapes, storyTimes, xOf, yOf,
@@ -93,6 +94,16 @@ const years = [...new Set(items.map((item) => item.year))].map((year) => ({ year
 const choose = items
   .map((item) => `.ev:has(#ev-r${item.index}:checked) .ev-${item.index}{display:revert;visibility:visible}`)
   .join('\n');
+// The rules that swap one eclipse for another; a page about one eclipse has nothing to swap.
+const chooser = items.length > 1 ? `@supports selector(:has(a)) {
+  .ev-layer.is-default { display: none; }
+  .ev-cap.is-default { visibility: hidden; }
+${choose}
+}
+@supports not selector(:has(a)) {
+  .ev-pick { display: none; }
+}
+` : '';
 const styles = `
 .ev-plate { padding: clamp(20px, 4vw, 36px); border: 1px solid var(--hair-1); border-radius: var(--r-xl); background: rgba(198, 204, 218, 0.02); }
 .ev-figure { position: relative; margin: 0; }
@@ -128,15 +139,7 @@ const styles = `
 .ev-source { margin: 16px 0 0; font-family: var(--font-mono); font-size: 11.5px; line-height: 1.5; color: var(--faint); }
 .ev-layer:not(.is-default) { display: none; }
 .ev-cap:not(.is-default) { visibility: hidden; }
-@supports selector(:has(a)) {
-  .ev-layer.is-default { display: none; }
-  .ev-cap.is-default { visibility: hidden; }
-${choose}
-}
-@supports not selector(:has(a)) {
-  .ev-pick { display: none; }
-}
-@media (max-width: 600px) {
+${chooser}@media (max-width: 600px) {
   .ev-plate { margin-inline: -4px; padding: 18px 14px 20px; border-radius: 20px; }
   .ev-land, .ev-on, .ev-veil { stroke-width: 3.4; }
   .ev-path { stroke-width: 2.6; }
@@ -249,6 +252,7 @@ const grid = [
         ))}
         </figcaption>
       </figure>
+      {items.length > 1 && (
       <fieldset class="ev-pick">
         <legend>{labels.pick}</legend>
         {years.map(({ year, items: row }) => (
@@ -266,6 +270,7 @@ const grid = [
           </div>
         ))}
       </fieldset>
+      )}
       <p class="ev-source">{labels.source}</p>
     </div>
   </section>

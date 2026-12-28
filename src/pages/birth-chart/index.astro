@@ -5,6 +5,8 @@ import ArtFrame from '../../components/ArtFrame.astro';
 import PlanetGlyph from '../../components/PlanetGlyph';
 import ToolIcon from '../../components/ToolIcon.astro';
 import ChartCalculator from '../../islands/ChartCalculator';
+import ChartOpening from '../../components/ChartOpening.astro';
+import IntroFaceHold from '../../components/IntroFaceHold.astro';
 import LevelSwitch from '../../components/LevelSwitch.astro';
 import SkyTicker from '../../islands/SkyTicker';
 import { PostChartDailyBrief } from '../../islands/PostChartDailyBrief';
@@ -52,6 +54,10 @@ const faq = [
     q: 'Whole sign or Placidus houses: which should I pick?',
     a: 'Whole sign is the oldest system and the easiest to read: each house is one full sign. Placidus is the most common modern choice and uses your exact time and place, so house sizes vary. Try both: your planets stay put, only the house lines move.',
     id: 'houses',
+  },
+  {
+    q: 'Why does another site put my planets in different houses?',
+    a: 'It probably uses Placidus houses, and this page starts with whole sign. Both are standard. Open Chart options, choose Placidus, and the houses should line up. If a planet’s sign or degree differs, check the birth time and time zone first, then tell us: admin@zodiacs.org.',
   },
   {
     q: 'What happens to my birth data?',
@@ -227,7 +233,9 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
     font-variant-numeric: oldstyle-figures;
     text-wrap: balance;
   }
-  .bc-lede { margin: 10px 0 0; max-width: 64ch; color: var(--text-2); font-size: var(--text-lg); line-height: 1.48; text-wrap: pretty; }
+  /* The measure is 64ch of the web face, in em: ch follows the face on screen,
+     so the fallback's narrower ch re-wrapped the line when the face arrived. */
+  .bc-lede { margin: 10px 0 0; max-width: 42.624em; color: var(--text-2); font-size: var(--text-lg); line-height: 1.48; text-wrap: pretty; }
   /* A new result scrolls in below the floating navigation. */
   .bc-main .calc__result { scroll-margin-top: calc(var(--nav-space, 96px) + 12px); }
 
@@ -532,7 +540,7 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
     .bc-anat__wheel { width: 100%; max-width: 520px; margin-inline: auto; }
     .bc-nt { grid-template-columns: minmax(0, 1fr); }
   }
-  @media (max-width: 760px) {
+  @media (max-width: 919.5px) {
     .bc-crumbs { margin-bottom: 8px; font-size: 12px; }
     .bc-title { font-size: clamp(2.05rem, 8.5vw, 2.5rem); }
     .bc-lede { margin-top: 8px; font-size: 0.98rem; line-height: 1.42; }
@@ -597,19 +605,47 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
   @media (max-width: 420px) {
     .bc-pos-head .kfacts { display: none; }
   }
+
+  @media (width < 920px) {
+    /* Choosing a city moves focus to the read-only confirmation. A
+       smaller font there zooms iOS Safari in and clips the next result. */
+    .bc-main .calc__form .place__chip-value { font-size: max(16px, 1rem); }
+    .bc-crumbs, .bc-grid[data-chart-result] .bc-aside,
+    .bc-hero:has([data-chart-result]) ~ :is(.bc-what,.bc-close) { display: none; }
+    /* Leave the previous form outside the landing area even when the
+       top bar retreats during the automatic scroll to a new result. */
+    .bc-main .calc__result { scroll-margin-top: 60px; margin-top: 40px; }
+    .bc-title { font-size: 1.875rem; }
+    .bc-main .calc__fields > .field + .field { margin-top: 10px; }
+    .bc-main .calc__submit { margin-top: 12px; }
+  }
+  @media (641px <= width < 920px) {
+    .bc-hero .bc-grid { max-width: 700px; }
+    .bc-title { font-size: 2.5rem; }
+    .bc-lede { max-width: 34.632em; font-size: 1.06rem; }
+    .bc-main .calc .calc__form.shell > .calc__core { padding: 24px; }
+    .bc-main .calc__submit { width: 100%; }
+    .bc-main .chart-glance { gap: 12px; }
+    .bc-main .chart-glance__choices { gap: 12px; }
+    .bc-main .chart-glance__reading p { text-wrap: balance; }
+    .bc-main .calc__result:has(.chart-reveal) .xplr__wheelbox { max-width: clamp(224px,100svh - 448px,510px); }
+  }
 </style>
 
   <!-- 01 · The tool first: the form, and a real calculated chart beside it. -->
   <section class="bc-hero">
     <div class="kwrap bc-grid">
       <div class="bc-head">
+        <IntroFaceHold part="before" />
         <nav class="bc-crumbs" aria-label="Breadcrumb"><a href="/tools/">Tools</a><span aria-hidden="true">/</span><span aria-current="page">Birth chart</span></nav>
         <h1 class="bc-title">Get your free birth chart.</h1>
         <p class="bc-lede">Your Sun, Moon and rising sign, every planet and house, and what each one means.</p>
+        <IntroFaceHold part="after" />
       </div>
 
+      <ChartOpening locale="en" />
       <div class="bc-main" id="bc-form">
-        <ChartCalculator mode="full" toggleBelowTime client:idle>
+        <ChartCalculator mode="full" toggleBelowTime client:painted>
           <div slot="levels" class="bc-level-slot"><LevelSwitch idPrefix="bc-level" /></div>
         </ChartCalculator>
         <nav class="level-data" data-depth="advanced" aria-label="Data for chart readers">

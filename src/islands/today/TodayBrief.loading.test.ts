@@ -351,7 +351,6 @@ describe('Today saved-chart transit loading', () => {
     await vi.dynamicImportSettled();
     const view = render({ livingChartEnabled: true });
     const rows = nodes(view);
-    expect(rows.some(node => node.type === 'p' && textContent(node) === 'Aries Sun-sign baseline')).toBe(timeKnown && !active);
     expect(rows.some(node => typeof node.props.children === 'string'
       && node.props.children.includes('the Sun sign has not been checked across the whole birth date'))).toBe(!timeKnown);
     const forecast = rows.find(node => node.props.forecast)?.props.forecast;

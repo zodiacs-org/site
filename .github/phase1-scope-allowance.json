@@ -1,7 +1,7 @@
 {
   "version": 1,
   "id": "zod-487-learn-small-phone-2026-12-14",
-  "baseCommit": "f191a5014e729757b191aa98cac36806b6c578d0",
+  "baseCommit": "c6c2353eda58bab559d5ad6c42fea6b17a360c86",
   "protectedPaths": [
     "src/pages/learn/index.astro"
   ]

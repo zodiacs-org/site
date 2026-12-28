@@ -228,6 +228,11 @@ const EXACT_CALLS: Record<string, { call: string; why: string }[]> = {
  * Each is matched by the expression's text.
  */
 const OPAQUE_LOADS: Record<string, { expression: string; loads: string[]; why: string }[]> = {
+  'src/components/VisitNavigation.astro': [{
+    expression: 'visitUrl',
+    loads: ['src/lib/profile/visit-navigation.js'],
+    why: 'the URL of visit-navigation.js from the local ?url asset in the frontmatter',
+  }],
   'src/components/EmailCaptureEnhancement.astro': [{
     expression: 'enhancementUrl',
     loads: ['src/lib/email/capture-enhancement.js'],
@@ -252,6 +257,11 @@ const OPAQUE_LOADS: Record<string, { expression: string; loads: string[]; why: s
     expression: 'send.src',
     loads: ['src/lib/today/send-card.js'],
     why: 'the URL of send-card.js (Send today\'s card), from the ?url import in src/pages/today/index.astro, which writes it into the page\'s cards data',
+  }],
+  'src/components/TodayMoon.astro': [{
+    expression: 'faceUrl',
+    loads: ['src/lib/today/moon-face.js'],
+    why: 'the URL of moon-face.js, which draws Today\'s Moon, from the ?url import in the frontmatter, written into the component\'s own markup',
   }],
   'src/lib/webmcp/register.ts': [{
     expression: 'CALCULATOR_RUNTIME_URL',

@@ -41,6 +41,7 @@ import { labelled } from '../../lib/locale-format';
 import { COPY_FOR_HOROSCOPE } from './today-copy-registry';
 import { horoscopeModule } from '../../lib/locale-expansion/horoscope/modules';
 import { SUN_SIGN_READING_CONFIDENCE } from '../../lib/locale-expansion/confidence';
+import { editionMoonPhase } from '../../lib/edition-moon';
 import { named as namedBody } from './today-copy';
 
 type Locale = 'es' | 'pt' | 'fr' | 'it' | 'ru';
@@ -78,7 +79,7 @@ const weekdayLabel = cap(formatDate(locale, `${daily.date}T12:00:00Z`, {
 const editionShort = formatDate(locale, `${daily.date}T12:00:00Z`, { day: 'numeric', month: 'short', timeZone: 'UTC' });
 const path = `/${locale}/horoscopes/${sign.slug}/`;
 const heroArtSizes = '(min-width: 761px) 74vw, calc(100vw - 16px)';
-const phase = moonPhaseLabel(locale, daily.moon.phase);
+const phase = moonPhaseLabel(locale, editionMoonPhase(daily));
 const illumination = Math.round(daily.moon.illumination * 100);
 
 // ── The sky behind the reading: each body a note draws on, once ──

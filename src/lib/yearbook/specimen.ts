@@ -35,8 +35,8 @@ import { personalYear } from '../year-sky/moments';
 import { scanYearSky, type YearSkyNatal } from '../year-sky/scan';
 import { composeAlmanac } from './compose';
 import { almanacMonthDays, almanacYearScore } from './compute';
-import { ALMANAC_WORDS as W, type MonthCharacter } from './copy';
-import { ALMANAC_YEAR, FREE_MONTH } from './edition';
+import { almanacWords, type MonthCharacter } from './copy';
+import { ALMANAC_YEAR, almanacSiteLocale, FREE_MONTH, type AlmanacLocale, type AlmanacPageLocale } from './edition';
 
 /** The People page whose chart the example reads. Named here only; never on the folio or in the file. */
 export const SPECIMEN_PERSON = 'amelia-earhart';
@@ -88,11 +88,11 @@ interface PersonRecord {
 }
 
 /** The page's own tables, refined as the page refines them (src/pages/2027-yearbook/index.astro). */
-function pageSky() {
+function pageSky(locale: AlmanacLocale) {
   const { from, to } = yearWindow(ALMANAC_YEAR);
   const eclipses = (eclipsesData as { eclipses: EclipseRecord[] }).eclipses;
   const ingresses = refineIngressWindows((ingressesData as { windows: IngressWindowRecord[] }).windows);
-  const sky = generalSky({ eclipses, retrogrades: refineRetrogradeWindows(skyData.retrogrades), ingresses }, 'en', ALMANAC_YEAR);
+  const sky = generalSky({ eclipses, retrogrades: refineRetrogradeWindows(skyData.retrogrades), ingresses }, almanacSiteLocale(locale), ALMANAC_YEAR);
   return {
     sky,
     eclipses: eclipses.filter((e) => Date.parse(e.peak) >= from.getTime() && Date.parse(e.peak) < to.getTime()),
@@ -105,10 +105,11 @@ function pageSky() {
  * The example January for a published chart: the island's own steps, in its
  * order, for a birth date given without a time.
  */
-export async function composeSpecimen(clock: GoodDaysClock, slug: string = SPECIMEN_PERSON): Promise<YearbookSpecimen> {
+export async function composeSpecimen(clock: GoodDaysClock, slug: string = SPECIMEN_PERSON, locale: AlmanacLocale = 'en'): Promise<YearbookSpecimen> {
+  const W = almanacWords(locale);
   const person = (peopleData as unknown as { people: PersonRecord[] }).people.find((entry) => entry.slug === slug);
   if (!person) throw new RangeError(`No published chart for ${slug}.`);
-  const { sky, eclipses, ingresses } = pageSky();
+  const { sky, eclipses, ingresses } = pageSky(locale);
   const chart = computeChart({
     utc: new Date(person.computation.utcInstant),
     latitude: person.computation.latitude,
@@ -123,7 +124,7 @@ export async function composeSpecimen(clock: GoodDaysClock, slug: string = SPECI
     utc: chart.input.utc.toISOString(),
     timeKnown: false,
   };
-  const personal = personalYear(scanYearSky(natal, ALMANAC_YEAR, sky.retrogrades), natal, { eclipses, ingresses }, 'en');
+  const personal = personalYear(scanYearSky(natal, ALMANAC_YEAR, sky.retrogrades), natal, { eclipses, ingresses }, almanacSiteLocale(locale));
   const score = almanacYearScore(natal.utc, natal.timeKnown);
   const days = await almanacMonthDays(FREE_MONTH, {
     birth: { date: person.birthDate.storedValue, zone: person.birthPlace.timeZone },
@@ -138,6 +139,7 @@ export async function composeSpecimen(clock: GoodDaysClock, slug: string = SPECI
     unlocked: false,
     zone: SPECIMEN_ZONE,
     minor: false,
+    locale,
   });
   const spread = edition.months[FREE_MONTH].spread!;
   if (typeof spread.days !== 'object') throw new Error('The example month has no days.');
@@ -168,4 +170,25 @@ export async function composeSpecimen(clock: GoodDaysClock, slug: string = SPECI
 /** The file as the script writes it: two-space JSON and a closing newline. */
 export function specimenFile(specimen: YearbookSpecimen): string {
   return `${JSON.stringify(specimen, null, 2)}\n`;
+}
+
+/** The translated pages' example Januaries, by language: the same chart and the same days, said in each language. */
+export type LocalSpecimens = Record<Exclude<AlmanacPageLocale, 'en'>, YearbookSpecimen>;
+
+/** The languages whose example January is committed beside this file (./specimen-locales.json). */
+export const SPECIMEN_LOCALES = ['es', 'pt', 'fr', 'it'] as const satisfies readonly Exclude<AlmanacPageLocale, 'en'>[];
+
+/**
+ * Every translated page's example January. Each language's words must be
+ * loaded first (./copy-{es,pt,fr,it}.ts and Your 2027 sky's own).
+ */
+export async function composeLocalSpecimens(clock: GoodDaysClock, slug: string = SPECIMEN_PERSON): Promise<LocalSpecimens> {
+  const out = {} as LocalSpecimens;
+  for (const locale of SPECIMEN_LOCALES) out[locale] = await composeSpecimen(clock, slug, locale);
+  return out;
+}
+
+/** ./specimen-locales.json as it is written: two-space JSON and a closing newline. */
+export function localSpecimensFile(specimens: LocalSpecimens): string {
+  return `${JSON.stringify(specimens, null, 2)}\n`;
 }

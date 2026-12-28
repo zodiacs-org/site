@@ -88,16 +88,17 @@ export const OG_EN = Object.freeze({
     alt: 'Good day finder: the best days ahead to launch, sign, move, travel or marry, beside a month of days with three marked by sign discs.',
   },
   // The 2027 almanac's own card (npm run data:og -- --only-yearbook-card): the
-  // page's headline and a line, with the almanac's mark drawn large (the
-  // horizon, meridian and ecliptic of src/components/yearbook/AlmanacEmblem.tsx,
-  // ringed by twelve month marks in the sign hues). Built like Your 2027 sky's
-  // card, in its own folder; a new design takes a new folder.
+  // page's headline and a line beside the almanac's plate drawn as a globe
+  // (src/components/yearbook/AlmanacEmblemPrint.tsx), ringed by the twelve
+  // sign discs, on the same void as Your 2027 sky's card. In its own folder; a
+  // new design takes a new folder, and v1/2027.jpg stays published for links
+  // already shared.
   yearbook: {
     path: '/2027-yearbook/',
-    image: '/assets/og/yearbook/v1/2027.jpg',
+    image: '/assets/og/yearbook/v2/2027.jpg',
     title: 'Your 2027 almanac',
-    line: 'Focus days, turning points and reset weeks, read from your own birth chart.',
-    alt: 'Your 2027 almanac: focus days, turning points and reset weeks, read from your own birth chart, beside the almanac’s mark, a horizon, a meridian and the ecliptic ringed by twelve month marks in the sign colours.',
+    line: 'Your days to start, your days to rest, and the turning points between them.',
+    alt: 'Your 2027 almanac: your days to start, your days to rest and the turning points between them, beside a globe of the year’s sky ringed by the twelve zodiac sign discs.',
   },
   terminal: {
     path: '/terminal/',

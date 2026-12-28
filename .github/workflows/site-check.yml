@@ -358,7 +358,15 @@ jobs:
       # this checkout's, and fails while it is a day old, so this required
       # check stays red and neither a merge nor auto-merge goes ahead. A job
       # that finished green before 00:00 UTC stays green after it, and a merge
-      # can still go ahead on it. Skipped on pushes, on dispatched runs
+      # can still go ahead on it. One pull request passes meanwhile: one whose
+      # own head carries today's edition, because merging it is what puts the
+      # edition on main. That is how an edition main cannot build lands, with
+      # its repair (2026-12-27; before this step, #1326 and #1394). It reads
+      # the pull request's own head, the second parent of the merge GitHub
+      # tests, never the working files, and never an edition that only its base
+      # carries, so a stacked pull request does not pass on it. It excuses
+      # nothing else: the steps above still check that edition and build the site with
+      # it. Skipped on pushes, on dispatched runs
       # (publishing dispatches this workflow on publish/ branches and on main)
       # and on publish/ pull requests, so publishing's runs end exactly as
       # before; !cancelled() keeps it off a cancelled run.
@@ -383,6 +391,12 @@ jobs:
           if [ "$edition" = unknown ] || ! [[ "$edition" < "$today" ]]; then
             echo "::error title=The merge gate could not read main::The gate failed on main's edition ($edition) for a reason other than a late edition (today is $today UTC); see the log above."
             exit 1
+          fi
+          own_daily="$RUNNER_TEMP/own-daily.json"
+          if git show HEAD^2:src/data/daily.json > "$own_daily" \
+            && node scripts/verify-daily-freshness.mjs --max-age 0 --strict --daily "$own_daily"; then
+            echo "::notice title=This pull request carries today's edition::Main carries $edition, and this pull request's own head carries the edition for today, $today UTC. Merging it puts the edition on main."
+            exit 0
           fi
           echo "::error title=Today's edition is not on main yet::The daily edition for today, $today UTC, has not landed on main yet: main carries $edition. The steps above and this pull request's other checks are real results. Do not merge until the edition lands. Nothing in this pull request needs fixing. Once the edition has landed, merge main into the branch or re-run this job to clear it. This step reflects main at the moment it ran."
           exit 1
@@ -457,6 +471,7 @@ jobs:
           node scripts/build-shelf.mjs
           node scripts/build-trade.mjs
           node scripts/build-exchange.mjs
+          node scripts/build-zodiac-cup.mjs
           node scripts/configure-registry-exchange.mjs
           node scripts/build-precision-preview.mjs
           node scripts/build-playground-engine.mjs
@@ -1171,11 +1186,12 @@ jobs:
           path: docs/acceptance/registry-aura/
           if-no-files-found: ignore
 
-  # The same production flags with encrypted account sync switched on, as
-  # production runs it once launched. PUBLIC_ACCOUNT_SYNC_V2_ENABLED is read
-  # at build time, so only a build with it on runs the dist checks (for
-  # example the localized pages' English-link checks) against the pages it
-  # changes. Build only: no browsers, no email, no Supabase.
+  # The closest build here to the live site: the same production flags with
+  # encrypted account sync and the live tools switched on, as production runs
+  # them. These flags are read at build time, so only a build with them on
+  # runs the dist checks (for example the localized pages' English-link
+  # checks) against the pages they change. Build only: no browsers, no email,
+  # no Supabase.
   account-sync-v2-flags-build:
     name: Build with production's feature flags and account sync on
     runs-on: ubuntu-latest
@@ -1209,6 +1225,20 @@ jobs:
       DAILY_EMAIL_RECIPIENT_HASH_SECRET: ci-stand-in-recipient-secret-0000000000000000
       PUBLIC_ACCOUNT_SYNC_V2_ENABLED: "1"
       ACCOUNT_SYNC_V2_API_ENABLED: "1"
+      # The tools and the account save that are live on zodiacs.org. Their
+      # links, switches and shared chunks count toward the route budgets.
+      # Without them this job measured #1516's /birth-chart/ at 93.6 KB and
+      # passed, and production stopped at 94.0 KB of 94, so nothing new went
+      # live for over eight hours. With them the same commit stops here. Add a
+      # switch here in the pull request that prepares its launch, before
+      # Production turns it on, so its weight is measured first.
+      PUBLIC_ACCOUNT_SAVES_ENABLED: "1"
+      PUBLIC_ASTROCARTOGRAPHY_ENABLED: "1"
+      PUBLIC_GOOD_DAYS_ENABLED: "1"
+      PUBLIC_RETROGRADES_FOR_YOU_ENABLED: "1"
+      PUBLIC_VEDIC_SIGNS_ENABLED: "1"
+      PUBLIC_YEAR_SCORE_ENABLED: "1"
+      PUBLIC_YOUR_DAY_ENABLED: "1"
     steps:
       - name: Checkout
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
@@ -1249,7 +1279,10 @@ jobs:
     # WebKit's Ubuntu dependencies used almost the previous 20-minute job
     # allowance before either browser drive started. Individual drive limits
     # remain unchanged; allow installation plus both acceptance drives.
-    timeout-minutes: 40
+    # When the browser packages are not restored, installing them takes about
+    # 20 minutes, the build 6 and the drives 18 with the navigation drive, so
+    # the allowance covers that slow run too.
+    timeout-minutes: 50
     env:
       PUBLIC_COMPAT_INVITES_ENABLED: "1"
       PUBLIC_REGISTRY_AURA_ENABLED: "1"
@@ -1360,6 +1393,12 @@ jobs:
         timeout-minutes: 8
         run: node tests/profile-sign-icon-requests-drive.mjs
 
+      - name: Chart reader pictures are the same requests for every chart in WebKit
+        timeout-minutes: 5
+        env:
+          SIGN_ICON_ENGINE: webkit
+        run: node tests/sign-icon-requests-drive.mjs
+
       - name: Profile photo editing and navigation on desktop and mobile
         timeout-minutes: 8
         env:
@@ -1367,6 +1406,16 @@ jobs:
         run: |
           node tests/profile-appearance-drive.mjs
           node tests/profile-navigation-drive.mjs
+
+      # The navigation's layout at every tested width, on site and wing pages,
+      # in both browsers: the desktop tracks, the phone bar, and no control
+      # painting inside another's box. It ran by hand only and went stale
+      # twice. About five minutes for Chromium and WebKit together.
+      - name: Navigation layout at every width, site and wing
+        timeout-minutes: 15
+        env:
+          OUT_DIR: tests/visual/artifacts/navigation-responsive
+        run: node tests/navigation-responsive-drive.mjs
 
       - name: Discovery links and Guide introduction
         timeout-minutes: 6

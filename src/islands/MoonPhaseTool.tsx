@@ -22,6 +22,7 @@ import { followWithHandoff, stashChartHandoff, stashDateHandoff } from '../lib/c
 import { formatDateTime } from '../lib/i18n/dates';
 import { moonPhaseLabel } from '../lib/i18n/astrology';
 import { useEngine } from '../lib/hooks/useEngine';
+import { keepEarlyEntry } from '../lib/module-load';
 import CalculationReload, { calculationError } from './CalculationReload';
 
 /**
@@ -229,7 +230,7 @@ export default function MoonPhaseTool({ locale: rawLocale = 'en' }: { locale?: L
             <div class="field">
               <label class="field__label" for="mp-date">{t(locale, 'date')}</label>
               <input
-                id="mp-date" class="field__input" type="date" required
+                ref={keepEarlyEntry} id="mp-date" class="field__input" type="date" required
                 min="1800-01-01" max="2199-12-31" value={date}
                 onFocus={() => loadEngine()}
                 onInput={(e) => {
@@ -242,7 +243,7 @@ export default function MoonPhaseTool({ locale: rawLocale = 'en' }: { locale?: L
             <div class="field">
               <label class="field__label" for="mp-time">{t(locale, 'time')} <span class="field__optional">{t(locale, 'optional')}</span></label>
               <input
-                id="mp-time" class="field__input" type="time" value={time}
+                ref={keepEarlyEntry} id="mp-time" class="field__input" type="time" value={time}
                 onInput={(e) => {
                   invalidateLookup();
                   setTime((e.target as HTMLInputElement).value);

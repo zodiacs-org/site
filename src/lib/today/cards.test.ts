@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import program from '../../data/horoscope-program.json';
 import { pageReadingFromProgram } from '../horoscope-page-data';
 import type { HoroscopeProgram } from '../horoscope-program';
@@ -6,16 +6,20 @@ import { SIGNS } from '../signs';
 import { nextTodayStreak } from './state';
 import {
   RING_SLOTS,
+  SETTLE_TICK_MS,
   TODAY_RECORD_KEY,
   leadAndRest,
   localDayKey,
   localWhen,
   lunationFor,
   lunationRings,
+  nearestIndex,
   nextSkyRoom,
   nextSkySentence,
+  onSettle,
   readCountSentence,
   readDaysOf,
+  settleTick,
   utcWhen,
   withReadDay,
 } from './cards.mjs';
@@ -210,5 +214,126 @@ describe('the next event in the sky, on the reader\'s clock', () => {
     }
     for (const event of events) expect(`${event.text} ${utcWhen(event.at)}.`.length).toBeLessThanOrEqual(room.length);
     expect(nextSkyRoom([])).toBeNull();
+  });
+});
+
+describe('where a row comes to rest', () => {
+  it('is the stop nearest the scroll position', () => {
+    const stops = [0, 76, 152, 228];
+    expect(nearestIndex(stops, 0)).toBe(0);
+    expect(nearestIndex(stops, 37)).toBe(0);
+    expect(nearestIndex(stops, 39)).toBe(1);
+    expect(nearestIndex(stops, 151.6)).toBe(2);
+    expect(nearestIndex(stops, 900)).toBe(3);
+    expect(nearestIndex(stops, -40)).toBe(0);
+    expect(nearestIndex([], 10)).toBe(-1);
+  });
+});
+
+describe('the tick as a card or a sign settles', () => {
+  const phone = (options: {
+    vibrate?: unknown;
+    reduced?: boolean;
+    active?: boolean | null;
+    matchMedia?: boolean;
+  } = {}) => {
+    const vibrate = options.vibrate === undefined ? vi.fn(() => true) : options.vibrate;
+    const navigator: Record<string, unknown> = { vibrate };
+    if (options.active !== null) navigator.userActivation = { hasBeenActive: options.active ?? true };
+    const win: Record<string, unknown> = { navigator };
+    if (options.matchMedia !== false) {
+      win.matchMedia = (query: string) => ({ matches: query.includes('reduce') && options.reduced === true });
+    }
+    return { win: win as unknown as Window, vibrate };
+  };
+
+  it('is one short vibration where the phone can give one', () => {
+    const { win, vibrate } = phone();
+    expect(settleTick(win)).toBe(true);
+    expect(vibrate).toHaveBeenCalledTimes(1);
+    expect(vibrate).toHaveBeenCalledWith(SETTLE_TICK_MS);
+    expect(SETTLE_TICK_MS).toBeLessThanOrEqual(12);
+  });
+
+  it('never comes with reduced motion asked for', () => {
+    const { win, vibrate } = phone({ reduced: true });
+    expect(settleTick(win)).toBe(false);
+    expect(vibrate).not.toHaveBeenCalled();
+  });
+
+  it('never comes when the motion preference cannot be read', () => {
+    const { win, vibrate } = phone({ matchMedia: false });
+    expect(settleTick(win)).toBe(false);
+    expect(vibrate).not.toHaveBeenCalled();
+  });
+
+  it('waits for the reader to have tapped the page, as the browser requires', () => {
+    const before = phone({ active: false });
+    expect(settleTick(before.win)).toBe(false);
+    expect(before.vibrate).not.toHaveBeenCalled();
+    // A browser without the activation record decides for itself.
+    const unknown = phone({ active: null });
+    expect(settleTick(unknown.win)).toBe(true);
+  });
+
+  it('does nothing, quietly, on an iPhone or any browser without the call', () => {
+    expect(settleTick(phone({ vibrate: null }).win)).toBe(false);
+    expect(settleTick({} as Window)).toBe(false);
+    expect(settleTick({ navigator: {} } as unknown as Window)).toBe(false);
+  });
+
+  it('does nothing, quietly, when the browser refuses or throws', () => {
+    expect(settleTick(phone({ vibrate: vi.fn(() => false) }).win)).toBe(false);
+    expect(settleTick(phone({ vibrate: vi.fn(() => { throw new Error('blocked'); }) }).win)).toBe(false);
+  });
+});
+
+describe('hearing a row come to rest', () => {
+  const row = () => {
+    const listeners = new Map<string, Array<{ run: () => void; passive: boolean }>>();
+    const el = {
+      addEventListener(type: string, run: () => void, options?: { passive?: boolean }) {
+        listeners.set(type, [...(listeners.get(type) ?? []), { run, passive: options?.passive === true }]);
+      },
+    };
+    const fire = (type: string) => (listeners.get(type) ?? []).forEach((entry) => entry.run());
+    return { el: el as unknown as HTMLElement, fire, listeners };
+  };
+
+  it('uses the browser\'s own scrollend where there is one', () => {
+    const { el, fire, listeners } = row();
+    const settled = vi.fn();
+    onSettle(el, { onscrollend: null } as unknown as Window, settled);
+    expect([...listeners.keys()]).toEqual(['scrollend']);
+    fire('scrollend');
+    expect(settled).toHaveBeenCalledTimes(1);
+  });
+
+  it('otherwise waits for the scrolling to stop and the finger to lift', () => {
+    vi.useFakeTimers();
+    try {
+      const { el, fire, listeners } = row();
+      const settled = vi.fn();
+      const win = { setTimeout: globalThis.setTimeout, clearTimeout: globalThis.clearTimeout } as unknown as Window;
+      onSettle(el, win, settled);
+      // Scrolling stays the row's own: every listener is passive.
+      for (const entries of listeners.values()) expect(entries.every((entry) => entry.passive)).toBe(true);
+
+      fire('touchstart');
+      fire('scroll');
+      vi.advanceTimersByTime(100);
+      fire('scroll');
+      vi.advanceTimersByTime(400);
+      // Held still under the finger: not at rest yet.
+      expect(settled).not.toHaveBeenCalled();
+      fire('touchend');
+      fire('scroll');
+      vi.advanceTimersByTime(139);
+      expect(settled).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(settled).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

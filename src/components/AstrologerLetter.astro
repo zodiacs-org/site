@@ -1,0 +1,24 @@
+---
+/** The week's letter, signed by the site's human astrologer. Prints nothing until there is one (src/lib/astrologer.ts). */
+import { letterFor } from '../lib/astrologer';
+
+const { date } = Astro.props as { date: string };
+const signed = letterFor(date);
+---
+{signed && (
+  <section class="astro-letter" aria-labelledby="astro-letter-title">
+    <p class="kicker">This week’s letter</p>
+    <h2 id="astro-letter-title" class="display">{signed.letter.title}</h2>
+    {signed.letter.paragraphs.map((text) => <p>{text}</p>)}
+    <p class="astro-letter__by">
+      <a href={signed.person.url} rel="noopener noreferrer">{signed.person.name}</a>, {signed.person.credential}
+    </p>
+  </section>
+)}
+
+<style>
+  .astro-letter { max-width: 62ch; margin: 40px auto 0; padding-inline: 20px; }
+  .astro-letter h2 { margin: 4px 0 12px; font-size: clamp(1.5rem, 1.2rem + 1.2vw, 2rem); }
+  .astro-letter > p { margin: 0 0 12px; color: var(--ink-1); line-height: 1.6; }
+  .astro-letter__by { font-size: 14px; color: var(--ink-2); }
+</style>

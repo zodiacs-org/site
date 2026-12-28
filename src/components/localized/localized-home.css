@@ -41,9 +41,13 @@ html:lang(ru) .lhero {
 }
 .lhero__frame {
   position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: end;
   overflow: hidden;
   border-radius: clamp(18px, 2.6vw, 30px);
   min-height: clamp(600px, calc(100svh - 40px), 900px);
+  padding: calc(clamp(100px, 13svh, 132px) + env(safe-area-inset-top)) clamp(28px, 5vw, 72px) clamp(36px, 6vw, 72px);
   background: var(--void-1);
   box-shadow:
     inset 0 0 0 1px rgba(198, 204, 218, 0.10),
@@ -110,18 +114,28 @@ html:lang(ru) .lhero {
     linear-gradient(0deg, rgba(6, 7, 9, 0.85) 0%, rgba(6, 7, 9, 0) 42%),
     linear-gradient(180deg, rgba(6, 7, 9, 0.42) 0%, rgba(6, 7, 9, 0) 16%);
 }
+/* The words stand on the bottom edge of the frame. An unseen copy of them
+   comes first in it (HeroMeasure.astro) and gives the words their full height,
+   so they fill their places from the top and a line that comes in late moves
+   nothing above it. Once the whole hero is in, the copy is gone. */
+.lhero__measure,
 .lhero__content {
-  position: relative;
-  z-index: 2;
-  height: 100%;
-  min-height: inherit;
+  grid-area: 1 / 1;
+  align-self: start;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: flex-end;
-  padding: calc(clamp(100px, 13svh, 132px) + env(safe-area-inset-top)) clamp(28px, 5vw, 72px) clamp(36px, 6vw, 72px);
   text-align: left;
 }
+.lhero__content { position: relative; z-index: 2; }
+.lhero__measure { visibility: hidden; }
+.lhero__measure [data-label]::after { content: attr(data-label); }
+.lhero__frame:has(> .lhero__credit) > .lhero__measure { display: none; }
+/* The newest piece of a page still coming in can break its lines again or
+   grow. So each piece is drawn once there is something after it. */
+.lhero__frame:not(:has(> picture)),
+.lhero__frame:not(:has(> .lhero__credit)) > .lhero__content > :not(:has(+ *)),
+.lhome-sky:not(:has(+ *)) { visibility: hidden; }
 .lhero__title {
   margin: 0;
   font-family: var(--lhero-face);
@@ -228,13 +242,12 @@ html.zdx-lens .nav-wrap .nav {
 @media (max-width: 760px) {
   .lhero__credit { display: none; }
   .lhero { width: min(100% - 16px, 1440px); }
-  .lhero__frame { min-height: clamp(540px, calc(100svh - 56px), 760px); border-radius: 24px; }
+  .lhero__frame { min-height: clamp(540px, calc(100svh - 56px), 760px); padding: calc(clamp(96px, 15svh, 120px) + env(safe-area-inset-top)) 20px 26px; border-radius: 24px; }
   /* Phones: the earlier framing of the hero art, centred on the sign band. */
   .lhero__poster { object-position: center 42%; }
   .lhero__scrim {
     background: linear-gradient(180deg, rgba(6, 7, 9, 0.58) 0%, rgba(6, 7, 9, 0.25) 24%, rgba(6, 7, 9, 0.62) 46%, rgba(6, 7, 9, 0.78) 76%, rgba(6, 7, 9, 0.88) 100%);
   }
-  .lhero__content { padding: calc(clamp(96px, 15svh, 120px) + env(safe-area-inset-top)) 20px 26px; }
   .lhero__title { font-size: clamp(2.4rem, 12vw, 3.2rem); }
   .lhero__sub { margin-top: 16px; font-size: 1.02rem; }
   .lhero__ctas { flex-direction: column; align-items: stretch; width: 100%; margin-top: 22px; }

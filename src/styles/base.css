@@ -908,11 +908,11 @@ details.pair-faq__item:focus-within { border-color: var(--hair-3); }
 /* ── Small responses to the pointer ─────────────────────────────
    A card's "go" label takes one step toward where it leads, and a data
    table's row answers the row being read. Nothing moves on its own. */
-:is(.home-tool__go, .home-share__go, .home-tool-es__go, .tool-card__go, .featured-card__go, .horo-card__go, .hhl-card__go, .horo-es__go, .horo-pt__go, .compat-choice__go, .feeds__go) {
+:is(.home-tool__go, .home-share__go, .home-tool-es__go, .tool-card__go, .featured-card__go, .hhl-card__go, .horo-es__go, .horo-pt__go, .compat-choice__go, .feeds__go) {
   transition: transform var(--dur-1) var(--ease);
 }
 @media (hover: hover) and (pointer: fine) {
-  :is(a, button, .tile, .featured-card, .horo-card, .compat-choice):hover :is(.home-tool__go, .home-share__go, .home-tool-es__go, .tool-card__go, .featured-card__go, .horo-card__go, .hhl-card__go, .horo-es__go, .horo-pt__go, .compat-choice__go, .feeds__go) {
+  :is(a, button, .tile, .featured-card, .horo-card, .compat-choice):hover :is(.home-tool__go, .home-share__go, .home-tool-es__go, .tool-card__go, .featured-card__go, .hhl-card__go, .horo-es__go, .horo-pt__go, .compat-choice__go, .feeds__go) {
     transform: translateX(3px);
   }
   :is(.rx-table, .voc-table, .dates-table, .method-table) tbody tr:hover {
@@ -920,7 +920,7 @@ details.pair-faq__item:focus-within { border-color: var(--hair-3); }
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(.home-tool__go, .home-share__go, .home-tool-es__go, .tool-card__go, .featured-card__go, .horo-card__go, .hhl-card__go, .horo-es__go, .horo-pt__go, .compat-choice__go, .feeds__go) { transition: none; transform: none !important; }
+  :is(.home-tool__go, .home-share__go, .home-tool-es__go, .tool-card__go, .featured-card__go, .hhl-card__go, .horo-es__go, .horo-pt__go, .compat-choice__go, .feeds__go) { transition: none; transform: none !important; }
 }
 /* Bordered disclosures answer the pointer and the keyboard like FAQ rows. */
 details:is(.compat-library, .about-operations, .bday-facts, .pair-basis):focus-within { border-color: var(--hair-3); }

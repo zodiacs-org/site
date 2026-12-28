@@ -11,8 +11,8 @@ import { SIGNS } from './signs';
 const held: { [size: number]: HTMLImageElement[] } = {};
 const path = (size: number, slug: string) => `/assets/zodiac-icons/${size}/${slug}.webp`;
 
-/** The picture of one sign from a chart; call it while rendering. */
-export function signIcon(size: 48 | 128, slug: string): string {
+/** Start the whole set together so network requests reveal no placement. */
+export function preloadSignIcons(size: 48 | 128): void {
   if (typeof Image !== 'undefined' && !held[size]) {
     held[size] = SIGNS.map((sign) => {
       const image = new Image();
@@ -20,5 +20,26 @@ export function signIcon(size: 48 | 128, slug: string): string {
       return image;
     });
   }
+}
+
+/** The picture of one sign from a chart; call it while rendering. */
+export function signIcon(size: 48 | 128, slug: string): string {
+  preloadSignIcons(size);
   return path(size, slug);
+}
+
+/** Reuse the full set for canvas exports. A failed decode must not produce a blank badge. */
+export async function decodedSignIcon(size: 48 | 128, slug: string): Promise<HTMLImageElement> {
+  preloadSignIcons(size);
+  const image = held[size]?.[SIGNS.findIndex(sign => sign.slug === slug)];
+  if (!image) throw new Error('Unknown sign');
+  try {
+    await image.decode();
+  } catch (error) {
+    // Allow a later share attempt to reload the complete set. An older
+    // concurrent decode must never discard a set that has already retried.
+    if (held[size]?.includes(image)) delete held[size];
+    throw error;
+  }
+  return image;
 }

@@ -7,6 +7,7 @@
  * size. The muted film starts automatically when the frame is visible on
  * every viewport. Reduced motion and constrained data keep the poster.
  */
+import HeroMeasure from '../../home/HeroMeasure.astro';
 import { localizePath } from '../../lib/i18n';
 
 interface Props {
@@ -25,6 +26,7 @@ const { title, sub, cta, horoscope, horoscopeHref, englishCue, trust, credit, pa
 ---
 <section class="lhero container">
   <div class="lhero__frame">
+    <HeroMeasure block="lhero" title={title} sub={sub} primary={cta} secondary={`${horoscope}${englishCue.suffix}`} trust={trust} />
     <picture>
       <source
         media="(max-width: 719px)"
