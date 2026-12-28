@@ -232,7 +232,10 @@ So the proposal below needs explicit owner decisions before any code:
 Other decisions this work surfaced, deliberately not taken here:
 
 - Whether the installed app's `start_url` should become `/profile/`. Today it
-  is `/`, and the manifest shortcuts cover the gap.
+  is `/`, and the manifest shortcuts cover the gap. Decided 2026-12-10
+  (ZOD-465, owner-approved): the installed app opens on `/today/`, with `id`
+  pinned to `/` so earlier installs stay the same app; Your page stays the
+  first shortcut.
 - Localized versions of the header and people. The locale page trees and
   catalogs are frozen by `scripts/phase1-scope-guard.mjs`.
 - `navigator.storage.persist()`, previously deferred as a product decision.
