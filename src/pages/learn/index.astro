@@ -758,8 +758,9 @@ const jsonLd = [
   }
   @media (max-width: 760px) {
     .lhero { padding: 4px 0 28px; }
+    /* The heading and the first lesson button stay ahead of the cover, so the
+       button clears the Guide launcher and the dock at first paint (ZOD-487). */
     .lhero__grid { gap: 26px; }
-    .lhero__cover { order: -1; }
     .lhero .kicker { font-size: 1.05rem; margin-bottom: 8px; }
     .lhero h1 { font-size: 2.85rem; line-height: 1; }
     .lhero .klede { margin-top: 16px; font-size: 1.06rem; }
