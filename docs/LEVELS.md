@@ -8,7 +8,7 @@ HTML, so search engines and readers without JavaScript see every depth.
 
 | Level | Who it is for | What opens |
 | --- | --- | --- |
-| Beginner | "I'm new to it" | The big three and the wheel with signs and planets, the placements table, each reading under a "What this means for you" line |
+| Beginner | "I'm new to it" | The whole chart in plain words (the chart reader's wheel, English), then the big three and the full wheel with signs and planets, one tap away on a phone, the placements table, each reading under a "What this means for you" line |
 | Intermediate | "I know my big three" | Houses, aspect lines, the chart lenses (sky now, progressed, year ahead), patterns and context |
 | Advanced | "I read charts myself" | The 3D view, the full aspect list, the receipt and data links |
 
