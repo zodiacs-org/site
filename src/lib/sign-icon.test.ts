@@ -131,6 +131,7 @@ const LISTED: Record<string, string> = {
   'src/islands/FamousCharts.tsx': 'the famous people on the home page and their signs, the same for every visitor',
   'src/home/plain-chart.ts': 'the signs of the famous person picked on the home page, never of a visitor’s chart',
   'src/islands/today/SunSignFallback.tsx': 'the picker shows all twelve before any choice',
+  'src/islands/ProfileIdentity.tsx': 'the profile picker shows all twelve; with no chart, the remembered Sun sign’s ring, whose card picture the page asks for anyway (priv.sign-memory); a chart’s rings use signIcon',
   'src/islands/PrefilledPairNotice.tsx': 'the two signs come from the page address, which the host already has',
   'src/islands/RaceBoard.tsx': 'the race standings; a player’s team is sent to the game anyway',
   'src/lib/games/share-card.ts': 'the race card: all twelve, and the team the game already has',
