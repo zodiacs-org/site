@@ -10,17 +10,12 @@
  * and drawn in the same render as the result, so nothing above or below it
  * moves when it appears.
  *
- * A beginner's result (docs/LEVELS.md) opens on the reader's own wheel: the
- * whole chart in plain words, part of the page. A tap on it opens the reader
- * at that symbol. On a phone the page's full wheel is one tap away, on the
- * switch above; on a wide screen it stands right below.
+ * Nothing here moves by itself (docs/MOTION.md: results never wait). The
+ * reader's code is fetched when its button is pressed, and it opens in a
+ * dialog over the page.
  *
- * Nothing here moves by itself (docs/MOTION.md: results never wait). At the
- * other levels the reader's code is fetched when its button is pressed. It
- * opens in a dialog over the page.
- *
- * Privacy: this part of the page asks for no sign picture of its own, and the
- * reader asks for all twelve whichever chart is shown. The reader keeps its answers in
+ * Privacy: this part of the page shows no sign picture, and the reader asks
+ * for all twelve whichever chart is shown. The reader keeps its answers in
  * memory until the chart changes or the page is left; nothing is stored or sent.
  */
 import type { EntityRef } from '../lib/scene/types';
@@ -64,8 +59,6 @@ export interface ChartRevealProps {
   onPlacement?: (index: number) => void;
   onAddTime: (event: Pick<MouseEvent, 'currentTarget'>) => void;
   onReader?: (step: 'opened' | 'finished') => void;
-  /** What is in use on the page's full wheel (a selection, the guide, a lens), if anything. A phone shows that wheel whenever it changes. */
-  wheelInUse?: string;
 }
 
 // English only: the lines are the English interpretation text.
@@ -92,18 +85,6 @@ export function wheelReading(selection: EntityRef | null, describe: (ref: Entity
   };
 }
 
-/** Whether the page reads for a beginner. Pages without levels (docs/LEVELS.md) never do. */
-function useBeginner() {
-  const now = () => globalThis.document?.documentElement.getAttribute('data-level') === 'beginner';
-  const [beginner, setBeginner] = useState(now);
-  useEffect(() => {
-    const sync = () => setBeginner(now());
-    window.addEventListener('zodiacs:level', sync);
-    return () => window.removeEventListener('zodiacs:level', sync);
-  }, []);
-  return beginner;
-}
-
 /** The chart reader for this chart: opened by its button, kept while the chart is, gone with it. */
 function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: ChartRevealProps) {
   const button = useRef<HTMLButtonElement | null>(null);
@@ -125,55 +106,36 @@ function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: Chart
     };
   }, [chart, subject, young]);
 
-  /** One reader for each chart, whichever asks for it first: the page's own wheel or a button. */
-  const make = async () => {
-    const { createChartWords } = await loadChartWords();
-    if (shown.current !== chart) return null;
-    let finished = false;
-    let opened = false;
-    return words.current ??= createChartWords({
-      chart,
-      subject,
-      young,
-      onOpen: () => {
-        if (!opened) calls.current.onReader?.('opened');
-        opened = true;
-      },
-      // A reader opened from a symbol has no button of its own to come back to: the one on the page is its way in.
-      onAddTime: () => calls.current.onAddTime({ currentTarget: button.current
-        ?? [...document.querySelectorAll<HTMLElement>('[data-chart-reveal] [aria-haspopup="dialog"]')].find((way) => way.getClientRects().length) ?? null }),
-      onProgress: (next) => {
-        setProgress(next);
-        if (next.read === next.of && !finished) { finished = true; calls.current.onReader?.('finished'); }
-      },
-    });
-  };
   const open = async (from: HTMLButtonElement) => {
     button.current = from;
     if (state === 'loading') return;
     if (!words.current) {
       setState('loading');
       try {
-        if (!await make()) return;
+        const { createChartWords } = await loadChartWords();
+        if (shown.current !== chart) return;
+        let finished = false;
+        words.current ??= createChartWords({
+          chart,
+          subject,
+          young,
+          onAddTime: () => calls.current.onAddTime({ currentTarget: button.current }),
+          onProgress: (next) => {
+            setProgress(next);
+            if (next.read === next.of && !finished) { finished = true; calls.current.onReader?.('finished'); }
+          },
+        });
+        calls.current.onReader?.('opened');
       } catch {
         if (shown.current === chart) setState('failed');
         return;
       }
       setState('ready');
     }
-    words.current?.open(button.current);
-  };
-  /** Puts the whole chart into the page; false when its code could not be loaded. */
-  const settle = async (place: HTMLElement) => {
-    try {
-      (await make())?.page(place);
-      return true;
-    } catch {
-      return false;
-    }
+    words.current.open(button.current);
   };
   const warm = () => void loadChartWords().catch(() => {});
-  return { open, settle, warm, progress, state };
+  return { open, warm, progress, state };
 }
 
 /** A point of the little chart below: degrees clockwise from three o'clock, distance from its middle. */
@@ -209,42 +171,12 @@ export default function ChartReveal(props: ChartRevealProps) {
   const [picked, select] = useState(0);
   const selected = wheelSelection?.placement ?? picked;
   const current = placements[selected];
-  const { open, settle, warm, progress, state } = useChartWords(props);
-  // A beginner's chart opens in plain words, unless the reader came for the full wheel or its words never arrived.
-  const beginner = useBeginner();
-  const [lost, setLost] = useState(false);
-  const plain = beginner && !lost;
-  const [wheel, showWheel] = useState(props.fullReading ?? false);
-  // From the render in which the full wheel comes into use, so whatever scrolls to it finds it there.
-  const inUse = props.wheelInUse ?? '';
-  const wasInUse = useRef('');
-  const onWheel = wheel || Boolean(inUse && inUse !== wasInUse.current);
-  useEffect(() => {
-    wasInUse.current = inUse;
-    if (inUse) showWheel(true);
-  }, [inUse]);
-  const place = useRef<HTMLDivElement | null>(null);
-  useEffect(() => {
-    const at = place.current;
-    if (plain && at) void settle(at).then((ready) => { if (!ready) setLost(true); });
-  }, [chart, subject, plain]);
+  const { open, warm, progress, state } = useChartWords(props);
   const failed = state === 'failed'
     && <span role="alert" class="calc__error">The cards could not be loaded. Check your connection and try again.</span>;
 
   return (
-    <section class="chart-reveal" aria-label={subject === 'other' ? 'The chart' : 'Your chart'} data-chart-reveal
-      data-chart-shows={plain ? (onWheel ? 'wheel' : 'plain') : undefined}>
-      {plain && <>
-        <div class="chart-views" role="group" aria-label="How to show the chart">
-          <button type="button" aria-pressed={!onWheel} onClick={() => showWheel(false)} data-chart-view="plain">Plain words</button>
-          <button type="button" aria-pressed={onWheel} onClick={() => showWheel(true)} data-chart-view="wheel">Full wheel</button>
-        </div>
-        <div class="chart-plain">
-          <div class="chart-plain__wheel" ref={place} role="group" data-chart-plain
-            aria-label={`${subject === 'other' ? 'The chart' : 'Your chart'} in plain words. Each symbol opens its card.`} />
-          <p>Pick any symbol to read what it means.</p>
-        </div>
-      </>}
+    <section class="chart-reveal" aria-label={subject === 'other' ? 'The chart' : 'Your chart'} data-chart-reveal>
       <div class="chart-invite">
         <div>
           <h3>{subject === 'other' ? 'This chart in plain words' : 'Your chart in plain words'}</h3>
@@ -253,11 +185,9 @@ export default function ChartReveal(props: ChartRevealProps) {
             onPointerDown={warm} onClick={(event) => void open(event.currentTarget)} data-chart-words-invite>
             {!progress?.read ? 'Start reading' : progress.read < progress.of ? 'Keep reading' : 'Read it again'}
           </button>
-          {plain && <button type="button" class="btn btn--ghost" onClick={(event) => event.currentTarget.closest('.calc__result')
-            ?.querySelector('.calc__wheel')?.scrollIntoView({ block: 'start' })} data-chart-full-wheel>Full wheel</button>}
           {failed}
         </div>
-        {!plain && <Preview />}
+        <Preview />
       </div>
       <div class="chart-glance">
         <div class="chart-glance__head">

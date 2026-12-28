@@ -9,11 +9,6 @@
  * Safari's leaves the page, as it does from the site's other dialogs.
  * Closing keeps the reading, so "Keep reading" goes on where the reader left
  * off; a new chart starts a new one.
- *
- * Where a page gives the chart a place of its own (`page`), the whole chart
- * stands there in plain words from the start. It is the same wheel: it goes
- * into the dialog when a symbol is tapped and comes back when that closes,
- * with what was read still lit.
  */
 import type { Chart } from '../engine/types';
 import { CHART_WORDS_CSS } from './css';
@@ -30,23 +25,16 @@ export interface ChartWordsOptions {
   onProgress: (progress: ReaderProgress) => void;
   /** Called after the reader has closed. */
   onAddTime?: () => void;
-  /** Each time the reader opens, from a button or from the chart on the page. */
-  onOpen?: () => void;
-  /** A famous person's name, and the way from their chart to the reader's own. */
-  name?: string;
-  onOwn?: () => void;
 }
 
 export interface ChartWords {
   open(trigger: HTMLElement | null): void;
-  /** Show the whole chart here, in the page, whenever the reader is closed. */
-  page(place: HTMLElement): void;
   destroy(): void;
 }
 
 const STYLE_ID = 'chart-words-css';
 
-export function createChartWords({ chart, subject, young, onProgress, onAddTime, onOpen, name, onOwn }: ChartWordsOptions): ChartWords {
+export function createChartWords({ chart, subject, young, onProgress, onAddTime }: ChartWordsOptions): ChartWords {
   if (!document.getElementById(STYLE_ID)) {
     const style = document.createElement('style');
     style.id = STYLE_ID;
@@ -62,93 +50,46 @@ export function createChartWords({ chart, subject, young, onProgress, onAddTime,
   document.body.append(dialog);
 
   let trigger: HTMLElement | null = null;
-  let place: HTMLElement | null = null;
   const model = chartWordsModel(chart, { subject, young });
   const reader = mountReader(stage, model, {
     onProgress,
-    onClose: leave,
-    onEnter: (n, from) => {
-      trigger = from;
-      show(() => reader.enter(n));
-      onOpen?.();
-    },
-    ...(name ? { name } : {}),
-    ...(onOwn ? { onOwn } : {}),
+    onClose: () => dialog.close(),
     ...(onAddTime && model.missing.includes('Rising') ? {
       onAddTime: () => {
         trigger = null; // The birth-time dialog opens next and keeps the focus.
-        leave();
+        dialog.close();
         onAddTime();
       },
     } : {}),
   });
-  function show(then: () => void) {
-    if (place) dialog.append(stage);
-    dialog.showModal();
-    if (!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
-      dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
-    }
-    then();
-  }
-  /** The chart is back in the page in the frame that closes the dialog. */
-  function leave() {
-    dialog.close();
-    rest();
-  }
-  function rest() {
-    if (!place?.isConnected) return;
-    place.append(stage);
-    reader.inPage();
-    fit(); // The place may be a new one: a level change takes the chart out of the page and puts it back.
-  }
-  /** The width of the page's place that the chart was last fitted to; none while that place is not shown. */
-  let fitted = 0;
-  const fit = () => {
-    if (dialog.open || !place || stage.parentElement !== place) return;
-    fitted = place.clientWidth;
-    reader.resized();
-  };
-  dialog.addEventListener('cancel', (event) => {
-    if (reader.back()) event.preventDefault();
-    else leave(); // Now, not in the close event that comes a moment later, or the page would show an empty place.
-  });
+  dialog.addEventListener('cancel', (event) => { if (reader.back()) event.preventDefault(); });
   // The browser hands the focus back as the dialog closes. Safari gives a
   // tapped button none to hand back and leaves it in the closed dialog, so
   // there it goes to the button here. In a window that has been narrowed or
   // widened meanwhile the way in is the page's other button.
   dialog.addEventListener('close', () => {
-    rest();
     const focused = document.activeElement;
     if (focused && focused !== document.body && !dialog.contains(focused)) return;
     const ways = trigger?.closest('[data-chart-reveal]')?.querySelectorAll<HTMLElement>('[aria-haspopup="dialog"]') ?? [];
     [trigger, ...ways].find((button) => button?.getClientRects().length)?.focus({ preventScroll: true });
   });
-  // In the page a new size waits for the next frame: a chart fitted while sizes are still being reported makes Safari log an
-  // error about it. One that was out of view is fitted at once, so that it is never seen at a wrong size.
-  const watch = new ResizeObserver(() => {
-    if (dialog.open) reader.resized();
-    else if (!fitted) fit();
-    else if (place && place.clientWidth !== fitted) requestAnimationFrame(fit);
-  });
+  const watch = new ResizeObserver(() => { if (dialog.open) reader.resized(); });
   watch.observe(dialog);
 
   return {
     open(from) {
       if (dialog.open) return;
       trigger = from;
-      show(() => (place ? reader.enter() : reader.opened()));
-      onOpen?.();
-    },
-    page(at) {
-      place = at;
-      watch.observe(at);
-      if (!dialog.open) rest();
+      dialog.showModal();
+      if (!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
+        dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
+      }
+      reader.opened();
     },
     destroy() {
       trigger = null;
       watch.disconnect();
       reader.destroy();
-      stage.remove();
       dialog.remove();
     },
   };

@@ -649,17 +649,11 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
         <h2 class="h-2">See how a birth chart becomes a story.</h2>
         <p class="klede">Every chart starts with three signs. Here are Frida Kahlo’s, calculated from the 1907 sky. Yours takes about twenty seconds.</p>
       </div>
-      <DemoChart plain />
-      <script>import '../home/plain-chart';</script>
+      <DemoChart />
       <script is:inline>
         (function () {
           var root = document.querySelector('[data-demo-preview]');
           if (!root) return;
-          // Before the first paint: plain words first, which the page's
-          // module puts in as the section comes near (home/plain-chart.ts).
-          if ('IntersectionObserver' in window) root.dataset.demoShows = 'plain';
-          // The module has run by the time the page has loaded. If it could not be fetched, the full wheel stands alone.
-          addEventListener('load', function () { if (!('demoReady' in root.dataset)) delete root.dataset.demoShows; });
 
           // The wheel's twelve sign discs ship as data-href (Wheel
           // deferIcons), and the big three's discs as data-src, so they cost
@@ -1226,42 +1220,6 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   }
   :global(.demo__guide) { grid-area: guide; align-self: start; }
   :global(.demo__wheel-stage) { position: relative; max-width: 560px; margin-inline: auto; }
-  /* Her chart in plain words first (home/plain-chart.ts), the full wheel one tap away. Without JavaScript only the wheel. */
-  :global(.demo__views), :global(.demo__plain-wheel), :global(.demo__plain-hint),
-  :global([data-demo-shows='plain'] .demo__wheel-stage), :global([data-demo-shows='plain'] .demo__explore) { display: none; }
-  :global([data-demo-shows='plain'] :is(.demo__plain-wheel, .demo__plain-hint)) { display: block; }
-  @media print {
-    :global([data-demo-shows='plain'] .demo__wheel-stage) { display: block; }
-    :global([data-demo-shows='plain'] :is(.demo__plain-wheel, .demo__plain-hint)) { display: none; }
-  }
-  :global(.demo__plain-wheel) { position: relative; width: 100%; max-width: 560px; margin-inline: auto; aspect-ratio: 1; }
-  :global(.demo .demo__plain-hint) { text-align: center; }
-  :global([data-demo-shows] .demo__views) {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    width: min(100%, 300px);
-    height: 40px;
-    margin: 18px auto;
-    padding: 3px;
-    border-radius: 20px;
-    background: var(--void-2);
-    box-shadow: inset 0 0 0 1px var(--hair-2);
-  }
-  :global(.demo__views button) {
-    position: relative;
-    isolation: isolate;
-    height: 44px;
-    margin: -5px 0;
-    padding: 0 10px;
-    border: 0;
-    background: none;
-    color: var(--muted);
-    font: 500 0.9375rem/1 var(--font-sans);
-    cursor: pointer;
-  }
-  :global(.demo__views button::before) { content: ''; position: absolute; z-index: -1; inset: 5px 0; border-radius: 17px; }
-  :global(.demo__views button[aria-pressed='true']) { color: var(--text); }
-  :global(.demo__views button[aria-pressed='true']::before) { background: rgba(198, 204, 218, 0.24); }
   :global(.demo__sample-badge) {
     position: absolute;
     z-index: 5;

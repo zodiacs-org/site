@@ -397,11 +397,6 @@ describe('Today prehydration saved-Sun hint', () => {
       setAttribute: (name: string, value: string) => attributes.set(name, value),
       removeAttribute: (name: string) => attributes.delete(name),
       hasAttribute: (name: string) => attributes.has(name),
-      // The turn of the ring round the Moon, for a chart with a rising sign.
-      style: {
-        setProperty: (name: string, value: string) => attributes.set(name, value),
-        removeProperty: (name: string) => attributes.delete(name),
-      },
     }, addEventListener() {} };
     new Function('localStorage', 'document', 'window', 'livingChartEnabled', script)(
       { getItem: (key: string) => values.get(key) ?? null }, document, events, false,

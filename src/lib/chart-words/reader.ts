@@ -19,10 +19,6 @@
  * and paintings are asked for as all twelve, in zodiac order, whichever chart
  * is shown (sign-icon.ts says why), and the cards reuse those.
  *
- * On a page (`inPage`) only the whole chart is there, in plain words and
- * without its bars: a symbol tapped on it opens the reader itself at that
- * symbol's card, with the same wheel, so what was lit stays lit on the page.
- *
  * Motion (docs/MOTION.md, "The chart reader"): the wheel, the cards and the
  * words that change between Simple and Advanced move because the reader moved
  * them. With reduced motion everything changes in place.
@@ -45,20 +41,10 @@ export interface ReaderHost {
   onClose(): void;
   /** Offered only when the chart has no birth time. */
   onAddTime?: () => void;
-  /** Whose chart it is, for a famous one: "Frida Kahlo". */
-  name?: string;
-  /** Offered at the end of somebody else's chart: the reader's own. */
-  onOwn?: () => void;
-  /** A symbol was tapped on the page's own chart (`inPage`). */
-  onEnter?: (n: number, from: HTMLElement) => void;
 }
 export interface Reader {
   /** Called once the reader is on screen. */
   opened(): void;
-  /** The whole chart by itself, as part of a page; its size is its container's. */
-  inPage(): void;
-  /** From the page into the reader: at a symbol, or where the reading stands. */
-  enter(n?: number): void;
   /** Back to the whole chart; false when it is already there. */
   back(): boolean;
   /** The size on screen may have changed. */
@@ -203,8 +189,6 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   let along = 0;
   /** 0 is the whole chart, 1 is up close. */
   let near = 0;
-  /** The whole chart stands in a page, without its bars. */
-  let paged = false;
   /** A jump over several cards goes straight there: from `jumpFrom`, by `jump` 0 to 1. */
   let jump = 1;
   let jumpFrom = 0;
@@ -547,15 +531,6 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     // The stage keeps a phone's width in a middling window, so the choice goes by what holds it.
     const { clientWidth: roomWidth, clientHeight: roomHeight } = root.parentElement!;
     if (!roomWidth) return;
-    if (paged) {
-      root.classList.remove('is-wide');
-      wide = null;
-      dial.inert = false;
-      Object.assign(size, { s0: Math.min(roomWidth, roomHeight) / 544, x: 0, y0: roomHeight / 2 });
-      seat();
-      pose();
-      return;
-    }
     const beside = isWide(roomWidth, roomHeight);
     // The arrows and the symbols beside the cards are out of reach in a narrow window: the row takes their focus.
     const focused = document.activeElement;
@@ -921,7 +896,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       : answered === total ? soundsLike(me, total, subject)
       : all ? (them ? 'The whole chart' : 'Your whole chart')
       : n ? (them ? 'The chart so far' : 'Your chart so far')
-      : host.name ? `${host.name}’s chart` : them ? 'Their birth chart' : 'Your birth chart';
+      : them ? 'Their birth chart' : 'Your birth chart';
     const under = inTest && done
       ? (right < total * 0.7 ? `${tap} any symbol to read it again.`
         : test.helped ? 'You can read a chart now. Anyone’s works the same way.' : 'With no plain words to help. You can read a real chart.')
@@ -937,8 +912,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     const take: Action = [done ? (test.helped ? 'Try it in Advanced' : 'Test yourself again') : m ? 'Back to the test' : 'Test yourself', m && !done ? resumeTest : startTest];
     const addTime: Action | null = host.onAddTime ? ['Add a birth time', host.onAddTime] : null;
     // Close is always at the top, so a chart that a birth time would complete offers that instead of Done.
-    const own: Action | null = host.onOwn ? ['Get your own chart', host.onOwn] : null;
-    primary = !all ? [n ? 'Keep reading' : 'Start reading', keepReading] : addTime || (m && !done) ? take : own ?? leave;
+    primary = !all ? [n ? 'Keep reading' : 'Start reading', keepReading] : addTime || (m && !done) ? take : leave;
     secondary = addTime ?? (!all ? null : m && !done ? leave : take);
     title.classList.toggle('is-long', heading.length > 18);
     for (const [node, text] of [[title, heading], [lead, under], [go1, primary[0]]] as const) {
@@ -992,7 +966,6 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     look(true, cards.find((card) => !marks.has(card.n))!.n);
   }
   function openAt(i: number) {
-    if (paged) { host.onEnter?.(i, cards[i].button); return; }
     if (!begun) { unlock(i); return; }
     clearTimeout(timers.wait);
     // Beside the cards a symbol brings up its card, in the test too. From the whole chart it is there to be read.
@@ -1003,8 +976,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   /** A tap lands on the nearest symbol, because neighbours can sit closer than a fingertip. */
   function nearest(event: MouseEvent): Card | null {
     let best: Card | null = null;
-    // On a page the whole wheel answers a tap: it opens what stands nearest.
-    let distance = paged ? Infinity : wide ? 40 : 34;
+    let distance = wide ? 40 : 34;
     for (const card of cards) {
       if (card.button.classList.contains('is-away')) continue;
       const box = card.button.getBoundingClientRect();
@@ -1021,7 +993,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       setMode(button.dataset.to as Mode);
     });
   }
-  press(go1, () => primary[1](), () => primary[1] === host.onClose || primary[1] === host.onOwn);
+  press(go1, () => primary[1](), () => primary[1] === host.onClose);
   go2.addEventListener('click', () => secondary?.[1]());
   press(whole, back);
   steps.forEach((button, i) => press(button, () => go((aim ?? index) + (i ? 1 : -1))));
@@ -1071,40 +1043,9 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   light();
   seat();
 
-  const paintings = () => { if (!gallery.firstChild) gallery.innerHTML = SIGNS.map((sign) => painting(sign.slug)).join(''); };
-
   return {
-    inPage() {
-      if (paged) return;
-      paged = true;
-      root.classList.add('is-in-page');
-      stopMove?.();
-      stopJump?.();
-      for (const timer of Object.values(timers)) clearTimeout(timer);
-      if (testing) deal(false);
-      view = 'whole';
-      near = 0;
-      root.dataset.view = view;
-      root.classList.remove('is-busy');
-      rounds.inert = true;
-      begin();
-      setMode('simple');
-      root.classList.remove('is-waving');
-      measure();
-      facts();
-      light();
-    },
-    enter(n) {
-      paged = false;
-      root.classList.remove('is-in-page');
-      paintings();
-      measure();
-      facts();
-      if (n !== undefined) look(true, n);
-      else if (read.size < total) keepReading();
-    },
     opened() {
-      paintings();
+      if (!gallery.firstChild) gallery.innerHTML = SIGNS.map((sign) => painting(sign.slug)).join('');
       measure();
       if (!begun) {
         root.classList.add('is-busy');

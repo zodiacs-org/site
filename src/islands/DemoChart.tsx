@@ -8,12 +8,6 @@
  * the rows and the wheel both update, and the call to action. The page
  * sets the section heading, and `.demo` uses display: contents so the
  * wheel and the guide sit in the page's own grid.
- *
- * With `plain` (the English home) the frame first shows her chart in plain
- * words, to play with before any form: the chart reader's own wheel
- * (src/lib/chart-words), put in by src/home/plain-chart.ts as the section
- * comes near. The wheel drawn here is one tap away, and all there is without
- * JavaScript.
  */
 import ActionArrow from '../components/ActionArrow';
 import Wheel from '../lib/wheel/Wheel';
@@ -23,8 +17,7 @@ import { localizePath, t, type CatalogLocale } from '../lib/i18n';
 import { aspectLabel, planetLabel } from '../lib/i18n/astrology';
 import { intlLocale } from '../lib/i18n/dates';
 import { DEMO_CHART_COPY } from '../lib/demo-chart-copy';
-import { findAspects, matchAspect } from '../lib/engine/aspects';
-import type { BodyPosition } from '../lib/engine/types';
+import { matchAspect } from '../lib/engine/aspects';
 import { houseOf, norm } from '../lib/engine/houses';
 import { natalAspectLine, planetInHouseLine } from '../lib/natal';
 import { collisionNudge } from '../lib/scene/layout';
@@ -128,21 +121,11 @@ function orbLabel(orb: number) {
   return `${d}°${String(Math.floor((orb - d) * 60)).padStart(2, '0')}′`;
 }
 
-/** Her chart as the reader takes it (home/plain-chart.ts): what a reading needs and no more. */
-const plainChart = () => JSON.stringify({
-  input: { timeKnown: true },
-  bodies: demo.bodies.filter((b) => !b.body.includes('Node')),
-  angles: demo.angles,
-  houses: demo.houses,
-  aspects: findAspects(demo.bodies as BodyPosition[]),
-  flags: [],
-});
-
 /**
  * English renders exactly as it always has. Another catalogue locale swaps
  * in DEMO_CHART_COPY and its own names, essences and links.
  */
-export default function DemoChart({ locale = 'en', plain = false }: { locale?: CatalogLocale; plain?: boolean }) {
+export default function DemoChart({ locale = 'en' }: { locale?: CatalogLocale }) {
   const l10n = locale === 'en' ? null : DEMO_CHART_COPY[locale];
   const lower = (value: string) => value.charAt(0).toLocaleLowerCase(intlLocale(locale)) + value.slice(1);
   const list = (items: string[]) => new Intl.ListFormat(intlLocale(locale), { type: 'conjunction' }).format(items);
@@ -292,8 +275,6 @@ export default function DemoChart({ locale = 'en', plain = false }: { locale?: C
       <div class="demo__wheel">
         {/* Outside the stage: the stage's overlays must cover the wheel alone. */}
         <span class="demo__sample-badge">{l10n ? l10n.badge : 'Sample chart · Frida Kahlo'}</span>
-        {plain && <div class="demo__plain-wheel" role="group" aria-label={`${demo.name}’s chart in plain words. Each symbol opens its card.`}
-          data-demo-plain={plainChart()} data-demo-name={demo.name} />}
         <div class="demo__wheel-stage">
           <Wheel
             bodies={bodies}
@@ -417,13 +398,6 @@ export default function DemoChart({ locale = 'en', plain = false }: { locale?: C
             ))}
           </div>
         </div>
-        {plain && <>
-          <div class="demo__views" role="group" aria-label="How to show the chart">
-            <button type="button" aria-pressed="true" data-demo-view="plain">Plain words</button>
-            <button type="button" aria-pressed="false" data-demo-view="wheel">Full wheel</button>
-          </div>
-          <p class="demo__preview-hint demo__plain-hint">Pick any symbol to read what it means.</p>
-        </>}
         <div class="demo__explore">
           <p class="demo__preview-hint">{l10n ? l10n.hint : 'Select a mark on the wheel, or choose any part of the chart here.'}</p>
           <label class="demo__selector">
