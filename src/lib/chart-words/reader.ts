@@ -144,7 +144,11 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   const { symbols, subject } = model;
   const total = symbols.length;
   const last = total - 1;
+  /** The cards of a famous person's chart ask about the reader, so only somebody else's own chart asks about "them". */
   const them = subject === 'other';
+  const mine = subject === 'self';
+  /** What a famous person's card is about, said before it is turned: "Everyone with Venus in Aquarius", never a trait beside a name. */
+  const everyone = ({ id, signName }: ReadSymbol, sign = signName) => (subject === 'famous' ? `Everyone with ${id === 'Sun' || id === 'Moon' ? 'the ' : ''}${id} in ${sign}` : null);
   const timed = model.places !== 'none';
   const ownCusps = model.places === 'placidus';
   const motion = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
@@ -399,9 +403,10 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     page.className = 'cw-round';
     page.inert = true;
     page.style.setProperty('--c', symbol.hue);
-    page.setAttribute('aria-label', `${symbol.label}: ${symbol.where ? `${symbol.where}, ` : ''}${symbol.how}. Card ${symbol.n + 1} of ${total}`);
+    page.setAttribute('aria-label', `${everyone(symbol) ?? `${symbol.label}: ${symbol.where ? `${symbol.where}, ` : ''}${symbol.how}`}. Card ${symbol.n + 1} of ${total}`);
     const sum = symbol.where ? `<i>${symbol.where}</i> + <b>${symbol.how}</b> = ?` : `<b>${symbol.how}</b> = ?`;
     const sumAdvanced = symbol.house ? `<i>${ordinal(symbol.house)} house</i> + <b>${symbol.signName}</b> = ?` : `<b>${symbol.signName}</b> = ?`;
+    const front = everyone(symbol, `<b>${symbol.signName}</b>`);
     const inHouse = symbol.house ? `, ${ordinal(symbol.house)} house` : '';
     const term = symbol.id === 'Rising'
       ? both(`<b>${symbol.signName}</b> rising`, `Rising ${symbol.degree} <b>${symbol.signName}</b>${inHouse}`)
@@ -412,7 +417,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     const yes = them ? 'That’s them' : 'That’s me';
     page.innerHTML = `<div class="cw-pane">
       <div class="cw-ask">
-        <button class="cw-tile cw-solo" type="button" data-chart-words-turn>${TURNING}<span>${both(sum, sumAdvanced)}</span><em><span class="cw-nw">${symbol.n ? 'Tap to see what it means' : 'Read down the line, then tap the card'}</span><span class="cw-wd">${symbol.n ? 'Turn it over to see what it means' : 'Follow the line, then turn the card over'}</span></em></button>
+        <button class="cw-tile cw-solo" type="button" data-chart-words-turn>${TURNING}<span>${front ? `${front} = ?` : both(sum, sumAdvanced)}</span><em><span class="cw-nw">${symbol.n ? 'Tap to see what it means' : 'Read down the line, then tap the card'}</span><span class="cw-wd">${symbol.n ? 'Turn it over to see what it means' : 'Follow the line, then turn the card over'}</span></em></button>
         <p>One is made up. <span class="cw-nw">Tap</span><span class="cw-wd">Pick</span> the real one.</p>
         <div class="cw-two">${pair.map(([kind, text]) => `<button class="cw-tile cw-${kind}${text.length > 88 ? ' is-long' : ''}" type="button"><span>${plain(text)}</span></button>`).join('')}</div>
       </div>
@@ -687,7 +692,8 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     if (said !== card.n) {
       said = card.n;
       const { symbol } = card;
-      live.textContent = mode === 'simple'
+      const about = everyone(symbol);
+      live.textContent = about ? `${about}.` : mode === 'simple'
         ? `${symbol.label}. ${symbol.where ? `${symbol.where}. ` : ''}${symbol.how}.`
         : `${symbol.id}. ${symbol.house ? `${ordinal(symbol.house)} house. ` : ''}${symbol.signName}.`;
     }
@@ -919,8 +925,8 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     const firstThree = symbols.filter((symbol) => ['Sun', 'Moon', 'Rising'].includes(symbol.id));
     const heading = inTest && done ? `${right} of ${total} right`
       : answered === total ? soundsLike(me, total, subject)
-      : all ? (them ? 'The whole chart' : 'Your whole chart')
-      : n ? (them ? 'The chart so far' : 'Your chart so far')
+      : all ? (mine ? 'Your whole chart' : 'The whole chart')
+      : n ? (mine ? 'Your chart so far' : 'The chart so far')
       : host.name ? `${host.name}’s chart` : them ? 'Their birth chart' : 'Your birth chart';
     const under = inTest && done
       ? (right < total * 0.7 ? `${tap} any symbol to read it again.`

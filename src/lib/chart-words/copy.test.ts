@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SIGNS } from '../signs';
 import {
   MANNERS, PLACES, READINGS, RISING, YOUNG_PLACES, YOUNG_VENUS,
-  cardLine, labelFor, placeWord, signature, soundsLike, voice, type SymbolId,
+  cardLine, everyoneLine, labelFor, placeWord, signature, soundsLike, voice, type PlacedSymbol, type SymbolId,
 } from './copy';
 
 const IDS = [...Object.keys(READINGS), 'Rising'] as SymbolId[];
@@ -62,6 +62,29 @@ describe('chart words: every card there can be', () => {
   });
 });
 
+describe('chart words: a famous person’s chart', () => {
+  const cards = (Object.keys(READINGS) as PlacedSymbol[]).flatMap((id) => SIGNS.map((_, sign) => ({ id, line: everyoneLine(id, sign), name: `${id} in sign ${sign}` })));
+
+  it('speaks of everyone with the symbol in that sign, and of nobody else', () => {
+    for (const { id, line, name } of cards) {
+      expect(line, name).toContain(`this ${id}`);
+      expect(plain(line), name).toMatch(/\bpeople\b/iu);
+      expect(plain(line), name).not.toMatch(/\b(?:you|your|yours|yourself|you’re|you’ve|he|she|him|his|her)\b/iu);
+    }
+    for (const { everyone } of Object.values(READINGS)) expect(everyone.label).not.toMatch(/\b(?:you|your|they|their)\b/iu);
+  });
+
+  it('is whole sentences that fit a card, with the sign’s words marked', () => {
+    for (const { line, name } of cards) {
+      expect(plain(line), name).toMatch(/^[A-Z].*\.$/u);
+      expect(plain(line), name).not.toMatch(/undefined|[{}]|\s{2}|\s[,.]|\.[A-Za-z]|[\u2013\u2014'"]/u);
+      expect(plain(line).length, name).toBeLessThanOrEqual(120);
+      expect(line.match(/_/gu), name).toHaveLength(2);
+      expect(line, name).not.toContain('*');
+    }
+  });
+});
+
 describe('chart words: under 18', () => {
   const ROMANCE = /love|attract|romant|relationship|partner|couple|fall for|kiss|marr/iu;
 
@@ -108,5 +131,6 @@ describe('chart words: the lines around the cards', () => {
     expect(soundsLike(1, 11, 'self')).toBe('1 of 11 sounds like you');
     expect(soundsLike(11, 11, 'other')).toBe('All 11 sound like them');
     expect(soundsLike(0, 11, 'self')).toBe('None sound like you');
+    expect(soundsLike(7, 10, 'famous')).toBe('7 of 10 sound like you');
   });
 });

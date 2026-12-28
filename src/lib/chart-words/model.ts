@@ -16,12 +16,13 @@ import { moonCandidates, moonDegreeUnsettled } from '../moon-certainty';
 import { normalizeLongitude, settledSignIndex, signIndexOf } from '../profile/settled-signs';
 import { SIGNS, formatLongitude } from '../signs';
 import {
-  MANNERS, cardLine, labelFor, placeWord, signature, voice, type PlacedSymbol, type SymbolId,
+  MANNERS, READINGS, cardLine, everyoneLine, labelFor, placeWord, signature, voice, type PlacedSymbol, type SymbolId,
 } from './copy';
 
 /** How the wheel divides into places: by sign, by its own cusps, or not at all. */
 export type Places = 'whole' | 'placidus' | 'none';
-export type Subject = 'self' | 'other';
+/** Whose chart it is: the reader's, somebody else's, or a famous person's, whose cards speak of everyone with that sign (copy.ts). */
+export type Subject = 'self' | 'other' | 'famous';
 
 export interface ReadSymbol {
   id: SymbolId;
@@ -123,29 +124,34 @@ export function readingOrder<T extends { id: SymbolId; sign: number; lon: number
 }
 
 /** Another sign and another place for the same symbol, the same ones every time a chart is opened. */
-function decoyFor(symbol: Placed, n: number, young: boolean): string {
+function decoyFor(symbol: Placed, n: number): Pick<Placed, 'id' | 'sign' | 'house'> {
   const sign = mod(symbol.sign + [6, 4, 7, 5, 8][n % 5], 12);
   const house = symbol.house === null ? null : mod(symbol.house - 1 + [5, 8, 3, 7, 4][(n + 2) % 5], 12) + 1;
-  return cardLine(symbol.id, sign, house, young);
+  return { id: symbol.id, sign, house };
 }
 
 export function chartWordsModel(
   chart: Chart,
   { subject = 'self', young = false }: { subject?: Subject; young?: boolean } = {},
 ): ChartWordsModel {
+  const famous = subject === 'famous';
+  if (famous && (young || chart.angles)) throw new Error('A famous person’s chart is an adult’s, by birth date alone');
+  const person = subject === 'self' ? 'self' : 'other';
+  const words = ({ id, sign, house }: Pick<Placed, 'id' | 'sign' | 'house'>) => (
+    famous ? everyoneLine(id as PlacedSymbol, sign) : voice(cardLine(id, sign, house, young), person));
   const places: Places = chart.angles && chart.houses ? chart.houses.system : 'none';
   const cusps = places === 'none' ? [] : chart.houses!.cusps.map(normalizeLongitude);
   const { symbols: found, missing } = placed(chart, cusps);
   const symbols = readingOrder(found).map((symbol, n): ReadSymbol => ({
     ...symbol,
     n,
-    label: voice(labelFor(symbol.id, young), subject),
+    label: famous ? READINGS[symbol.id as PlacedSymbol].everyone.label : voice(labelFor(symbol.id, young), person),
     signName: SIGNS[symbol.sign].name,
     hue: SIGNS[symbol.sign].hue,
-    where: symbol.house === null ? null : voice(placeWord(symbol.house, young), subject),
+    where: symbol.house === null ? null : voice(placeWord(symbol.house, young), person),
     how: MANNERS[symbol.sign],
-    line: voice(cardLine(symbol.id, symbol.sign, symbol.house, young), subject),
-    decoy: voice(decoyFor(symbol, n, young), subject),
+    line: words(symbol),
+    decoy: words(decoyFor(symbol, n)),
   }));
   const at = new Map(symbols.map((symbol) => [symbol.id as string, symbol]));
   const [sun, moon, rising] = (['Sun', 'Moon', 'Rising'] as const).map((id) => at.get(id));
@@ -157,7 +163,7 @@ export function chartWordsModel(
     symbols,
     placeWords: cusps.map((start, index) => {
       const span = mod(cusps[(index + 1) % 12] - start, 360);
-      return { house: index + 1, word: voice(placeWord(index + 1, young), subject), mid: mod(start + span / 2, 360), span };
+      return { house: index + 1, word: voice(placeWord(index + 1, young), person), mid: mod(start + span / 2, 360), span };
     }),
     cusps,
     aspects: readableAspects(chart).flatMap((aspect) => {

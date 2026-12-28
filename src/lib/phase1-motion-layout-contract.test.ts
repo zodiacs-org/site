@@ -324,16 +324,18 @@ describe('Phase 1 layout and motion contract', () => {
   });
 
   it('keeps dense demo marks collision-aware while preserving large jump controls', async () => {
-    const [demo, home] = await Promise.all([
+    const [demo, localized, home] = await Promise.all([
       source('islands/DemoChart.tsx'),
+      source('components/localized/localized-home.css'),
       source('pages/index.astro'),
     ]);
     expect(demo).toContain('const interactivePoints = [...rawPlanetTargets, ...rawHouseTargets, ...rawAspectTargets]');
     expect(demo).toContain('return Math.min(maximum, nearest * 0.82);');
     expect(demo.match(/style=\{position\(target\.point, undefined, target\.hit\)\}/gu)).toHaveLength(2);
-    expect(home).toContain('width: min(38px, calc(var(--hit) * 1%));');
-    expect(home).toContain('width: min(34px, calc(var(--hit) * 1%));');
-    expect(home).toContain('width: min(31px, calc(var(--hit) * 1%));');
+    expect(localized).toContain('width: min(38px, calc(var(--hit) * 1%));');
+    expect(localized).toContain('width: min(34px, calc(var(--hit) * 1%));');
+    expect(localized).toContain('width: min(31px, calc(var(--hit) * 1%));');
+    expect(localized).toMatch(/\.demo__jump\s*\{[^}]*min-height:\s*66px;/u);
     expect(home).toMatch(/\.demo__jump\)\s*\{[^}]*min-height:\s*66px;/u);
   });
 
