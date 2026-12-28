@@ -61,6 +61,9 @@ const SAVED_PROFILE = { [PROFILE_KEY]: '{"version":1,"charts":[]}', [LAST_SIGN_G
 
 const CASES: Array<[string, Record<string, string>, string | null]> = [
   ['nothing remembered', {}, null],
+  ['a site sign on its own', { 'zodiacs.my-sign.v1': 'leo' }, 'leo'],
+  ['a site sign before an earlier Today choice', { 'zodiacs.my-sign.v1': 'leo', [TODAY_SUN_SIGN_STORAGE_KEY]: 'virgo' }, 'leo'],
+  ['an invalid site sign falls back to Today', { 'zodiacs.my-sign.v1': 'LEO', [TODAY_SUN_SIGN_STORAGE_KEY]: 'virgo' }, 'virgo'],
   ['a guide read, no sign chosen', { [LAST_SIGN_GUIDE_STORAGE_KEY]: 'virgo' }, 'virgo'],
   ['a chosen sign outranks the guide', { [TODAY_SUN_SIGN_STORAGE_KEY]: 'leo', [LAST_SIGN_GUIDE_STORAGE_KEY]: 'virgo' }, 'leo'],
   ['a saved profile silences the guide', SAVED_PROFILE, null],
@@ -222,9 +225,11 @@ describe('sign guide hand-off', () => {
       'src/islands/today/SunSignFallback.tsx': 'Today\'s picker writes the Today key and reads both',
       'src/lib/account-v2/profile-access-page.ts': 'the profile access loader treats the Today key as a profile marker',
       'src/lib/account-v2/profile-boundary.ts': 'account deletion with browser removal removes both',
+      'src/lib/my-sign.ts': 'reading controls fall back to a permitted Today sign and Forget removes only a matching choice',
       'src/lib/profile/store.ts': 'the profile reads and writes its Sun sign (the Today key)',
       'src/lib/profile/sun-sign-reader.mjs': 'defines the Today key and its reader',
       'src/pages/horoscopes/index.astro': 'the Signs tab opens its dial on the sign and marks its link; with any sign it loads all twelve paintings',
+      'src/pages/index.astro': 'the existing sign link and grid use Today when permitted and no explicit sign is present',
       'src/pages/today/index.astro': 'the head script reads both, loads the sign\'s card picture on phones, and takes ?sun= from a shared card\'s page as the picked sign, then out of the address',
     };
     const NAMES = /today-sun-sign:v1|last-sign-guide:v1|TODAY_SUN_SIGN_STORAGE_KEY|LAST_SIGN_GUIDE_STORAGE_KEY|PROFILE_SUN_SIGN_KEY|loadProfileSunSign|setProfileSunSign|readProfileSunSign|readOpeningSign|sun-sign-reader/u;

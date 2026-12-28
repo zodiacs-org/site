@@ -18,6 +18,7 @@ import { wheelExplainCopy } from '../../lib/wheel-explain/copy';
 import { staticWheelSpots } from '../../lib/wheel-explain/hotspots';
 import { hasDailyChartEmailProvider } from '../../lib/email/daily-config';
 import { ART, artSrc, artSrcset } from '../../lib/art';
+import { t } from '../../lib/i18n';
 import {
   SAMPLE_ASPECTS,
   SAMPLE_BIRTH,
@@ -321,6 +322,15 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
   .bc-main .field__label { min-height: 0; margin-bottom: 0; color: var(--ink-1); font-size: 0.875rem; }
   .bc-main .field__input { height: 52px; border-radius: 14px; background: rgba(6, 7, 9, 0.55); }
   .bc-main .field__help { font-size: 12.5px; line-height: 1.45; }
+  /* Reserve the pick hint's line if someone types before hydration.
+     Once the hint arrives, the input is no longer the only child. */
+  .bc-main .place:has(> #place:only-child:not(:placeholder-shown))::after {
+    content: "";
+    display: block;
+    margin-top: 8px;
+    height: 1lh;
+    font-size: 12.5px;
+  }
   .bc-main .calc__submit {
     width: 100%;
     min-height: 56px;
@@ -329,6 +339,7 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
     font-size: 1.06rem;
   }
   .bc-main .calc__submit .orb { width: 38px; height: 38px; }
+  .bc-main .calc__submit > [role="status"] { display: grid; align-content: center; }
   .bc-main .calc__privacy {
     display: flex;
     align-items: center;
@@ -648,6 +659,83 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
         <ChartCalculator mode="full" toggleBelowTime client:painted>
           <div slot="levels" class="bc-level-slot"><LevelSwitch idPrefix="bc-level" /></div>
         </ChartCalculator>
+        <script is:inline define:vars={{ timeHelp: t('en', 'chartTimeHelp') }}>
+          // A native submit while the calculator downloads replaces the
+          // document. Keep the original fields. The reader still picks a city
+          // and submits after the calculator is ready.
+          (() => {
+            const form = document.currentScript.parentElement.querySelector('form.calc__form');
+            const island = form?.closest('astro-island[ssr]');
+            if (!island) return;
+            // Keep the native control and its explanation in step even
+            // when the reader checks the switch before hydration.
+            const toggle = form.querySelector('.field__time-switch');
+            const time = form.querySelector('#birth-time');
+            const help = document.createElement('p');
+            help.className = 'field__help';
+            help.id = 'birth-time-help';
+            help.textContent = timeHelp;
+            function setTimeState() {
+              time.disabled = toggle.checked;
+              time.required = !toggle.checked;
+              time.parentElement.toggleAttribute('data-time-help', toggle.checked);
+              if (toggle.checked) {
+                time.setAttribute('aria-describedby', help.id);
+                time.parentElement.append(help);
+              } else {
+                time.removeAttribute('aria-describedby');
+                help.remove();
+              }
+            }
+            if (toggle.checked) setTimeState();
+            toggle.addEventListener('change', setTimeState);
+            const label = form.querySelector('.calc__submit > span');
+            const button = label.parentElement;
+            const original = label.textContent;
+            let slow;
+            let failed = false;
+            function showStatus(message) {
+              if (!label.style.minHeight) label.style.minHeight = label.getBoundingClientRect().height + 'px';
+              button.setAttribute('aria-label', message);
+              label.setAttribute('role', 'status');
+              label.textContent = message;
+            }
+            function unavailable(event) {
+              if (event.target !== island) return;
+              clearTimeout(slow);
+              failed = true;
+              showStatus(typeof island.start === 'function' ? 'Retry loading chart' : 'Chart unavailable');
+            }
+            function waitForChart(event) {
+              if (!island.hasAttribute('ssr')) return;
+              event.preventDefault();
+              const place = form.querySelector('#place');
+              if (place?.value) place.focus();
+              if (failed) {
+                // Retry only the failed island, never reload the draft or
+                // replay a submit. Astro retries the import with a new URL.
+                if (typeof island.start !== 'function') return;
+                failed = false;
+                void island.start();
+              } else if (slow) return;
+              showStatus('Loading chart…');
+              slow = setTimeout(() => showStatus('Still loading…'), 6500);
+            }
+            form.addEventListener('submit', waitForChart);
+            island.addEventListener('astro:hydration-error', unavailable);
+            island.addEventListener('astro:hydrate', () => {
+              toggle.removeEventListener('change', setTimeState);
+              form.removeEventListener('submit', waitForChart);
+              island.removeEventListener('astro:hydration-error', unavailable);
+              if (!slow && !failed) return;
+              clearTimeout(slow);
+              label.style.removeProperty('min-height');
+              button.removeAttribute('aria-label');
+              label.textContent = original;
+              label.removeAttribute('role');
+            }, { once: true });
+          })();
+        </script>
         <nav class="level-data" data-depth="advanced" aria-label="Data for chart readers">
           <span class="level-data__cap">For chart readers</span>
           <a href="/methodology/">How we calculate</a>

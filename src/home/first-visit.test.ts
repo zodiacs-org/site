@@ -23,11 +23,14 @@ function run({
 } = {}) {
   const present = new Set(attributes);
   const reads: string[] = [];
+  const window = new EventTarget();
   runInNewContext(FIRST_VISIT_SCRIPT, {
+    window,
     document: {
       documentElement: {
         hasAttribute: (name: string) => present.has(name),
         setAttribute: (name: string) => { present.add(name); },
+        removeAttribute: (name: string) => { present.delete(name); },
       },
     },
     localStorage: {
@@ -42,7 +45,11 @@ function run({
     // Key names only: reading, writing or removing a value has no method here.
     sessionStorage: { length: session.length, key: (index: number) => session[index] ?? null },
   });
-  return { known: present.has(HOME_KNOWN_ATTRIBUTE), reads };
+  const restore = () => {
+    window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+    return present.has(HOME_KNOWN_ATTRIBUTE);
+  };
+  return { known: present.has(HOME_KNOWN_ATTRIBUTE), reads, restore };
 }
 
 describe('first visit gives before it asks (ZOD-470)', () => {
@@ -85,6 +92,16 @@ describe('first visit gives before it asks (ZOD-470)', () => {
 
   it('shows the first visit when storage is refused', () => {
     expect(run({ refuseStorage: true }).known).toBe(false);
+  });
+
+  it('checks again on a cached return after Make or Forget', () => {
+    const storage: Record<string, string> = {};
+    const home = run({ storage });
+    expect(home.known).toBe(false);
+    storage[MY_SIGN_KEY] = 'leo';
+    expect(home.restore()).toBe(true);
+    delete storage[MY_SIGN_KEY];
+    expect(home.restore()).toBe(false);
   });
 
   it('reads nothing once the greeting has already said the visitor is known', () => {

@@ -256,11 +256,41 @@ describe('homepage first-paint assets', () => {
     };
     const tile = { getAttribute: () => '/horoscopes/leo/', classList: new Set(), querySelector: () => null };
     runInNewContext(script, {
+      window: new EventTarget(),
       localStorage: { getItem: () => 'leo' },
       document: { querySelectorAll: () => [tile], querySelector: () => hero },
     });
     expect(href).toBe(expected);
     expect(tile.classList.has('is-mine')).toBe(true);
+  });
+
+  it('marks a permitted Today choice and restores the original date and link after Forget', async () => {
+    const page = await readFile(resolve(repositoryRoot, 'src/pages/index.astro'), 'utf8');
+    const script = [...page.matchAll(/<script is:inline>([\s\S]*?)<\/script>/gu)]
+      .find(([, body]) => body.includes("localStorage.getItem('zodiacs.my-sign.v1')"))[1];
+    const window = new EventTarget();
+    let allowed = false, choice = 'leo', href = '/horoscopes/';
+    window.zodiacsProfileAccess = { canRead: () => allowed };
+    const reads = [];
+    const note = { textContent: 'Jul 23 to Aug 22' };
+    const classes = new Set();
+    const tile = {
+      getAttribute: () => '/horoscopes/leo/', querySelector: () => note,
+      classList: { add: name => classes.add(name), remove: name => classes.delete(name) },
+    };
+    const hero = { getAttribute: () => href, setAttribute: (_, value) => { href = value; } };
+    runInNewContext(script, {
+      window,
+      localStorage: { getItem(key) { reads.push(key); return key === 'zodiacs:today-sun-sign:v1' ? choice : 'invalid'; } },
+      document: { documentElement: { hasAttribute: () => true }, querySelectorAll: () => [tile], querySelector: () => hero },
+    });
+    expect(reads).toEqual(['zodiacs.my-sign.v1']);
+    allowed = true;
+    window.dispatchEvent(new Event('zodiacs:profile-access'));
+    expect([href, note.textContent, classes.has('is-mine')]).toEqual(['/horoscopes/leo/', 'Your sign', true]);
+    choice = null;
+    window.dispatchEvent(new Event('storage'));
+    expect([href, note.textContent, classes.has('is-mine')]).toEqual(['/horoscopes/', 'Jul 23 to Aug 22', false]);
   });
 
   it('keeps the deterministic sky receipt server-rendered without a hydration directive', async () => {

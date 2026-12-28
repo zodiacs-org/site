@@ -1,3 +1,6 @@
+import { profileAccessAllowed } from './account-v2/profile-access-reader';
+import { PROFILE_SUN_SIGN_KEY, readProfileSunSign } from './profile/sun-sign-reader.mjs';
+
 /**
  * "Remember my sign": the visitor's Sun sign, kept only on this device. It is
  * a single sign slug, never a birth date, time or place, so it can be used
@@ -26,6 +29,26 @@ export function readMySign(): SignSlug | null {
   } catch {
     return null;
   }
+}
+
+/** Reading surfaces may fall back to Today. Guide still sees only an
+ * explicit device sign. Do not copy a profile preference into that key. */
+export function readSiteSign(): SignSlug | null {
+  const sign = readMySign() ?? readProfileSunSign(profileAccessAllowed, isSignSlug);
+  return isSignSlug(sign) ? sign : null;
+}
+
+/** Forget the sign on the button, leaving any different choice alone. */
+export function forgetSiteSign(sign: SignSlug): boolean {
+  if (readSiteSign() !== sign) return false;
+  try {
+    if (profileAccessAllowed() && localStorage.getItem(PROFILE_SUN_SIGN_KEY) === sign) {
+      localStorage.removeItem(PROFILE_SUN_SIGN_KEY);
+    }
+  } catch {
+    return false;
+  }
+  return rememberMySign(null);
 }
 
 export function rememberMySign(sign: SignSlug | null): boolean {

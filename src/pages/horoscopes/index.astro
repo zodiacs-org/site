@@ -77,8 +77,10 @@ const jsonLd = [
   <script slot="head" is:inline>
     (function () {
       try {
-        var sign = localStorage.getItem('zodiacs:today-sun-sign:v1');
-        if (/^(aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)$/.test(sign || '')) {
+        var valid = /^(aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)$/;
+        var sign = localStorage.getItem('zodiacs.my-sign.v1');
+        if (!valid.test(sign || '')) sign = localStorage.getItem('zodiacs:today-sun-sign:v1');
+        if (valid.test(sign || '')) {
           document.documentElement.setAttribute('data-your-sign', sign);
         }
         // With no sign remembered, a chart kept on this device may name one.

@@ -5,6 +5,8 @@ import { signDateRange } from '../../lib/sign-display';
 import { editionDateLabel } from '../../lib/edition-freshness';
 import { profileAccessAllowed } from '../../lib/account-v2/profile-access-reader';
 
+// The same two keys as the head script. Keep the profile reader out of this first view.
+const MY_SIGN_KEY = 'zodiacs.my-sign.v1';
 export const TODAY_SUN_SIGN_STORAGE_KEY = 'zodiacs:today-sun-sign:v1';
 
 type NextAction = 'choose-sun-sign' | 'open-horoscope' | 'open-transits' | 'get-birth-chart';
@@ -79,8 +81,8 @@ const PROFILE_STORAGE_KEY = 'zodiacs.profile.v1';
 
 const isSign = (value: string | null): value is string => SIGNS.some((sign) => sign.slug === value);
 
-/** The sign Today opens on: the one chosen here, else, for a visitor with no
- *  saved chart, the sign whose guide they read last. The saved charts are
+/** Today opens on the explicit device sign, then a choice here. A visitor
+ *  with neither and no saved chart gets the last guide. Saved charts are
  *  looked for only when the profile access guard allows it; until it does,
  *  the hint stands. The page's head script applies the same rule before
  *  first paint. */
@@ -88,6 +90,8 @@ export function readOpeningSign(
   storage: Pick<Storage, 'getItem'>,
   profileReadable: boolean = profileAccessAllowed(),
 ): string | null {
+  const mine = storage.getItem(MY_SIGN_KEY);
+  if (isSign(mine)) return mine;
   const saved = storage.getItem(TODAY_SUN_SIGN_STORAGE_KEY);
   if (isSign(saved)) return saved;
   if (profileReadable && storage.getItem(PROFILE_STORAGE_KEY)) return null;
@@ -107,6 +111,12 @@ function readSavedSign(): string | null {
 function saveSign(slug: string): void {
   try {
     window.localStorage.setItem(TODAY_SUN_SIGN_STORAGE_KEY, slug);
+    // A deliberate new pick can change an existing device preference.
+    // Today alone never opts someone into a second storage lifetime.
+    if (isSign(window.localStorage.getItem(MY_SIGN_KEY))) {
+      window.localStorage.setItem(MY_SIGN_KEY, slug);
+      window.dispatchEvent(new CustomEvent('zodiacs:my-sign', { detail: slug }));
+    }
   } catch {
     // The reading still works when local storage is unavailable.
   }
@@ -126,8 +136,24 @@ export default function SunSignFallback({
   const [hasInteracted, setHasInteracted] = useState(false);
 
   useEffect(() => {
-    const saved = readSavedSign();
-    setSelected(saved);
+    // The page may have opened on a shared ?sun= link. Keep that first
+    // reading without letting a URL replace an explicit device preference.
+    const sync = () => {
+      const opening = document.documentElement.getAttribute('data-today-sun-sign');
+      setHasInteracted(false);
+      setSelected(isSign(opening) ? opening : readSavedSign());
+    };
+    const restore = (event: PageTransitionEvent) => { if (event.persisted) sync(); };
+    const change = (event: StorageEvent) => {
+      if (!event.key || event.key === MY_SIGN_KEY || event.key === TODAY_SUN_SIGN_STORAGE_KEY) sync();
+    };
+    sync();
+    window.addEventListener('pageshow', restore);
+    window.addEventListener('storage', change);
+    return () => {
+      window.removeEventListener('pageshow', restore);
+      window.removeEventListener('storage', change);
+    };
   }, []);
 
   // On a narrow screen the picker is a dial; a remembered sign rests in the

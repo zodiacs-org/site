@@ -19,8 +19,8 @@
  * read in a guide is only a hint and never counts as chosen, so it does not
  * count here either.
  *
- * The script runs in the head, before the hero paints, and only ever adds
- * `data-home-known`. Nothing changes the hero after that, so nothing moves.
+ * The script sets `data-home-known` before the hero paints and checks it
+ * again when the browser restores Home after a sign was chosen or forgotten.
  * It stores nothing. It reads whether those keys hold a sign, and only the
  * name of the key a chart travels under, never the chart. Without
  * it (no script, or storage refused), the page shows the first visit.
@@ -42,16 +42,21 @@ const SIGN_PATTERN = '^(aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagit
 
 export const FIRST_VISIT_SCRIPT = `(function () {
   var root = document.documentElement;
-  try {
-    var known = root.hasAttribute('data-home-returning') || root.hasAttribute('data-home-access-pending');
-    var sign = /${SIGN_PATTERN}/;
-    var keys = ${JSON.stringify(CHOSEN_SIGN_KEYS)};
-    for (var index = 0; !known && index < keys.length; index++) {
-      known = sign.test(localStorage.getItem(keys[index]) || '');
-    }
-    for (var entry = 0; !known && entry < sessionStorage.length; entry++) {
-      known = (sessionStorage.key(entry) || '').indexOf('${VISIT_CHART_KEY_PREFIX}') === 0;
-    }
-    if (known) root.setAttribute('${HOME_KNOWN_ATTRIBUTE}', '');
-  } catch (error) {}
+  function sync() {
+    try {
+      var known = root.hasAttribute('data-home-returning') || root.hasAttribute('data-home-access-pending');
+      var sign = /${SIGN_PATTERN}/;
+      var keys = ${JSON.stringify(CHOSEN_SIGN_KEYS)};
+      for (var index = 0; !known && index < keys.length; index++) {
+        known = sign.test(localStorage.getItem(keys[index]) || '');
+      }
+      for (var entry = 0; !known && entry < sessionStorage.length; entry++) {
+        known = (sessionStorage.key(entry) || '').indexOf('${VISIT_CHART_KEY_PREFIX}') === 0;
+      }
+      if (known) root.setAttribute('${HOME_KNOWN_ATTRIBUTE}', '');
+      else root.removeAttribute('${HOME_KNOWN_ATTRIBUTE}');
+    } catch (error) {}
+  }
+  sync();
+  window.addEventListener('pageshow', function (event) { if (event.persisted) sync(); });
 })();`;

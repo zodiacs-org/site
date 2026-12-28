@@ -6,7 +6,7 @@ import { t } from '../lib/i18n';
 import { createModuleLoader, keepEarlyEntry } from '../lib/module-load';
 import type { CalendarChoice } from '../lib/time/birth-calendar';
 import { CALENDAR_CHOICE_BEFORE } from '../lib/time/calendar-choice';
-import PlaceSearch from './PlaceSearch';
+import PlaceSearch, { type PlaceRecovery } from './PlaceSearch';
 
 export type { CalendarChoice };
 
@@ -114,6 +114,7 @@ interface BirthFieldsProps {
   dateError?: string;
   timeError?: string;
   placeError?: string;
+  recoverPlace?: PlaceRecovery;
 }
 
 /** Shared, controlled birth date/time/place fields used by calculator islands. */
@@ -142,6 +143,7 @@ export function BirthFields({
   dateError,
   timeError,
   placeError,
+  recoverPlace,
 }: BirthFieldsProps) {
   const unknownTimeToggle = showUnknownTime && (
     <label class="field__toggle">
@@ -187,6 +189,8 @@ export function BirthFields({
         onSelect={onCityChange}
         locale={locale}
         validationError={placeError}
+        resumeOnReturn={recoverPlace}
+        distinctLabels={!!recoverPlace}
         selectionHint={t(locale, 'placePickHint')}
         required
       />

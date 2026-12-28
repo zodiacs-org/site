@@ -195,6 +195,7 @@ describe('ChartCalculator result ownership', () => {
     const place = { name: 'Visit place', admin1: '', country: '', lat: 0, lon: 0, tz: 'UTC' };
     h.context.visit = { chart: { birth: { date: '1988-02-03', time: '09:15', timeKnown: true, place }, summary: { houseSystem: 'whole' } } };
     h.context.resumes = true;
+    h.context.placeHeld = true;
     h.context.visitLoad = pending.promise;
     h.context.formRef = { current: { querySelectorAll: () => [{ value: change === 'typed early' ? '1990-06-15' : '', defaultValue: '' }] } };
     h.context.window.addEventListener = () => {};
@@ -206,6 +207,7 @@ describe('ChartCalculator result ownership', () => {
     if (change === 'left') close();
     pending.resolve(undefined);
     await flush(); await flush();
+    if (change === 'edited' || change === 'typed early') expect(h.context.placeHeld).toBe(false);
     if (change === 'opened') {
       expect(h.context.date).toBe('1988-02-03');
       expect(h.context.city?.name).toBe('Visit place');
@@ -355,6 +357,17 @@ describe('ChartCalculator result ownership', () => {
     expect(focused).toBe(0); expect(h.context.chartActionDockModule).toBe(module);
   });
 
+  it.each([true, false])('drops a pending Chart tab on revocation without disturbing other tool arrivals: %s', (resumes) => {
+    const h = harness();
+    h.context.placeHeld = true;
+    h.context.resumes = resumes;
+    h.context.allowed = false;
+    h.context.profileAccessGeneration.current++;
+    h.context.revoke();
+    expect(h.context.placeHeld).toBe(!resumes);
+    expect(h.context.chart).toBeNull();
+  });
+
   it('does not focus or erase a replacement save target after mine-only revocation', async () => {
     const h = harness(); await h.context.runChart(input(), false); await flush();
     let focused = 0; h.context.saveFocusFallback = () => ({ focus: () => { focused++; } });
@@ -412,6 +425,25 @@ describe('ChartCalculator result ownership', () => {
     expect(loads).toBe(0); expect(tracked).toBe(0);
     expect(h.calls).not.toContain('legacy-natal'); expect(h.calls).not.toContain('portable-natal');
     expect(h.calls).not.toContain('computed-event');
+  });
+
+  it.each(['saved', 'visit', 'moved on', 'shared'])('leaves the next Tab at a reopened chart only when the reader is waiting: %s', async (arrival) => {
+    const h = harness();
+    const focused = vi.fn();
+    const scrolled = vi.fn();
+    const { document } = h.context;
+    document.activeElement = document.body;
+    h.context.resultHeadingRef = { current: { focus: focused } };
+    h.context.resultRef.current = { scrollIntoView: scrolled };
+    const fromSavedChart = arrival === 'saved' || arrival === 'moved on';
+    await h.context.runChart({ ...input(), fromSavedChart }, false, 'fresh', null, arrival === 'visit');
+    await flush();
+    if (arrival === 'moved on') document.activeElement = {};
+    for (const frame of h.frames) frame();
+    if (arrival === 'saved' || arrival === 'visit') expect(focused).toHaveBeenCalledWith({ preventScroll: true });
+    else expect(focused).not.toHaveBeenCalled();
+    expect(scrolled).toHaveBeenCalledTimes(arrival === 'moved on' ? 0 : 1);
+    expect(h.context.visit).toBeFalsy();
   });
 
   it('does not refill share state or scroll after a synchronous result event edits the form', async () => {
@@ -956,6 +988,36 @@ describe('ChartCalculator result ownership', () => {
       const spent = follow(`#h=${'0'.repeat(32)}`);
       await settle(); expect(spent.story()).toEqual(['place given up']);
     }));
+
+    it.each([false, true])('releases the Chart tab silently when no chart comes, resume: %s', async (resumes) => {
+      const tab = follow('', { kept: null, prepare: ({ context }) => {
+        context.resumes = resumes;
+        context.placeHeld = true;
+      } });
+      await settle();
+      expect(tab.story()).toEqual(['place given up']);
+      expect(tab.context.placeHeld).toBe(false);
+    });
+
+    it('does not ask for access to fill a plain Chart tab, or hide the form indefinitely', async () => {
+      let release: (() => void) | undefined;
+      const tab = follow('', { prepare: ({ context }) => {
+        context.allowed = false;
+        context.resumes = true;
+        context.placeHeld = true;
+        context.window.setTimeout = (callback: () => void, ms: number) => {
+          expect(ms).toBe(CHART_CHECK_WAIT_MS);
+          release = callback;
+        };
+      } });
+      await settle();
+      expect(tab.story()).toEqual([]);
+      expect(tab.calls).not.toContain('looked');
+      expect(tab.context.waits).toBeUndefined();
+      expect(release).toBeDefined();
+      release!();
+      expect(tab.story()).toEqual(['place given up']);
+    });
   });
 
   it('does not apply a profile-origin session handoff until profile access is granted', async () => {

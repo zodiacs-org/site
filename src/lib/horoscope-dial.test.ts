@@ -105,10 +105,11 @@ describe('what the dial asks for and keeps', () => {
     expect(component + chartSign).not.toMatch(/setItem|removeItem|\.clear\(|fetch\(|sendBeacon|track\(|plausible/u);
   });
 
-  it('reads nothing else this device keeps than the names of its keys and the sign remembered on Today', () => {
+  it('reads only key names and the two existing sign preferences', () => {
     const reads = [
       "Object.keys(localStorage).includes('zodiacs.profile.v1')",
       "Object.keys(sessionStorage).some((key) => key.startsWith('zodiacs.visit-chart.v1.'))",
+      "localStorage.getItem('zodiacs.my-sign.v1')",
       "localStorage.getItem('zodiacs:today-sun-sign:v1')",
     ];
     for (const read of reads) expect(component).toContain(read);

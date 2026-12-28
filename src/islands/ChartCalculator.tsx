@@ -15,6 +15,7 @@ import { settledSignIndex } from '../lib/profile/settled-signs';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { BirthFields, birthDateForChart, calendarInPlay, loadBirthCalendar, type CalendarChoice } from './BirthFields';
 import AstroTerm from './AstroTerm';
+import { revealBirthplaces } from './reveal-birthplaces';
 import PlanetGlyph from '../components/PlanetGlyph';
 import { moonAspectsUnsettled, moonCandidates, moonDegreeUnsettled, moonIsUncertain, moonLabel, moonNoticeKey } from '../lib/moon-certainty';
 import type { Engine2NoticeItem } from '../lib/chart-notices';
@@ -676,7 +677,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     // so a later sign-in cannot open the previous visitor's details.
     profileHandoffIdRef.current += 1;
     // A chart on its way from the saved charts will not come now. An unsaved one from another tool still does.
-    if (chartIsOpening() && savedArrivalRef.current) sayNoChart();
+    if (chartIsOpening()) {
+      if (savedArrivalRef.current) sayNoChart();
+      else if (resumeChart()) endChartOpening();
+    }
     savePromptGenerationRef.current += 1;
     setMatchedName(null);
     setSaved('idle');
@@ -1531,7 +1535,9 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       let close = () => {};
       let live = true;
       void visitLoaded.then(() => {
-        if (live && untouched === profileHandoffIdRef.current && !typedEarly && resumeChart()) close = openProfileChart(null);
+        if (!live) return;
+        if (untouched === profileHandoffIdRef.current && !typedEarly && resumeChart()) close = openProfileChart(null);
+        else if (chartIsOpening()) endChartOpening();
       });
       return () => { live = false; close(); };
     }
@@ -1565,7 +1571,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           window.removeEventListener('zodiacs:profile-access', onProfileAccess);
           if (!input) {
             // The Chart tab asks for no chart in particular, so there is nothing to explain.
-            if (selectedId === null) return;
+            if (selectedId === null) {
+              if (chartIsOpening()) endChartOpening();
+              return;
+            }
             const kept = loadProfileChart(selectedId);
             if (!kept) return sayNoChart();
             // Saved without a birthplace, so it cannot be drawn yet. Its date and time are filled in,
@@ -1623,6 +1632,13 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       window.addEventListener('zodiacs:profile-access', onProfileAccess);
       resolveCurrentProfileChart();
       if (!resumeSelf) sayWhenLocked(handoffIsCurrent);
+      else if (chartIsOpening() && !profileAccessAllowed()) {
+        // This tab didn't ask for a particular chart. Keep the normal
+        // access listener, without requesting access or showing an error.
+        window.setTimeout(() => {
+          if (handoffIsCurrent() && !profileAccessAllowed()) endChartOpening();
+        }, CHART_CHECK_WAIT_MS);
+      }
       return () => {
         active = false;
         window.removeEventListener('zodiacs:profile-access', onProfileAccess);
@@ -1784,7 +1800,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         : null;
       // Another tool's chart may be saved here under a name. The line that says whose it is stands
       // above the result, so the name comes with it. Optional too.
-      const savedNames = chartIsOpening() && !input.name ? import('../lib/profile/store').catch(() => null) : null;
+      const savedNames = !resuming && chartIsOpening() && !input.name ? import('../lib/profile/store').catch(() => null) : null;
       const practiceReady = showsEnglishInterpretation && primaryProfileChartIdRef.current
         ? loadPractice().then((module) => setPractice(() => module.default), () => setPractice(null))
         : null;
@@ -2019,6 +2035,13 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           exercise.focus({ preventScroll: true });
           exercise.scrollIntoView({ behavior: 'instant', block: 'start' });
           return;
+        }
+        // Opening a chart is navigation. Start the next Tab at the result
+        // without treating the handoff as a new calculation or taking focus
+        // back from a reader who moved on while it loaded.
+        if (!focusAfterCompute && (resuming || input.fromSavedChart)) {
+          if (document.activeElement !== document.body) return;
+          resultHeadingRef.current?.focus({ preventScroll: true });
         }
         // Put the first wheel in view before its entrance. Smooth scrolling
         // during the reveal also makes the phone lay out intervening sections.
@@ -2819,6 +2842,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                 : fieldErrors.date ? t(locale, 'birthDateRequired') : undefined)}
               timeError={fieldErrors.time ? t(locale, 'birthTimeRequired') : undefined}
               placeError={fieldErrors.place ? t(locale, 'placePickHint') : undefined}
+              recoverPlace={mode === 'full' ? revealBirthplaces : undefined}
             />
           </div>
 
