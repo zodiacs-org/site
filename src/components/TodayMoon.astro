@@ -4,23 +4,28 @@
  * day's Moon, and the one thing in the sky worth knowing that day in plain
  * words (src/lib/today/moon-days.ts). On a phone a finger turns the days. On a
  * wide screen the whole month stands in one row, and the light on the large
- * Moon follows the pointer along it.
+ * Moon follows the pointer along it. Round the Moon stand the twelve signs,
+ * with the one it is in lit (MoonRing.astro).
  *
  * The page is served with the edition's own day drawn and written, so nothing
  * waits. The browser draws the other days itself, with the same code, once a
  * finger or a key asks for one. Should that code not arrive, a plain Moon of
  * the day's shape stands in. Days this device has read to the end have
  * their small Moon lit, from the dates it already keeps (LightMoon.astro
- * marks them). The reading starts under the opening, one tap on its white
- * button away.
+ * marks them). This one row of days also turns the reading under it
+ * (src/islands/today/FocusDeck.tsx). On a phone that reading starts right
+ * below; a wide screen, whose opening fills the window, has a button to it.
  */
 import EditionText from './EditionText.astro';
 import SignIcon from './SignIcon.astro';
+import MoonRing from './MoonRing.astro';
 import SmallMoon from './SmallMoon.astro';
+import { bodyLongitude } from '../lib/engine/full';
 import { SIGNS } from '../lib/signs';
 import { FACE_SIZE, FINE_MOON_MEDIA } from '../lib/today/moon-face.js';
 import faceUrl from '../lib/today/moon-face.js?url';
 import type { MoonDay } from '../lib/today/moon-days';
+import { unwound } from '../lib/today/moon-ring';
 import { longDate } from '../lib/today-sky';
 
 interface Props {
@@ -41,7 +46,9 @@ const weekday = (date: string) => label(date).slice(0, 3);
 // The next day everyone knows by name: a Moon, an eclipse or a new season.
 const next = days.findIndex((day, index) => index > today && day.big);
 const shortDate = (date: string) => monthDay(date).replace(/^(\w{3})\w*/u, '$1');
-const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name, fact, title, line, sign ?? '']);
+/** Where the Moon stands at noon UTC of each day, or, new or full, when it is exact, as the day's words name its sign. */
+const lons = unwound(days.map(({ date, at }) => ((bodyLongitude('Moon', new Date(at ?? `${date}T12:00:00.000Z`)) % 360) + 360) % 360));
+const data = days.map(({ angle, name, fact, title, line, sign, at }) => [angle, name, fact, title, line, sign ?? '', ...(at ? [at] : [])]);
 ---
 <section class="moon-days" data-today-moon data-today={today} data-moon-face={faceUrl} data-moon-fine={FINE_MOON_MEDIA} aria-label="The Moon, day by day" style={`--days:${days.length}`}>
   <div class="moon-days__top">
@@ -53,6 +60,7 @@ const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name
     <button type="button" class="moon-days__back" data-moon-turn={today}>Back to <EditionText current="today" dated={shortDate(own.date)} editionDate={own.date} /></button>
   </div>
   <div class="moon-days__view">
+    <MoonRing lons={lons} today={today} />
     <div class="moon-days__disc">
       <SmallMoon angle={own.angle} />
       <picture>
@@ -361,8 +369,9 @@ const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name
     /* On the page itself, which stands before the Moon has arrived on a slow connection. */
     :global(.today-page) { margin-top: -10px; }
     .moon-days {
-      /* As large as leaves the button under it clear of the tab bar. */
-      --moon: clamp(140px, 100svh - var(--mobile-dock-space, 58px) - 432px, min(60vw, 340px));
+      /* As large as leaves the days under it, and the start of the reading, clear of the tab bar. */
+      --ring: clamp(200px, 100svh - var(--mobile-dock-space, 58px) - 372px, min(84vw, 340px));
+      --moon: calc(var(--ring) * 0.6);
       --row: 94px;
       display: block;
       position: relative;
@@ -382,8 +391,13 @@ const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name
     .moon-days[data-away] .moon-days__on,
     :global(:root:not([data-edition-state='current'])) .moon-days__on { display: none; }
 
+    /* The reading of a saved chart says where the Moon is, and what the day has, so the ring takes the room of those lines. */
+    :global(:root[data-today-saved-chart]) .moon-days { --ring: clamp(200px, 100svh - var(--mobile-dock-space, 58px) - 352px, min(84vw, 340px)); }
+    :global(:root[data-today-saved-chart]) .moon-days :is(.moon-days__title, .moon-days__line) { display: none; }
+
     .moon-days__view { position: relative; display: grid; justify-items: center; padding-bottom: var(--row); container-type: inline-size; }
-    .moon-days__disc { position: relative; width: var(--moon); height: var(--moon); overflow: hidden; border-radius: 50%; }
+    .moon-days__view > :global(.moon-ring) { grid-area: 1 / 1; width: var(--ring); height: var(--ring); }
+    .moon-days__disc { grid-area: 1 / 1; place-self: center; position: relative; width: var(--moon); height: var(--moon); overflow: hidden; border-radius: 50%; }
     /* Under the picture, and a hair smaller so that it never shows round it: the plain Moon's circle is 20 of its 24 units across. */
     .moon-days__disc > :global(.small-moon) { position: absolute; inset: -9%; width: 118%; max-width: none; height: 118%; }
     .moon-days__disc > :global(.small-moon circle) { stroke: none; }
@@ -397,17 +411,18 @@ const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name
     /* Once, as the page opens: the light crosses the Moon. */
     .moon-days__disc i { position: absolute; inset: 0 -70% 0 0; background: linear-gradient(90deg, var(--void-0) 60%, transparent); transform: translateX(-100%); animation: moon-days-light 1.1s cubic-bezier(0.23, 1, 0.32, 1) both; }
 
-    .moon-days__say { width: 100%; padding: 12px 20px 0; }
+    /* How the Moon looks, on one line. */
+    .moon-days__say { display: flex; flex-wrap: wrap; justify-content: center; column-gap: 0.32em; box-sizing: border-box; width: 100%; padding: 10px 8px 0; }
     .moon-days__say p { margin: 0; }
-    .moon-days__name { font: 500 min(2.5rem, 10.4vw) / 1.08 var(--font-serif); letter-spacing: -0.02em; }
-    .moon-days__say .moon-days__fact { margin-top: 5px; color: var(--ink-1); font-size: 0.9375rem; line-height: 1.4; font-variant-numeric: tabular-nums; }
-    .moon-days__say .moon-days__title { height: 28px; margin-top: 12px; font: 500 min(1.3125rem, 5.7vw) / 28px var(--font-serif); white-space: nowrap; }
+    .moon-days__say :is(.moon-days__name, .moon-days__fact) { color: var(--ink-1); font: 400 min(0.875rem, 3.55vw) / 1.45 var(--font-sans); font-variant-numeric: tabular-nums; }
+    .moon-days__name::after { content: '.'; }
+    .moon-days__say .moon-days__title { order: 1; flex: 0 0 100%; height: 28px; margin-top: 8px; font: 500 min(1.3125rem, 5.7vw) / 28px var(--font-serif); white-space: nowrap; }
     /* The words come first and keep the disc's place free, so nothing moves if the page is drawn before the disc has come. */
     [data-moon-what] { position: relative; display: inline-block; }
     [data-moon-what][data-signed] { padding-left: 33px; }
     .moon-days__signs > span { position: absolute; inset: 0 auto 0 0; display: none; align-items: center; }
     .moon-days__signs > [data-on] { display: grid; }
-    .moon-days__say .moon-days__line { min-height: 2lh; max-width: 36ch; margin-inline: auto; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.45; text-wrap: balance; }
+    .moon-days__say .moon-days__line { order: 1; min-height: 2lh; max-width: 36ch; margin-inline: auto; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.45; text-wrap: balance; }
 
     /* The strip's scroller covers the Moon and the words too: a finger anywhere on them turns the days. */
     .moon-days__scroll { position: absolute; inset: 0; display: flex; align-items: flex-end; overflow: auto hidden; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
@@ -422,12 +437,9 @@ const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name
     .moon-days__day:focus-visible { outline: 2px solid var(--ink-0); outline-offset: -3px; border-radius: 16px; }
     .moon-days__frame { position: absolute; bottom: 4px; left: 50%; width: 52px; height: 82px; margin-left: -26px; border: 1px solid var(--hair-3); border-radius: 16px; pointer-events: none; }
 
-    /* One width for every wording, so nothing moves if the words come in a moment after the button, and clear of the round Guide button. */
-    .moon-days__go { display: contents; }
-    .moon-days__chart { display: none; }
-    .moon-days__read { width: min(264px, 100% - 128px); min-height: 48px; margin: 12px auto 18px; padding-inline: 8px; font-size: min(1rem, 4.4vw); line-height: 1.15; }
-    :global(:root:not([data-today-sun-sign], [data-today-saved-chart])) [data-moon-known],
-    :global(:root:is([data-today-sun-sign], [data-today-saved-chart])) [data-moon-guest] { display: none; }
+    /* The reading starts right under the days, so it needs no button. */
+    .moon-days__view { margin-bottom: 14px; }
+    .moon-days__go { display: none; }
   }
   @media screen and (min-width: 919.51px) {
     /* Here too on the page itself. */
@@ -437,11 +449,12 @@ const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name
       --pad: max(clamp(30px, 5vw, 76px), (100vw - 1480px) / 2);
       --stage: clamp(640px, 100svh - 24px, 900px);
       --strip: 133px;
-      --moon: min(40vw, var(--stage) - var(--nav-space) - var(--strip) - 72px, 660px);
-      --edge: clamp(0px, 3vw, 56px);
-      /* What is left for the words, and the largest name that "Half Moon, fading" leaves clear of the Moon's lit side. */
-      --room: calc(100vw - 48px - 2 * var(--pad) - var(--moon) - var(--edge));
-      --name: max(48px, min(var(--room) / 7, 12.5svh, 108px));
+      --ring: min(40vw, var(--stage) - var(--nav-space) - var(--strip) - 48px, 660px);
+      --moon: calc(var(--ring) * 0.6);
+      --edge: clamp(0px, 2vw, 36px);
+      /* What is left for the words, and the largest name that "Half Moon, fading" leaves clear of the ring. */
+      --room: calc(100vw - 48px - 2 * var(--pad) - var(--ring) - var(--edge));
+      --name: max(44px, min(var(--room) / 7.8, 12.5svh, 104px));
       display: block;
       position: relative;
       box-sizing: border-box;
@@ -470,7 +483,8 @@ const data = days.map(({ angle, name, fact, title, line, sign }) => [angle, name
     :global(:root:not([data-edition-state='current'])) .moon-days__on { display: none; }
 
     .moon-days__view { display: contents; }
-    .moon-days__disc { position: absolute; top: calc(var(--nav-space) + (var(--stage) - var(--nav-space) - var(--strip) - 20px - var(--moon)) / 2); right: calc(var(--pad) + var(--edge)); width: var(--moon); height: var(--moon); overflow: hidden; border-radius: 50%; }
+    .moon-days__view > :global(.moon-ring) { position: absolute; top: calc(var(--nav-space) + (var(--stage) - var(--nav-space) - var(--strip) - 20px - var(--ring)) / 2); right: calc(var(--pad) + var(--edge)); width: var(--ring); height: var(--ring); }
+    .moon-days__disc { position: absolute; top: calc(var(--nav-space) + (var(--stage) - var(--nav-space) - var(--strip) - 20px - var(--moon)) / 2); right: calc(var(--pad) + var(--edge) + (var(--ring) - var(--moon)) / 2); width: var(--moon); height: var(--moon); overflow: hidden; border-radius: 50%; }
     .moon-days__disc > :global(.small-moon) { position: absolute; inset: -9%; width: 118%; max-width: none; height: 118%; }
     .moon-days__disc > :global(.small-moon circle) { stroke: none; }
     .moon-days__disc > :global(.small-moon path) { fill: #D8D2C2; }

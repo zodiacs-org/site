@@ -75,16 +75,28 @@ async function calculate(page, { unknown = false } = {}) {
   await compute(page, { unknown });
   check('The placements table is accessible on the first result', await page.locator('.calc__detail').getByRole('table').isVisible());
   check('The result heading has focus', await page.locator('.calc__result > h2').evaluate(heading => document.activeElement === heading));
+  const read = page.locator('[data-chart-words-open]');
+  const aboveDock = (name, opening) => page.locator(opening).evaluate(element => {
+    const rect = element.getBoundingClientRect();
+    const dock = document.querySelector('.mobile-dock').getBoundingClientRect().top;
+    return { ok: rect.height > 0 && rect.top >= 0 && rect.bottom <= dock, top: rect.top, bottom: rect.bottom, dock };
+  }).then(({ ok, ...at }) => check(`The ${name} opens above the dock`, ok, JSON.stringify(at)));
+  // A beginner's result opens on the chart in plain words. The full wheel is one tap away, and so is the way back.
+  const plain = page.locator('[data-chart-plain] .cw');
+  await plain.waitFor();
+  check('The result opens on the whole chart in plain words', await plain.evaluate(root => root.dataset.mode === 'simple' && root.dataset.view === 'whole'
+    && root.querySelectorAll('.cw-symbol').length > 8 && Math.abs(root.getBoundingClientRect().width - root.getBoundingClientRect().height) < 1)
+    && await page.locator('.xplr__wheelbox').isHidden() && await page.locator('[data-chart-view=plain]').getAttribute('aria-pressed') === 'true');
+  await aboveDock('chart in plain words', '[data-chart-plain]');
+  await aboveDock('chart reader', '.chart-glance__acts');
+  await fits(page, 'Chart in plain words');
+  await shot(page, `plain-${unknown ? 'unknown-time' : 'known-time'}-${page.viewportSize().width}`);
+  await page.locator('[data-chart-view=wheel]').click();
+  check('The full wheel is one tap away', await page.locator('.xplr__wheelbox').isVisible() && await plain.isHidden());
   // Read any placement directly, without opening the chart reader.
   const choices = page.locator('.chart-glance__choices button');
   check('All three placements are available immediately', await choices.count() === 3);
-  const read = page.locator('[data-chart-words-open]');
-  for (const [name, opening] of [['chart reader', '.chart-glance__acts'], ['chart', '.chart-glance__choices']]) {
-    check(`The ${name} opens above the dock`, await page.locator(opening).evaluate(element => {
-      const rect = element.getBoundingClientRect();
-      return rect.height > 0 && rect.top >= 0 && rect.bottom <= document.querySelector('.mobile-dock').getBoundingClientRect().top;
-    }));
-  }
+  await aboveDock('chart', '.chart-glance__choices');
   await choices.nth(1).click();
   check('Moon is available without the reader', await choices.nth(1).getAttribute('aria-pressed') === 'true');
   await choices.first().click();
@@ -96,6 +108,24 @@ async function calculate(page, { unknown = false } = {}) {
   check('The rising sign waits for a birth time only without one',
     (await choices.nth(2).textContent()).includes('Needs a birth time') === unknown);
   await fits(page, unknown ? 'Unknown-time chart' : 'Known-time chart');
+  await page.locator('[data-chart-view=plain]').click();
+  check('The chart in plain words comes back as it was', await plain.isVisible() && await page.locator('.xplr__wheelbox').isHidden());
+  if (unknown) return;
+  // Whatever the full reading points to on the full wheel is seen there, each time and not only the first.
+  await page.getByRole('button', { name: 'Full reading', exact: true }).click();
+  for (const name of ['Sun', 'Moon', 'Moon']) {
+    await page.locator(`.reading-path__show[aria-label^="Show on chart: ${name}"]`).first().click();
+    check(`Show on chart brings the full wheel for the ${name}`, await page.waitForFunction(() => {
+      const wheel = document.querySelector('.xplr__wheelbox');
+      const { top, bottom } = wheel.getBoundingClientRect();
+      return document.activeElement === wheel && bottom > 0 && top < innerHeight;
+    }, null, { timeout: 5_000 }).then(() => true, () => false) && await plain.isHidden());
+    await page.locator('[data-chart-view=plain]').click();
+    await plain.waitFor();
+  }
+  await choices.first().evaluate(button => button.click()); // Lets go of the last selection.
+  await page.getByRole('button', { name: 'Less detail', exact: true }).click();
+  await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
 }
 
 /**
@@ -179,6 +209,8 @@ async function readInPlainWords(page, engine, { cards, unknown = false }) {
   await leave.tap();
   await page.locator('dialog[data-chart-words]').waitFor({ state: 'hidden' });
   check(`${name} closes by touch, with the page where it was`, await page.evaluate(y => Math.abs(scrollY - y) < 2, behind));
+  check(`${name} leaves what fitted lit on the page's own chart`,
+    await page.locator('[data-chart-plain] .cw.is-in-page .cw-symbol.is-yes').count() === cards - 1);
   check(`${name} gives the focus back as it closes`, await open.evaluate(node => document.activeElement === node));
   await open.tap();
   await reader.waitFor();
@@ -200,6 +232,16 @@ async function readInPlainWords(page, engine, { cards, unknown = false }) {
   await page.locator('[data-chart-words-close]').tap();
   await page.locator('dialog[data-chart-words]').waitFor({ state: 'hidden' });
   check(`${name} gives the focus back to its button`, await open.evaluate(node => document.activeElement === node));
+  check(`${name} stands in the page in plain words again`,
+    await page.locator('[data-chart-plain] .cw').evaluate(root => root.dataset.mode === 'simple' && root.dataset.view === 'whole'));
+  // A symbol on the page's own chart opens its own card.
+  await page.locator('[data-chart-plain] .cw-symbol').nth(2).tap();
+  await reader.waitFor();
+  await ready(2);
+  await page.keyboard.press('Escape');
+  await page.locator('[data-chart-words-close]').tap();
+  await page.locator('dialog[data-chart-words]').waitFor({ state: 'hidden' });
+  check(`${name} goes back to the symbol that opened it`, await page.locator('[data-chart-plain] .cw-symbol').nth(2).evaluate(node => document.activeElement === node));
   check(`${name} can be read again`, (await open.textContent()).trim() === 'Read it again');
   check(`${name} keeps nothing it was told`, await page.evaluate(() =>
     !/sound|chart-words|cw-/iu.test(JSON.stringify({ ...localStorage, ...sessionStorage }))));
@@ -248,10 +290,11 @@ const speaksAsOne = state => (state.wide ? state.signs === state.sign && state.p
 async function readBesideTheChart(page, engine) {
   const invite = page.locator('[data-chart-words-invite]');
   const name = `${engine}: wide reader`;
+  await page.locator('[data-chart-plain] .cw').waitFor(); // It is fetched with the result and stands in its place a moment later.
   check(`${name} is offered once, between the chart's title and its big three, with no other guide beside it`, await page.evaluate(() => {
     const top = selector => document.querySelector(selector).getBoundingClientRect().top;
     const seen = selector => document.querySelector(selector)?.getClientRects().length ?? 0;
-    return seen('[data-chart-words-invite]') === 1 && !seen('[data-chart-words-open]') && !seen('[data-first-reading-prompt]')
+    return seen('[data-chart-words-invite]') === 1 && seen('[data-chart-plain] .cw') === 1 && !seen('.chart-views') && !seen('[data-chart-words-open]') && !seen('[data-first-reading-prompt]')
       && top('.bc-mirror-head') < top('.chart-invite') && top('.chart-invite') < top('.calc__three');
   }));
   check(`${name} is not the only thing a new chart is told: the note about keeping it for Today is there too`,
@@ -516,11 +559,11 @@ try { await withPreview({ port: 8784 }, async baseURL => {
         await page.setViewportSize({ width: 919, height: 890 });
         await page.goto(new URL('/today/', baseURL).href);
         await page.locator('[data-today-state="empty"]').waitFor();
-        // The signs stand one tap under the day's Moon (src/components/TodayMoon.astro).
-        await page.locator('.moon-days__read').tap();
+        // The signs stand right under the day's Moon (src/components/TodayMoon.astro).
+        await page.evaluate(() => document.getElementById('signs').scrollIntoView({ behavior: 'instant' }));
         const signsFit = () => [...document.querySelectorAll('.today-sign')].at(-1).getBoundingClientRect().bottom
           <= document.querySelector('.mobile-dock').getBoundingClientRect().top;
-        check('The last sign fits above the dock on a tablet, one tap from the Moon',
+        check('The last sign fits above the dock on a tablet, under the Moon',
           await page.waitForFunction(signsFit, undefined, { timeout: 5_000 }).then(() => true, () => false));
         await page.goto(new URL('/birth-chart/', baseURL).href);
         await calculate(page);
@@ -528,9 +571,30 @@ try { await withPreview({ port: 8784 }, async baseURL => {
         await page.locator('.chart-glance').waitFor({ state: 'hidden' });
         await page.setViewportSize({ width: 765, height: 890 });
         await page.locator('.chart-glance').waitFor();
+        // The page's own chart fills its place at any size, also one that changed while another level had taken the chart away.
+        const filled = () => page.waitForFunction(() => {
+          const place = document.querySelector('[data-chart-plain]').getBoundingClientRect();
+          const plate = document.querySelector('[data-chart-plain] .cw-plate')?.getBoundingClientRect();
+          return plate && Math.abs(plate.left + plate.right - place.left - place.right) < 2 && plate.width > place.width * 0.9 && plate.width < place.width * 1.1;
+        }, undefined, { timeout: 5_000 }).then(() => true, () => false);
+        const level = to => page.evaluate(name => {
+          document.documentElement.setAttribute('data-level', name);
+          window.dispatchEvent(new Event('zodiacs:level'));
+        }, to);
+        check('The chart in the page fills its place', await filled());
+        await level('intermediate');
+        await page.locator('[data-chart-plain]').waitFor({ state: 'detached' });
+        await page.setViewportSize({ width: 390, height: 890 });
+        await level('beginner');
+        check('It fits again when the level comes back at another size', await filled());
+        await page.setViewportSize({ width: 765, height: 890 });
+        check('It follows the window', await filled());
         await page.locator('.mobile-dock a[href="/today/"]').click();
-        await page.locator('.focus-days button').first().waitFor();
-        check('Tablet Today keeps five days', await page.locator('.focus-days button').count() === 5);
+        await page.locator('.focus-note').waitFor();
+        const question = await page.locator('.focus-note').innerText();
+        await page.locator('.moon-days [aria-selected="true"] + [role="tab"]').click();
+        check('Tablet Today turns its reading with the one row of days',
+          await page.waitForFunction((before) => document.querySelector('.focus-note').innerText !== before, question, { timeout: 5_000 }).then(() => true, () => false));
         await fits(page, 'Tablet Today');
         await page.locator('.mobile-dock a[href="/horoscopes/"]').click();
         // The chart from the last page names the sign the dial opens on.
