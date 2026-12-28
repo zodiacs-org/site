@@ -21,6 +21,7 @@ import { absoluteBrandIconUrl, BRAND_ICON_PATHS } from '../lib/brand-icons.mjs';
 import { UI } from '../lib/i18n';
 import { formatDate } from '../lib/i18n/dates';
 import { moonPhaseLabel } from '../lib/i18n/astrology';
+import { famousCharts } from '../lib/famous-charts';
 import { SIGNS, signDates, signForLongitude } from '../lib/signs';
 import { signDateRange } from '../lib/sign-display';
 import { HOME_ART_CARD, HOME_ART_CARD_ALT } from '../lib/og-art-cards.mjs';
@@ -645,11 +646,11 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   <section class="chart-preview" id="chart-preview">
     <div class="kwrap sample reveal">
       <div class="sample__head">
-        <span class="kicker">A real chart, no typing needed</span>
+        <span class="kicker">Real charts, no typing needed</span>
         <h2 class="h-2">See how a birth chart becomes a story.</h2>
-        <p class="klede">Every chart starts with three signs. Here are Frida Kahlo’s, calculated from the 1907 sky. Yours takes about twenty seconds.</p>
+        <p class="klede">Choose someone famous, then pick any symbol to read what it means. Your own chart takes about twenty seconds.</p>
       </div>
-      <DemoChart plain />
+      <DemoChart famous={famousCharts()} />
       <script>import '../home/plain-chart';</script>
       <script is:inline>
         (function () {
@@ -1226,7 +1227,8 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   }
   :global(.demo__guide) { grid-area: guide; align-self: start; }
   :global(.demo__wheel-stage) { position: relative; max-width: 560px; margin-inline: auto; }
-  /* Her chart in plain words first (home/plain-chart.ts), the full wheel one tap away. Without JavaScript only the wheel. */
+  /* A chart in plain words first (home/plain-chart.ts), her full wheel one tap away. Without JavaScript only the wheel. */
+  :global(.demo__people), :global(.demo__who), :global([data-demo-shows] .demo__sample-badge),
   :global(.demo__views), :global(.demo__plain-wheel), :global(.demo__plain-hint),
   :global([data-demo-shows='plain'] .demo__wheel-stage), :global([data-demo-shows='plain'] .demo__explore) { display: none; }
   :global([data-demo-shows='plain'] :is(.demo__plain-wheel, .demo__plain-hint)) { display: block; }
@@ -1236,7 +1238,60 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   }
   :global(.demo__plain-wheel) { position: relative; width: 100%; max-width: 560px; margin-inline: auto; aspect-ratio: 1; }
   :global(.demo .demo__plain-hint) { text-align: center; }
-  :global([data-demo-shows] .demo__views) {
+  /* Whose chart: one row of names, each with its Sun sign's disc. It slides where the frame is narrow and wraps where there is room. */
+  :global([data-demo-shows] .demo__people) {
+    position: relative;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 0 6px;
+    margin: -6px 0 0;
+  }
+  :global(.demo__person) {
+    position: relative;
+    isolation: isolate;
+    display: inline-flex;
+    flex: none;
+    align-items: center;
+    gap: 7px;
+    height: 44px;
+    padding: 0 13px 0 7px;
+    border: 0;
+    background: none;
+    color: var(--muted);
+    font: 500 0.875rem/1 var(--font-sans);
+    white-space: nowrap;
+    cursor: pointer;
+  }
+  :global(.demo__person::before) { content: ''; position: absolute; z-index: -1; inset: 4px 0; border: 1px solid var(--hair-2); border-radius: 18px; }
+  :global(.demo__person img) { width: 22px; height: 22px; border-radius: 50%; }
+  :global(.demo__person[aria-pressed='true']) { color: var(--text); }
+  :global(.demo__person[aria-pressed='true']::before) { border-color: transparent; background: rgba(198, 204, 218, 0.24); }
+  :global(.demo__person:focus-visible) { outline: 2px solid var(--text); outline-offset: -2px; border-radius: 22px; }
+  :global([data-demo-shows] .demo__who) { display: block; margin: 12px 0 14px; color: var(--muted); font-size: 0.875rem; line-height: 1.4; text-align: center; }
+  @media (hover: hover) and (pointer: fine) {
+    :global(.demo__person:hover) { color: var(--text); }
+  }
+  @media (max-width: 1240px) {
+    :global([data-demo-shows] .demo__people) {
+      flex-wrap: nowrap;
+      justify-content: flex-start;
+      margin-inline: calc(-1 * clamp(18px, 3vw, 40px));
+      padding-inline: clamp(18px, 3vw, 40px);
+      overflow-x: auto;
+      overscroll-behavior-x: contain;
+      scrollbar-width: none;
+    }
+    :global(.demo__people::-webkit-scrollbar) { display: none; }
+  }
+  /* The longest lines wrap here, so every line has the room of two and the wheel stays where it is. */
+  @media (max-width: 359px) {
+    :global([data-demo-shows] .demo__who) { min-height: 2.8em; }
+  }
+  /* In the place of the switch for a chart whose full wheel is on its own page, and as tall. */
+  :global(.demo__full-chart) { display: flex; justify-content: center; align-items: center; gap: 6px; width: fit-content; height: 44px; margin: 16px auto; }
+  :global(.demo__full-chart[hidden]) { display: none; }
+  :global([data-demo-shows] .demo__views:not([hidden])) {
     display: grid;
     grid-template-columns: 1fr 1fr;
     width: min(100%, 300px);
@@ -1452,6 +1507,9 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   }
   :global(.demo__jump[aria-pressed='true']::before) { opacity: 1; }
   :global(.demo__jump-disc) { width: 44px; height: 44px; border-radius: 50%; }
+  /* A sign that the birth date alone leaves open: an empty place where its disc would be. */
+  :global(.demo__jump[data-open] .demo__jump-disc) { visibility: hidden; }
+  :global(.demo__jump[data-open]::after) { content: ''; position: absolute; left: 0; top: 50%; width: 44px; height: 44px; margin-top: -22px; border: 1px dashed var(--hair-3); border-radius: 50%; }
   :global(.demo__jump-text) { display: grid; gap: 2px; min-width: 0; }
   :global(.demo__jump strong) { font-size: 1.0625rem; font-weight: 600; color: var(--ink-0); line-height: 1.3; }
   :global(.demo__jump-copy) { color: var(--muted); font-size: 0.9375rem; line-height: 1.45; }
@@ -1465,12 +1523,12 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     gap: 4px;
     margin-top: 22px;
     padding: 20px 22px;
-    border: 1px solid color-mix(in oklab, var(--sign-cancer) 18%, transparent);
+    border: 1px solid color-mix(in oklab, var(--demo-hue, var(--sign-cancer)) 18%, transparent);
     border-radius: 16px;
-    background: color-mix(in oklab, var(--sign-cancer) 6%, transparent);
+    background: color-mix(in oklab, var(--demo-hue, var(--sign-cancer)) 6%, transparent);
   }
   :global(.demo__insight-head) { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin: 0; }
-  :global(.demo__insight-head .kicker) { font-size: 1rem; color: var(--sign-cancer); }
+  :global(.demo__insight-head .kicker) { font-size: 1rem; color: var(--demo-hue, var(--sign-cancer)); }
   :global(.demo__insight-kind) { font-size: 12px; color: var(--faint); }
   :global(.demo__insight h3) { margin: 0; font-size: 1rem; font-weight: 600; color: var(--ink-0); }
   :global(.demo__insight p:not(.demo__insight-head)) { margin: 0; color: var(--ink-1); font-size: 1rem; line-height: 1.6; text-wrap: pretty; }
@@ -1485,7 +1543,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   }
   :global(.demo__receipt a) { color: inherit; text-decoration: underline; text-decoration-color: var(--hair-3); text-underline-offset: 3px; }
   @media (max-width: 860px) {
-    .sample { grid-template-columns: 1fr; grid-template-areas: 'head' 'wheel' 'guide'; row-gap: 28px; }
+    .sample { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'head' 'wheel' 'guide'; row-gap: 28px; }
     :global(.demo__sample-badge) { position: static; width: fit-content; margin-bottom: 8px; }
     :global(.demo__jump::before) { left: -12px; }
   }

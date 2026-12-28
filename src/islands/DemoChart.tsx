@@ -9,11 +9,12 @@
  * sets the section heading, and `.demo` uses display: contents so the
  * wheel and the guide sit in the page's own grid.
  *
- * With `plain` (the English home) the frame first shows her chart in plain
+ * With `famous` (the English home) the frame first shows her chart in plain
  * words, to play with before any form: the chart reader's own wheel
  * (src/lib/chart-words), put in by src/home/plain-chart.ts as the section
  * comes near. The wheel drawn here is one tap away, and all there is without
- * JavaScript.
+ * JavaScript. A row of names over it brings up the people in `famous`
+ * (src/lib/famous-charts.ts) in her place.
  */
 import ActionArrow from '../components/ActionArrow';
 import Wheel from '../lib/wheel/Wheel';
@@ -23,6 +24,7 @@ import { localizePath, t, type CatalogLocale } from '../lib/i18n';
 import { aspectLabel, planetLabel } from '../lib/i18n/astrology';
 import { intlLocale } from '../lib/i18n/dates';
 import { DEMO_CHART_COPY } from '../lib/demo-chart-copy';
+import { drawnAspects, type FamousChart } from '../lib/famous-chart-shape';
 import { findAspects, matchAspect } from '../lib/engine/aspects';
 import type { BodyPosition } from '../lib/engine/types';
 import { houseOf, norm } from '../lib/engine/houses';
@@ -129,20 +131,22 @@ function orbLabel(orb: number) {
 }
 
 /** Her chart as the reader takes it (home/plain-chart.ts): what a reading needs and no more. */
-const plainChart = () => JSON.stringify({
+const plainChart = (): FamousChart['chart'] => ({
   input: { timeKnown: true },
-  bodies: demo.bodies.filter((b) => !b.body.includes('Node')),
+  bodies: demo.bodies.filter((b) => !b.body.includes('Node')).map(({ body, lon }) => ({ body, lon })),
   angles: demo.angles,
-  houses: demo.houses,
-  aspects: findAspects(demo.bodies as BodyPosition[]),
-  flags: [],
+  houses: demo.houses as FamousChart['chart']['houses'],
+  aspects: drawnAspects(findAspects(demo.bodies as BodyPosition[])),
 });
+const SOURCE_URL = 'https://www.astro.com/astro-databank/Kahlo%2C_Frida';
+/** As page data: a "<" in it can never close its script. */
+const pageData = (value: unknown) => JSON.stringify(value).replace(/</gu, '\\u003c');
 
 /**
  * English renders exactly as it always has. Another catalogue locale swaps
  * in DEMO_CHART_COPY and its own names, essences and links.
  */
-export default function DemoChart({ locale = 'en', plain = false }: { locale?: CatalogLocale; plain?: boolean }) {
+export default function DemoChart({ locale = 'en', famous = [] }: { locale?: CatalogLocale; famous?: readonly FamousChart[] }) {
   const l10n = locale === 'en' ? null : DEMO_CHART_COPY[locale];
   const lower = (value: string) => value.charAt(0).toLocaleLowerCase(intlLocale(locale)) + value.slice(1);
   const list = (items: string[]) => new Intl.ListFormat(intlLocale(locale), { type: 'conjunction' }).format(items);
@@ -280,6 +284,24 @@ export default function DemoChart({ locale = 'en', plain = false }: { locale?: C
   }));
   const sunTarget = planetTargets.find((target) => target.key === 'Sun')!;
   const defaultCaption = sunTarget.caption;
+  const receipt = `${demo.birth} · computed as ${demo.utc.replace('T', ' ').slice(0, 19)} UTC · `;
+  // Her row comes first, in the shape of everybody else's.
+  const plain = famous.length > 0;
+  const people: FamousChart[] = plain ? [{
+    slug: 'frida-kahlo',
+    name: demo.name,
+    short: 'Frida',
+    who: 'Painter, 1907 to 1954',
+    sun: signForLongitude(sun.lon).slug,
+    chart: plainChart(),
+    rows: bigThree.map((row) => ({
+      title: row.title, copy: row.copy, sign: signForLongitude(row.lon).slug, hue: signForLongitude(row.lon).hue,
+      degree: degreeLabel(row.lon), kind: '', note: '',
+    })),
+    receipt,
+    source: { href: SOURCE_URL, label: 'published time source' },
+    page: null,
+  }, ...famous] : [];
 
   return (
     <div
@@ -292,8 +314,20 @@ export default function DemoChart({ locale = 'en', plain = false }: { locale?: C
       <div class="demo__wheel">
         {/* Outside the stage: the stage's overlays must cover the wheel alone. */}
         <span class="demo__sample-badge">{l10n ? l10n.badge : 'Sample chart · Frida Kahlo'}</span>
-        {plain && <div class="demo__plain-wheel" role="group" aria-label={`${demo.name}’s chart in plain words. Each symbol opens its card.`}
-          data-demo-plain={plainChart()} data-demo-name={demo.name} />}
+        {plain && <>
+          <div class="demo__people" role="group" aria-label="Whose chart to show">
+            {people.map(({ slug, name, short, sun: sunSign }, index) => (
+              <button type="button" class="demo__person" key={slug} aria-pressed={index === 0 ? 'true' : 'false'}
+                aria-label={name} data-demo-person={slug}>
+                <img data-src={`/assets/zodiac-icons/48/${sunSign}.webp`} width="22" height="22" alt="" decoding="async" />
+                {short}
+              </button>
+            ))}
+          </div>
+          <p class="demo__who" aria-live="polite">{`${people[0].name}. ${people[0].who}`}</p>
+          <div class="demo__plain-wheel" role="group" aria-label={`${demo.name}’s chart in plain words. Each symbol opens its card.`} data-demo-plain />
+          <script type="application/json" data-demo-people-data dangerouslySetInnerHTML={{ __html: pageData(people) }} />
+        </>}
         <div class="demo__wheel-stage">
           <Wheel
             bodies={bodies}
@@ -422,6 +456,7 @@ export default function DemoChart({ locale = 'en', plain = false }: { locale?: C
             <button type="button" aria-pressed="true" data-demo-view="plain">Plain words</button>
             <button type="button" aria-pressed="false" data-demo-view="wheel">Full wheel</button>
           </div>
+          <a class="textlink demo__full-chart" href="/people/" hidden><span /> <span class="arr" aria-hidden="true">→</span></a>
           <p class="demo__preview-hint demo__plain-hint">Pick any symbol to read what it means.</p>
         </>}
         <div class="demo__explore">
@@ -489,16 +524,13 @@ export default function DemoChart({ locale = 'en', plain = false }: { locale?: C
         {l10n ? (
           <p class="demo__receipt">
             {l10n.birth} · {l10n.instant(demo.utc.replace('T', ' ').slice(0, 19))} ·{' '}
-            <a href="https://www.astro.com/astro-databank/Kahlo%2C_Frida" target="_blank" rel="noopener noreferrer">
+            <a href={SOURCE_URL} target="_blank" rel="noopener noreferrer">
               {l10n.source}
             </a>
           </p>
         ) : (
           <p class="demo__receipt">
-            {demo.birth} · computed as {demo.utc.replace('T', ' ').slice(0, 19)} UTC ·{' '}
-            <a href="https://www.astro.com/astro-databank/Kahlo%2C_Frida" target="_blank" rel="noopener noreferrer">
-              published time source
-            </a>
+            {receipt}<a href={SOURCE_URL} target="_blank" rel="noopener noreferrer">published time source</a>
           </p>
         )}
       </div>

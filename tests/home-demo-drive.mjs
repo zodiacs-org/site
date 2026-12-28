@@ -99,9 +99,77 @@ async function playInPlainWords(page, width) {
   const lit = await place.locator('.cw.is-in-page .cw-tint.is-on').count();
   const moved = await page.evaluate(() => scrollY) - scroll;
   check(`${width}px: closing it leaves the page where it was, with what was read still lit`, lit === 1 && Math.abs(moved) < 2, `lit ${lit}, moved ${moved}px`);
+  await pickSomebodyElse(page, width);
   await page.locator('[data-demo-view=wheel]').click();
   check(`${width}px: the full wheel is one tap away`, await page.locator('.demo__wheel-stage').isVisible() && await place.isHidden()
     && await page.locator('[data-demo-view=wheel]').getAttribute('aria-pressed') === 'true');
+}
+
+/**
+ * The row of names over the chart (src/lib/famous-charts.ts): each brings up
+ * that person's chart in the same frame, says what a birth date alone leaves
+ * open, and going back to Frida Kahlo finds hers as it was left.
+ */
+async function pickSomebodyElse(page, width) {
+  const names = page.locator('[data-demo-person]');
+  const place = page.locator('[data-demo-plain]');
+  const pick = async (slug) => {
+    await page.locator(`[data-demo-person=${slug}]`).click();
+    await page.waitForFunction((name) => document.querySelector('[data-demo-plain]').getAttribute('aria-label').startsWith(name),
+      await page.locator(`[data-demo-person=${slug}]`).getAttribute('aria-label'));
+  };
+  const at = () => page.evaluate(() => {
+    const top = document.querySelector('.demo__wheel').getBoundingClientRect().top;
+    const box = document.querySelector('[data-demo-plain]').getBoundingClientRect();
+    return [document.querySelector('.demo__wheel').offsetHeight, Math.round(box.top - top), Math.round(box.width),
+      document.documentElement.scrollWidth - innerWidth].join('/');
+  });
+  const sizes = await names.evaluateAll((buttons) => buttons.map((button) => button.getBoundingClientRect().height));
+  check(`${width}px: eight names stand over the chart, each a full-size control, and Frida Kahlo is picked`,
+    sizes.length === 8 && sizes.every((height) => height >= 44)
+      && await names.first().getAttribute('aria-pressed') === 'true' && await page.locator('.demo__sample-badge').isHidden(), sizes.join(', '));
+  const before = await at();
+  const seen = [];
+  for (const slug of await names.evaluateAll((buttons) => buttons.map((button) => button.dataset.demoPerson))) {
+    await pick(slug);
+    const [name, who, symbols, frame] = await Promise.all([page.locator(`[data-demo-person=${slug}]`).getAttribute('aria-label'),
+      page.locator('.demo__who').textContent(), place.locator('.cw-symbol').count(), at()]);
+    seen.push({ slug, who: who.startsWith(`${name}. `) && /, \d{4} to \d{4}$/u.test(who), symbols, frame });
+  }
+  check(`${width}px: every name brings up that person's chart, and the frame keeps its size`,
+    seen.every(({ who, symbols, frame }) => who && symbols >= 8 && frame === before), `${before} · ${JSON.stringify(seen)}`);
+
+  await pick('bruce-lee');
+  if (process.env.OUT_DIR) { await wait(400); await page.screenshot({ path: `${process.env.OUT_DIR}/home-famous-${width}.png` }); }
+  const rows = page.locator('[data-demo-jump]');
+  check(`${width}px: Bruce Lee's rows name his Sun and Moon and leave the rising sign open`,
+    JSON.stringify(await rows.locator('strong').allTextContents()) === JSON.stringify(['Sun in Sagittarius', 'Moon in Scorpio', 'Rising sign left open'])
+      && (await page.locator('.demo__receipt').textContent()).includes('birth time not in our sources'));
+  check(`${width}px: his full wheel is on his own page`,
+    await page.locator('.demo__views').isHidden() && await page.locator('.demo__full-chart').getAttribute('href') === '/people/bruce-lee/');
+  await rows.nth(2).click();
+  check(`${width}px: a row says why it is open`, await rows.nth(2).getAttribute('aria-pressed') === 'true'
+    && (await page.locator('[data-demo-caption]').textContent()).startsWith('The rising sign changes about every two hours'));
+  await place.locator('.cw-symbol').first().click();
+  const reader = page.locator('dialog[data-chart-words][open]');
+  await reader.waitFor();
+  check(`${width}px: a symbol on his wheel opens his cards`, await reader.locator('.cw-round').count() === 10);
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => document.querySelector('dialog[data-chart-words][open] .cw')?.dataset.view === 'whole');
+  await page.keyboard.press('Escape');
+  await reader.waitFor({ state: 'hidden' });
+
+  await pick('freddie-mercury');
+  check(`${width}px: a Moon that changed signs that day is left open and off the wheel`,
+    (await rows.nth(1).textContent()).includes('Moon in Sagittarius or Capricorn') && await place.locator('.cw-symbol').count() === 9
+      && await place.locator('.cw-symbol[aria-label^="Moon"]').count() === 0);
+
+  await pick('frida-kahlo');
+  check(`${width}px: back to Frida Kahlo finds her chart, her words and what was read`,
+    await place.locator('.cw-symbol').count() === 11 && await place.locator('.cw-tint.is-on').count() === 1
+      && await page.locator('.demo__views').isVisible() && await page.locator('.demo__full-chart').isHidden()
+      && (await page.locator('[data-demo-caption]').textContent()).startsWith('Her Sun ')
+      && (await page.locator('.demo__receipt').textContent()).startsWith('July 6, 1907 · 8:30 AM'));
 }
 
 async function documentTop(locator) {

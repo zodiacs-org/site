@@ -1051,9 +1051,9 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // The birth chart page answers why another site can put your planets in different houses, and the methodology page
   // says how to check our math, on the day of the daily edition they were built with, last so they win.
   ...['/birth-chart/', '/methodology/'].map((loc) => [loc, '2026-12-24'] as const),
-  // The homepage's real chart opens in plain words, to play with (src/home/plain-chart.ts), on the day of the daily
-  // edition it was built with, last so it wins.
-  ['/', '2026-12-27'] as const,
+  // The homepage's real chart opens in plain words, to play with (src/home/plain-chart.ts), and a row of names over it
+  // brings up other famous people's, on the day of the daily edition it was built with, last so it wins.
+  ['/', '2026-12-28'] as const,
 ]);
 
 function getLastmod(loc: string): string {
