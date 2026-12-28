@@ -113,9 +113,8 @@ export default function ProfileSafety({ syncConfigured = false, accountBound = f
         <p class="pf-safety__line">Your charts are still saved on this device. Nothing new is being sent to your account. You can still remove charts you synced before.</p>
       ) : (
         <p class="pf-safety__line pf-safety__line--kept">
-          <span class="pf-device__phone">On this phone only.</span>
-          <span class="pf-device__other">On this device only.</span>
-          {' '}Clearing the browser removes it, so take a backup if it matters to you.
+          {/* Not "only here": a chart someone chose to sync is in their account too. */}
+          Saved in this browser. Clearing the browser removes it, so take a backup if it matters to you.
         </p>
       )}
       {!signedIn && (

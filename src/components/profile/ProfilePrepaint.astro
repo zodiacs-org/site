@@ -22,8 +22,17 @@
  * name of its key is looked at here, never what it holds, as the shared
  * handoff script does (VisitNavigation.astro). The root carries only the
  * state, that sign's slug (a sign, never a birth detail), whether such a
- * chart is on its way and whether this browser keeps anything for the page
- * at all. Nothing is written.
+ * chart is on its way, whether this browser keeps anything for the page and
+ * whether it keeps a sign. Nothing is written.
+ *
+ * With account sync v2 the profile is always locked when the page arrives,
+ * and the account gate decides a moment later whether this tab may read it.
+ * Until then only the NAMES of the keys are looked at, as the homepage and
+ * the presence loader do. A browser that keeps none of them opens on "nobody
+ * yet" at once, which is true. A browser that keeps one would be told
+ * something wrong, so `data-pf-wait` holds the whole page back instead
+ * (src/styles/profile-home-states.css) until the island shows the state it
+ * has read, or says the page stays locked (ProfileIdentity).
  */
 interface Props {
   home?: boolean;
@@ -47,32 +56,35 @@ const { home = false } = Astro.props;
     (function () {
       var root = document.documentElement;
       var signs = /^(aries|taurus|gemini|cancer|leo|virgo|libra|scorpio|sagittarius|capricorn|aquarius|pisces)$/;
+      var locked = function () {
+        return root.hasAttribute('data-account-sync-v2')
+          && !(window.zodiacsProfileAccess && window.zodiacsProfileAccess.canRead());
+      };
+      var read = function (raw) {
+        try { return JSON.parse(raw || 'null'); } catch (e) { return null; }
+      };
+      var requested = null;
+      /* The handoff is one use: a reload never brings it back. */
+      var visit = root.hasAttribute('data-visit-chart');
       try {
-        if (root.hasAttribute('data-account-sync-v2')
-          && !(window.zodiacsProfileAccess && window.zodiacsProfileAccess.canRead())) return;
-        var read = function (raw) {
-          try { return JSON.parse(raw || 'null'); } catch (e) { return null; }
-        };
+        requested = new URLSearchParams(window.location.search).get('sun');
+        var navigation = window.performance && performance.getEntriesByType
+          ? performance.getEntriesByType('navigation')[0] : null;
+        for (var i = 0; !visit && i < sessionStorage.length; i++) {
+          var key = sessionStorage.key(i);
+          if (key && key.indexOf('zodiacs.visit-chart.v1.') === 0
+            && !(navigation && navigation.type === 'reload')) visit = true;
+        }
+      } catch (e) {}
+      if (visit) root.setAttribute('data-pf-visit', '');
+      var mark = function () {
         var profile = read(localStorage.getItem('zodiacs.profile.v1'));
         var charts = profile && profile.version === 1 && Array.isArray(profile.charts) ? profile.charts : [];
         var own = charts.filter(function (chart) { return chart && chart.relationship === 'self'; });
-        var requested = new URLSearchParams(window.location.search).get('sun');
         var remembered = localStorage.getItem('zodiacs:today-sun-sign:v1');
         var sign = signs.test(requested || '') ? requested : signs.test(remembered || '') ? remembered : null;
         var circle = read(localStorage.getItem('zodiacs.circle.v1'));
         var me = read(localStorage.getItem('zodiacs.me.v1'));
-        /* The handoff is one use: a reload never brings it back. */
-        var visit = root.hasAttribute('data-visit-chart');
-        var navigation = window.performance && performance.getEntriesByType
-          ? performance.getEntriesByType('navigation')[0] : null;
-        try {
-          for (var i = 0; !visit && i < sessionStorage.length; i++) {
-            var key = sessionStorage.key(i);
-            if (key && key.indexOf('zodiacs.visit-chart.v1.') === 0
-              && !(navigation && navigation.type === 'reload')) visit = true;
-          }
-        } catch (e) {}
-        if (visit) root.setAttribute('data-pf-visit', '');
         if (own.length === 1 || visit) {
           root.setAttribute('data-pf-me', 'chart');
           /* Today's line for this chart is the Moon's house line, which needs
@@ -100,6 +112,41 @@ const { home = false } = Astro.props;
         if (charts.length > 0
           || (Array.isArray(circle) && circle.length > 0)
           || !!(me && (me.displayName || me.photo))) root.setAttribute('data-pf-kept', '');
+        if (charts.length > 0) root.setAttribute('data-pf-saved', '');
+        if (sign) root.setAttribute('data-pf-sign', '');
+      };
+      try {
+        if (!locked()) {
+          mark();
+          return;
+        }
+        var waiting = visit;
+        for (var j = 0; !waiting && j < localStorage.length; j++) {
+          waiting = ['zodiacs.profile.v1', 'zodiacs:today-sun-sign:v1', 'zodiacs.circle.v1', 'zodiacs.me.v1']
+            .indexOf(localStorage.key(j)) >= 0;
+        }
+        if (!waiting) {
+          /* Nothing of the reader's is here; a guide's link still names its own sign. */
+          if (signs.test(requested || '')) {
+            root.setAttribute('data-pf-me', 'sun');
+            root.setAttribute('data-pf-sun', requested);
+            root.setAttribute('data-pf-sign', '');
+          } else root.setAttribute('data-pf-me', 'none');
+          return;
+        }
+        root.setAttribute('data-pf-wait', '');
+        var open = function () {
+          if (locked()) return;
+          window.removeEventListener('zodiacs:profile-access', open);
+          try { mark(); } catch (e) {}
+        };
+        window.addEventListener('zodiacs:profile-access', open);
+        /* A slow decision gets one line of words, and a page whose scripts
+           never arrive is not held back for good. */
+        setTimeout(function () {
+          if (root.hasAttribute('data-pf-wait')) root.setAttribute('data-pf-wait', 'slow');
+        }, 700);
+        setTimeout(function () { root.removeAttribute('data-pf-wait'); }, 20000);
       } catch (e) {}
     })();
   </script>

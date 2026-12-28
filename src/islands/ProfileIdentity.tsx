@@ -23,6 +23,11 @@
  * the first paint (src/styles/profile-home-states.css). Once hydrated, only
  * the state in force is rendered, in the same boxes, so nothing moves.
  *
+ * With account sync v2 the account gate decides first. A browser that keeps
+ * something for this page shows nothing of it, right or wrong, until then
+ * (data-pf-wait); if the page stays locked, the head says what it is for and
+ * offers a new chart, and the account panel below explains the rest.
+ *
  * Editing your name and photo opens in place of the state's body, with the
  * way to the chart's birth details when there is a chart. Only the
  * explicit self chart can become "you"; a friend's chart never does.
@@ -37,7 +42,7 @@ import { useProfile } from '../lib/hooks/useProfile';
 import { useCircle, useMe } from '../lib/hooks/useMe';
 import { explicitSelfChart } from '../lib/profile/read-store';
 import { loadProfileSunSign, markPrimarySelfChart, setProfileSunSign } from '../lib/profile/store';
-import { runAfterProfileAccess } from '../lib/account-v2/profile-access-request';
+import { ensureProfileWriteAccess, runAfterProfileAccess } from '../lib/account-v2/profile-access-request';
 import { DEFAULT_ME, DISPLAY_NAME_MAX, cleanDisplayName, resolvedDisplayName, saveMe } from '../lib/profile/me';
 import { OPEN_CARD_EVENT } from '../lib/profile/card-link';
 import { profileChartHandoffFragment } from '../lib/chart-handoff';
@@ -99,6 +104,10 @@ const TITLE: Record<Exclude<HomeState, 'sun'>, string> = {
   none: 'This is where your chart lives.',
   chart: 'Your chart',
 };
+/** While another account's profile, or an unanswered account question, keeps this page locked. */
+const LOCKED_TITLE = 'Your charts, today and ahead.';
+/** After access is granted, the page's own gate has this long to show the profile. */
+const GATE_WAIT_MS = 4_000;
 
 /** The sign this page opens on: one a guide's link is about to store, else the one Today remembers. */
 function readHomeSign(): Sign | null {
@@ -191,10 +200,11 @@ function useDocumentIdentity(chart: SavedChart | null, name: string | null, hue:
 
 /** The root marks ProfilePrepaint set before the first paint, kept in step with the island. */
 function useRootMarks(state: HomeState | null, sun: Sign | null, kept: boolean, houseLead: boolean, visit: boolean) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!state) return;
     const root = document.documentElement;
     root.toggleAttribute('data-pf-visit', visit);
+    root.toggleAttribute('data-pf-sign', Boolean(sun));
     root.setAttribute('data-pf-me', state);
     if (state === 'sun' && sun) root.setAttribute('data-pf-sun', sun.slug);
     else root.removeAttribute('data-pf-sun');
@@ -202,6 +212,51 @@ function useRootMarks(state: HomeState | null, sun: Sign | null, kept: boolean, 
     if (houseLead) root.setAttribute('data-pf-lead', 'house');
     else root.removeAttribute('data-pf-lead');
   }, [state, sun?.slug, kept, houseLead, visit]);
+}
+
+/**
+ * True once the account gate has decided and this page stays locked: the
+ * profile in this browser is another account's, or its account question is
+ * not answered yet, or the decision could not be reached. Only a page that
+ * was held back, or one that has already shown a profile, asks: a browser
+ * that keeps nothing already shows the right state.
+ */
+function useStaysLocked(accountBound: boolean, state: HomeState | null): boolean {
+  const [locked, setLocked] = useState(false);
+  const shown = useRef(false);
+  useEffect(() => {
+    if (state) {
+      shown.current = true;
+      setLocked(false);
+      return;
+    }
+    if (!accountBound) return;
+    if (!shown.current && !document.documentElement.hasAttribute('data-pf-wait')) return;
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    void ensureProfileWriteAccess().then((access) => {
+      if (alive) timer = setTimeout(() => setLocked(true), access === 'allowed' ? GATE_WAIT_MS : 0);
+    });
+    return () => {
+      alive = false;
+      clearTimeout(timer);
+    };
+  }, [accountBound, state]);
+  return locked && state === null;
+}
+
+/**
+ * Lets the held-back page show, in the same frame as the state it was held
+ * for. The address's own target was hidden when the browser looked for it.
+ */
+function useReveal(settled: boolean) {
+  useLayoutEffect(() => {
+    const root = document.documentElement;
+    if (!settled || !root.hasAttribute('data-pf-wait')) return;
+    root.removeAttribute('data-pf-wait');
+    const target = window.location.hash.slice(1);
+    if (/^[a-z][a-z-]*$/u.test(target) && window.scrollY === 0) document.getElementById(target)?.scrollIntoView();
+  }, [settled]);
 }
 
 /**
@@ -398,6 +453,8 @@ export default function ProfileIdentity({
   // An unsaved chart keeps the lead row's larger room: the root mark was set
   // before its details could be read (ProfilePrepaint).
   useRootMarks(state, sun, kept, !visit && leadsWithHouse(self), Boolean(visit));
+  const locked = useStaysLocked(accountBound, state);
+  useReveal(state !== null || locked);
 
   useEffect(() => {
     const sync = () => {
@@ -503,11 +560,11 @@ export default function ProfileIdentity({
     closedPanel.current = panel;
     setPanel(null);
   };
-  const show = (which: HomeState) => state === null || state === which;
+  const show = (which: HomeState) => (state === null ? !locked : state === which);
   const lead = state === 'chart' && self ? todayLead(self) : null;
   const primary = `btn ${inboxHoldsPrimary ? 'btn--ghost' : 'btn--primary'} pf-home__wide`;
 
-  const title = state === null ? TITLE.none : state === 'sun' ? sun!.name : TITLE[state];
+  const title = locked ? LOCKED_TITLE : state === null ? TITLE.none : state === 'sun' ? sun!.name : TITLE[state];
   // The Big Three as a story image, made only when asked for. Until the chart
   // is read, a word of the same size holds its place, as Edit does.
   const bigThreeStory = placements.length > 0 ? (
@@ -520,17 +577,18 @@ export default function ProfileIdentity({
     <>
       <section
         class="pf-home pf-me"
-        data-pf-live={state ? '' : undefined}
+        data-pf-live={state || locked ? '' : undefined}
         data-pf-state={state ?? undefined}
         style={hue ? `--sign:${hue}` : undefined}
         aria-labelledby="pf-home-title"
         data-profile-identity
       >
+        {state === null && !locked && <p class="pf-home__wait">Opening your page.</p>}
         {show('sun') && <div class="pf-home__art" aria-hidden="true" />}
 
         <div class="pf-home__top">
           <em class="kicker pf-home__kicker">Your page</em>
-          <div class="pf-home__me">
+          {!locked && <div class="pf-home__me">
             <div class="pf-me__initial">
               {state === null ? (
                 <span class="initial initial--unnamed pf-me__add-name" aria-hidden="true"><PhotoMark /></span>
@@ -568,7 +626,7 @@ export default function ProfileIdentity({
                 Edit
               </button>
             )}
-          </div>
+          </div>}
         </div>
 
         <h1 class="display pf-home__title" id="pf-home-title" ref={titleRef} tabIndex={-1}>
@@ -587,6 +645,13 @@ export default function ProfileIdentity({
           </>
         ) : (
           <>
+            {locked && (
+              <div class="pf-home__body" data-pf-body="locked">
+                <p class="pf-home__lede">Keep your birth chart and the people you’ve added here. Today uses the chart you mark as yours; your timeline keeps the readings and observations you choose to save.</p>
+                <a class="btn btn--ghost pf-home__wide" href="/birth-chart/"><span>Make a birth chart</span></a>
+              </div>
+            )}
+
             {show('none') && (
               <div class="pf-home__body" data-pf-body="none">
                 <Tiles cells={EMPTY_TILES} />
@@ -596,7 +661,7 @@ export default function ProfileIdentity({
                   <span class="pf-device__other">Your sign is remembered on this device.</span>
                 </p>
                 <SignPicker onChoose={chooseSign} />
-                {signError && state === 'none' && <p class="field__error" role="alert">{signError}</p>}
+                {signError && state !== 'sun' && <p class="field__error" role="alert">{signError}</p>}
                 <a class="btn btn--ghost pf-home__wide" href="/birth-chart/"><span>Use my birth date for all three</span></a>
               </div>
             )}

@@ -40,4 +40,6 @@ const chunk = await findProfileAccessChunk(resolve('dist'));
 if (!chunk.name || chunk.problems.length) throw new Error(chunk.problems.join('; '));
 await stampProfileAccessLoader(resolve('dist/astrofolio'), chunk.name);
 run(process.execPath, [driver], env);
+// The Me page opens on the same build: its state waits for the same coordinator.
+run(process.execPath, [resolve('tests/profile-home-account-drive.mjs')], env);
 console.log('Saved calculation records account-coordinator fixture build and drive: PASS');
