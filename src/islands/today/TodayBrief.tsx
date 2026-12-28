@@ -208,6 +208,8 @@ export default function TodayBrief({
     try {
       const natal = transitsModule.natalPointsForChart(chart);
       return {
+        natal,
+        places: transitsModule.chartPlaces(chart.birth?.date, natal),
         ...transitsModule.buildOutlook(natal, [{date: editionDate, bodies}, ...(upcomingDays ?? [])], priorDays ?? [], transitsModule.TRANSIT_ORB),
         nearest: transitsModule.nearestTodayContact(natal, bodies),
         weather: weatherModule && upcomingDays?.length
@@ -364,7 +366,6 @@ export default function TodayBrief({
                 <div class="focus-art" style={{backgroundImage: 'url(/assets/art/star-nursery-1200.webp)'}}>
                   <time dateTime={editionDate}>{editionLabel}</time>
                 </div>
-                <div class="focus-days" aria-hidden="true" />
                 <div class="focus-reading">
                   <div aria-live="polite"><p>Reading your chart…</p></div>
                   <div class="focus-actions" aria-hidden="true" />
@@ -472,6 +473,7 @@ export default function TodayBrief({
             </div>
 
             <personalized.transits.default key={personalized.chart.id + editionDate} days={personalized.reading.outlook} chartName={personalized.chart.name}
+              natal={personalized.reading.natal} places={personalized.reading.places}
               placements={personalized.transits.sharePlacements(personalized.chart)} weather={personalized.reading.weather}
               saveCalendar={weatherModule?.saveCalendarFile}
               notice={personalized.chart.birth?.timeKnown ? undefined : REFERENCE_NOTICE}

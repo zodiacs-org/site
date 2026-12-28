@@ -292,6 +292,8 @@ async function drawPortraitShareBrand(
 
 async function wheelSvgString(chart: Pick<Chart, 'bodies' | 'angles' | 'houses' | 'aspects'>, technical = false): Promise<string> {
   const host = document.createElement('div');
+  // The discs are swapped below. With real addresses they would start twelve downloads here, only to cancel them.
+  const deferIcons = true;
   render(technical
     ? h(TechnicalWheel, {
       bodies: chart.bodies,
@@ -301,6 +303,7 @@ async function wheelSvgString(chart: Pick<Chart, 'bodies' | 'angles' | 'houses' 
       ic: chart.angles?.ic ?? null,
       cusps: chart.houses?.cusps ?? null,
       aspects: chart.aspects,
+      deferIcons,
     })
     : h(Wheel, {
       bodies: chart.bodies.filter((b) => b.body !== 'South Node'),
@@ -308,6 +311,7 @@ async function wheelSvgString(chart: Pick<Chart, 'bodies' | 'angles' | 'houses' 
       mc: chart.angles?.mc ?? null,
       cusps: chart.houses?.cusps ?? null,
       aspects: chart.aspects.filter((a) => a.orb < 6),
+      deferIcons,
     }), host);
   const svg = host.querySelector('svg');
   if (!svg) throw new Error('wheel render failed');
@@ -322,7 +326,7 @@ async function wheelSvgString(chart: Pick<Chart, 'bodies' | 'angles' | 'houses' 
   // the wheel's canonical sign glyphs and pastel hues in the exported copy;
   // this keeps eager share-sheet preparation self-contained and network-free.
   Array.from(svg.querySelectorAll('image')).forEach((img) => {
-    const href = img.getAttribute('href') ?? img.getAttribute('xlink:href');
+    const href = img.getAttribute('data-href') ?? img.getAttribute('href') ?? img.getAttribute('xlink:href');
     const slug = href?.match(/\/([^/]+)\.webp$/)?.[1];
     const sign = slug ? signBySlug(slug) : null;
     if (!sign) { img.remove(); return; }

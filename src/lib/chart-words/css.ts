@@ -236,6 +236,10 @@ export const CHART_WORDS_CSS = `
 .cw-step + .cw-step svg { margin:0 0 0 2px; transform:scaleX(-1); }
 .is-wide .cw-step:active { transform:scale(.95); }
 .cw.is-wide .cw-step[aria-disabled=true] { color:var(--ink-3); border-color:var(--hair-1); cursor:default; }
+/* On a page: the whole chart in plain words, without its bars and cards. A tap on it opens the reader. */
+.cw.is-in-page { max-width:none; min-height:0; }
+.is-in-page > :not(.cw-dial,.sr-only) { display:none; }
+.is-in-page .cw-symbol { cursor:pointer; }
 @container (width < 350px) {
   .cw .cw-seg button { padding:0 8px; }
 }
@@ -250,7 +254,7 @@ export const CHART_WORDS_CSS = `
   .cw-tile:hover::after { border-color:var(--ink-1); }
   .cw .cw-fit button:not([aria-pressed=true]):hover { background:rgba(198,204,218,.27); }
   .cw-answer { cursor:pointer; }
-  .is-wide .cw-symbol:not(.is-reading):hover { border-color:var(--ink-0); }
+  :is(.is-wide,.is-in-page) .cw-symbol:not(.is-reading):hover { border-color:var(--ink-0); }
   .cw.is-wide .cw-step:not([aria-disabled=true]):hover { border-color:var(--ink-1); }
 }
 @media (prefers-reduced-motion:reduce) {
