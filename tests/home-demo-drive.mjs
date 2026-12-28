@@ -64,7 +64,8 @@ async function playInPlainWords(page, width) {
   const frame = page.locator('.demo__wheel');
   const before = await frame.evaluate((element) => element.getBoundingClientRect().height);
   check(`${width}px: the first screen does not fetch the chart to play with`, await place.locator('.cw').count() === 0);
-  await place.evaluate((element) => element.scrollIntoView({ block: 'center' }));
+  // At once: the site glides, and a symbol tapped while it still does makes the driver scroll the page again itself.
+  await place.evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await place.locator('.cw-symbol').first().waitFor();
   await wait(400);
   if (process.env.OUT_DIR) await page.screenshot({ path: `${process.env.OUT_DIR}/home-plain-${width}.png` });
@@ -95,8 +96,9 @@ async function playInPlainWords(page, width) {
   check(`${width}px: the whole chart says what has been read`, await page.locator('#chart-words-title').textContent() === 'The chart so far');
   await page.keyboard.press('Escape');
   await reader.waitFor({ state: 'hidden' });
-  check(`${width}px: closing it leaves the page where it was, with what was read still lit`,
-    await place.locator('.cw.is-in-page .cw-tint.is-on').count() === 1 && Math.abs(await page.evaluate(() => scrollY) - scroll) < 2);
+  const lit = await place.locator('.cw.is-in-page .cw-tint.is-on').count();
+  const moved = await page.evaluate(() => scrollY) - scroll;
+  check(`${width}px: closing it leaves the page where it was, with what was read still lit`, lit === 1 && Math.abs(moved) < 2, `lit ${lit}, moved ${moved}px`);
   await page.locator('[data-demo-view=wheel]').click();
   check(`${width}px: the full wheel is one tap away`, await page.locator('.demo__wheel-stage').isVisible() && await place.isHidden()
     && await page.locator('[data-demo-view=wheel]').getAttribute('aria-pressed') === 'true');
