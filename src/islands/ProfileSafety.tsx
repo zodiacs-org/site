@@ -108,7 +108,7 @@ export default function ProfileSafety({ syncConfigured = false, accountBound = f
   return <section class="pf-safety" id="where-kept" aria-labelledby="pf-safety-title">
     <h2 class="pf-safety__title" id="pf-safety-title">Where this is kept</h2>
     <div class="pf-safety__status">
-      <strong class={plain ? 'sr-only' : undefined} role="status" aria-live="polite">{label}</strong>
+      <strong class={plain ? 'sr-only' : undefined} role="status" aria-live="polite">{plain ? '' : label}</strong>
       {signedIn ? (
         <p class="pf-safety__line">Your charts are still saved on this device. Nothing new is being sent to your account. You can still remove charts you synced before.</p>
       ) : (
@@ -126,10 +126,10 @@ export default function ProfileSafety({ syncConfigured = false, accountBound = f
       )}
       {!signedIn && (
         <p class="pf-safety__line pf-safety__line--empty">
-          {/* Only what this block is about: comparisons, readings and records are kept, and named, in their own panels. */}
-          No chart, name or card is kept yet.{' '}
-          <span class="pf-device__phone">When one is, it stays on this phone.</span>
-          <span class="pf-device__other">When one is, it stays on this device.</span>
+          {/* Not "nothing is kept": comparisons, readings and records, which a backup does not carry, may be. */}
+          Nothing to back up yet.{' '}
+          <span class="pf-device__phone">A chart you save is kept on this phone.</span>
+          <span class="pf-device__other">A chart you save is kept on this device.</span>
         </p>
       )}
     </div>

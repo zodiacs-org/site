@@ -514,6 +514,8 @@ export default function ProfileIdentity({
     runAfterProfileAccess(() => {
       const stored = setProfileSunSign(sign.slug);
       setSignError(stored ? null : STORAGE_ERROR);
+      // Not kept, so not shown as yours: the page says why, where you tapped.
+      if (!stored) return;
       setSun(sign);
       setChangingSign(false);
       // The picker goes; the reader lands on the sign that replaced it.

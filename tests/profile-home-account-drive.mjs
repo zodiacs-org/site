@@ -40,6 +40,8 @@ const CASES = [
   { name: 'a chart without a birth time', local: { [PROFILE]: profile(untimed) }, state: 'chart', title: 'Your chart' },
   { name: 'only a friend’s chart', local: { [PROFILE]: profile(friend) }, state: 'none', title: 'This is where your chart lives.' },
   { name: 'a saved chart, slow decision', local: { [PROFILE]: profile(chart) }, state: 'chart', title: 'Your chart', slow: 1500 },
+  // Kept, but not in a backup: the closing block must not say that nothing is kept.
+  { name: 'only a saved comparison', local: { 'zodiacs.pairs.v1': JSON.stringify([{ id: 'p1', createdAt: '2026-10-01T12:00:00Z', a: { kind: 'input', input: { date: '1990-07-28' }, label: 'Anna' }, b: { kind: 'input', input: { date: '1991-02-03' }, label: 'Ben' } }]) }, state: 'none', title: 'This is where your chart lives.' },
   // The profile belongs to an account that is not signed in: it stays locked.
   { name: 'another account’s profile', local: { [PROFILE]: profile(chart), [SIGN]: 'leo', [OWNER]: JSON.stringify({ version: 1, accountId: '33333333-3333-4333-8333-333333333333' }) }, state: null, title: 'Your charts, today and ahead.' },
 ];
@@ -142,7 +144,7 @@ try {
             assert.doesNotMatch(await page.locator('.pf-page--home').innerText(), /Fixture|Lisbon|Leo/u);
           } else if (item.local[PROFILE]) {
             assert.match(await kept(page), /^Saved in this browser\. Clearing the browser removes it/u);
-          } else assert.match(await kept(page), item.local[SIGN] ? /^Your sign is remembered/u : /^No chart, name or card is kept yet/u);
+          } else assert.match(await kept(page), item.local[SIGN] ? /^Your sign is remembered/u : /^Nothing to back up yet/u);
           const total = shifts.reduce((sum, shift) => sum + shift.value, 0);
           assert.equal(total, 0, `nothing may move: ${JSON.stringify(shifts)}`);
           return `(CLS ${total}, ${heads.length} heads)`;
