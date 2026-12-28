@@ -1355,7 +1355,7 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
     // The untimed chart guide, venue time zone advice and annual titles changed in English only.
     if (url.loc === '/learn/how-to-read-a-birth-chart/' || url.loc === '/good-days/'
       || /^\/horoscopes\/[a-z]+\/(?:2026|2027)\/$/u.test(url.loc)) {
-      url.lastmod = laterDate(url.lastmod, '2026-12-27');
+      url.lastmod = laterDate(url.lastmod, '2026-12-28');
     }
     if (/^\/horoscopes\/[a-z]+\/(?:weekly|monthly|2026|2027)\/$/u.test(url.loc)) {
       url.lastmod = laterDate(url.lastmod, HOROSCOPE_TEMPLATE_LASTMOD);

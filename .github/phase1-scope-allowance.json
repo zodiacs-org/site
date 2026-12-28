@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "untimed-guide-5533cb4c7463",
-  "baseCommit": "5533cb4c7463eaa3717cc3cfe51a11d8ff6a0547",
+  "id": "untimed-guide-c6c2353eda58",
+  "baseCommit": "c6c2353eda58bab559d5ad6c42fea6b17a360c86",
   "protectedPaths": [
     "src/pages/learn/how-to-read-a-birth-chart.astro"
   ]
