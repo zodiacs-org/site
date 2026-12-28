@@ -11,10 +11,10 @@
  *
  * Site Check runs it in both browsers. Chromium always runs; WebKit runs when
  * Playwright's WebKit is installed, and REQUIRE_WEBKIT=1 makes it required.
- * Larger text is an 18px or 20px default font size (the site sets no root
- * size, so rem follows the reader's setting). Safe-area insets go through
- * Chromium's DevTools protocol, so those cases
- * are Chromium only. ZODIACS_TEST_BASE_URL points the drive at a running site.
+ * The larger text cases force the root size to 18px or 20px over the site's
+ * own 16px, as a stress test of the layout. Safe-area insets go through
+ * Chromium's DevTools protocol, so those cases are Chromium only.
+ * ZODIACS_TEST_BASE_URL points the drive at a running site.
  */
 import assert from 'node:assert/strict';
 import { access } from 'node:fs/promises';
