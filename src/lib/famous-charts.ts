@@ -14,6 +14,7 @@
  * say what astrology says of everyone with a sign, never what one person is
  * like, and nothing here links to a living person's page.
  */
+import { chartWordsModel } from './chart-words/model';
 import { findAspects } from './engine/aspects';
 import { computeBodies } from './engine/full';
 import type { Chart } from './engine/types';
@@ -166,24 +167,28 @@ export function famousChart(person: Sourced, short: string, who: string): Famous
   }
   const { bodies, moons, aspects } = daySky(person.computation);
   const sun = signForLongitude(bodies.find(({ body }) => body === 'Sun')!.lon);
+  const chart: PlainChart = {
+    input: { timeKnown: false },
+    bodies: bodies.map(({ body, lon }) => ({ body, lon: Number(lon.toFixed(4)) })),
+    angles: null,
+    houses: null,
+    // Only those the wheel draws (chart-words/model.ts).
+    aspects: aspects.filter(({ type, orb }) => type !== 'conjunction' && orb < 6)
+      .map(({ a, b, type, orb }) => ({ a, b, type, orb: Number(orb.toFixed(2)) })),
+    moonSignCandidates: [...new Set(moons.map(({ slug }) => slug))],
+  };
+  // The rows say why the Moon or the rising sign is open. A planet on the edge of a sign is left off the wheel too.
+  const edge = chartWordsModel(chart as unknown as Chart, { subject: 'famous' }).missing.filter((id) => id !== 'Moon' && id !== 'Rising');
+  const without = edge.length ? `, without ${edge.join(' and ')}, too close to the edge of a sign to place` : '';
   return {
     slug: person.slug,
     name: person.displayName,
     short,
     who: lived(person, who),
     sun: sun.slug,
-    chart: {
-      input: { timeKnown: false },
-      bodies: bodies.map(({ body, lon }) => ({ body, lon: Number(lon.toFixed(4)) })),
-      angles: null,
-      houses: null,
-      // Only those the wheel draws (chart-words/model.ts).
-      aspects: aspects.filter(({ type, orb }) => type !== 'conjunction' && orb < 6)
-        .map(({ a, b, type, orb }) => ({ a, b, type, orb: Number(orb.toFixed(2)) })),
-      moonSignCandidates: [...new Set(moons.map(({ slug }) => slug))],
-    },
+    chart,
     rows: rows(person, sun, moons),
-    receipt: `${longDate(person.birthDate.displayedDate)} · birth time not in our sources, so this is the sky at noon that day · `,
+    receipt: `${longDate(person.birthDate.displayedDate)} · birth time not in our sources, so this is the sky at noon that day${without} · `,
     source: person.sources.wikidata.entityUrl,
   };
 }

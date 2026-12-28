@@ -6,7 +6,7 @@ On 28 December 2026 the owner asked for famous charts on the home page, and then
 
 > i think most people probably won't relate to those celebrities. it should be more like elon musk, einstein can stay, and add others loved by younger audiences .
 
-The first version of the row had only people who have died. This record puts living people in it. It names each one and approves one thing for them: their name, their work, their year of birth and their date-only chart in the row of charts at `/` (`src/lib/famous-charts.ts`).
+The first version of the row had only people who have died. This record puts living people in it. It names each one and approves one thing for them: their name, their work, their sourced birth date and their date-only chart in the row of charts at `/` (`src/lib/famous-charts.ts`).
 
 | Person | Slug | Birth date source |
 |---|---|---|
@@ -24,7 +24,7 @@ The owner named Elon Musk and Einstein and left the rest to be chosen. They come
 
 ## What it changes
 
-Until now a living person could appear only on the sign pages named in the decisions of 16 August and 18 November 2026. The second of those says that it authorizes nothing on any other page. This decision is the exception for this row, and only for this row.
+Until now the living people in the People records could appear only on their own protected pages and on the sign pages named in the decisions of 16 August and 18 November 2026, the second of which authorizes nothing on any other page. (The Year Ahead keeps its own list of public figures under its own rules, `src/data/year-people.json`, and this decision does not touch it.) This decision is the exception for this row, and only for this row.
 
 ## Controls
 
@@ -32,8 +32,8 @@ Until now a living person could appear only on the sign pages named in the decis
 - The row links to no living person's page. Each of those pages stays as it is: `noindex, nofollow`, and outside the sitemap, the People directory, Chart Twins and the famous-chart AI tool.
 - Charts come from a sourced birth date alone. No birth time, rising sign or life areas, and no Moon sign where the Moon changed signs that day. The page says so.
 - The words say what astrology says of everyone with a sign. They never describe the person's own character, feelings, relationships, health or money. The cards ask whether the words sound like the visitor, never whether they sound like the person (`subject: 'famous'` in `src/lib/chart-words`).
-- One line about each person: their work and their year of birth. No pronouns.
-- No portraits or likenesses. The page says that nobody in the row is connected with Zodiacs.
+- One line about each person, their work and their year of birth, and under the chart the birth date with a link to its source. No pronouns.
+- No portraits or likenesses. The page says that nobody shown is connected with Zodiacs.
 - Every subject is an adult.
 - A request from anyone in the row to be left out is honored: take their line out of the list and out of the table.
 

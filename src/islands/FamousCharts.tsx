@@ -76,7 +76,7 @@ export default function FamousCharts({ people }: { people: readonly FamousChart[
         <p class="demo__receipt">
           <span>{first.receipt}</span>
           <a href={first.source} target="_blank" rel="noopener noreferrer">birth date source</a>
-          . Nobody in this row is connected with Zodiacs.
+          . Nobody shown here is connected with Zodiacs.
         </p>
       </div>
     </div>

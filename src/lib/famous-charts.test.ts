@@ -50,6 +50,10 @@ describe('the charts in the row', () => {
     expect(aspects.map(key).sort()).toEqual(record.aspectsStableAcrossCivilDay.map(key).sort());
   });
 
+  it('agrees with the site’s other sourced record of Elon Musk (src/data/year-people.json)', () => {
+    expect(readFileSync(new URL('../data/year-people.json', import.meta.url), 'utf8').split('"slug": "elon-musk"')[1].split('"slug"')[0]).toContain(ELON_MUSK.birthDate.displayedDate);
+  });
+
   it('reads Elon Musk’s from his whole birth date in Pretoria, midnight to midnight', () => {
     const { utcInstant, civilDayStartUtc, civilDayEndUtc } = ELON_MUSK.computation;
     const local = (at: string) => new Intl.DateTimeFormat('sv-SE', { timeZone: 'Africa/Johannesburg', dateStyle: 'short', timeStyle: 'short' }).format(new Date(at));
@@ -62,6 +66,10 @@ describe('the charts in the row', () => {
     const openMoon = person.chart.moonSignCandidates!.length === 2;
     expect(model.places).toBe('none');
     expect(model.missing).toContain('Rising');
+    for (const id of model.missing) {
+      expect(id === 'Moon' || id === 'Rising' ? person.rows.find(({ title }) => title.startsWith(id))!.note : person.receipt, id).toMatch(/leave it open|cannot settle it|too close to the edge/u);
+      expect(words(person), id).toContain(id);
+    }
     expect(model.symbols.some(({ id }) => id === 'Sun')).toBe(true);
     expect(model.symbols.some(({ id }) => id === 'Moon')).toBe(!openMoon);
     expect(person.rows.map(({ sign }) => sign)).toEqual([person.sun, openMoon ? null : person.chart.moonSignCandidates![0], null]);

@@ -129,6 +129,7 @@ const LISTED: Record<string, string> = {
   'src/islands/SkyTicker.tsx': 'the day’s Sun and Moon from the published edition, the same for every visitor; chart pages pass discs={false}',
   'src/islands/DemoChart.tsx': 'the sample chart’s big three (Frida Kahlo), the same for every visitor',
   'src/islands/FamousCharts.tsx': 'the famous people on the home page and their signs, the same for every visitor',
+  'src/home/plain-chart.ts': 'the signs of the famous person picked on the home page, never of a visitor’s chart',
   'src/islands/today/SunSignFallback.tsx': 'the picker shows all twelve before any choice',
   'src/islands/PrefilledPairNotice.tsx': 'the two signs come from the page address, which the host already has',
   'src/islands/RaceBoard.tsx': 'the race standings; a player’s team is sent to the game anyway',
@@ -158,7 +159,7 @@ function walk(directory: string): string[] {
 
 describe('sign pictures made from a slug', () => {
   it('are listed, each with why its requests cannot follow a chart', () => {
-    const making = ['src/islands', 'src/components', 'src/lib']
+    const making = ['src/islands', 'src/components', 'src/home', 'src/lib']
       .flatMap((directory) => walk(resolve(root, directory)))
       .filter((path) => /\.(?:ts|tsx|mjs|js|jsx)$/u.test(path) && !/\.(?:test|spec)\./u.test(path))
       .map((path) => relative(root, path).split(sep).join('/'))

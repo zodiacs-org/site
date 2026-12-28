@@ -88,8 +88,10 @@ if (root && 'demoShows' in root.dataset && place && data) {
   const failed = () => {
     if (!picker.isConnected) return;
     if (person !== people[0]) pick(people[0]);
+    const focused = picker.contains(document.activeElement);
     picker.remove();
     delete root.dataset.demoShows;
+    if (focused) rows[0].focus({ preventScroll: true });
   };
   for (const button of names) {
     button.addEventListener('click', () => {

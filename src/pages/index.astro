@@ -648,7 +648,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
       <div class="sample__head">
         <span class="kicker">Real charts, no typing needed</span>
         <h2 class="h-2">See how a birth chart becomes a story.</h2>
-        <p class="klede">Choose someone famous, then pick any symbol to read what it means. Your own chart takes about twenty seconds.</p>
+        <p class="klede"><span class="sample__pick">Choose someone famous, then pick any symbol to read what it means.</span> Your own chart takes about twenty seconds.</p>
       </div>
       <FamousCharts people={famousCharts()} />
       <script>import '../home/plain-chart';</script>
@@ -1143,6 +1143,8 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   .sample__head { grid-area: head; align-self: end; }
   .sample__head .kicker { margin-bottom: 4px; }
   .sample__head .klede { margin-top: 14px; }
+  /* Not promised where there is no row to choose from: without JavaScript, or if its code cannot be fetched. */
+  .sample:not(:has(:global([data-demo-shows]))) .sample__pick { display: none; }
   :global(.demo) { display: contents; }
   :global(.demo__wheel) {
     grid-area: wheel;
@@ -1157,17 +1159,13 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   }
   :global(.demo__guide) { grid-area: guide; align-self: start; }
   :global(.demo__wheel-stage) { position: relative; max-width: 560px; margin-inline: auto; }
-  /* The names and the chart in plain words (home/plain-chart.ts). Without JavaScript, and in print, the first person's plain wheel. */
+  /* The names and the chart in plain words (home/plain-chart.ts). Without JavaScript, the first person's plain wheel. */
   :global(.demo__people), :global(.demo__plain-wheel), :global(.demo__plain-hint),
   :global([data-demo-shows] .demo__wheel-stage) { display: none; }
   :global([data-demo-shows] :is(.demo__plain-wheel, .demo__plain-hint)) { display: block; }
-  @media print {
-    :global([data-demo-shows]:not([data-demo-other]) .demo__wheel-stage) { display: block; }
-    :global([data-demo-shows] :is(.demo__people, .demo__plain-wheel, .demo__plain-hint)) { display: none; }
-  }
   :global(.demo__plain-wheel) { position: relative; width: 100%; max-width: 560px; margin-inline: auto; aspect-ratio: 1; }
   :global(.demo__plain-hint) { margin: 18px 0 0; color: var(--faint); font-size: 12.5px; text-align: center; }
-  /* Whose chart: one row of names, each with its Sun sign's disc. It slides where the frame is narrow and wraps where there is room. */
+  /* Whose chart: one row of names, each with its Sun sign's disc. It slides under a finger and wraps for a mouse or a wide screen. */
   :global([data-demo-shows] .demo__people) {
     position: relative;
     display: flex;
@@ -1201,7 +1199,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   @media (hover: hover) and (pointer: fine) {
     :global(.demo__person:hover) { color: var(--text); }
   }
-  @media (max-width: 1240px) {
+  @media (max-width: 640px), (max-width: 1240px) and (pointer: coarse) {
     :global([data-demo-shows] .demo__people) {
       flex-wrap: nowrap;
       justify-content: flex-start;
@@ -1217,6 +1215,13 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
   @media (max-width: 359px) {
     :global(.demo__who) { min-height: 2.8em; }
   }
+  /* On paper: no names to pick from, and for the first person the plain wheel. */
+  @media print {
+    :global([data-demo-shows] .demo__people), :global([data-demo-shows] .demo__plain-hint),
+    :global([data-demo-shows]:not([data-demo-other]) .demo__plain-wheel) { display: none; }
+    :global([data-demo-shows]:not([data-demo-other]) .demo__wheel-stage) { display: block; }
+  }
+
   /* The Sun, the Moon and the rising sign: three rows, each with a note. */
   :global(.demo__jumps) { margin-top: 28px; border-top: 1px solid var(--hair-1); }
   :global(.demo__jump) {

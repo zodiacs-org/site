@@ -89,7 +89,9 @@ async function playInPlainWords(page, width) {
     return cards.filter((card) => !card.inert).length === 1 && !cards[1].inert;
   });
   const card = reader.locator('.cw-round:not([inert])');
-  check(`${width}px: a symbol opens its own card`, (await card.getAttribute('aria-label')).includes('Card 2 of 10'));
+  check(`${width}px: a symbol opens its own card, about everyone with that sign and not about the person`,
+    await card.getAttribute('aria-label') === 'Everyone with the Moon in Pisces. Card 2 of 10'
+      && (await card.locator('.cw-solo').textContent()).startsWith('Everyone with the Moon in Pisces = ?'));
   await wait(1_000);
   await card.locator('[data-chart-words-turn]').click();
   await card.locator('.cw-answer').waitFor({ state: 'visible' });
@@ -170,6 +172,40 @@ async function pickSomebodyElse(page, width) {
       && await titles() === 'Sun in Capricorn, Moon in Pisces, Rising sign left open');
   check(`${width}px: nothing in the section links to a living person's page or shows a portrait`,
     await page.locator('#chart-preview a[href*="/people/"], #chart-preview img:not([src*="/zodiac-icons/"]):not([src*="/sign-art/"])').count() === 0);
+}
+
+/** Where the code for the charts is slow or never comes, and on paper. */
+async function whenThingsGoWrong(browser, baseURL) {
+  const open = async () => {
+    const page = await browser.newPage({ viewport: { width: 1440, height: 800 } });
+    await page.goto(`${baseURL}/`, { waitUntil: 'networkidle' });
+    return page;
+  };
+  const near = (page) => page.locator('.demo__wheel').evaluate((element) => element.scrollIntoView({ block: 'center', behavior: 'instant' }));
+
+  const slow = await open();
+  await slow.route('**/*.js', async (route) => { await wait(1_200); await route.continue(); });
+  await near(slow);
+  for (const slug of ['zendaya', 'elon-musk', 'albert-einstein']) await slow.locator(`[data-demo-person=${slug}]`).click();
+  await slow.locator('[data-demo-plain] .cw-symbol').first().waitFor();
+  check('names picked while the code is on its way: the last one stands, with one wheel',
+    await slow.locator('[data-demo-plain] .cw').count() === 1
+      && (await slow.locator('[data-demo-plain]').getAttribute('aria-label')).startsWith('Albert Einstein')
+      && await slow.locator('[data-demo-person][aria-pressed=true]').getAttribute('data-demo-person') === 'albert-einstein');
+  await slow.emulateMedia({ media: 'print' });
+  check('on paper there are no names to pick from, and the picked chart is there',
+    await slow.locator('.demo__people').isHidden() && await slow.locator('[data-demo-plain]').isVisible());
+  await slow.close();
+
+  const broken = await open();
+  await broken.route('**/*.js', (route) => route.abort());
+  await near(broken);
+  await broken.locator('.demo__wheel-stage').waitFor({ state: 'visible' });
+  check('without the code: the first chart as a plain wheel, no names, and nothing promised that is not there',
+    await broken.locator('.demo__people').count() === 0 && await broken.locator('[data-demo-plain]').isHidden()
+      && await broken.locator('.sample__pick').isHidden()
+      && (await broken.locator('.demo__who').textContent()).startsWith('Timothée Chalamet'));
+  await broken.close();
 }
 
 async function documentTop(locator) {
@@ -492,6 +528,8 @@ await withPreview({ port: 4394 }, async (baseURL) => {
       JSON.stringify(reducedStyle),
     );
     await reducedPage.close();
+
+    await whenThingsGoWrong(browser, baseURL);
 
     const plainPage = await browser.newPage({ viewport: { width: 1440, height: 1000 }, javaScriptEnabled: false });
     await plainPage.goto(`${baseURL}/`);
