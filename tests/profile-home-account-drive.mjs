@@ -78,6 +78,8 @@ function watch({ local, slow }) {
         title: !shown(heading) ? null : shown(words) ? words.textContent
           : getComputedStyle(heading, '::before').content.replaceAll('"', ''),
         bodies: [...head.querySelectorAll('[data-pf-body]')].filter(shown).map((body) => body.dataset.pfBody),
+        // A state shows whole or not at all: its body never without its headline.
+        whole: [...head.querySelectorAll('[data-pf-body]')].some(shown) === Boolean(shown(heading)),
         signs: [...head.querySelectorAll('.pf-home__sign')].filter(shown).length,
         wait: shown(wait) ? wait.textContent : null,
       });
@@ -131,6 +133,7 @@ try {
           assert.deepEqual(titles, [item.title], `only the right headline may ever show: ${JSON.stringify(heads)}`);
           const bodiesShown = [...new Set(heads.flatMap((seen) => seen.bodies))];
           assert.deepEqual(bodiesShown, [item.state ?? 'locked'], `only the right state may ever show: ${JSON.stringify(heads)}`);
+          assert.ok(heads.every((seen) => seen.whole), `no half page: ${JSON.stringify(heads)}`);
           if (item.state !== 'none') assert.ok(heads.every((seen) => seen.signs === 0), 'no sign can be tapped by mistake');
           if (item.slow) assert.ok(heads.some((seen) => seen.wait === 'Opening your page.'), 'a slow decision says so');
           else if (Object.keys(item.local).length === 0) assert.equal(heads[0].title, item.title, 'a new reader never waits');
@@ -150,7 +153,8 @@ try {
     }));
 
     await check('a chart just made, with a sign kept', async () => {
-      const context = await open(390, 844);
+      // The shared calculator helper reads the wide result, which a phone folds away.
+      const context = await open(1280, 800);
       try {
         const page = await context.newPage();
         await page.addInitScript(watch, { local: { [SIGN]: 'leo' }, slow: 0 });

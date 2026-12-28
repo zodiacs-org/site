@@ -21,14 +21,16 @@
    to change.
    ──────────────────────────────────────────────────────────────────── */
 
-/* ── Held back until the account gate has decided ── */
+/* ── Held back until the account gate has decided. !important, because the
+   state is marked a moment before the island shows it, and the rules below
+   that draw a marked state must not show half a page in between. ── */
 .pf-page--home .pf-home__wait { display: none; margin: 0; color: var(--muted); font-size: 0.9375rem; }
 :root[data-pf-wait] { overflow-y: scroll; }
 :root[data-pf-wait] .pf-page--home > astro-island:not(:has(.pf-home)),
 :root[data-pf-wait] .pf-page--home ~ *,
 :root[data-pf-wait] .pf-page--home .pf-home ~ *,
 :root[data-pf-wait] .pf-page--home .pf-home > :not(.pf-home__wait),
-:root[data-pf-wait] #main ~ footer { display: none; }
+:root[data-pf-wait] #main ~ footer { display: none !important; }
 :root[data-pf-wait='slow'] .pf-page--home .pf-home__wait { display: block; }
 
 /* ── The sign a remembered state names, before the island draws it.
