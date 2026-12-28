@@ -9,10 +9,11 @@
  *   npm run build
  *   node tests/learn-small-phone-drive.mjs
  *
- * Chromium always runs. WebKit runs when Playwright's WebKit is installed;
- * REQUIRE_WEBKIT=1 makes it required. Larger text is an 18px or 20px default
- * font size (the site sets no root size, so rem follows the reader's setting).
- * Safe-area insets go through Chromium's DevTools protocol, so those cases
+ * Site Check runs it in both browsers. Chromium always runs; WebKit runs when
+ * Playwright's WebKit is installed, and REQUIRE_WEBKIT=1 makes it required.
+ * Larger text is an 18px or 20px default font size (the site sets no root
+ * size, so rem follows the reader's setting). Safe-area insets go through
+ * Chromium's DevTools protocol, so those cases
  * are Chromium only. ZODIACS_TEST_BASE_URL points the drive at a running site.
  */
 import assert from 'node:assert/strict';
