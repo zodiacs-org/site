@@ -29,7 +29,14 @@ export async function runPersonalChartHandoff({ browser, baseURL, check, outDir 
       check(`personal chart ${width}: homepage has no horizontal overflow`, await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
       if (outDir) await card.screenshot({ path: `${outDir}/personal-chart-home-${width}.png` });
       await card.locator('a[href="/today/"]').click();
-      await page.getByRole('heading', { name: `For ${own.name}`, exact: true }).waitFor({ state: 'visible' });
+      if (width < 920) {
+        // A phone's reading starts with the reading, and says whose chart it is under "Why this?".
+        const why = page.locator('.today-reading--resolved .focus-why');
+        await why.locator('summary').click();
+        const from = why.getByText(`Read against the chart you saved as ${own.name}.`);
+        await from.waitFor({ state: 'visible' });
+        check(`personal chart ${width}: Today says whose chart it reads`, !(await from.textContent()).includes(friend.name));
+      } else await page.getByRole('heading', { name: `For ${own.name}`, exact: true }).waitFor({ state: 'visible' });
       check(`personal chart ${width}: Today preserves the homepage identity`, (await page.locator('.today-reading__chart-name').textContent()).trim() === own.name);
       await page.goto(`${baseURL}/profile/`, { waitUntil: 'domcontentloaded' });
       if (width < 720) await page.locator('.pf-chart-notes').click();
