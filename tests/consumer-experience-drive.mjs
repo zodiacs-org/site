@@ -290,6 +290,7 @@ const speaksAsOne = state => (state.wide ? state.signs === state.sign && state.p
 async function readBesideTheChart(page, engine) {
   const invite = page.locator('[data-chart-words-invite]');
   const name = `${engine}: wide reader`;
+  await page.locator('[data-chart-plain] .cw').waitFor(); // It is fetched with the result and stands in its place a moment later.
   check(`${name} is offered once, between the chart's title and its big three, with no other guide beside it`, await page.evaluate(() => {
     const top = selector => document.querySelector(selector).getBoundingClientRect().top;
     const seen = selector => document.querySelector(selector)?.getClientRects().length ?? 0;

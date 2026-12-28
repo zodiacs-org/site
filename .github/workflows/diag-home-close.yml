@@ -1,4 +1,4 @@
-name: Diagnose cancelled icons (temporary)
+name: Repeat the changed browser tests (temporary)
 on:
   push:
     branches: [claude/diag-home-close]
@@ -7,13 +7,29 @@ permissions:
 jobs:
   repeat:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          fetch-depth: 0
       - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: npm
       - run: npm ci
       - run: npx playwright-core install chromium
-      - run: DIAG=1 node tests/post-chart-daily.mjs
+      - run: npm run build
+      - name: Repeat
+        run: |
+          set +e
+          again() { local n=$1; shift; for i in $(seq 1 $n); do "$@" > /tmp/out.txt 2>&1; c=$?; echo "REPEAT $c $*"; [ $c -ne 0 ] && grep -v "^PASS" /tmp/out.txt | tail -40; done; }
+          again 5 node tests/consumer-experience-drive.mjs
+          again 4 node tests/home-demo-drive.mjs
+          again 3 node tests/today-drive.mjs
+          again 2 node tests/early-entries-drive.mjs
+          again 1 npm run test:compatibility:browser
+          again 1 npm run test:lighthouse
+          again 1 node scripts/report-bundles.mjs --fail
+          again 2 node tests/chart-ownership-drive.mjs
+          again 2 node tests/t17-positions-share.mjs
+          exit 0

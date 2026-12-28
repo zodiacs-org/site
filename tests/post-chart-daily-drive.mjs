@@ -171,12 +171,6 @@ async function preparePage(browser, baseURL, testCase, viewport) {
   const errors = [];
   const requests = [];
   const requestFailures = [];
-  const net = new Map(); const trail = [];
-  const cdp = await context.newCDPSession(page);
-  await cdp.send('Network.enable'); await cdp.send('Debugger.enable'); await cdp.send('Debugger.setAsyncCallStackDepth', { maxDepth: 12 });
-  const short = (stack) => { const out = []; for (let at = stack; at && out.length < 14; at = at.parent) out.push(...at.callFrames.slice(0, 6).map((f) => `${f.functionName || '?'}@${f.url.split('/').pop()}:${f.lineNumber}:${f.columnNumber}`), '|'); return out.join(' '); };
-  cdp.on('Network.requestWillBeSent', (e) => { if (/zodiac-icons/.test(e.request.url)) net.set(e.requestId, { url: e.request.url.split('/zodiac-icons/')[1], t: e.timestamp, type: e.type, by: e.initiator.type, line: e.initiator.lineNumber, stack: short(e.initiator.stack) }); });
-  cdp.on('Network.loadingFailed', (e) => { const row = net.get(e.requestId); if (row) trail.push({ ...row, failed: e.timestamp, canceled: e.canceled }); });
   const unexpectedRequests = [];
   let resendBody = null;
   let resendAttempted = false;
@@ -262,23 +256,11 @@ async function preparePage(browser, baseURL, testCase, viewport) {
     });
   });
 
-  await page.addInitScript(() => {
-    const log = window.__log = [];
-    const start = () => new MutationObserver((rows) => { for (const row of rows) for (const [how, list] of [['+', row.addedNodes], ['-', row.removedNodes]]) for (const node of list) {
-      if (node.nodeType !== 1) continue; const n = (node.matches('image,img') ? 1 : 0) + node.querySelectorAll('image[href*=zodiac-icons],img[src*=zodiac-icons]').length;
-      if (n) log.push(`${Math.round(performance.now())} ${how}${node.tagName}.${node.className?.baseVal ?? node.className} (${n}) in ${row.target.className?.baseVal ?? row.target.className}`); } }).observe(document, { childList: true, subtree: true });
-    start();
-  });
   const response = await page.goto(`${baseURL}/birth-chart/${fragment}`, { waitUntil: 'domcontentloaded' });
   const shell = page.locator(`[data-email-capture-shell][data-post-chart-state="${testCase.expected}"]`);
   await shell.waitFor({ state: 'visible', timeout: 30_000 });
   await page.waitForTimeout(75);
   const fixturePrefix = `${testCase.name}@${viewport.width}`;
-  if (process.env.DIAG) {
-    const all = [...net.values()]; const kinds = {};
-    for (const row of all) (kinds[`${row.type} ${row.by} ${row.url.split('/')[0]} ${row.stack}`] ??= []).push(row.url);
-    return { diag: { bad: trail.length, trail: trail.slice(0, 2), kinds: Object.entries(kinds).map(([k, v]) => `${v.length}x ${k}`), log: await page.evaluate(() => window.__log), plain: await page.locator('[data-chart-plain] .cw').count() }, context };
-  }
   check(`${fixturePrefix} has no request failures`, requestFailures.length === 0, requestFailures.join(' | '));
   check(`${fixturePrefix} makes no unexpected fixture requests`, unexpectedRequests.length === 0, unexpectedRequests.join(' | '));
   return {
@@ -418,15 +400,6 @@ await withPreview({ port: 4426 }, async (baseURL) => {
     args: STABLE_CHROMIUM_ARGS,
   });
   try {
-    if (process.env.DIAG) {
-      let bad = 0; let all = 0; let shown = 0;
-      for (const together of [1, 4]) for (let i = 0; i < 40; i += 1) {
-        const runs = await Promise.all(Array.from({ length: together }, () => preparePage(browser, baseURL, cases[i % 6], { width: 360, height: 800 })));
-        for (const { diag, context } of runs) { all += 1; if (diag.bad) bad += 1; if (all === 1 || (diag.bad && shown < 5)) { shown += diag.bad ? 1 : 0; console.log('RUN', cases[i % 6].name, JSON.stringify(diag)); } await context.close(); }
-      }
-      console.log(`DIAG ${bad} of ${all} had cancelled icons`);
-      process.exit(0);
-    }
     let deviceText = '';
     for (const viewport of [{ width: 360, height: 800 }, { width: 1280, height: 900 }]) {
       for (const testCase of cases) {
