@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { t, type CatalogLocale as Locale } from '../lib/i18n';
 import type { EngineModule } from '../lib/hooks/useEngine';
 import type { LocalTimeResolution } from '../lib/time/localToUtc';
@@ -42,21 +42,30 @@ export default function RepeatedTime({ locale, time, selected, times, engine, la
   const root = useRef<HTMLDivElement>(null);
   const [first, second, unsure, compareLabel, hint] = copy[locale];
   useLayoutEffect(() => {
-    if (selected || !root.current) return;
+    if ((selected && !compare) || !root.current) return;
+    // The disclosure button goes away after opening. Keep focus on its
+    // group, so the next Tab reaches the first choice.
     root.current.focus({ preventScroll: true });
-    root.current.scrollIntoView({ block: 'center', behavior: 'instant' });
-  }, [selected]);
+    root.current.scrollIntoView({ block: compare ? 'nearest' : 'center', behavior: 'instant' });
+  }, [selected, compare]);
 
   function describe(pass: Pass) {
     const { utc, offsetMinutes } = times[pass];
     const iso = utc.toISOString();
     return <>{pass === 'earlier' ? first : second} {time} ({offset(offsetMinutes)}) · <time dateTime={iso}>{iso.slice(11, utc.getUTCSeconds() ? 19 : 16)} UTC</time></>;
   }
+  const readings = useMemo(() => {
+    if (!compare) return null;
+    const angles = (pass: Pass) => {
+      const { utc, flags } = times[pass];
+      return engine.computeChart({ utc, latitude, longitude, timeKnown: true, houseSystem: 'whole', flags }).angles;
+    };
+    return { earlier: angles('earlier'), later: angles('later') };
+  }, [compare, times, latitude, longitude, engine]);
   function angles(pass: Pass) {
-    const { utc, flags } = times[pass];
-    const result = engine.computeChart({ utc, latitude, longitude, timeKnown: true, houseSystem: 'whole', flags });
-    if (!result.angles) return null;
-    return <strong>{t(locale, 'rising')} · {signName(signForLongitude(result.angles.asc), locale)} · MC · {signName(signForLongitude(result.angles.mc), locale)}</strong>;
+    const value = readings?.[pass];
+    if (!value) return null;
+    return <strong>{t(locale, 'rising')} · {signName(signForLongitude(value.asc), locale)} · MC · {signName(signForLongitude(value.mc), locale)}</strong>;
   }
   return (
     <div class="notice clock-choice" role="group" aria-label={t(locale, 'birthTime')} tabIndex={-1} ref={root} data-clock-choice>

@@ -60,6 +60,8 @@ async function checkRows(page, expected) {
 async function chart(page, url) {
   await form(page, url, '1990-07-15', '14:30');
   await page.locator(wheel).first().waitFor();
+  assert.ok(await page.locator('.calc__result > h2').evaluate(title => document.activeElement === title),
+    'A new chart should move focus to its result heading');
   // With the original regression, switching views fixed an unreadable first render.
   const lengths = () => page.locator('.chart-plain .cw-word text').evaluateAll(nodes => nodes
     .filter(n => n.getBoundingClientRect().width && +getComputedStyle(n.parentElement).opacity)
@@ -125,9 +127,42 @@ async function chart(page, url) {
   assert.equal(await page.locator('#bt-date').inputValue(), '');
 }
 
+async function receiptFor(browser, url, useWorker) {
+  const page = await browser.newPage(touch(390, 844));
+  try {
+    const finished = [];
+    if (useWorker) {
+      page.on('worker', worker => {
+        if (worker.url().includes('calculator-receipt.worker')) worker.on('close', () => finished.push(true));
+      });
+    } else {
+      await page.addInitScript(() => { window.Worker = undefined; });
+    }
+    await form(page, url, '1990-10-28', '01:30');
+    await page.locator('[data-clock-pass="later"]').tap();
+    await page.locator(wheel).first().waitFor();
+    await page.locator('summary').filter({ hasText: 'More ways to use this chart' }).first().tap();
+    const [file] = await Promise.all([
+      page.waitForEvent('download'),
+      page.locator('[data-download-calculation-receipt]').tap(),
+    ]);
+    const bytes = [];
+    for await (const block of await file.createReadStream()) bytes.push(block);
+    assert.equal(finished.length, useWorker ? 1 : 0, 'A prepared worker should be released after one calculation');
+    const receipt = Buffer.concat(bytes);
+    assert.equal(JSON.parse(receipt).receipt.instant, '1990-10-28T06:30:00.000Z');
+    return receipt;
+  } finally {
+    await page.close();
+  }
+}
+
 async function repeatedHour(page, url, pass) {
   await form(page, url, '1990-10-28', '01:30');
   await button(page, 'I’m not sure').tap();
+  assert.ok(await page.locator('[data-clock-choice]').evaluate(group => group === document.activeElement));
+  await page.keyboard.press('Tab');
+  assert.ok(await page.locator('[data-clock-pass="earlier"]').evaluate(choice => choice === document.activeElement));
   assert.equal(await page.locator(result).count(), 0);
   assert.match(await page.locator('[data-clock-pass="earlier"]').innerText(), /Leo/);
   assert.match(await page.locator('[data-clock-pass="later"]').innerText(), /Virgo/);
@@ -177,6 +212,9 @@ async function savedMoment(page) {
 const browser = await chromium.launch({ executablePath: await findChromium() });
 try {
   await withPreview({ port: 4397 }, async url => {
+    const prepared = await receiptFor(browser, url, true);
+    assert.ok(prepared.equals(await receiptFor(browser, url, false)), 'The two receipt files differ');
+    console.log('Worker and no-worker receipts match byte for byte');
     for (const [width, height] of [[320, 568], [360, 740], [390, 844], [430, 932]]) {
       const page = await browser.newPage(touch(width, height));
       await chart(page, url);

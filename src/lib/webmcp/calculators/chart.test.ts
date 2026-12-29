@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { CALENDAR_CHOICE_BEFORE } from '../../time/calendar-choice';
 import type { RepeatedChoice } from '../../../islands/RepeatedTime';
 import * as receiptModule from '../../engine/calculator-receipt';
 import * as engine from '../../engine/full';
@@ -75,6 +76,7 @@ async function chartPage(mode: 'full' | 'moon' | 'rising', birth: Birth, houseSy
     shareRuntimeRef: ref({}), resultRef: ref(null), chartActionDockModule: null,
     profileAccessAllowed: () => true,
     loadEngine: async () => engine, loadCalculatorReceipt: async () => receiptModule,
+    CALENDAR_CHOICE_BEFORE, loadBirthCalendar: async () => ({}),
     loadNotices: async () => ({ resolveEngine2Notices: () => [] }),
     prepareLocalTime, resolveLocalToUtc, assessLocalDateReference, localDateMoonSigns, signForLongitude, moonIsUncertain, t,
     birthDateRefusal, birthDateRefusalText,

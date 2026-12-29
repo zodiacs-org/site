@@ -1731,7 +1731,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       focusAfterComputeRef.current = false;
       return;
     }
-    if (chart) {
+    if (chart && waitingChart !== chart) {
       resultHeadingRef.current?.focus();
       focusAfterComputeRef.current = false;
     }
@@ -1804,6 +1804,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       // Early dates also download the local mean time table and the zone's
       // pinned history; the downloads run together. A rejection is observed
       // by the loader itself.
+      // On a reopened historical chart the calendar choices above the
+      // result can otherwise arrive after the scroll and move it a full row.
+      const calendarReady = (input.writtenJulianDate ?? input.date) < CALENDAR_CHOICE_BEFORE
+        ? loadBirthCalendar().catch(() => null) : null;
       const wheelReady = mode === 'full' ? loadWheel() : null;
       const receiptReady = mode === 'full' ? loadCalculatorReceipt().catch(() => null) : null;
       const noticesReady = loadNotices();
@@ -1832,6 +1836,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       const wheel = await wheelReady;
       const noticesModule = await noticesReady;
       const names = await savedNames;
+      if (calendarReady) {
+        // A stalled optional control cannot hold the result indefinitely.
+        await Promise.race([calendarReady, new Promise((resolve) => setTimeout(resolve, 8_000))]);
+      }
       if (!runIsCurrent()) return;
       if (readingsReady) {
         const read = await readingsReady;
@@ -2111,6 +2119,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           exercise.focus({ preventScroll: true });
           exercise.scrollIntoView({ behavior: 'instant', block: 'start' });
           return;
+        }
+        if (plainFirst && focusAfterComputeRef.current) {
+          // Share this frame's layout with scrolling. Focusing the clipped
+          // title during render would first scroll it into view on its own.
+          resultHeadingRef.current?.focus({ preventScroll: true });
+          focusAfterComputeRef.current = false;
         }
         // Put the first wheel in view before its entrance. Smooth scrolling
         // during the reveal also makes the phone lay out intervening sections.
@@ -2865,7 +2879,9 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             // Fetch the code while the visitor is filling the form. Sign
             // paintings still wait until the reader is actually opened.
             void loadChartReveal().then((view) => view.warmPlainWheel(), () => {});
-            void Promise.allSettled([loadWheel(), loadCalculatorReceipt(), loadInterpretations()]);
+            void Promise.allSettled([loadWheel(), loadInterpretations(), loadCalculatorReceipt().then((module) => {
+              if (document.documentElement.dataset.level === 'beginner') module.warmPhoneCalculator();
+            })]);
             preloadSignIcons(128);
             preloadSignIcons(48);
           }
@@ -3096,11 +3112,15 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
               onRequestReading={() => { setWaitingChart(null); setReadingRequested(true); }}
               onWheelReady={() => {
                 if (waitingChart !== chart) return;
-                // Leave the first interactive frame free for a symbol tap.
-                // The buttons above can request the detail immediately.
-                requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
-                  setWaitingChart((pending) => pending === chart ? null : pending);
-                }, 0)));
+                // Keep the table and secondary tools out of the initial
+                // paint and tap. A request for them above always wins.
+                requestAnimationFrame(() => setTimeout(() => {
+                  // If the user tapped a symbol straight away, let the
+                  // card open first. The fallback above will finish the page.
+                  if (!document.querySelector('dialog.chart-words[open]')) {
+                    setWaitingChart((pending) => pending === chart ? null : pending);
+                  }
+                }, 240));
               }}
               birthDate={computedInput?.date} saveError={saveError} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
               shareLabel={preparingChartImage ? shareLabel : shareActionStatusLabel} shareDisabled={shareActionDisabled}

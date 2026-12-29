@@ -85,6 +85,7 @@ function harness() {
     navigator: { userAgent: 'Synthetic browser' }, localStorage: {},
     document: { activeElement: null, body: {} }, HTMLElement: class {},
     window: { location: { hash: '', pathname: '/birth-chart/', search: '' }, dispatchEvent: () => { calls.push('computed-event'); }, matchMedia: () => ({ matches: false }), removeEventListener() {} },
+    CALENDAR_CHOICE_BEFORE, loadBirthCalendar: () => Promise.resolve({}),
     decodeChartLink, hasHandoffOrLegacyDetails, savedChartArrival, takeChartHandoff, birthDateRefusal, birthDateRefusalText,
     history: { replaceState() {} }, subjectModeFromHash: () => 'other', mineHandoffFromHash: () => ({ kind: 'profile', id: 'synthetic-profile-id' }), profileHandoffOriginsFromHash: () => ({ mine: true }),
     NAME_MAX: 24, linkName: null, isAutoName: () => true,
@@ -218,11 +219,25 @@ describe('ChartCalculator result ownership', () => {
     }
   });
 
-  it.each(['engine', 'receipt'])('rejects late completion after an edit during the %s loader', async (boundary) => {
+  it('does not scroll to a historical result until its calendar control is ready', async () => {
+    const h = harness(), calendar = deferred();
+    h.context.loadBirthCalendar = () => calendar.promise;
+    const work = h.context.runChart(input('1907-07-06'), true);
+    await flush();
+    expect(h.context.chart).toBeNull();
+    expect(h.context.busy).toBe(true);
+    calendar.resolve({});
+    await work;
+    expect(h.context.chart).not.toBeNull();
+    expect(h.context.busy).toBe(false);
+  });
+
+  it.each(['engine', 'receipt', 'calendar'])('rejects late completion after an edit during the %s loader', async (boundary) => {
     const h = harness(), pending = deferred();
     if (boundary === 'engine') h.context.loadEngine = () => pending.promise;
+    else if (boundary === 'calendar') h.context.loadBirthCalendar = () => pending.promise;
     else h.context.loadCalculatorReceipt = () => pending.promise;
-    const work = h.context.runChart(input(), true); await flush();
+    const work = h.context.runChart(input(boundary === 'calendar' ? '1907-07-06' : undefined), true); await flush();
     h.context.invalidateProfileHandoff(); h.context.setDate('1991-06-15');
     expect(h.context.busy).toBe(false);
     pending.resolve(boundary === 'engine' ? h.engine : { computeCalculatorReceipt: () => { throw Error('Obsolete calculation executed'); } });
