@@ -72,7 +72,7 @@ export function createChartWords({ chart, subject, young, onProgress, onAddTime,
     onClose: leave,
     onEnter: (n, from) => {
       trigger = from;
-      show(() => reader.enter(n));
+      show(n);
       onOpen?.();
     },
     ...(name ? { name } : {}),
@@ -85,13 +85,20 @@ export function createChartWords({ chart, subject, young, onProgress, onAddTime,
       },
     } : {}),
   });
-  function show(then: () => void) {
-    if (place) dialog.append(stage);
+  function show(n?: number) {
+    if (place) {
+      dialog.append(stage);
+      reader.enter(n, reveal);
+    } else {
+      reveal();
+      reader.opened();
+    }
+  }
+  function reveal() {
     dialog.showModal();
     if (!globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches) {
       dialog.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 180, easing: 'ease-out' });
     }
-    then();
   }
   /** The chart is back in the page in the frame that closes the dialog. */
   function leave() {
@@ -143,7 +150,7 @@ export function createChartWords({ chart, subject, young, onProgress, onAddTime,
       if (dialog.open) return;
       trigger = from;
       const n = placement ? model.symbols.find((item) => item.id === placement)?.n : undefined;
-      show(() => (place ? reader.enter(n) : reader.opened()));
+      show(n);
       onOpen?.();
     },
     page(at) {
@@ -153,7 +160,7 @@ export function createChartWords({ chart, subject, young, onProgress, onAddTime,
       menu?.replaceChildren(symbolPicker(model.symbols, (n, from) => {
         if (dialog.open) return;
         trigger = from;
-        show(() => reader.enter(n));
+        show(n);
         onOpen?.();
       }));
       watch.observe(at);

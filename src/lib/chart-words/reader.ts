@@ -58,7 +58,7 @@ export interface Reader {
   /** The whole chart by itself, as part of a page; its size is its container's. */
   inPage(diameter: number): void;
   /** From the page into the reader: at a symbol, or where the reading stands. */
-  enter(n?: number): void;
+  enter(n: number | undefined, show: () => void): void;
   /** Back to the whole chart; false when it is already there. */
   back(): boolean;
   /** The size on screen may have changed. */
@@ -589,7 +589,8 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     const changed = beside !== Boolean(wide);
     wide = beside ? wideStage(W, H) : null;
     if (changed && view === 'whole') facts();
-    dial.inert = view === 'close' && !wide;
+    const inactive = view === 'close' && !wide;
+    if (dial.inert !== inactive) dial.inert = inactive;
     if (wide) {
       size.s0 = size.s1 = wide.scale;
       size.x = wide.x - W / 2;
@@ -602,7 +603,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       return;
     }
     // What the wide screen placed by itself goes back to the sheet's own places.
-    lamp.style.cssText = '';
+    if (changed) lamp.style.cssText = '';
     size.x = 0;
     const head = $('.cw-head');
     const top = head.offsetTop + head.offsetHeight + 14;
@@ -612,6 +613,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     size.s0 = far / 272;
     size.y0 = top + (H - top - foot) / 2;
     const bar = $('.cw-top').offsetTop - 8;
+    if (view === 'close' && rounds.scrollLeft !== index * width) rounds.scrollLeft = index * width;
     const free = H - bar - 74 - 36;
     const R = clamp(free * 0.447, 190, 264);
     const card = Math.min(384, free - R);
@@ -630,7 +632,6 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       stroke.style.top = `${f2(ends[i][0])}px`;
       stroke.style.height = `${f2(Math.max(0, ends[i][1] - ends[i][0]))}px`;
     });
-    if (view === 'close') rounds.scrollLeft = index * width;
     seat();
     pose();
   }
@@ -905,7 +906,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     later('settle', jump < 1 ? 640 : 60, settled);
   }
   /** Step in to read one symbol, or back to see the whole chart. */
-  function look(close: boolean, i = index) {
+  function look(close: boolean, i = index, show?: () => void) {
     const before = view;
     view = close ? 'close' : 'whole';
     if (close) {
@@ -931,13 +932,20 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     root.dataset.view = view;
     root.classList.remove('is-busy');
     rounds.inert = !close;
+    // Set up the selected card while the dialog is still closed. Otherwise
+    // showModal() first lays out a second copy of the whole-chart view.
+    if (show) {
+      dial.inert = close && !isWide(window.innerWidth, window.innerHeight);
+      show();
+    }
     measure();
     stopMove?.();
     const from = near;
     const to = close ? 1 : 0;
     if (still()) { near = to; pose(); } else stopMove = tween(MOVE_MS, (p) => { near = from + (to - from) * p; pose(); });
     if (close) later('settle', still() ? 0 : 900, settled); else clearTimeout(timers.settle);
-    if (before !== view) (close ? rounds : go1).focus({ preventScroll: true });
+    const target = close ? rounds : go1;
+    if (before !== view && document.activeElement !== target) target.focus({ preventScroll: true });
   }
 
   /* ---------- the whole chart's words ---------- */
@@ -1131,13 +1139,14 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       facts();
       light();
     },
-    enter(n) {
+    enter(n, show) {
       paged = false;
       root.classList.remove('is-in-page');
       paintings();
       // A direct choice lays out the selected card in look(). Measuring
       // the whole view first would lay out the dialog twice in one tap.
-      if (n !== undefined) { look(true, n); return; }
+      if (n !== undefined) { look(true, n, show); return; }
+      show();
       measure();
       facts();
       if (read.size < total) keepReading();
