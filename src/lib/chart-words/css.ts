@@ -102,6 +102,8 @@ export const CHART_WORDS_CSS = `
 .cw-head h2 { font:500 min(42px,10.6cqw)/1 var(--font-serif); letter-spacing:-.02em; color:var(--ink-0); white-space:nowrap; }
 .cw-head .is-long { font-size:min(38px,9.2cqw); line-height:min(42px,10.6cqw); }
 .cw-foot { position:absolute; left:20px; right:20px; bottom:calc(18px + env(safe-area-inset-bottom,0px)); display:grid; justify-items:center; gap:14px; text-align:center; }
+.cw-picker { box-sizing:border-box; display:block; margin-inline:auto; min-height:44px; max-width:100%; padding:6px 12px; color:var(--ink-1); background-color:var(--void-1); border:1px solid var(--hair-2); border-radius:var(--r-full); font:500 16px/1.3 var(--font-sans); cursor:pointer; }
+.cw-picker:focus-visible { outline:2px solid var(--ink-0); outline-offset:2px; }
 .cw-foot p { display:grid; align-content:end; max-width:330px; min-height:2.9em; text-wrap:balance; }
 .cw-acts { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
 .cw .cw-btn { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 22px; border:1px solid transparent; border-radius:999px; background:var(--ink-0); color:var(--void-0); font:600 15px/1 var(--font-sans); transition:transform .1s var(--cw-ease); }
@@ -212,6 +214,7 @@ export const CHART_WORDS_CSS = `
 .is-wide .cw-head { top:auto; bottom:calc(100% - var(--y) * 1px + 8px); }
 .is-wide .cw-head h2, .is-wide .cw-head .is-long { font-size:clamp(40px,4.4cqw,64px); line-height:1.02; white-space:normal; text-wrap:balance; }
 .is-wide .cw-foot { top:calc(var(--y) * 1px + 10px); bottom:auto; justify-items:start; gap:26px; text-align:left; }
+.is-wide .cw-picker { margin-inline:0; }
 .is-wide .cw-foot p { max-width:400px; min-height:0; font-size:18px; line-height:1.5; }
 .is-wide .cw-acts { justify-content:flex-start; }
 .is-wide .cw-rounds { left:calc(var(--cl) * 1px - 40px); right:auto; width:calc(var(--cw) * 1px + 80px); -webkit-mask-image:linear-gradient(90deg,transparent,#000 36px calc(100% - 36px),transparent); mask-image:linear-gradient(90deg,transparent,#000 36px calc(100% - 36px),transparent); }

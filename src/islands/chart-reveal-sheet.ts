@@ -39,7 +39,7 @@ export const CHART_REVEAL_CSS = `
 .calc__result:has([data-chart-shows]) .calc__wheel { scroll-margin-top: calc(84px + env(safe-area-inset-top)); }
 }
 .chart-plain__wheel { position: relative; width: 100%; margin-inline: auto; aspect-ratio: 1; }
-.chart-plain p { margin: 10px 0 0; color: var(--ink-2); font-size: .9375rem; line-height: 1.4; text-align: center; }
+.chart-plain__picker { margin-top: 6px; min-height: 44px; }
 @media screen and (width < 920px) {
 .chart-views { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 40px; padding: 3px; border-radius: 20px; background: var(--void-2); box-shadow: inset 0 0 0 1px var(--hair-2); }
 .chart-views button { position: relative; height: 44px; margin: -5px 0; padding: 0 10px; color: var(--ink-2); background: none; border: 0; font: 500 .9375rem/1 var(--font-sans); cursor: pointer; }
@@ -52,9 +52,14 @@ export const CHART_REVEAL_CSS = `
 [data-chart-shows] :is(.chart-views, .chart-plain, .chart-glance),
 .calc__result:has([data-chart-shows=wheel]) > .calc__wheel { order: -1; }
 .calc__result:has([data-chart-shows]) > .notice { overflow-anchor: none; }
-.chart-plain p { margin-top: 4px; font-size: .875rem; }
+/* Keep the three placements above the wheel in both modes. The same
+   buttons open their cards in plain mode, and drive the full wheel there. */
+[data-chart-shows=plain] .chart-glance { display: contents; }
+[data-chart-shows=plain] .chart-glance__choices { order: -2; }
+[data-chart-shows=plain] .chart-views { order: -3; }
+[data-chart-shows=plain] :is(.chart-glance__head, .chart-glance__acts) { order: -1; }
 [data-chart-shows=wheel] .chart-plain,
-[data-chart-shows=plain] :is(.chart-glance__choices,.chart-glance__reading),
+[data-chart-shows=plain] .chart-glance__reading,
 .calc__result:has([data-chart-shows=plain]) .xplr__stage { display: none; }
 }
 @media (width < 920px) {
@@ -102,7 +107,7 @@ export const CHART_REVEAL_CSS = `
 .chart-glance__head, .chart-glance__tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .chart-glance__head h3 { font: 500 clamp(1.5rem, 7vw, 2rem)/1.1 var(--font-serif); margin: 0; }
 .chart-glance__choices { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
-.chart-glance__choices button { padding: 9px 2px; border-radius: 15px; border: 1px solid var(--hair-2); overflow-wrap: anywhere; }
+.chart-glance__choices button { min-height: 48px; padding: 9px 2px; border-radius: 15px; border: 1px solid var(--hair-2); overflow-wrap: anywhere; }
 .chart-glance__choices button[aria-pressed=true] { background: color-mix(in oklab,var(--sign) 12%,var(--void-1)); border-color: var(--sign); }
 .chart-glance__choices span { display: block; font-size: .8125rem; color: var(--sign); }
 .chart-glance__choices strong { display: block; font: 500 clamp(1rem,4.7vw,1.3rem)/1.25 var(--font-serif); }

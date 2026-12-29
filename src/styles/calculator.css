@@ -535,6 +535,30 @@
    the reading walkthrough). */
 .calc__pg { vertical-align: -0.18em; color: var(--text-2); }
 .calc__retro { color: var(--muted); }
+.calc__retro abbr { text-decoration: none; }
+.calc__legend { margin: -12px 0 0; color: var(--text-2); font-size: var(--text-sm); }
+/* Keep the final motion column beside the placement. The date-only note
+   and longer names wrap within their own cells at phone widths. */
+.calc__detail .calc__table-wrap { container-type: inline-size; }
+@container (max-width: 426px) {
+  .calc__table :is(td, th) { padding-inline: 0 5px; white-space: normal; }
+  .calc__table :is(td, th):last-child { padding-inline-end: 0; }
+  .calc__table td { padding-block: 3px; font-size: 13px; }
+  .calc__table .calc__rowbtn { min-height: 44px; }
+  .calc__table .mono { white-space: nowrap; }
+  .calc__table .chip { padding-inline: 5px; gap: 4px; max-width: 100%; }
+  .calc__table td:nth-child(3) { overflow-wrap: anywhere; }
+}
+@container (max-width: 365px) {
+  .calc__table .chip__icon, .calc__table .calc__glyph { display: none; }
+  .calc__table :is(td, th) { padding-inline-end: 4px; }
+  .calc__table .chip { font-size: 12px; padding-inline: 4px; }
+}
+@container (max-width: 300px) {
+  .calc__table .chip { background: none; border: 0; padding-inline: 0; }
+  .calc__table th { overflow-wrap: anywhere; }
+  .calc__table .calc__rowbtn { overflow-wrap: anywhere; }
+}
 
 /* .chip / .chip__icon live in base.css (global) — SignChip is used on the
    homepage WelcomeBack strip too, which doesn't load this calculator sheet. */

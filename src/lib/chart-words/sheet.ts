@@ -18,7 +18,7 @@
 import type { Chart } from '../engine/types';
 import { CHART_WORDS_CSS } from './css';
 import { chartWordsModel, type Subject } from './model';
-import { mountReader, type ReaderProgress } from './reader';
+import { mountReader, symbolPicker, type ReaderProgress } from './reader';
 
 export type { ReaderProgress } from './reader';
 
@@ -38,7 +38,7 @@ export interface ChartWordsOptions {
 }
 
 export interface ChartWords {
-  open(trigger: HTMLElement | null): void;
+  open(trigger: HTMLElement | null, placement?: string): void;
   /** Show the whole chart here, in the page, whenever the reader is closed. */
   page(place: HTMLElement): void;
   destroy(): void;
@@ -133,14 +133,23 @@ export function createChartWords({ chart, subject, young, onProgress, onAddTime,
   watch.observe(dialog);
 
   return {
-    open(from) {
+    open(from, placement) {
       if (dialog.open) return;
       trigger = from;
-      show(() => (place ? reader.enter() : reader.opened()));
+      const n = placement ? model.symbols.find((item) => item.id === placement)?.n : undefined;
+      show(() => (place ? reader.enter(n) : reader.opened()));
       onOpen?.();
     },
     page(at) {
+      if (place && place !== at) watch.unobserve(place);
       place = at;
+      const menu = at.parentElement?.querySelector('[data-symbol-picker]');
+      menu?.replaceChildren(symbolPicker(model.symbols, (n, from) => {
+        if (dialog.open) return;
+        trigger = from;
+        show(() => reader.enter(n));
+        onOpen?.();
+      }));
       watch.observe(at);
       if (!dialog.open) rest();
     },

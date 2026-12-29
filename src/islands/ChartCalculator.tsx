@@ -3737,7 +3737,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                   : <><span class="mono">{chart.aspects.length}</span>{detailLabels.aspects}</>}
               </summary>
               <div class="calc__detail-body">
-                <p class="calc__receipt mono" data-depth="advanced" data-chart-receipt>
+                <p class="calc__receipt mono" data-chart-receipt>
                   {chart.input.utc.toISOString().replace('T', ' · ').slice(0, 21)} UTC
                   {city ? ` · ${city.lat.toFixed(2)}°, ${city.lon.toFixed(2)}°` : ''}
                   {chart.houses ? <HouseSystemReceipt locale={locale} system={chart.houses.system} /> : ''}
@@ -3774,7 +3774,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                               ? <><SignChip lon={p.lon} locale={locale} /> · {t(locale, 'needsBirthTime')}</>
                               : <SignChip lon={p.lon} locale={locale} />}</td>
                             {chart.houses && <td class="mono">{p.house}</td>}
-                            <td class="mono calc__retro">{p.retrograde ? 'Rx' : ''}</td>
+                            <td class="mono calc__retro">{p.retrograde && <abbr title={t(locale, 'retrogrades')}>Rx</abbr>}</td>
                           </tr>
                         );
                       })}
@@ -3782,8 +3782,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                   </table>
                 </div>
 
+                {placements.some((p) => p.retrograde) && (
+                  <p class="calc__legend"><span class="mono">Rx</span> · {t(locale, 'retrogrades')}</p>
+                )}
                 {chart.aspects.length > 0 && (
-                  <section class="calc__aspects" data-depth="advanced" aria-labelledby="calc-aspects-title">
+                  <section class="calc__aspects" aria-labelledby="calc-aspects-title">
                     <h3 id="calc-aspects-title">{t(locale, 'aspectsFound')} {locale === 'ru' ? '—' : '-'} {locale === 'ru'
                       ? tp('ru', 'aspects', chart.aspects.length, russianCopy!.plurals)
                       : <>{chart.aspects.length} {t(locale, 'found')}</>}</h3>

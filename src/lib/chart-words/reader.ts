@@ -140,6 +140,22 @@ function painting(slug: string): string {
     + `<img src="/assets/sign-art/${slug}-${dense ? 1200 : 720}.webp?v=vespro" alt="" width="720" height="480" draggable="false" decoding="async"></picture>`;
 }
 
+// The same cards, in the same order, without having to hit a tiny glyph.
+// A native picker keeps the rest of the chart in place on narrow phones.
+export function symbolPicker(symbols: readonly ReadSymbol[], open: (n: number, from: HTMLElement) => void) {
+  const picker = document.createElement('select');
+  picker.className = 'cw-picker';
+  picker.setAttribute('aria-label', 'Choose a symbol by name');
+  picker.add(new Option('Choose a symbol by name', ''));
+  for (const { id, n } of symbols) picker.add(new Option(id === 'Rising' ? 'Rising (ASC)' : id, String(n)));
+  picker.onchange = () => {
+    const value = picker.value;
+    picker.selectedIndex = 0;
+    if (value !== '') open(Number(value), picker);
+  };
+  return picker;
+}
+
 export function mountReader(root: HTMLElement, model: ChartWordsModel, host: ReaderHost): Reader {
   const { symbols, subject } = model;
   const total = symbols.length;
@@ -188,6 +204,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   const whole = $<HTMLButtonElement>('[data-chart-words-whole]');
   const title = $('h2');
   const lead = $('[data-chart-words-lead]');
+  $('.cw-foot').prepend(symbolPicker(symbols, (n) => openAt(n)));
   const go1 = $<HTMLButtonElement>('[data-chart-words-go]');
   const go2 = $<HTMLButtonElement>('[data-chart-words-more]');
   const live = $('[data-chart-words-live]');
@@ -624,7 +641,8 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     const states = answers === marks
       ? ['Not answered yet', 'Right', 'Wrong']
       : [read.has(card.n) ? 'Read' : 'Not read yet', `Sounds like ${them ? 'them' : 'you'}`, `Does not sound like ${them ? 'them' : 'you'}`];
-    card.button.setAttribute('aria-label', `${card.symbol.id}. ${card.symbol.label}. ${states[answer === undefined ? 0 : answer ? 1 : 2]}`);
+    const name = card.symbol.id === 'Rising' ? 'Rising (ASC)' : card.symbol.id;
+    card.button.setAttribute('aria-label', `${name}. ${card.symbol.label}. ${states[answer === undefined ? 0 : answer ? 1 : 2]}`);
   }
   function light() {
     const answers = shown();
@@ -1053,7 +1071,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   });
   // From wherever the focus is: a click beside the cards leaves it on a symbol, on an arrow or nowhere.
   const byArrow = (event: KeyboardEvent) => {
-    if (view !== 'close' || offScreen() || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.target instanceof HTMLSelectElement || view !== 'close' || offScreen() || event.altKey || event.ctrlKey || event.metaKey) return;
     const target = event.target as Node;
     if (!root.contains(target) && !target.contains(root)) return;
     const to = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: last }[event.key];

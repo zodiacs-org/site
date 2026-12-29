@@ -148,7 +148,7 @@ function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: Chart
       },
     });
   };
-  const open = async (from: HTMLButtonElement) => {
+  const open = async (from: HTMLButtonElement, placement?: string) => {
     button.current = from;
     if (state === 'loading') return;
     if (!words.current) {
@@ -161,7 +161,7 @@ function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: Chart
       }
       setState('ready');
     }
-    words.current?.open(button.current);
+    words.current?.open(button.current, placement);
   };
   /** Puts the whole chart into the page; false when its code could not be loaded. */
   const settle = async (place: HTMLElement) => {
@@ -242,7 +242,7 @@ export default function ChartReveal(props: ChartRevealProps) {
         <div class="chart-plain">
           <div class="chart-plain__wheel" ref={place} role="group" data-chart-plain
             aria-label={`${subject === 'other' ? 'The chart' : 'Your chart'} in plain words. Each symbol opens its card.`} />
-          <p>Pick any symbol to read what it means.</p>
+          <div class="chart-plain__picker" data-symbol-picker />
         </div>
       </>}
       <div class="chart-invite">
@@ -282,8 +282,17 @@ export default function ChartReveal(props: ChartRevealProps) {
         </div>
         <div class="chart-glance__choices" role="group" aria-label="Choose a placement">
           {placements.map((card, index) => (
-            <button key={card.kind} type="button" aria-pressed={index === selected}
-              style={{ '--sign': hueOf(card) ?? 'var(--ink-1)' }} onClick={() => { select(index); onPlacement?.(index); }}>
+            <button key={card.kind} type="button" aria-pressed={plain && !onWheel ? undefined : index === selected}
+              aria-haspopup={plain && !onWheel ? 'dialog' : undefined}
+              style={{ '--sign': hueOf(card) ?? 'var(--ink-1)' }} onClick={(event) => {
+                if (plain && !onWheel) {
+                  if (card.state !== 'sign') onAddTime(event);
+                  else void open(event.currentTarget, KIND_LABEL[card.kind]);
+                  return;
+                }
+                select(index);
+                onPlacement?.(index);
+              }}>
               <span>{KIND_LABEL[card.kind]}</span>
               <strong>{card.state === 'sign' ? signName(card.slug) : card.state === 'either'
                 ? card.candidates.map((slug) => signName(slug)).join(' or ') : NEEDS_TIME}</strong>
