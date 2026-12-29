@@ -135,6 +135,9 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
   <script slot="head" is:inline set:html={SAVED_RESULT_FORWARD} />
   <script slot="head" is:inline>
     try {
+      if (!location.hash && !location.search && performance.getEntriesByType('navigation')[0]?.type === 'reload') {
+        document.documentElement.setAttribute('data-chart-reload', '');
+      }
       var chartShareParams = new URLSearchParams(location.hash.slice(1));
       if (chartShareParams.has('p') || chartShareParams.has('c')) {
         document.documentElement.dataset.chartShareReceiver = '';
@@ -210,6 +213,20 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
   html[data-level-ask='open'] .bc-level-slot .level-switch { display: none; }
   .bc-main { grid-area: main; min-width: 0; }
   .bc-aside { grid-area: aside; min-width: 0; }
+  .bc-return, .bc-return [hidden] { display: none; }
+  html[data-chart-reload] .bc-return:not([hidden]) {
+    display: grid;
+    gap: 12px;
+    margin: 0 0 24px;
+    padding: 18px;
+    border: 1px solid var(--hair-2);
+    border-radius: 20px;
+    background: var(--void-3);
+  }
+  .bc-return p { margin: 0; font-size: 0.94rem; line-height: 1.45; color: var(--muted); }
+  .bc-return__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+  .bc-return .btn { min-height: 46px; flex: 1 0 auto; justify-content: center; }
+  @media (max-width: 479px) { .bc-return__actions { flex-direction: column; } }
   /* A computed or shared chart uses the sample column for the reading. */
   .bc-grid[data-chart-result],
   html[data-chart-share-receiver] .bc-grid {
@@ -534,6 +551,8 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
   }
   @media (max-width: 960px) {
     .bc-grid { grid-template-columns: minmax(0, 1fr); grid-template-areas: 'head' 'main' 'aside'; row-gap: 0; }
+    /* Keep the form anchored when the sample column disappears. */
+    .bc-grid[data-chart-result], html[data-chart-share-receiver] .bc-grid { row-gap: 0; }
     .bc-main { margin-top: 16px; }
     .bc-aside { max-width: 620px; margin-top: 36px; }
     .bc-anat { grid-template-columns: minmax(0, 1fr); }
@@ -548,6 +567,22 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
     .bc-main .calc .calc__form.shell > .calc__core { padding: 16px 16px 14px; border-radius: 20px; }
     .bc-main .calc__fields > .field + .field { margin-top: 14px; }
     .bc-main .field__input { height: 46px; border-radius: 12px; }
+    /* Searching, instructions and validation share the existing help slot.
+       Keep retry controls and unusually long selections free to grow. */
+    .bc-main .place:has(+ .field__help):not(:has(div.place__error)) > p {
+      position: absolute;
+      inset-inline: 0;
+      top: 100%;
+      line-height: 1.45;
+    }
+    .bc-main .place:has(> p):not(:has(div.place__error)) + .field__help,
+    .bc-main .place > p:has(~ p[role="status"]),
+    .bc-main .calc__core:has(.place__list[data-below]) .calc__submit,
+    .bc-main .field:has(.place__list[data-below]) :is(.field__help, .place > p) { visibility: hidden; }
+    .bc-main .place__chip { min-height: 46px; padding-block: 3px; }
+    .bc-main .place__chip-label { line-height: 1.25; }
+    .bc-main .place__list { max-height: min(300px, var(--place-room, 40dvh)); overscroll-behavior: contain; }
+    .bc-main .place__list[data-above] { top: auto; bottom: calc(100% + 36px); }
     .bc-main [data-time-field] .field__toggle { min-height: 40px; padding: 8px 12px; font-size: 0.875rem; }
     .bc-main .calc__submit { min-height: 52px; margin-top: 16px; padding: 10px 8px 10px 20px; font-size: 1rem; }
     .bc-main .calc__submit .orb { width: 34px; height: 34px; }
@@ -660,8 +695,17 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
         </noscript>
       </div>
 
-      <aside class="bc-aside" aria-label="Sample result" data-sample-set>
-        <figure class="bc-proof">
+      <aside class="bc-aside" aria-label="Chart example" data-sample-set>
+        <section class="bc-return" aria-label="Continue after reloading">
+          <h2 class="h-4" data-resume-label>Start a new chart</h2>
+          <p>Only saved charts can be reopened after a reload. The chart below is an example.</p>
+          <div class="bc-return__actions">
+            <button type="button" class="btn btn--primary" data-resume-chart hidden>Resume saved chart</button>
+            <a href="/profile/" class="btn btn--glass" data-saved-charts>Saved charts</a>
+            <a href="#bc-form" class="btn btn--glass" data-start-chart>Start fresh</a>
+          </div>
+        </section>
+        <figure class="bc-proof" aria-label="Sample result">
           <div class="bc-proof__top">
             <span class="pill">Sample result</span>
             <span class="kfacts"><span>{SAMPLE_BIRTH.date}</span><span class="bc-proof__time">{SAMPLE_BIRTH.time}</span><span>{SAMPLE_BIRTH.place}</span></span>
@@ -891,9 +935,9 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
       <a class="textlink" href="/today/">Today’s sky <span class="arr" aria-hidden="true">→</span></a>
     </div>
     <div class="grid-4 bc-nextgrid">
-      <a class="kcard bc-nextcard" href="/profile/">
+      <a class="kcard bc-nextcard" href="/today/">
         <ToolIcon name="today" size={52} />
-        <h3 class="h-4">Save it for Today</h3><p>Keep your chart on this device and open a daily reading made for it.</p>
+        <h3 class="h-4">Read Today</h3><p>Open today’s sky. To keep this chart for future readings, choose Save on this device above.</p>
         <span class="kcard__go" aria-hidden="true">→</span>
       </a>
       <a class="kcard bc-nextcard" href="/transits/">
@@ -906,9 +950,9 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
         <h3 class="h-4">Compatibility</h3><p>Add a second chart and see where the two connect and grow.</p>
         <span class="kcard__go" aria-hidden="true">→</span>
       </a>
-      <a class="kcard bc-nextcard" href="/big-three/">
+      <a class="kcard bc-nextcard" href="/big-three/" data-chart-card-link>
         <ToolIcon name="big-three" size={52} />
-        <h3 class="h-4">Big three card</h3><p>Your Sun, Moon and rising on one card, ready to share.</p>
+        <h3 class="h-4">Big three card</h3><p>Make a card with your Sun, Moon and rising. You’ll need a birth time.</p>
         <span class="kcard__go" aria-hidden="true">→</span>
       </a>
     </div>

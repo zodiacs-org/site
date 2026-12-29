@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { BirthFields, birthDateForChart, calendarInPlay, type CalendarChoice } from './BirthFields';
 import type { City } from '../lib/geo/search';
 import { useEngine } from '../lib/hooks/useEngine';
-import CalculationReload, { calculationError } from './CalculationReload';
+import CalculationReload, { calculationError, calculationLoadMessage } from './CalculationReload';
 import { createModuleLoader, loadModule } from '../lib/module-load';
 import { SIGNS, formatLongitude, signForLongitude, signName } from '../lib/signs';
 import {
@@ -110,12 +110,12 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
     return () => { generation.current += 1; };
   }, []);
 
-  // A chart saved on this device, opened by its opaque id. The fragment is
+  // A chart from this tab, or a saved chart opened by its opaque id. The fragment is
   // stripped first; the chart is read only behind the profile access guard,
   // and its date passes the same birth date policy as the form.
   const profileOriginRef = useRef(false);
   const profileChartIdRef = useRef<string | null>(null);
-  const savedCalendarRef = useRef<{ date: string; tz: string; savedCalendarUnknown?: boolean } | null>(null);
+  const savedCalendarRef = useRef<{ date: string; tz: string; savedCalendarUnknown?: boolean; savedUtc?: string } | null>(null);
   const profileHandoffIdRef = useRef(0);
   const profileAccessGeneration = useProfileAccessGeneration(() => {
     // Always drop a pending saved-chart load, even if the chart has not been
@@ -144,8 +144,9 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
 
   useEffect(() => {
     const hash = typeof location === 'undefined' ? '' : location.hash;
-    if (!new URLSearchParams(hash.slice(1)).has('profileChartId')) return;
-    const chartId = profileChartIdFromHash(hash);
+    const visit = hash === '#from-chart';
+    if (!visit && !new URLSearchParams(hash.slice(1)).has('profileChartId')) return;
+    const chartId = visit ? 'visit' : profileChartIdFromHash(hash);
     history.replaceState(null, '', location.pathname + location.search);
     if (!chartId) return;
     let active = true;
@@ -156,7 +157,8 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
       if (!handoffIsCurrent() || resolving || !profileAccessAllowed()) return;
       resolving = true;
       const accessGeneration = profileAccessGeneration.current;
-      void import('../lib/profile/profile-chart-handoff').then(({ loadProfileChartRunInput, loadProfileChart }) => {
+      void import('../lib/profile/profile-chart-handoff').then(async (local) => {
+        if (visit) await window.zodiacsVisitLoad?.();
         resolving = false;
         if (!handoffIsCurrent() || !profileAccessAllowed()) return;
         if (accessGeneration !== profileAccessGeneration.current) {
@@ -164,9 +166,13 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
           queueMicrotask(open);
           return;
         }
-        const saved = loadProfileChartRunInput(chartId);
-        const record = saved ? null : loadProfileChart(chartId);
+        const current = visit ? window.zodiacsVisit?.read()?.chart : null;
+        const saved = visit
+          ? current && local.profileChartRunInput([current], chartId)
+          : local.loadProfileChartRunInput(chartId);
+        const record = saved || visit ? null : local.loadProfileChart(chartId);
         if (!saved && !record) {
+          if (visit) setError('This visit has ended. Enter your details below to start a new chart.');
           active = false;
           window.removeEventListener('zodiacs:profile-access', open);
           return;
@@ -198,6 +204,7 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
         savedCalendarRef.current = {
           date: from.date,
           tz: from.city.tz,
+          savedUtc: from.savedUtc,
           savedCalendarUnknown: saved.savedCalendarUnknown,
         };
         setDate(from.date);
@@ -210,11 +217,14 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
           setHandoff(null);
           setCard(null);
           setCardState('idle');
-          setError('This saved chart has no birth time. The date and place are filled in. Add a time to see Moon and Rising.');
+          setError('This chart has no birth time. The date and place are filled in. Add a time to make a Big Three card.');
           return;
         }
         void compute(null, from);
-      }).catch(() => { resolving = false; });
+      }).catch(() => {
+        resolving = false;
+        if (visit && handoffIsCurrent()) setError(calculationLoadMessage(locale));
+      });
     };
     window.addEventListener('zodiacs:profile-access', open);
     open();
@@ -320,7 +330,7 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
       await prepareLocalTime(day, city.tz);
       const resolution = resolveLocalToUtc(day, time, city.tz, {
         longitude: city.lon,
-        savedUtc: from?.savedUtc,
+        savedUtc: profileChartIdRef.current ? savedCal?.savedUtc : undefined,
         writtenJulianDate,
         reconstructedCalendar: keepSavedCalendar && preservedSavedUnknown === undefined,
       });
@@ -482,6 +492,17 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
             <span>{s(locale, busy ? 'computing' : 'bigSubmit')}</span>
             <span class="orb">→</span>
           </button>
+          {profileChartIdRef.current && locale === 'en' && (
+            <button type="button" class="btn btn--glass" onClick={() => {
+              savedCalendarRef.current = null;
+              profileOriginRef.current = false;
+              edit(setDate, '');
+              setTime('');
+              setCalendar('gregorian');
+              setCity(null);
+              document.getElementById('bt-date')?.focus();
+            }}>Start a new chart</button>
+          )}
           {error && <p class="field__error big-three__error" role="alert" lang={birthDateRefusalLang(error)}>{error}</p>}
           <CalculationReload error={error} locale={locale} />
         </div>
@@ -519,7 +540,7 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
             {handoff && (profileChartIdRef.current || sessionHandoffAvailable()) && <a
               class="btn btn--primary"
               href={localizePath(locale, '/birth-chart/')}
-              onClick={(event) => followWithHandoff(event, () => {
+              onClick={(event) => profileChartIdRef.current !== 'visit' && followWithHandoff(event, () => {
                 const { input, ...opts } = handoff;
                 const fragment = profileChartIdRef.current
                   ? profileChartHandoffFragment(profileChartIdRef.current)
