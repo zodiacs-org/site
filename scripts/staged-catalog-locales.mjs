@@ -18,15 +18,15 @@ export function stagedLocaleHtmlLeaks(html, { locale, ogLocale }) {
   const prefix = `/${locale}`;
   const possible = new RegExp(`(?:href(?:lang)?|lang|content)\\s*=\\s*["']?(?:https://zodiacs\\.org)?/?${locale}(?:[/"'?#>_\\s-]|$)`, 'iu');
   if (!possible.test(html)) return [];
-  for (const [tag] of html.matchAll(/<(?:html|a|link|area|meta)\b[^>]*>/giu)) {
+  for (const [tag] of html.matchAll(/<(?:html|a|link|area|meta|option|button)\b[^>]*>/giu)) {
     const path = attr(tag, 'href')?.replace(/^https:\/\/zodiacs\.org(?=\/)/iu, '').split(/[?#]/u)[0];
     if (path === prefix || path?.startsWith(prefix + '/')) leaks.add(`${prefix}/ route in an href`);
     if (attr(tag, 'hreflang')?.toLowerCase().split('-')[0] === locale) leaks.add(`hreflang="${locale}"`);
     if (/^og:locale(?::alternate)?$/iu.test(attr(tag, 'property') ?? '') && attr(tag, 'content') === ogLocale) {
       leaks.add(`og:locale ${ogLocale}`);
     }
-    if (/^<html\b/iu.test(tag) && attr(tag, 'lang')?.toLowerCase().split('-')[0] === locale) {
-      leaks.add(`<html lang="${locale}">`);
+    if (/^<(?:html|a|button|option)\b/iu.test(tag) && attr(tag, 'lang')?.toLowerCase().split('-')[0] === locale) {
+      leaks.add(`lang="${locale}" on document or control`);
     }
   }
   return [...leaks];

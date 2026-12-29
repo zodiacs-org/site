@@ -47,7 +47,7 @@ export const OPTIONAL_SOURCE_ROOTS = Object.freeze([
  * case-insensitive "markt" pattern matches). The language-neutral VOCABULARY
  * rules keep running on every file.
  */
-const GERMAN_SOURCE = /^(?:src\/lib\/i18n\/ui\/de\.ts|src\/strings\/(?:[^/]+\.)?de(?:\.[^/]+|\/.+)|src\/lib\/locale-expansion\/(?:.+\/)?de\.ts|src\/(?:locale-pages|pages)\/de\/.+)$/u;
+const GERMAN_SOURCE = /^src\/(?:lib\/(?:[^/]+\/)*(?:copy-)?de\.ts|strings\/(?:[^/]+\.)?de(?:\.[^/]+|\/.+)|content\/[^/]+\/de\/.+|data\/de-[^/]+|(?:locale-pages|pages)\/de\/.+)$/u;
 
 export function isGermanSource(file) {
   return GERMAN_SOURCE.test(toPosix(file));
@@ -127,7 +127,7 @@ const PORTUGUESE_PROBE = /lastr|juros|c[âa]mbio|apost|garanti|retorno|lucro|ren
  */
 const GERMAN_VOCABULARY = Object.freeze([
   ['German token, wallet, market or crypto vocabulary', /(?<![\p{L}\p{N}_])(?:\p{L}*token\p{L}*|\p{L}*wallet\p{L}*|markt\p{L}*|märkte\p{L}*|\p{L}+(?:markt|märkte)\p{L}*|krypto(?!gra(?:f|ph))\p{L}*)(?![\p{L}\p{N}_])/iu],
-  ['German chain or exchange vocabulary', /(?<![\p{L}\p{N}_])(?:blockchain\p{L}*|on-?chain|\p{L}*(?<!geld)börs\p{L}*)(?![\p{L}\p{N}_])/iu],
+  ['German chain or exchange vocabulary', /(?<![\p{L}\p{N}_])(?:\p{L}*blockchain\p{L}*|on-?chain|\p{L}*(?<!geld)börs\p{L}*)(?![\p{L}\p{N}_])/iu],
   ['German coin or asset vocabulary', /(?<![\p{L}\p{N}_])(?:(?:offiziell|digital|krypto)\p{L}*\s+(?:münz\p{L}*|coins?|token\p{L}*|vermögenswert\p{L}*|assets?)|(?:zodiac|registry)-(?:münz\p{L}*|coins?|token\p{L}*)|vermögenswert\p{L}*)(?![\p{L}\p{N}_])/iu],
   ['German acquisition vocabulary', /(?<![\p{L}\p{N}_])(?:\p{L}*(?:kauf|käuf)\p{L}*|erwerb\p{L}*|erwirb\p{L}*|erworben|handel(?:n|e|st|t|te|ten)?|gehandelt|trade|traden|trading)(?![\p{L}\p{N}_])[\s\S]{0,90}(?<![\p{L}\p{N}_])(?:\p{L}*token\p{L}*|coins?|münz\p{L}*|vermögenswert\p{L}*|assets?|registry|registereintr\p{L}*|eintr(?:ag|äge)\s+im\s+register|zodiacs?(?!\.org))(?![\p{L}\p{N}_])|(?<![\p{L}\p{N}_])(?:\p{L}*token\p{L}*|coins?|münz\p{L}*|vermögenswert\p{L}*|assets?|registry|registereintr\p{L}*|eintr(?:ag|äge)\s+im\s+register|zodiacs?(?!\.org))(?![\p{L}\p{N}_])[\s\S]{0,90}(?<![\p{L}\p{N}_])(?:\p{L}*(?:kauf|käuf)\p{L}*|erwerb\p{L}*|erwirb\p{L}*|erworben|handel(?:n|e|st|t|te|ten)?|gehandelt|trade|traden|trading)(?![\p{L}\p{N}_])/iu],
   ['German liquidity or price vocabulary', /(?<![\p{L}\p{N}_])(?:liquidität\p{L}*|marktkapitalisierung|handelsvolumen\p{L}*|kursziel\p{L}*|kurs(?:gewinn|verlust|sturz|explosion|rallye|anstieg|einbruch)\p{L}*)(?![\p{L}\p{N}_])/iu],
@@ -137,11 +137,17 @@ const GERMAN_VOCABULARY = Object.freeze([
  * The German catalog's wing and records keys that name the independent
  * buying service, the wallet notice and the collection footer. CLAUDE.md
  * sanctions them in wing and records contexts only; they are exempted by
- * exact file and key, never by loosening the consumer patterns.
+ * exact file, key and wording.
  */
+const GERMAN_WING_HASHES = new Map([
+  ['de.trustAddressGuide', '7fd4c6c111047612cb3fc178d7d889b7ee153b8a7dab0feacd5ea6679ed9be30'],
+  ['de.trustWalletNotice', '27378ca925634dd993196a8b2b699fc378f6d2b3f377a68713cbadd8c7ca77be'],
+  ['de.footerCollectNote', '3b1003dfc8adaba9d6d7dc487d1698faf74a7820a7464a5fea4dd39861194a47'],
+]);
 function isGermanWingCatalogFragment(fragment) {
   return fragment.file === 'src/lib/i18n/ui/de.ts'
-    && /^de\.(?:trustAddressGuide|trustWalletNotice|footerCollectNote)$/u.test(fragment.key);
+    && GERMAN_WING_HASHES.has(fragment.key)
+    && GERMAN_WING_HASHES.get(fragment.key) === createHash('sha256').update(fragment.text).digest('hex');
 }
 
 const EXTERNAL_WING_DESTINATION = /\b(?:astrofolio\.xyz|api\.dexscreener\.com|dexscreener\.com|jup\.ag|raydium\.io|orca\.so|fomo\.family|wallet\.coinbase\.com|web3\.okx\.com|phantom\.com|solflare\.com|binance\.com\/en\/web3wallet|bybit\.com\/web3)\b/giu;

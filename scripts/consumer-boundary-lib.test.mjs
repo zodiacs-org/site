@@ -454,6 +454,9 @@ describe('German consumer boundary (R0, ZOD-510)', () => {
       'src/strings/seo.de.mjs',
       'src/strings/additions.de.mjs',
       'src/lib/locale-expansion/horoscope/de.ts',
+      'src/lib/yearbook/copy-de.ts',
+      'src/content/guides/de/aries.md',
+      'src/data/de-cities.json',
       'src/locale-pages/de/birth-chart.astro',
       'src/pages/de/index.astro',
     ]) expect(isGermanSource(file), file).toBe(true);
@@ -495,7 +498,12 @@ describe('German consumer boundary (R0, ZOD-510)', () => {
   });
 
   it('exempts only the named wing keys of the German catalog, by exact file and key', () => {
-    const notice = 'Zodiacs.org verbindet keine Wallets, fordert keine Signaturen an und übermittelt keine Transaktionen.';
+    const entries = JSON.parse(readFileSync(new URL('../docs/i18n/staging/de/catalog.json', import.meta.url), 'utf8'));
+    const notice = entries.trustWalletNotice.de;
+    for (const key of ['trustWalletNotice', 'trustAddressGuide', 'footerCollectNote']) {
+      const changed = `const de = { ${key}: ${JSON.stringify(entries[key].de + ' Kryptoblockchain')} };`;
+      expect(germanRuleNames(changed, 'src/lib/i18n/ui/de.ts')).toContain('German chain or exchange vocabulary');
+    }
     const catalog = `const de = { trustWalletNotice: ${JSON.stringify(notice)} };`;
     expect(rules(catalog, 'src/lib/i18n/ui/de.ts')).toEqual([]);
     expect(germanRuleNames(catalog.replace('trustWalletNotice', 'footerTag'), 'src/lib/i18n/ui/de.ts')).toContain('German token, wallet, market or crypto vocabulary');

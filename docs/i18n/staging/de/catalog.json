@@ -65,7 +65,7 @@
   },
   "trustMissingInstant": {
     "en": "The original UTC instant was not shared with these positions.",
-    "de": "Zu diesen Positionen wurde der ursprüngliche UTC-Zeitpunkt nicht mitgeteilt."
+    "de": "Diese Positionen wurden ohne Angabe des ursprünglichen UTC-Zeitpunkts geteilt."
   },
   "trustReturnInstant": {
     "en": "Return UTC instant",
@@ -89,7 +89,7 @@
   },
   "trustReturnIntro": {
     "en": "Your return chart offers a moment to reflect on what you want to nurture next.",
-    "de": "Dein Wiederkehrhoroskop ist ein Anlass, darüber nachzudenken, was du als Nächstes pflegen möchtest."
+    "de": "Dein Wiederkehrhoroskop lädt dich ein, darüber nachzudenken, was du als Nächstes stärken möchtest."
   },
   "trustSaturnIntro": {
     "en": "Your Saturn return is a chance to reflect on the commitments you want to keep.",
@@ -545,7 +545,7 @@
   },
   "chartTimeHelp": {
     "en": "You can continue without a birth time. We cannot show your rising sign or houses, and your Moon sign may be uncertain.",
-    "de": "Du kannst auch ohne Geburtszeit weitermachen. Dann können wir deinen Aszendenten und deine Häuser nicht zeigen, und dein Mondzeichen ist möglicherweise unsicher."
+    "de": "Du kannst auch ohne Geburtszeit weitermachen. Dann können wir weder deinen Aszendenten noch deine Häuser anzeigen. Dein Mondzeichen lässt sich möglicherweise nicht eindeutig bestimmen."
   },
   "chartSavedDevice": {
     "en": "Saved · on this device",
@@ -573,7 +573,7 @@
   },
   "chartSavedMessage": {
     "en": "Saved to your charts. Sign in here when you want them on every device.",
-    "de": "Auf diesem Gerät in deinen Horoskopen gespeichert. Alle gespeicherten Horoskope findest du hier in deinem Profil."
+    "de": "Horoskop auf diesem Gerät gespeichert. In deinem Profil findest du alle gespeicherten Horoskope."
   },
   "linkCopied": {
     "en": "Link copied",
@@ -641,7 +641,7 @@
   },
   "planetSteering": {
     "en": "the planet steering your rising sign.",
-    "de": "der Planet, der deinen Aszendenten lenkt."
+    "de": "der Planet, der deinen Aszendenten beherrscht."
   },
   "aspectsFound": {
     "en": "Aspects",
@@ -733,15 +733,15 @@
   },
   "chartSavedBeforeLink": {
     "en": "Saved to your charts. Sign in",
-    "de": "Auf diesem Gerät in deinen Horoskopen gespeichert. Alle gespeicherten Horoskope findest du"
+    "de": "Horoskop auf diesem Gerät gespeichert."
   },
   "chartSavedLink": {
     "en": "here",
-    "de": "hier"
+    "de": "In deinem Profil"
   },
   "chartSavedAfterLink": {
     "en": "when you want them on every device.",
-    "de": "in deinem Profil."
+    "de": "findest du alle gespeicherten Horoskope."
   },
   "signedInAs": {
     "en": "Signed in as {email}",
@@ -813,7 +813,7 @@
   },
   "inviteNamedNote": {
     "en": "The link carries {name}'s birth details and opens this page with that side filled in. Nothing is sent to us. Worth their okay if that isn't you.",
-    "de": "Der Link enthält die Geburtsdaten von {name} und öffnet die Seite, auf der diese Hälfte schon ausgefüllt ist. An uns wird nichts gesendet. Wenn es nicht deine Daten sind, frag die Person am besten vorher."
+    "de": "Der Link enthält die Geburtsdaten von {name}. Beim Öffnen der Seite sind die entsprechenden Felder bereits ausgefüllt. An uns wird nichts gesendet. Wenn es nicht deine Daten sind, frag die Person am besten vorher um Erlaubnis."
   },
   "transitMiddayUtc": {
     "en": "{date} · midday UTC",
@@ -873,7 +873,7 @@
   },
   "recordChartLink": {
     "en": "Explore the {sign} Registry →",
-    "de": "{sign} im Register entdecken (derzeit nur auf Englisch) →"
+    "de": "Sternzeichen {sign} im Register entdecken (derzeit nur auf Englisch) →"
   },
   "babyDueDate": {
     "en": "Due date",
@@ -1237,7 +1237,7 @@
   },
   "fromLinkNotice": {
     "en": "Opened from a shared link. The birth details came in the link itself, and the chart was computed on your device just now.",
-    "de": "Aus einem Link oder deinen gespeicherten Horoskopen geladen und gerade eben direkt auf deinem Gerät berechnet."
+    "de": "Über einen geteilten Link geöffnet. Die Geburtsdaten waren im Link selbst enthalten. Das Horoskop wurde gerade eben auf deinem Gerät berechnet."
   },
   "howWeCompute": {
     "en": "How we compute",
@@ -1301,7 +1301,7 @@
   },
   "referenceLocalCaption": {
     "en": "Reference result for this local date. The Moon’s sign and phase may differ at other times that day. Add a birth time to calculate a specific moment.",
-    "de": "Das Ergebnis bezieht sich auf einen Referenzzeitpunkt am gewählten Tag (Ortszeit). Zu anderen Tageszeiten können Mondzeichen und Mondphase abweichen. Gib die Geburtszeit ein, um beides für den Moment der Geburt zu berechnen."
+    "de": "Das Ergebnis bezieht sich auf einen Referenzzeitpunkt am gewählten Tag (Ortszeit). Zu anderen Tageszeiten können Mondzeichen und Mondphase abweichen. Gib eine Uhrzeit ein, um beides für einen bestimmten Zeitpunkt zu berechnen."
   },
   "utcTimeCaption": {
     "en": "The time is read as universal time. Add a birthplace to convert your local clock.",
@@ -1537,7 +1537,7 @@
   },
   "inviteNote": {
     "en": "The link carries this person's birth details and opens this page with that side filled in. Nothing is sent to us. Worth their okay if that isn't you.",
-    "de": "Der Link enthält die Geburtsdaten dieser Person und öffnet die Seite, auf der ihre Hälfte schon ausgefüllt ist. An uns wird nichts gesendet. Wenn es nicht deine Daten sind, frag die Person am besten vorher."
+    "de": "Der Link enthält die Geburtsdaten dieser Person. Beim Öffnen der Seite sind die entsprechenden Felder bereits ausgefüllt. An uns wird nichts gesendet. Wenn es nicht deine Daten sind, frag die Person am besten vorher um Erlaubnis."
   },
   "inviteCopied": {
     "en": "Invite link copied to your clipboard.",
@@ -1585,7 +1585,7 @@
   },
   "checkEmail": {
     "en": "Check your email for a sign-in link.",
-    "de": "Schau in dein E-Mail-Postfach, dort findest du deinen Anmeldelink."
+    "de": "Schau in dein E-Mail-Postfach. Dort findest du deinen Anmeldelink."
   },
   "syncFailed": {
     "en": "Sync failed. Please try again.",
@@ -1809,6 +1809,6 @@
   },
   "trustGuideNotice": {
     "en": "Guide sends the questions you type, recent Guide messages, and enabled public page or sky context to our cloud service. It does not automatically attach your saved birth chart or personal chart placements. Avoid entering private birth details in Guide.",
-    "de": "Guide sendet die Fragen, die du eingibst, die letzten Guide-Nachrichten und den aktivierten öffentlichen Kontext der Seite oder des Himmels an unseren Cloud-Dienst. Dein gespeichertes Geburtshoroskop und deine persönlichen Horoskopstellungen hängt Guide nicht automatisch an. Gib in Guide besser keine privaten Geburtsdaten ein."
+    "de": "Guide sendet die Fragen, die du eingibst, und die letzten Guide-Nachrichten an unseren Cloud-Dienst. Je nachdem, welche Quellen aktiviert sind, sendet Guide auch öffentliche Informationen zur aktuellen Seite oder zum heutigen Himmel mit. Guide fügt weder dein gespeichertes Geburtshoroskop noch einzelne Positionen aus deinem Horoskop automatisch hinzu. Gib in Guide keine privaten Geburtsdaten ein."
   }
 }

@@ -99,8 +99,8 @@ comes before any page is written (CHECKLIST.md).
   zu den Zwölf" (recordChartBody) and "{sign} gibt es auch als kanonischen
   Eintrag im Register der Zwölf" (recordOneOfTwelve, where CollectBand puts the
   sign name first).
-- Other joins: "Horoskop {sign}" (todayHoroscopeLink), "Deine kommende Woche als
-  {sign}." (emailCapturePersonalTitle), "Lies, wie {a} und {b} zusammenpassen"
+- Other joins: "Horoskop {sign}" (todayHoroscopeLink), "Die kommende Woche für
+  das Sternzeichen {sign}." (emailCapturePersonalTitle), "Lies, wie {a} und {b} zusammenpassen"
   (pairingCta), "{a} und {b} vergleichen" (compareSavedHeading).
 - "Sternzeichen" first: titles, headings, meta descriptions, link text and the
   first mention on a page say "Sternzeichen Krebs", "Sternzeichen Jungfrau",
@@ -147,7 +147,7 @@ The note that explains the confidence label, proposed with it (matching
 `src/ai-tools/reading-confidence.ts`): "Die Deutungssicherheit zeigt, welche
 Angaben für die Deutung vorliegen: 40 % nur mit dem Sonnenzeichen (ohne Datum),
 55 % mit Geburtsdatum, wenn Uhrzeit oder Ort fehlt, 70 % mit Datum, Uhrzeit und
-Ort zusammen, plus 5 Prozentpunkte bei einem benannten Kontakt unter 1° Orb
+Ort zusammen, plus 5 Prozentpunkte bei einem benannten Kontakt unter 1° Orbis
 (höchstens 95 %). Sie ist nicht die Wahrscheinlichkeit, dass etwas eintritt."
 Numerology and tarot answers carry no label and say "Numerologie ist eine eigene
 Tradition und keine Astrologie." (tarot likewise).

@@ -37,6 +37,6 @@ Stack R0 foundation (`src/lib/i18n/core.ts`, `src/lib/i18n/ui/de.ts`, `src/lib/i
 
 ## December 29 integration check
 
-Compared with the English catalog on b69bbafb after #1608. The German catalog contains all 453 keys, including the 32 growth keys. The integration revises 48 translations and keeps the same 25 placeholders. The three approved trust statements are unchanged.
+Compared with the English catalog on b69bbafb after #1608. The German catalog contains all 453 keys, including the 32 growth keys. The integration revises 60 translations and keeps the same 25 placeholders. The three approved trust statements are unchanged.
 
 The standalone German save confirmation reflects the current pause in chart sync. The English save confirmation still describes access across devices. Before releasing any German route, reconcile that difference and verify the sharing notices against what links actually carry. Have a native speaker check the text in context, including labels assembled at runtime and the narrowest phone layouts. No German page is published by this change.

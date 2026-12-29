@@ -21,6 +21,7 @@ import {
   isCatalogLocale,
   isLookupLocale,
   isPageLocale,
+  localeHtmlLang,
   localizePath,
   normalizeCatalogLocale,
   normalizePageLocale,
@@ -45,6 +46,7 @@ describe('German UI catalog (R0 foundation, staged)', () => {
     const staged = { locale: 'de', ogLocale: 'de_DE' };
     const html = '<html lang=de-DE><meta content="de_DE" property="og:locale:alternate"><link hreflang="de-AT" href="/de?from=nav">';
     expect(stagedLocaleHtmlLeaks(html, staged)).toHaveLength(4);
+    expect(stagedLocaleHtmlLeaks('<button lang="de">Deutsch</button>', staged)).toHaveLength(1);
     expect(stagedLocaleHtmlLeaks('<a href=https://zodiacs.org/de/learn/>', staged)).toHaveLength(1);
     expect(stagedLocaleHtmlLeaks('<html lang="en"><a href="/developers/">Deutsch</a>', staged)).toEqual([]);
   });
@@ -67,6 +69,12 @@ describe('German UI catalog (R0 foundation, staged)', () => {
     }
   });
 
+  it('identifies a sign explicitly in registry links and weekly headlines', () => {
+    for (const template of [de.recordChartLink, de.emailCapturePersonalTitle]) {
+      expect(template).toContain('Sternzeichen {sign}');
+    }
+  });
+
   it('answers a server lookup in German', () => {
     expect(serverUiMessage('de', 'navTools')).toBe('Werkzeuge');
     expect(serverUiMessage('de', 'profile')).toBe('Dein Profil');
@@ -85,6 +93,7 @@ describe('German UI catalog (R0 foundation, staged)', () => {
     expect(LOCALE_META.de).toEqual({
       pathPrefix: '/de', htmlLang: 'de', dir: 'ltr', hreflang: 'de', intlLocale: 'de-DE', ogLocale: 'de_DE', languageName: 'Deutsch',
     });
+    expect(localeHtmlLang('de')).toBe('de');
     expect(LOCALE_PATH_PREFIX.de).toBe('/de');
     // check-dist.mjs reads the same list in plain node.
     expect(STAGED_CATALOG_ONLY_LOCALES.map(({ locale }) => locale)).toEqual([...STAGED_CATALOG_LOCALES]);

@@ -4,7 +4,7 @@ Linear: ZOD-510 (parent ZOD-416). Historical notes for draft PR #1436, stacked o
 (`locale-de-staging-review.md`). `origin/main` merged in at `a8b0845b`, which
 the one-time Phase 1 allowance is pinned to.
 
-The December 29 integration uses main `b69bbafb` after #1608. It preserves the newer Portuguese checks, uses the shared trust key list, and narrows the panel metadata types without suppressing type errors. The historical results below describe #1436. The new branch has its own CI and review.
+The December 29 integration uses main `b69bbafb` after #1608. It preserves the newer Portuguese checks, uses the shared trust key list, and keeps the panel inputs from #1436. Read metadata through the i18n index, which includes the staged German entry. The historical results below describe #1436. The new branch has its own CI and review.
 
 Runbook step 4 (`docs/i18n/NEW-LOCALE-RUNBOOK.md`), checklist
 `docs/i18n/staging/de/CHECKLIST.md`. Every route stays absent: German is
