@@ -11,10 +11,11 @@ import { SIGNS, signBySlug, signName } from '../../lib/signs';
 import { solarHouse } from '../../lib/daily';
 import { degreeMinutes } from '../../lib/today-sky';
 import { EDITOR_AUTHOR } from '../../lib/editorial';
+import { LOCALIZED_JANUARY_MOON_PAGES, LOCALIZED_MOON_RELEASE_LASTMOD, latestModifiedAt } from '../../lib/seo-lastmod';
 import { SUN_SIGN_READING_CONFIDENCE } from '../../lib/locale-expansion/confidence';
 import { isHeldPreview } from '../../lib/locale-expansion/policy.mjs';
 import { dayMonthYear, utcClock } from '../../lib/locale-expansion/horoscope/format';
-import { lunationCopy } from '../../lib/locale-expansion/lunation/modules';
+import { lunationCopy, lunationMethod } from '../../lib/locale-expansion/lunation/modules';
 import { lunations } from '../../lib/locale-expansion/lunation/catalog';
 import type { ExpansionLocale } from '../../lib/locale-expansion/horoscope/types';
 import type { LunationKind } from '../../lib/locale-expansion/lunation/types';
@@ -32,6 +33,9 @@ const path = `/${locale}${englishPath}`;
 const canonicalUrl = `https://zodiacs.org${path}`;
 const local = (target: string) => localizePath(locale as Locale, target);
 const held = isHeldPreview(locale, englishPath);
+const parentHref = local(kind === 'new' && !held ? '/moon-phase/' : '/full-moon-calendar/');
+/** The UTC day as this locale writes it (Italian puts "1°" on the first of the month). */
+const day = (at: string) => (c.day ? c.day(at) : dayMonthYear(locale, at));
 const sign = signBySlug(facts.sign);
 const neighbours = [
   index > 0 ? { label: c.previous, entry: all[index - 1] } : null,
@@ -39,7 +43,7 @@ const neighbours = [
 ].filter(Boolean).map((item) => {
   const english = `/${segment}/${item!.entry.date}/`;
   const href = local(english);
-  return { label: item!.label, href, english: href === english, text: `${c.kindLabel(kind)} · ${dayMonthYear(locale, item!.entry.facts.at)}` };
+  return { label: item!.label, href, english: href === english, text: `${c.kindLabel(kind)} · ${day(item!.entry.facts.at)}` };
 });
 const links = [
   { href: local('/full-moon-calendar/'), label: c.calendarLink },
@@ -58,7 +62,9 @@ const jsonLd = [
     description,
     url: canonicalUrl,
     datePublished: published,
-    dateModified: published,
+    dateModified: !held && LOCALIZED_JANUARY_MOON_PAGES.includes(path)
+      ? latestModifiedAt(published, LOCALIZED_MOON_RELEASE_LASTMOD)
+      : published,
     author: EDITOR_AUTHOR,
     publisher: { '@id': 'https://zodiacs.org/#org' },
     mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
@@ -69,7 +75,7 @@ const jsonLd = [
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Zodiacs.org', item: `https://zodiacs.org${local('/')}` },
-      { '@type': 'ListItem', position: 2, name: c.crumbsRoot, item: `https://zodiacs.org${local('/full-moon-calendar/')}` },
+      { '@type': 'ListItem', position: 2, name: c.crumbsRoot, item: `https://zodiacs.org${parentHref}` },
       { '@type': 'ListItem', position: 3, name: c.h1(facts), item: canonicalUrl },
     ],
   },
@@ -92,15 +98,15 @@ const jsonLd = [
   <article class="lun" style={`--sign:${sign.hue}`}>
     <header class="kwrap lun-hero">
       <nav class="lun-crumbs" aria-label={c.crumbsRoot}>
-        <a href={local('/full-moon-calendar/')} hreflang={local('/full-moon-calendar/').startsWith(`/${locale}/`) ? undefined : 'en'}>{c.crumbsRoot}</a>
+        <a href={parentHref} hreflang={parentHref.startsWith(`/${locale}/`) ? undefined : 'en'}>{c.crumbsRoot}</a>
         <span aria-hidden="true">/</span><span aria-current="page">{c.h1(facts)}</span>
       </nav>
-      <span class="kicker">{dayMonthYear(locale, facts.at)}</span>
+      <span class="kicker">{day(facts.at)}</span>
       <h1 class="display"><SignIcon sign={facts.sign} size={36} /> {c.h1(facts)}</h1>
       <p class="lun-lead">{c.lead(facts)}</p>
       {facts.eclipse && <p class="lun-eclipse">{c.eclipseNote(facts)}</p>}
       <dl class="lun-facts">
-        <div class="tile"><dt>{c.factLabels.exact}</dt><dd>{dayMonthYear(locale, facts.at)}, {utcClock(facts.at)}</dd></div>
+        <div class="tile"><dt>{c.factLabels.exact}</dt><dd>{day(facts.at)}, {utcClock(facts.at)}</dd></div>
         <div class="tile"><dt>{c.factLabels.position}</dt><dd>{degreeMinutes(facts.degree)} {signName(sign, locale)}</dd></div>
         <div class="tile"><dt>{c.factLabels.phase}</dt><dd>{c.kindLabel(kind)}</dd></div>
       </dl>
@@ -125,7 +131,7 @@ const jsonLd = [
       <ul class="lun-links">
         {links.map((link) => <li><a href={link.href} hreflang={link.english ? 'en' : undefined}>{link.label}</a></li>)}
       </ul>
-      <p class="lun-method">{c.method}</p>
+      <p class="lun-method">{lunationMethod(c, facts)}</p>
     </section>
 
     <section class="kwrap lun-faq" aria-labelledby="lun-faq-heading">

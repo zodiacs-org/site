@@ -25,7 +25,7 @@
  *  11. No script or page in dist carries a publication record.
  */
 import { HOROSCOPE_TEMPLATE_LASTMOD, SIGN_PAINTING_LASTMOD, laterDate, withSignPainting } from '../src/lib/horoscope-template-revision.mjs';
-import { attr, canonicalHref, renderedLinks, crawlDepths, isDailyLastmodPath, robotsBlocks, robotsGroupBlockFailures, robotsRules, sitemapCanonicalErrors } from './indexing-consistency.mjs';
+import { attr, canonicalHref, renderedLinks, crawlDepths, isDailyLastmodPath, robotsBlocks, robotsGroupBlockFailures, robotsRules, sitemapCanonicalErrors, TRANSLATED_DATED_MOON_PAGE, withoutTodayDatedLinks } from './indexing-consistency.mjs';
 import { readFile, readdir, stat } from 'node:fs/promises';
 import { createHash } from 'node:crypto';
 import { fileURLToPath, pathToFileURL } from 'node:url';
@@ -36,6 +36,7 @@ import {
 } from './search-index-lib.mjs';
 import { backstageCopyMatches } from './consumer-copy-lib.mjs';
 import { publicationClock } from './horoscope-freshness-lib.mjs';
+import { parsePage } from './seo/seo-audit-lib.mjs';
 import { natalAspectsPublished, NATAL_ASPECT_PAIRS } from './natal-aspects-policy.mjs';
 import { PUBLICATION_RECORD_MARKER, chunksWithPublicationRecord } from './publication-record-chunks.mjs';
 import { EXPANSION_FAMILY_IDS, HOROSCOPE_PERIODS, enabledLocalesForPath, publishedLocalesForPath } from '../src/lib/locale-expansion/policy.mjs';
@@ -1165,6 +1166,28 @@ for (const path of sitemapLocs) {
   const depth = discoveryDepths.get(path);
   if (depth > MAX_SITEMAP_DEPTH) fail(`sitemap.xml: ${path} is ${depth} clicks from the homepage; link it within ${MAX_SITEMAP_DEPTH}`);
 }
+// A translated full or new Moon page stays within three clicks after the Today
+// pages' list of the coming month has moved past its date (ZOD-493): the
+// Spanish full Moon of 2026-12-24 was three clicks away only through
+// /today/ > /full-moon/2026-12-24/, and would have been four from that day's
+// edition. Its own language's Moon phase page lists it (LocalizedMoonDates).
+{
+  const steadyDepths = crawlDepths(withoutTodayDatedLinks(discoveryGraph));
+  let moonPages = 0;
+  let near = 0;
+  for (const path of sitemapLocs) {
+    if (!TRANSLATED_DATED_MOON_PAGE.test(path)) continue;
+    moonPages++;
+    const depth = steadyDepths.get(path);
+    if (depth <= MAX_SITEMAP_DEPTH) {
+      near++;
+    } else {
+      const distance = depth === undefined ? 'out of reach of the homepage' : `${depth} clicks from the homepage`;
+      fail(`sitemap.xml: ${path} is ${distance} without the Today pages' dated links; link it within ${MAX_SITEMAP_DEPTH} from a page that keeps it`);
+    }
+  }
+  console.log(`Translated Moon pages: ${near}/${moonPages} in the sitemap within ${MAX_SITEMAP_DEPTH} clicks without the Today pages' dated links`);
+}
 for (const block of sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
   const loc = block[1].match(/<loc>([^<]+)<\/loc>/)?.[1] ?? '?';
   try {
@@ -1205,6 +1228,19 @@ for (const block of sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
     const target = targetPath(path);
     if (!target?.endsWith('.html')) continue;
     const html = idCache.get(target) ?? (await readFile(target, 'utf8'));
+    // ZOD-493. Check the breadcrumb itself, since both destinations also appear below the reading.
+    const januaryMoon = /^\/(es|pt|fr|it)\/(new-moon\/2027-01-07|full-moon\/2027-01-22)\/$/u.exec(path);
+    if (januaryMoon) {
+      const [, locale, event] = januaryMoon;
+      const parent = `/${locale}/${event.startsWith('new-moon/') ? 'moon-phase' : 'full-moon-calendar'}/`;
+      const link = html.match(/<nav\b[^>]*\blun-crumbs\b[^>]*>\s*(<a\b[^>]*>)/iu)?.[1] ?? '';
+      const { jsonLd } = parsePage(html);
+      const crumbs = jsonLd.find((node) => node['@type'] === 'BreadcrumbList')?.itemListElement;
+      const article = jsonLd.find((node) => node['@type'] === 'Article');
+      if (attr(link, 'href') !== parent || attr(link, 'hreflang') === 'en') fail(`${path} breadcrumb must link to ${parent} in ${locale}`);
+      if (crumbs?.[1]?.item !== SITE_ORIGIN + parent) fail(`${path} BreadcrumbList must use ${parent} as its parent`);
+      if (article?.dateModified?.slice(0, 10) !== lastmod) fail(`${path} Article.dateModified must match sitemap lastmod ${lastmod}`);
+    }
     for (const [, shown] of html.matchAll(/Updated <time datetime="([^"]+)"/g)) {
       printed++;
       if (shown !== lastmod) fail(`sitemap.xml: ${path} prints Updated ${shown} but its lastmod is ${lastmod}`);
