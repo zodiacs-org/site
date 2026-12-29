@@ -28,7 +28,7 @@ async function form(page, url, day, time) {
   const position = () => submit.evaluate(el => el.getBoundingClientRect().top + scrollY);
   const original = await position();
   await field.pressSequentially('New York', { delay: 60 });
-  const option = page.getByRole('option').first();
+  const option = page.getByRole('option', { name: /New York/ }).first();
   await option.waitFor();
   assert.ok(Math.abs(await position() - original) <= 4, 'The list moved Calculate');
   await option.tap();
@@ -213,7 +213,7 @@ async function compareRepeatedHours(page, url) {
   const field = page.locator('#other-birth-place');
   await field.tap();
   await field.pressSequentially('New York', { delay: 60 });
-  await page.getByRole('option').first().tap();
+  await page.getByRole('option', { name: /New York/ }).first().tap();
   await page.locator('form[data-entry-mode="details"] input[type=checkbox]:visible').last().check();
   await button(page, 'Open their full chart').tap();
   await page.locator('[data-clock-pass="earlier"]').tap();
