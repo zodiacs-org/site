@@ -61,22 +61,8 @@ export function computePortableChart(
   input: BirthInput,
   context?: NatalEnvelopeContext,
 ): PortableChartCalculation {
-  return beginPortableChart(input, context)();
-}
-
-/** The phone can yield to input between the ephemeris and building the
- * receipt. Keep the native result private and calculate it exactly once. */
-export function beginPortableChart(input: BirthInput, context?: NatalEnvelopeContext) {
   try {
     const nativeChart = natalChart(input);
-    return () => project(nativeChart, context);
-  } catch {
-    throw new PortableChartError();
-  }
-}
-
-function project(nativeChart: ReturnType<typeof natalChart>, context?: NatalEnvelopeContext): PortableChartCalculation {
-  try {
     const envelope = createNatalEnvelope(nativeChart, context);
     const { receipt } = envelope;
     const inputSnapshot: PortableInputSnapshot = freezeJson({
