@@ -1,10 +1,10 @@
 /**
  * The sample chart (src/islands/DemoChart.tsx) in the five translated
- * homes. English keeps the component's own strings, untouched. Here the
- * captions are built from what each locale already publishes: the sign
- * essences, the planet, sign and aspect names, and the catalogue's
- * empty-house note, plus one short line per aspect type. The natal reading
- * corpus behind the English captions stays English, as everywhere else.
+ * homes. The English home has a row of famous charts instead
+ * (src/islands/FamousCharts.tsx). The captions are built from what each
+ * locale already publishes: the sign essences, the planet, sign and aspect
+ * names, and the catalogue's empty-house note, plus one short line per aspect
+ * type.
  */
 import type { CatalogLocale } from './i18n/core';
 import { signPrepositional, type Sign } from './signs';

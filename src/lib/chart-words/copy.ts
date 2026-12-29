@@ -14,6 +14,10 @@
  * as the object of a verb ("luck finds you"), because someone else's chart is
  * read as "they" and "them" (`voice`).
  *
+ * A famous person's chart is not read as a description of that person. Its
+ * cards say what astrology says of everyone with the symbol in that sign
+ * (`everyone`, `everyoneLine`), and ask whether it sounds like the reader.
+ *
  * Under 18 nothing is read as romance or attraction (birth-date-policy.ts):
  * `young` replaces whatever a reading would say about a partner or a job, and
  * Venus has a set of its own. copy.test.ts reads every combination.
@@ -49,6 +53,8 @@ interface Reading {
   alone: string;
   /** The sign's clause, in zodiac order. */
   say: readonly string[];
+  /** In a famous person's chart: what the symbol is about, and the opening for everyone who has it in that sign. */
+  everyone: { label: string; lead: string };
   /** Places that say something else under 18. */
   young?: Readonly<Record<number, string>>;
 }
@@ -75,6 +81,7 @@ export const READINGS: Readonly<Record<PlacedSymbol, Reading>> = {
       10: '*At school*, people see the real {you}.',
     },
     alone: '',
+    everyone: { label: 'Character', lead: 'People with this Sun' },
     say: [
       'You _go first_ and work it out on the way.',
       'You _take your time_, and nobody can rush {you}.',
@@ -111,6 +118,7 @@ export const READINGS: Readonly<Record<PlacedSymbol, Reading>> = {
       10: '*At school*, your feelings come out',
     },
     alone: 'Your feelings come out',
+    everyone: { label: 'Feelings', lead: 'With this Moon, people’s feelings come out' },
     say: [
       '_fast and loud_, and then it’s over.',
       '_slowly_, and it takes a lot to shake {you}.',
@@ -143,6 +151,7 @@ export const READINGS: Readonly<Record<PlacedSymbol, Reading>> = {
       'You fall for people who *help {you} slow down*.',
     ],
     alone: '',
+    everyone: { label: 'Love', lead: 'People with this Venus' },
     say: [
       'You _make the first move_, and you mean it.',
       'You _love slowly_, and for a long time.',
@@ -179,6 +188,7 @@ export const READINGS: Readonly<Record<PlacedSymbol, Reading>> = {
       10: '*In class*, you',
     },
     alone: 'You',
+    everyone: { label: 'Thinking', lead: 'People with this Mercury' },
     say: [
       '_say it out loud_, then think about it.',
       '_think it over_, then never change your mind.',
@@ -212,6 +222,7 @@ export const READINGS: Readonly<Record<PlacedSymbol, Reading>> = {
     ],
     young: { 10: '*A big goal at school* gets {you} moving. Then you' },
     alone: 'When you want something, you',
+    everyone: { label: 'Drive', lead: 'When people with this Mars want something, they' },
     say: [
       '_start right away_, at full speed.',
       '_keep going_ long after others stop.',
@@ -248,6 +259,7 @@ export const READINGS: Readonly<Record<PlacedSymbol, Reading>> = {
       10: '*The right class* can change {you}',
     },
     alone: 'Life can change {you}',
+    everyone: { label: 'Change', lead: 'Life can change people with this Pluto' },
     say: [
       '_overnight_.',
       '_slowly_, and for good.',
@@ -284,6 +296,7 @@ export const READINGS: Readonly<Record<PlacedSymbol, Reading>> = {
       10: 'Luck finds {you} *at school*, usually when you',
     },
     alone: 'Luck finds {you} when you',
+    everyone: { label: 'Luck', lead: 'Luck finds people with this Jupiter when they' },
     say: [
       '_stop waiting for it_.',
       '_stay a little longer_.',
@@ -320,6 +333,7 @@ export const READINGS: Readonly<Record<PlacedSymbol, Reading>> = {
       10: '*At school*, you make your own rules',
     },
     alone: 'You make your own rules',
+    everyone: { label: 'Rules', lead: 'People with this Uranus make their own rules' },
     say: [
       '_on the spot_, and explain them later.',
       '_quietly_, and you never go back to the old ones.',
@@ -353,6 +367,7 @@ export const READINGS: Readonly<Record<PlacedSymbol, Reading>> = {
     ],
     young: { 7: 'You secretly dream about *a friend who understands {you}*. In the dream,' },
     alone: 'You daydream more than people know. In the dream,',
+    everyone: { label: 'Dreams', lead: 'People with this Neptune daydream a lot. In the dream,' },
     say: [
       '_you get there first_.',
       '_nobody is in a hurry_.',
@@ -389,6 +404,7 @@ export const READINGS: Readonly<Record<PlacedSymbol, Reading>> = {
       10: 'Feeling good enough *at school*. You',
     },
     alone: 'When it gets hard, you',
+    everyone: { label: 'Hard lessons', lead: 'When it gets hard, people with this Saturn' },
     say: [
       '_rush it_, then learn to wait.',
       '_hold on tight_, then learn to let go.',
@@ -407,7 +423,7 @@ export const READINGS: Readonly<Record<PlacedSymbol, Reading>> = {
 };
 
 /** Venus under 18: what the reader enjoys, with nothing about love. */
-export const YOUNG_VENUS: Reading = {
+export const YOUNG_VENUS: Omit<Reading, 'everyone'> = {
   label: 'What you enjoy',
   lead: [
     'You’re happiest *being yourself*.',
@@ -495,6 +511,16 @@ export function cardLine(symbol: SymbolId, sign: number, house: number | null, y
   return `${lead}${say.startsWith(',') ? '' : ' '}${say}`.trim();
 }
 
+/**
+ * The card in a famous person's chart: what astrology says of everyone with
+ * the symbol in that sign. Such a chart has no birth time, so no places.
+ */
+export function everyoneLine(symbol: PlacedSymbol, sign: number): string {
+  const { everyone, say } = READINGS[symbol];
+  const clause = say[sign].replace(/^You /u, '');
+  return voice(`${everyone.lead}${clause.startsWith(',') ? '' : ' '}${clause}`, 'other');
+}
+
 const article = (word: string) => (/^[aeiou]/u.test(word) ? 'an' : 'a');
 
 /** "A fair Libra with a bold Aries heart and a serious Capricorn front." */
@@ -505,7 +531,7 @@ export function signature(names: readonly string[], sun: number, moon: number, r
 }
 
 /** "9 of 11 sound like you", the line a finished reading ends on. */
-export function soundsLike(yes: number, of: number, subject: 'self' | 'other'): string {
+export function soundsLike(yes: number, of: number, subject: 'self' | 'other' | 'famous'): string {
   const who = subject === 'other' ? 'them' : 'you';
   if (!yes) return `None sound like ${who}`;
   if (yes === of && of > 2) return `All ${of} sound like ${who}`;

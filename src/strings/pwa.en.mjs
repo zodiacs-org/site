@@ -9,6 +9,10 @@ export const PWA_MANIFEST_EN = Object.freeze({
  * Long-press (or right-click) destinations on an installed app's icon. The
  * manifest is served once, in English, for every locale; these labels stay
  * out of the additive locale handoff until localized manifests exist.
+ *
+ * Order is priority: browsers show shortcuts in manifest order, and Chrome on
+ * Android shows only the first three. The app itself opens on Today, so Today
+ * comes last here and phones offer the three places the icon does not.
  */
 export const PWA_SHORTCUTS_EN = Object.freeze([
   Object.freeze({
@@ -16,6 +20,18 @@ export const PWA_SHORTCUTS_EN = Object.freeze([
     shortName: 'Your page',
     description: 'Your chart, your people, and the year ahead.',
     url: '/profile/',
+  }),
+  Object.freeze({
+    name: 'Signs',
+    shortName: 'Signs',
+    description: 'Daily readings for your zodiac sign.',
+    url: '/horoscopes/',
+  }),
+  Object.freeze({
+    name: 'Birth chart',
+    shortName: 'Chart',
+    description: 'Get your free birth chart.',
+    url: '/birth-chart/',
   }),
   Object.freeze({
     name: 'Today',

@@ -6,11 +6,11 @@
     "script": "tests/phase1-acceptance-drive.mjs",
     "contractVersion": 4
   },
-  "capturedAt": "2026-12-28T14:17:07.972Z",
-  "browser": "Chromium 156.0.8078.79",
+  "capturedAt": "2026-12-28T20:50:30.650Z",
+  "browser": "Chromium 149.0.7827.55",
   "dailyDate": "2026-12-28",
   "publicationCanonicalSha256": "e4274c07fc3ef57d9d3041d76533b5fe4f825a78677c786896bf53cbd75aa216",
-  "templateSourceSha256": "70f7cb781b397953f9c24e180b177f21f39f8bb07f3932848887b49db99390b6",
+  "templateSourceSha256": "7ee53fb2221ec4bde2ec26e8671e15139d328fc7479ee0cd66dd8b92c795d348",
   "renderPayloadSha256": {
     "daily": "40764db86f5241e44d783b7213e0391d976509eedb9f9de71eb53cdf9402b021",
     "dailyPublication": "08684c18c47e266bb52e22045ea8f7b4ace663c07dfb7c0e92762f1d4acc2e55",
@@ -19,8 +19,8 @@
   },
   "buildReceipt": {
     "schema": "zodiacs.phase1-build-receipt.v1",
-    "builtAt": "2026-12-28T14:16:26.229Z",
-    "templateSourceSha256": "70f7cb781b397953f9c24e180b177f21f39f8bb07f3932848887b49db99390b6",
+    "builtAt": "2026-12-28T20:49:54.978Z",
+    "templateSourceSha256": "7ee53fb2221ec4bde2ec26e8671e15139d328fc7479ee0cd66dd8b92c795d348",
     "dailyDate": "2026-12-28",
     "publicationCanonicalSha256": "e4274c07fc3ef57d9d3041d76533b5fe4f825a78677c786896bf53cbd75aa216",
     "renderPayloadSha256": {
@@ -42,7 +42,7 @@
         "file": "today-360.png",
         "width": 360,
         "height": 7256,
-        "sha256": "738734d2b4bcb992e5fc60219395ae90d7cf1cd3bcde08e8d75cba231aaf7c48"
+        "sha256": "1b15aaa2a4e4e89c50d51afc6c643fcf8fa3c93349a3dcbd6638fa535b0d9f85"
       },
       "layout": {
         "clientWidth": 360,
@@ -66,7 +66,7 @@
         "file": "today-1280.png",
         "width": 1280,
         "height": 4782,
-        "sha256": "96806cf7d387a87c63b9ef4eeafc0f163ddd9020ed6928f176dc979bab9e70ea"
+        "sha256": "d5de09110c121fa8498bd80f02fe21d6b015c1b597d6aef2fafda57330d994c7"
       },
       "layout": {
         "clientWidth": 1280,
@@ -90,7 +90,7 @@
         "file": "horoscopes-hub-360.png",
         "width": 360,
         "height": 3356,
-        "sha256": "8e5cd50f4b14e7220823e63f3c1680a226733eb1e3b80c7f87ef213b6e6afe86"
+        "sha256": "ff9cc74aee742a8562fef407eb173b61ab09f5b39429025b88801a0623512d26"
       },
       "layout": {
         "clientWidth": 360,
@@ -114,7 +114,7 @@
         "file": "horoscopes-hub-1280.png",
         "width": 1280,
         "height": 3439,
-        "sha256": "85fa9f2a92fd227da1cc17016ca090b881e684e6625e575ac63ad8653101bf7c"
+        "sha256": "0b3f9390a3f43b04df9a162a6bd9a0a0d7540fbd43d9b1d84a98c19e1756a96c"
       },
       "layout": {
         "clientWidth": 1280,
@@ -138,7 +138,7 @@
         "file": "daily-360.png",
         "width": 360,
         "height": 8682,
-        "sha256": "1885e8678913cb7928c4eb400b2805cee4df72ced2213bf8614998f5ce3b89a9"
+        "sha256": "50cf67c27640269b3380922bf7bc5a28d11fd62d88000b713cf9df1c7ff8e614"
       },
       "layout": {
         "clientWidth": 360,
@@ -162,7 +162,7 @@
         "file": "daily-1280.png",
         "width": 1280,
         "height": 6035,
-        "sha256": "7653d76bda72204034cdee5dcad34842c37c186a54dc7c63b1d7dcd199290f83"
+        "sha256": "8be49d30fe7d5f9c2b9f0eb7855a34bc9d4a516435ea2452384071dc7d7d5785"
       },
       "layout": {
         "clientWidth": 1280,
@@ -186,7 +186,7 @@
         "file": "tomorrow-360.png",
         "width": 360,
         "height": 8666,
-        "sha256": "9e2e8cea880e0f1868ab1f970af6d6cc37b5559b8eb208efd585cbc9bab609c6"
+        "sha256": "814aed2e8c4d9b52c46b187f14200370bb272c468b222c3dd13ef3e12a65df7d"
       },
       "layout": {
         "clientWidth": 360,
@@ -210,7 +210,7 @@
         "file": "tomorrow-1280.png",
         "width": 1280,
         "height": 5991,
-        "sha256": "65a7ecc1c16d0c08ae89c367f4b6e0238b72652bd2af10ded5372bc4ec0e9b47"
+        "sha256": "eb2773c95e0efb68488a3732f9d11982eda7f6adb2c8bf02e17f41c54755e77e"
       },
       "layout": {
         "clientWidth": 1280,
@@ -234,7 +234,7 @@
         "file": "weekly-360.png",
         "width": 360,
         "height": 9397,
-        "sha256": "70eee2e9017b4114bcc382dd8a29805a320a68557096d16e1c43540e0eec31aa"
+        "sha256": "4789124ec87ad34049cf9c424fbdbbb78d2e7878785286966509c1014caf3c10"
       },
       "layout": {
         "clientWidth": 360,
@@ -258,7 +258,7 @@
         "file": "weekly-1280.png",
         "width": 1280,
         "height": 6498,
-        "sha256": "6e5953e0736ac797e37359f56e32532612034dea001ad7e5a5e25b1d44d04dfd"
+        "sha256": "66f311f9d5ece16f46fef1bbc9171896f8d961aa590f1f90091b27e1a7424200"
       },
       "layout": {
         "clientWidth": 1280,
@@ -282,7 +282,7 @@
         "file": "monthly-360.png",
         "width": 360,
         "height": 9423,
-        "sha256": "620f4dc669e1b3af489d23e087929cde138ff3222e561844462b034efc5bb4e9"
+        "sha256": "aef50bf3560cff28b52de697e33c652194f54ae99309dc06239ba170f4b57348"
       },
       "layout": {
         "clientWidth": 360,
@@ -306,7 +306,7 @@
         "file": "monthly-1280.png",
         "width": 1280,
         "height": 6325,
-        "sha256": "d18ce7edcb58c299ab2cf08cd1d2b321c1c2daf9587cb32cf7c8bd55fa3ddcf4"
+        "sha256": "b3dab4e279337664c4b6515f97905e9797e41e0395b3ea4a745fe72af5892db6"
       },
       "layout": {
         "clientWidth": 1280,
@@ -330,7 +330,7 @@
         "file": "love-360.png",
         "width": 360,
         "height": 8339,
-        "sha256": "a451114419f1567fe807012da3131a365f0020c58f43fd789bfefde1edf6513d"
+        "sha256": "3bf207b56268c6cfb6bc46f7675fa835f7d21b8674ff98fdd6d2659295d88082"
       },
       "layout": {
         "clientWidth": 360,
@@ -354,7 +354,7 @@
         "file": "love-1280.png",
         "width": 1280,
         "height": 5788,
-        "sha256": "57708e346cdb48ce335ffaeb6b8790b0516f25c8159b92658705fad0934cdaf7"
+        "sha256": "20ee9cd355fbb9ab74918f133af8674696a211392775ad1a37a8b4f78e94c5cb"
       },
       "layout": {
         "clientWidth": 1280,
@@ -378,7 +378,7 @@
         "file": "career-360.png",
         "width": 360,
         "height": 8257,
-        "sha256": "2364c8cf5e204f23b46bd878f720c916ae33044f83fd605c33716e292b60d406"
+        "sha256": "499dc9e973869a170fafc6ad90c691b96f7205dd1735b2081d406be2061422eb"
       },
       "layout": {
         "clientWidth": 360,
@@ -402,7 +402,7 @@
         "file": "career-1280.png",
         "width": 1280,
         "height": 5691,
-        "sha256": "80dda2993f2bb46d005ac317097a20e55c1039f02ebe00672f50876cbd8923bc"
+        "sha256": "5a7bb6de951007f52d6d22d2bad8f9a3989ebf4469e46b0e24102ba7d0f2c170"
       },
       "layout": {
         "clientWidth": 1280,
@@ -426,7 +426,7 @@
         "file": "yearly-360.png",
         "width": 360,
         "height": 16846,
-        "sha256": "1b3e23fae8b1b23792d2828b7bcde8fab2f7fe90c727af1acb65f66b8ef22663"
+        "sha256": "94d390d170007836d8d8d85760c146752ff2278529176f0190b47f2a849fd745"
       },
       "layout": {
         "clientWidth": 360,
@@ -450,7 +450,7 @@
         "file": "yearly-1280.png",
         "width": 1280,
         "height": 10928,
-        "sha256": "822c5c444cddbf2ae17e716e74b2a232b4121abe76ba342ae895f29a5e519c1a"
+        "sha256": "e91f3e6e7d5de38f0aceb7c7631dbfdac471957cb1487dbfcb360baa0b9a62f7"
       },
       "layout": {
         "clientWidth": 1280,

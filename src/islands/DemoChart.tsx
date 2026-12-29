@@ -1,5 +1,5 @@
 /**
- * The capability demo: a real, precomputed chart (Frida Kahlo, public
+ * The sample chart on the five translated homes: a real, precomputed chart (Frida Kahlo, public
  * birth data, Rodden AA) with build-time captions. The component is
  * server-rendered; its tiny classic script only toggles existing DOM.
  *
@@ -8,25 +8,16 @@
  * the rows and the wheel both update, and the call to action. The page
  * sets the section heading, and `.demo` uses display: contents so the
  * wheel and the guide sit in the page's own grid.
- *
- * With `plain` (the English home) the frame first shows her chart in plain
- * words, to play with before any form: the chart reader's own wheel
- * (src/lib/chart-words), put in by src/home/plain-chart.ts as the section
- * comes near. The wheel drawn here is one tap away, and all there is without
- * JavaScript.
  */
 import ActionArrow from '../components/ActionArrow';
 import Wheel from '../lib/wheel/Wheel';
 import { degreeInSign, formatLongitude, SIGNS, signEssence, signForLongitude, signName } from '../lib/signs';
-import { signTagline } from '../lib/sign-display';
-import { localizePath, t, type CatalogLocale } from '../lib/i18n';
+import { localizePath, t } from '../lib/i18n';
 import { aspectLabel, planetLabel } from '../lib/i18n/astrology';
 import { intlLocale } from '../lib/i18n/dates';
-import { DEMO_CHART_COPY } from '../lib/demo-chart-copy';
-import { findAspects, matchAspect } from '../lib/engine/aspects';
-import type { BodyPosition } from '../lib/engine/types';
+import { DEMO_CHART_COPY, type DemoChartLocale } from '../lib/demo-chart-copy';
+import { matchAspect } from '../lib/engine/aspects';
 import { houseOf, norm } from '../lib/engine/houses';
-import { natalAspectLine, planetInHouseLine } from '../lib/natal';
 import { collisionNudge } from '../lib/scene/layout';
 import demo from '../data/demo-chart-frida.json';
 
@@ -62,8 +53,6 @@ const aspectHue: Record<string, string> = {
   opposition: 'rgba(224,169,180,0.96)',
 };
 
-const titleCase = (value: string) => value.charAt(0).toUpperCase() + value.slice(1);
-
 /** 103.3755 → "13°22′", the degree within the sign. */
 function degreeLabel(lon: number) {
   const deg = degreeInSign(lon);
@@ -89,16 +78,6 @@ function annularSectorPath(from: number, span: number, inner: number, outer: num
   ].join(' ');
 }
 
-/** Keep the natal register's wording, changing only its point of view. */
-const aboutHer = (line: string) => line
-  .replace(/\bYour\b/g, 'Her')
-  .replace(/\byour\b/g, 'her')
-  .replace(/\byou arrive\b/g, 'she arrives')
-  .replace(/\byou point\b/g, 'she points')
-  .replace(/\byou seat\b/g, 'she seats')
-  .replace(/\byou remember\b/g, 'she remembers')
-  .replace(/\byou\b/g, 'she');
-
 const distance = (a: Point, b: Point) => Math.hypot(a.x - b.x, a.y - b.y);
 
 function collisionAwareHit(points: Point[], index: number, maximum: number) {
@@ -110,40 +89,14 @@ function collisionAwareHit(points: Point[], index: number, maximum: number) {
   return Math.min(maximum, nearest * 0.82);
 }
 
-function naturalList(items: string[]) {
-  if (items.length < 2) return items[0] ?? '';
-  if (items.length === 2) return `${items[0]} and ${items[1]}`;
-  return `${items.slice(0, -1).join(', ')}, and ${items.at(-1)}`;
-}
-
-function signOccupantLine(occupants: string[]) {
-  if (occupants.length === 0) return 'No placement uses this style in this chart.';
-  if (occupants.length === 1) return `Her ${occupants[0]} uses this style in this chart.`;
-  return `Her ${naturalList(occupants)} use this style in this chart.`;
-}
-
 /** "13°22′"-style orb, as the receipt and the wheel print degrees. */
 function orbLabel(orb: number) {
   const d = Math.floor(orb);
   return `${d}°${String(Math.floor((orb - d) * 60)).padStart(2, '0')}′`;
 }
 
-/** Her chart as the reader takes it (home/plain-chart.ts): what a reading needs and no more. */
-const plainChart = () => JSON.stringify({
-  input: { timeKnown: true },
-  bodies: demo.bodies.filter((b) => !b.body.includes('Node')),
-  angles: demo.angles,
-  houses: demo.houses,
-  aspects: findAspects(demo.bodies as BodyPosition[]),
-  flags: [],
-});
-
-/**
- * English renders exactly as it always has. Another catalogue locale swaps
- * in DEMO_CHART_COPY and its own names, essences and links.
- */
-export default function DemoChart({ locale = 'en', plain = false }: { locale?: CatalogLocale; plain?: boolean }) {
-  const l10n = locale === 'en' ? null : DEMO_CHART_COPY[locale];
+export default function DemoChart({ locale }: { locale: DemoChartLocale }) {
+  const l10n = DEMO_CHART_COPY[locale];
   const lower = (value: string) => value.charAt(0).toLocaleLowerCase(intlLocale(locale)) + value.slice(1);
   const list = (items: string[]) => new Intl.ListFormat(intlLocale(locale), { type: 'conjunction' }).format(items);
   const houseWord = t(locale, 'house').toLocaleLowerCase(intlLocale(locale));
@@ -157,21 +110,17 @@ export default function DemoChart({ locale = 'en', plain = false }: { locale?: C
   // the first house, which begins at the rising degree.
   const placedTitle = (body: string, lon: number) => {
     const sign = signForLongitude(lon);
-    return l10n!.placed(planetLabel(locale, body), sign, signName(sign, locale));
+    return l10n.placed(planetLabel(locale, body), sign, signName(sign, locale));
   };
-  const bigThree = l10n ? [
+  const bigThree = [
     { id: 'body:Sun', title: placedTitle('Sun', sun.lon), lon: sun.lon, copy: l10n.bigThree[0] },
     { id: 'body:Moon', title: placedTitle('Moon', moon.lon), lon: moon.lon, copy: l10n.bigThree[1] },
     { id: 'house:1', title: l10n.rising(signForLongitude(asc), signName(signForLongitude(asc), locale)), lon: asc, copy: l10n.bigThree[2] },
-  ] : [
-    { id: 'body:Sun', title: `Sun in ${signForLongitude(sun.lon).name}`, lon: sun.lon, copy: 'Identity, purpose, and the direction she grows into.' },
-    { id: 'body:Moon', title: `Moon in ${signForLongitude(moon.lon).name}`, lon: moon.lon, copy: 'Emotional needs, instinct, and what helps her feel steady.' },
-    { id: 'house:1', title: `${signForLongitude(asc).name} rising`, lon: asc, copy: 'First impression, approach, and how other people meet her.' },
   ];
   /** A placement as a computed fact, then the essence of the sign it uses. */
   const placementCaption = (lon: number, house: number) => {
     const sign = signForLongitude(lon);
-    return `${formatLongitude(lon, locale)}, ${houseWord} ${house}. ${signName(sign, locale)}${l10n!.colon}${lower(signEssence(sign, locale))}`;
+    return `${formatLongitude(lon, locale)}, ${houseWord} ${house}. ${signName(sign, locale)}${l10n.colon}${lower(signEssence(sign, locale))}`;
   };
   const aspects = planets.flatMap((a, index) => planets.slice(index + 1).flatMap((b) => {
     const match = matchAspect(a.body, a.lon, b.body, b.lon);
@@ -189,10 +138,10 @@ export default function DemoChart({ locale = 'en', plain = false }: { locale?: C
     return {
       id: `body:${body.body}`,
       key: body.body,
-      label: l10n ? `${planetLabel(locale, body.body)}, ${houseWord} ${house}` : `${body.body}, house ${house}`,
-      kind: l10n ? l10n.kinds.planet : 'Planet',
-      title: l10n ? placedTitle(body.body, body.lon) : `${body.body} in ${sign.name}`,
-      caption: l10n ? placementCaption(body.lon, house) : aboutHer(planetInHouseLine(body.body, house)),
+      label: `${planetLabel(locale, body.body)}, ${houseWord} ${house}`,
+      kind: l10n.kinds.planet,
+      title: placedTitle(body.body, body.lon),
+      caption: placementCaption(body.lon, house),
       drawLon,
       point: markerPoint,
       hue: sign.hue,
@@ -205,12 +154,10 @@ export default function DemoChart({ locale = 'en', plain = false }: { locale?: C
     return {
       id: `sign:${sign.slug}`,
       key: sign.slug,
-      label: l10n ? signName(sign, locale) : `${sign.name} sign`,
-      kind: l10n ? l10n.kinds.sign : 'Sign',
-      title: l10n ? signName(sign, locale) : sign.name,
-      caption: l10n
-        ? `${signEssence(sign, locale)} ${occupants.length ? l10n.occupants(list(occupants.map((body) => planetLabel(locale, body)))) : l10n.noOccupants}`
-        : `${signTagline(sign)} ${signOccupantLine(occupants)}`,
+      label: signName(sign, locale),
+      kind: l10n.kinds.sign,
+      title: signName(sign, locale),
+      caption: `${signEssence(sign, locale)} ${occupants.length ? l10n.occupants(list(occupants.map((body) => planetLabel(locale, body)))) : l10n.noOccupants}`,
       hue: sign.hue,
       point: point(index * 30 + 15, R_SIGNS),
       path: annularSectorPath(index * 30 + 1.5, 27, R_SIGN_FOCUS_INNER, R_SIGN_FOCUS_OUTER),
@@ -219,21 +166,16 @@ export default function DemoChart({ locale = 'en', plain = false }: { locale?: C
   const housePoints = demo.houses.cusps.map((cusp) => point(norm(cusp + 15), R_HOUSE_LABELS));
   const rawHouseTargets = demo.houses.cusps.map((cusp, index) => {
     const house = index + 1;
-    const occupant = planets.find((body) => houseOf(body.lon, demo.houses.cusps) === house);
     const occupants = planets.filter((body) => houseOf(body.lon, demo.houses.cusps) === house);
     return {
       id: `house:${house}`,
       key: house,
-      label: l10n ? `${t(locale, 'house')} ${house}` : `House ${house}`,
-      kind: l10n ? l10n.kinds.house : 'Life area',
-      title: l10n ? `${t(locale, 'house')} ${house}` : `House ${house}`,
-      caption: l10n
-        ? `${l10n.houseSign(signName(signForLongitude(cusp + 1), locale))} ${occupants.length
-          ? l10n.houseOccupants(list(occupants.map((body) => planetLabel(locale, body.body))))
-          : l10n.emptyHouse ?? t(locale, 'emptyHouseNote')}`
-        : occupant
-        ? aboutHer(planetInHouseLine(occupant.body, house))
-        : t('en', 'emptyHouseNote'),
+      label: `${t(locale, 'house')} ${house}`,
+      kind: l10n.kinds.house,
+      title: `${t(locale, 'house')} ${house}`,
+      caption: `${l10n.houseSign(signName(signForLongitude(cusp + 1), locale))} ${occupants.length
+        ? l10n.houseOccupants(list(occupants.map((body) => planetLabel(locale, body.body))))
+        : l10n.emptyHouse ?? t(locale, 'emptyHouseNote')}`,
       point: housePoints[index],
       path: annularSectorPath(cusp + 0.6, 28.8, R_HOUSE_INNER, R_HOUSE_OUTER),
     };
@@ -244,18 +186,14 @@ export default function DemoChart({ locale = 'en', plain = false }: { locale?: C
     const p1 = point(a.lon, R_ASPECTS);
     const p2 = point(b.lon, R_ASPECTS);
     const along = 0.34 + (index % 3) * 0.16;
-    const localTitle = l10n
-      ? l10n.aspect(planetLabel(locale, aspect.a), aspect.type, aspectLabel(locale, aspect.type), planetLabel(locale, aspect.b))
-      : '';
+    const title = l10n.aspect(planetLabel(locale, aspect.a), aspect.type, aspectLabel(locale, aspect.type), planetLabel(locale, aspect.b));
     return {
       ...aspect,
       id: `aspect:${aspect.a}-${aspect.type}-${aspect.b}`,
-      label: l10n ? localTitle : `${aspect.a} ${aspect.type} ${aspect.b}`,
-      kind: l10n ? l10n.kinds.aspect : 'Connection',
-      title: l10n ? localTitle : `${aspect.a} ${titleCase(aspect.type)} ${aspect.b}`,
-      caption: l10n
-        ? `${l10n.aspectGloss[aspect.type] ?? ''} ${l10n.orb(orbLabel(aspect.orb))}`.trim()
-        : aboutHer(natalAspectLine(aspect.a, aspect.type, aspect.b)),
+      label: title,
+      kind: l10n.kinds.aspect,
+      title,
+      caption: `${l10n.aspectGloss[aspect.type] ?? ''} ${l10n.orb(orbLabel(aspect.orb))}`.trim(),
       point: { x: p1.x + (p2.x - p1.x) * along, y: p1.y + (p2.y - p1.y) * along },
       p1,
       p2,
@@ -291,9 +229,7 @@ export default function DemoChart({ locale = 'en', plain = false }: { locale?: C
     >
       <div class="demo__wheel">
         {/* Outside the stage: the stage's overlays must cover the wheel alone. */}
-        <span class="demo__sample-badge">{l10n ? l10n.badge : 'Sample chart · Frida Kahlo'}</span>
-        {plain && <div class="demo__plain-wheel" role="group" aria-label={`${demo.name}’s chart in plain words. Each symbol opens its card.`}
-          data-demo-plain={plainChart()} data-demo-name={demo.name} />}
+        <span class="demo__sample-badge">{l10n.badge}</span>
         <div class="demo__wheel-stage">
           <Wheel
             bodies={bodies}
@@ -304,7 +240,7 @@ export default function DemoChart({ locale = 'en', plain = false }: { locale?: C
             size={SIZE}
             preview
             deferIcons
-            ariaLabel={l10n?.wheel}
+            ariaLabel={l10n.wheel}
           />
           <svg class="demo__focus-layer" viewBox="0 0 100 100" aria-hidden="true">
             {signTargets.map((target) => (
@@ -417,28 +353,21 @@ export default function DemoChart({ locale = 'en', plain = false }: { locale?: C
             ))}
           </div>
         </div>
-        {plain && <>
-          <div class="demo__views" role="group" aria-label="How to show the chart">
-            <button type="button" aria-pressed="true" data-demo-view="plain">Plain words</button>
-            <button type="button" aria-pressed="false" data-demo-view="wheel">Full wheel</button>
-          </div>
-          <p class="demo__preview-hint demo__plain-hint">Pick any symbol to read what it means.</p>
-        </>}
         <div class="demo__explore">
-          <p class="demo__preview-hint">{l10n ? l10n.hint : 'Select a mark on the wheel, or choose any part of the chart here.'}</p>
+          <p class="demo__preview-hint">{l10n.hint}</p>
           <label class="demo__selector">
-            <span>{l10n ? l10n.explore : 'Explore the chart'}</span>
-            <select aria-label={l10n ? l10n.explore : 'Explore the chart'} data-demo-select defaultValue={sunTarget.id}>
-              <optgroup label={l10n ? l10n.groups[0] : 'Planets'}>
+            <span>{l10n.explore}</span>
+            <select aria-label={l10n.explore} data-demo-select defaultValue={sunTarget.id}>
+              <optgroup label={l10n.groups[0]}>
                 {planetTargets.map((target) => <option key={target.id} value={target.id}>{target.label}</option>)}
               </optgroup>
-              <optgroup label={l10n ? l10n.groups[1] : 'Signs'}>
+              <optgroup label={l10n.groups[1]}>
                 {signTargets.map((target) => <option key={target.id} value={target.id}>{target.label}</option>)}
               </optgroup>
-              <optgroup label={l10n ? l10n.groups[2] : 'Life areas'}>
+              <optgroup label={l10n.groups[2]}>
                 {houseTargets.map((target) => <option key={target.id} value={target.id}>{target.label}</option>)}
               </optgroup>
-              <optgroup label={l10n ? l10n.groups[3] : 'Connections'}>
+              <optgroup label={l10n.groups[3]}>
                 {aspectTargets.map((target) => <option key={target.id} value={target.id}>{target.label}</option>)}
               </optgroup>
             </select>
@@ -447,7 +376,7 @@ export default function DemoChart({ locale = 'en', plain = false }: { locale?: C
       </div>
 
       <div class="demo__guide">
-        <div class="demo__jumps" role="group" aria-label={l10n ? l10n.bigThreeLabel : 'Frida Kahlo’s big three'}>
+        <div class="demo__jumps" role="group" aria-label={l10n.bigThreeLabel}>
           {bigThree.map((row, index) => {
             const s = signForLongitude(row.lon);
             return (
@@ -472,7 +401,7 @@ export default function DemoChart({ locale = 'en', plain = false }: { locale?: C
 
         <article class="demo__insight" aria-live="polite" aria-atomic="true">
           <p class="demo__insight-head">
-            <span class="kicker">{l10n ? l10n.meaning : 'What it means'}</span>
+            <span class="kicker">{l10n.meaning}</span>
             <span class="demo__insight-kind" data-demo-kind-output>{sunTarget.kind}</span>
           </p>
           <h3 data-demo-title-output>{sunTarget.title}</h3>
@@ -480,27 +409,18 @@ export default function DemoChart({ locale = 'en', plain = false }: { locale?: C
         </article>
 
         <div class="demo__actions">
-          <a class="btn btn--primary demo__cta" href={l10n ? localizePath(locale, '/birth-chart/') : '/birth-chart/'}>
-            <span>{l10n ? l10n.cta : 'See my birth chart'}</span><ActionArrow />
+          <a class="btn btn--primary demo__cta" href={localizePath(locale, '/birth-chart/')}>
+            <span>{l10n.cta}</span><ActionArrow />
           </a>
-          <a class="textlink" href={l10n ? localizePath(locale, '/methodology/') : '/methodology/'} data-check-our-math>{t(locale, 'trustMath')} <span class="arr" aria-hidden="true">→</span></a>
+          <a class="textlink" href={localizePath(locale, '/methodology/')} data-check-our-math>{t(locale, 'trustMath')} <span class="arr" aria-hidden="true">→</span></a>
         </div>
 
-        {l10n ? (
-          <p class="demo__receipt">
-            {l10n.birth} · {l10n.instant(demo.utc.replace('T', ' ').slice(0, 19))} ·{' '}
-            <a href="https://www.astro.com/astro-databank/Kahlo%2C_Frida" target="_blank" rel="noopener noreferrer">
-              {l10n.source}
-            </a>
-          </p>
-        ) : (
-          <p class="demo__receipt">
-            {demo.birth} · computed as {demo.utc.replace('T', ' ').slice(0, 19)} UTC ·{' '}
-            <a href="https://www.astro.com/astro-databank/Kahlo%2C_Frida" target="_blank" rel="noopener noreferrer">
-              published time source
-            </a>
-          </p>
-        )}
+        <p class="demo__receipt">
+          {l10n.birth} · {l10n.instant(demo.utc.replace('T', ' ').slice(0, 19))} ·{' '}
+          <a href="https://www.astro.com/astro-databank/Kahlo%2C_Frida" target="_blank" rel="noopener noreferrer">
+            {l10n.source}
+          </a>
+        </p>
       </div>
     </div>
   );
