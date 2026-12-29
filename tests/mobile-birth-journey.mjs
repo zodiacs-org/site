@@ -1,0 +1,179 @@
+/**
+ * Run with node tests/mobile-birth-journey.mjs after npm run build.
+ * Each case uses a new, signed-out browser context and a synthetic chart.
+ */
+import assert from 'node:assert/strict';
+import { chromium } from 'playwright-core';
+import { findChromium } from './visual/browser.mjs';
+import { withPreview } from './visual/preview-server.mjs';
+
+const touch = (width, height) => ({
+  viewport: { width, height }, isMobile: true, hasTouch: true, deviceScaleFactor: 2,
+  locale: 'en-US', timezoneId: 'America/New_York', reducedMotion: 'reduce',
+});
+const button = (page, name) => page.getByRole('button', { name, exact: true });
+const wheel = '.chart-plain .cw-symbol';
+const result = '.calc__result';
+
+async function form(page, url, day, time) {
+  await page.goto(url + '/birth-chart/');
+  await page.locator('astro-island[component-url*="ChartCalculator"]:not([ssr])').first().waitFor({ state: 'attached' });
+  await page.locator('#birth-date').fill(day);
+  if (time) await page.locator('#birth-time').fill(time);
+  else await page.locator('label').filter({ hasText: "I don't know it" }).first().tap();
+
+  const field = page.locator('#place');
+  const submit = page.locator('.calc__submit:visible').first();
+  await field.tap();
+  const position = () => submit.evaluate(el => el.getBoundingClientRect().top + scrollY);
+  const original = await position();
+  await field.pressSequentially('New York', { delay: 60 });
+  const option = page.getByRole('option').first();
+  await option.waitFor();
+  assert.ok(Math.abs(await position() - original) <= 4, 'The list moved Calculate');
+  await option.tap();
+  await page.locator('.place__clear:visible').first().waitFor();
+  assert.ok(Math.abs(await position() - original) <= 4, 'The chosen place moved Calculate');
+  await submit.tap();
+}
+
+async function checkRows(page, expected) {
+  const details = page.locator('details.calc__detail');
+  const toggle = details.locator('summary').first();
+  await toggle.waitFor();
+  if (await details.evaluate(el => el.open)) await toggle.tap();
+  await toggle.tap();
+  await details.locator('.calc__aspects li').first().waitFor();
+  const rows = await details.evaluate(el => {
+    const table = el.querySelector('.calc__table-wrap');
+    const visible = node => node.offsetWidth && node.offsetHeight && getComputedStyle(node).visibility === 'visible';
+    return {
+      counts: Array.from(el.querySelectorAll('summary .mono'), n => Number(n.innerText)),
+      placements: [...table.querySelectorAll('tbody tr')].filter(visible).length,
+      aspects: [...el.querySelectorAll('.calc__aspects li')].filter(visible).length,
+      overflow: table.scrollWidth - table.clientWidth,
+    };
+  });
+  assert.deepEqual(rows, { counts: [12, expected], placements: 12, aspects: expected, overflow: 0 });
+}
+
+async function chart(page, url) {
+  await form(page, url, '1990-07-15', '14:30');
+  await page.locator(wheel).first().waitFor();
+  // With the original regression, switching views fixed an unreadable first render.
+  const lengths = () => page.locator('.chart-plain .cw-word text').evaluateAll(nodes => nodes
+    .filter(n => n.getBoundingClientRect().width && +getComputedStyle(n.parentElement).opacity)
+    .map(n => [n.textContent, n.getComputedTextLength(), n.parentElement.querySelector('path').getTotalLength()]));
+  const first = await lengths();
+  assert.equal(first.length, 24);
+  assert.ok(first.every(([, width, path]) => width <= path + 0.01), 'Words must fit their paths on entry');
+  assert.deepEqual(await page.locator('.chart-glance__choices strong').allTextContents(), ['Cancer', 'Aries', 'Scorpio']);
+  const picker = page.locator('[data-symbol-picker] select');
+  assert.ok((await picker.boundingBox()).height >= 44);
+  assert.equal(await picker.locator('option').count(), await page.locator(wheel).count() + 1);
+  await button(page, 'Full wheel').tap();
+  await button(page, 'Plain words').tap();
+  await page.locator(wheel).first().waitFor();
+  assert.deepEqual(await lengths(), first);
+  await checkRows(page, 12);
+
+  await button(page, 'Take the guided tour').tap();
+  for (let step = 1; step <= 10; step++) {
+    const next = page.locator('[data-tour-next]');
+    await next.waitFor();
+    // Check the untouched position. Locator.tap() on its own can scroll an unreachable control into view.
+    const point = await next.evaluate(n => {
+      const r = n.getBoundingClientRect();
+      const x = r.left + r.width / 2, y = r.top + r.height / 2;
+      return r.top >= 0 && r.bottom <= innerHeight && r.height >= 46 && n.contains(document.elementFromPoint(x, y)) && { x, y };
+    });
+    assert.ok(point, 'Next must be reachable at stop ' + step);
+    const previous = await page.locator('[data-tour-card] .insp__body').elementHandle();
+    await page.touchscreen.tap(point.x, point.y);
+    await page.waitForFunction(node => !node.isConnected, previous);
+    await previous.dispose();
+  }
+  await page.locator('[data-tour-card]').waitFor({ state: 'hidden' });
+
+  const link = page.locator('[data-chart-card-link]');
+  await page.locator('[data-chart-card-link][href="/big-three/#from-chart"]').waitFor();
+  await link.tap();
+  await page.locator('[data-big-three-result]').waitFor();
+  assert.equal(page.url(), url + '/big-three/');
+  assert.equal(await page.locator('#bt-date').inputValue(), '1990-07-15');
+  await button(page, 'Start a new chart').tap();
+  assert.equal(await page.locator('#bt-date').inputValue(), '');
+}
+
+async function repeatedHour(page, url, pass) {
+  await form(page, url, '1990-10-28', '01:30');
+  await button(page, 'I’m not sure').tap();
+  assert.equal(await page.locator(result).count(), 0);
+  assert.match(await page.locator('[data-clock-pass="earlier"]').innerText(), /Leo/);
+  assert.match(await page.locator('[data-clock-pass="later"]').innerText(), /Virgo/);
+  await page.locator('[data-clock-pass="' + pass + '"]').tap();
+  const check = async () => {
+    await page.locator(wheel).first().waitFor();
+    assert.ok((await page.locator('[data-chart-receipt]').textContent()).includes(pass === 'later' ? '06:30' : '05:30'));
+    assert.equal(await page.locator('.chart-glance__choices strong').last().textContent(), pass === 'later' ? 'Virgo' : 'Leo');
+  };
+  await check();
+  await button(page, 'Save on this device').tap();
+  await page.locator('[data-saved-today]').first().waitFor({ state: 'attached' });
+  await page.reload();
+  await button(page, 'Resume saved chart').tap();
+  await check();
+  if (pass === 'later') await savedMoment(page);
+}
+
+async function savedMoment(page) {
+  await page.locator('[data-saved-today]:visible').first().tap();
+  await page.waitForURL('**/today/');
+  await button(page, 'Save this moment').tap();
+  await page.locator('main textarea').first().fill('Synthetic mobile check');
+  await button(page, 'Save moment').tap();
+  const keep = page.getByRole('link', { name: 'Keep this on every device' });
+  await keep.waitFor();
+  const contrast = await keep.evaluate(el => {
+    const style = getComputedStyle(el);
+    const light = color => color.match(/\d+/g).slice(0, 3).map(s => {
+      const c = Number(s) / 255;
+      return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+    }).reduce((sum, c, i) => sum + c * [0.2126, 0.7152, 0.0722][i], 0);
+    const fg = light(style.color), bg = light(style.backgroundColor);
+    return (Math.max(fg, bg) + 0.05) / (Math.min(fg, bg) + 0.05);
+  });
+  assert.ok(contrast >= 4.5, 'The saved moment action must be legible');
+  await keep.tap();
+  await page.waitForURL('**/profile/#profile-sync');
+  await page.waitForFunction(() => {
+    const heading = document.querySelector('#profile-sync [role="heading"], #profile-sync strong');
+    if (!heading || document.activeElement !== heading) return false;
+    const r = heading.getBoundingClientRect();
+    return r.height && r.y >= 0 && r.bottom < innerHeight;
+  });
+}
+
+const browser = await chromium.launch({ executablePath: await findChromium() });
+try {
+  await withPreview({ port: 4397 }, async url => {
+    for (const [width, height] of [[320, 568], [360, 740], [390, 844], [430, 932]]) {
+      const page = await browser.newPage(touch(width, height));
+      await chart(page, url);
+      await page.close();
+      console.log('Chart, tour, data and card passed at', width);
+    }
+    for (const pass of ['earlier', 'later']) {
+      const page = await browser.newPage(touch(390, 844));
+      await repeatedHour(page, url, pass);
+      await page.close();
+    }
+    const page = await browser.newPage(touch(320, 568));
+    await form(page, url, '1990-07-15', null);
+    await checkRows(page, 14);
+    await page.close();
+    console.log('Both passes, reload, saved moment and untimed data passed');
+  });
+} finally {
+  await browser.close();
+}
