@@ -181,6 +181,10 @@ function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: Chart
       if (shown.current !== chart || !place.isConnected) return false;
       const reader = await make();
       if (!reader) return false;
+      // Give slower phones an input turn between constructing the cards
+      // and measuring the live page for its wheel.
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      if (shown.current !== chart || !place.isConnected || words.current !== reader) return false;
       reader.page(place);
       return true;
     } catch {

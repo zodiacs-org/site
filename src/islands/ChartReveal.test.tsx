@@ -57,7 +57,7 @@ describe('ChartReveal', () => {
     expect(invitation(html(untimed))).toBe(own);
     // One of the two ways in is drawn at a time, and the short guide to the wheel is not offered beside either.
     expect(css).toMatch(/^\.chart-invite \{ display: none; \}$/mu);
-    expect(css.slice(css.indexOf('@media screen and (width >= 920px)'), css.indexOf('@media (width < 920px)'))).toContain('.chart-glance, .chart-glance__tools { display: none; }');
+    expect(css.slice(css.indexOf('@media screen and (width >= 920px)'), css.indexOf('@media (width < 920px)'))).toContain('.chart-glance, .chart-glance__tools, .chart-glance__head { display: none; }');
     expect(calculator).toContain('const readerOffered = Boolean(reveal && readBigThree);');
     expect(calculator).toContain('placement={phoneWidth && readerOffered ? mobilePlacement : undefined}');
   });

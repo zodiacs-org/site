@@ -1759,9 +1759,6 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     }
     const runInputRevision = inputRevisionRef.current;
     const localDateReferenceFailure = new Error('Could not establish a calculation time within the local date.');
-    const signatureModule = mode === 'full' && showsEnglishInterpretation
-      ? import('../lib/chart-signature').catch(() => null)
-      : null;
     const accessGeneration = profileAccessGeneration.current;
     const requiresProfileAccess = primaryProfileOriginRef.current;
     const runId = runChartIdRef.current + 1;
@@ -1784,15 +1781,26 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     setCard('busy');
     setSubjectMode(input.subjectMode ?? 'self');
     setMineHandoff(input.mine ?? null);
-    if (mode === 'full' && !chartActionDockModule) requestChartControls();
-    if (mode === 'full') {
-      void import('./CalendarSubscribe').then(setCalendarSurface, () => {});
-      if (showsEnglishInterpretation) {
-        void import('./CommunicationRead').then(setCommunicationSurface, () => {});
-        void import('./ApproachRead').then(setApproachSurface, () => {});
-      }
-    }
     try {
+      const plainFirst = mode === 'full' && showsEnglishInterpretation && !practising()
+        && document.documentElement?.dataset?.level === 'beginner' && matchMedia('(width < 920px)').matches;
+      if (plainFirst) {
+        // Let the form acknowledge the tap before the module loader starts
+        // resolving the dependencies for the optional chart controls.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (!runIsCurrent()) return;
+      }
+      const signatureModule = mode === 'full' && showsEnglishInterpretation
+        ? import('../lib/chart-signature').catch(() => null)
+        : null;
+      if (mode === 'full' && !chartActionDockModule) requestChartControls();
+      if (mode === 'full') {
+        void import('./CalendarSubscribe').then(setCalendarSurface, () => {});
+        if (showsEnglishInterpretation) {
+          void import('./CommunicationRead').then(setCommunicationSurface, () => {});
+          void import('./ApproachRead').then(setApproachSurface, () => {});
+        }
+      }
       // Early dates also download the local mean time table and the zone's
       // pinned history; the downloads run together. A rejection is observed
       // by the loader itself.
@@ -1855,10 +1863,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       // Only a failed optional download falls back. Calculation errors never retry.
       const receiptModule = receiptReady ? await receiptReady : null;
       if (!runIsCurrent()) return;
-      const plainFirst = mode === 'full' && showsEnglishInterpretation && !practising()
-        && document.documentElement?.dataset?.level === 'beginner' && matchMedia('(width < 920px)').matches;
       if (plainFirst) {
-        // Let the tap and its busy state paint before computing the chart.
+        // Keep the zone rules separate from the module downloads.
         await new Promise((resolve) => setTimeout(resolve, 0));
         if (!runIsCurrent()) return;
       }
@@ -3086,15 +3092,15 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
               onPlacement={index => { if (selection) applySelect(null); setMobilePlacement(index); }} chart={chart} read={readBigThree}
               subject={saved === 'saved' ? subjectMode : resultSubject}
               fullReading={practising()} wheelInUse={wheelInUse}
-              onRequestStage={() => setStageRequested(true)}
-              onRequestReading={() => setReadingRequested(true)}
+              onRequestStage={() => { setWaitingChart(null); setStageRequested(true); }}
+              onRequestReading={() => { setWaitingChart(null); setReadingRequested(true); }}
               onWheelReady={() => {
                 if (waitingChart !== chart) return;
-                // Paint the wheel before mounting the material below the
-                // fold. Keep that work out of the scroll frame itself.
-                requestAnimationFrame(() => setTimeout(() => {
+                // Leave the first interactive frame free for a symbol tap.
+                // The buttons above can request the detail immediately.
+                requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(() => {
                   setWaitingChart((pending) => pending === chart ? null : pending);
-                }, 0));
+                }, 0)));
               }}
               birthDate={computedInput?.date} saveError={saveError} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
               shareLabel={preparingChartImage ? shareLabel : shareActionStatusLabel} shareDisabled={shareActionDisabled}
