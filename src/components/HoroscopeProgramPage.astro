@@ -239,10 +239,13 @@ const faq = [
   },
 ];
 
+const heroTitle = `${sign.name} ${reading.title}`;
+// Annual titles already include their year. Other readings need their date or period.
+const readingHeadline = pageYear ? heroTitle : `${heroTitle}, ${reading.label}`;
 const jsonLd = [
   {
     '@type': 'Article',
-    headline: `${sign.name} ${reading.title}, ${reading.label}`,
+    headline: readingHeadline,
     description: displayText(reading.description),
     url: canonicalUrl,
     datePublished: reading.datePublished,
@@ -286,7 +289,6 @@ const descriptionTail = reading.description.includes(': ')
   ? reading.description.slice(reading.description.indexOf(': ') + 2)
   : reading.description;
 const heroCaption = capitalize(descriptionTail);
-const heroTitle = `${sign.name} ${reading.title}`;
 /** The length of the longest of a period's twelve titles, in ems and with a little to spare: a phone sets each on one line, under the figure. */
 const heroTitleEms: Record<HoroscopeSurface, number> = { today: 10.7, tomorrow: 12.9, weekly: 11.5, monthly: 12.2, love: 10.4, career: 11.1, year: 10.8, year2026: 10.8 };
 const heroFacts = [
@@ -383,7 +385,7 @@ const ctaLede = edgeMoon && moonHouse
   inlineCriticalCss
   accountSurface={accountSurface}
   stableTypography
-  title={`${sign.name} ${reading.title}, ${reading.label} | Zodiacs.org`}
+  title={`${readingHeadline} | Zodiacs.org`}
   description={displayText(reading.description)}
   path={path}
   image={ogImage}
