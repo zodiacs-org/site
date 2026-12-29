@@ -37,12 +37,25 @@ export function offerResume(panel: HTMLElement, resume: (id: string) => void) {
     field?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }
   const events = ['zodiacs:profile-access', 'zodiacs:profile', 'storage', 'pageshow'];
+  // In browsers without a usable return entry, Back can put the reader
+  // several screens below the form on a page that no longer has a result.
+  function showOptions() {
+    if (document.documentElement.dataset.chartReload !== 'back_forward') return;
+    requestAnimationFrame(() => {
+      if (panel.offsetHeight && panel.getBoundingClientRect().bottom <= 0 && document.activeElement === document.body) {
+        panel.scrollIntoView({ behavior: 'instant', block: 'center' });
+      }
+    });
+  }
+  if (document.readyState === 'complete') showOptions();
+  else window.addEventListener('pageshow', showOptions, { once: true });
   events.forEach(event => window.addEventListener(event, refresh));
   button.addEventListener('click', open);
   start.addEventListener('click', fresh);
   refresh();
   return () => {
     events.forEach(event => window.removeEventListener(event, refresh));
+    window.removeEventListener('pageshow', showOptions);
     button.removeEventListener('click', open);
     start.removeEventListener('click', fresh);
   };

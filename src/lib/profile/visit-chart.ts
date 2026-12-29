@@ -9,7 +9,7 @@ declare global {
       read(): Visit | null;
       clear(): void;
       remember(visit: Visit): void;
-      resume(): boolean;
+      resume(id?: string | null): boolean;
     };
     /** Loads visit-navigation.js once (VisitNavigation.astro). */
     zodiacsVisitLoad?: () => Promise<void>;
@@ -28,9 +28,9 @@ export function visitReading(): Visit | null {
   return typeof window === 'undefined' ? null : window.zodiacsVisit?.read() ?? null;
 }
 
-/** Only the ordinary Chart navigation may automatically resume a result. */
-export function resumeChart(): boolean {
-  return window.zodiacsVisit?.resume() ?? false;
+/** Check again with the resolved self id before opening a returning chart. */
+export function resumeChart(id?: string | null): boolean {
+  return window.zodiacsVisit?.resume(id) ?? false;
 }
 
 export function rememberVisit(visit: Visit): void {

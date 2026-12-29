@@ -38,14 +38,18 @@ class Link {
   hasAttribute() { return false; }
 }
 
-async function page(path: string) {
+async function page(path: string, key?: string, type = 'navigate') {
   vi.resetModules();
   const root = {
     hasAttribute: (key: string) => key === 'data-account-sync-v2' && sync,
     toggleAttribute: vi.fn(),
   };
   vi.stubGlobal('document', { documentElement: root });
-  vi.stubGlobal('window', Object.assign(new EventTarget(), { zodiacsProfileAccess: { canRead: () => allowed } }));
+  const navigation = key ? Object.assign(new EventTarget(), { currentEntry: { key } }) : undefined;
+  vi.stubGlobal('window', Object.assign(new EventTarget(), {
+    zodiacsProfileAccess: { canRead: () => allowed }, navigation,
+    performance: { getEntriesByType: () => [{ type }] },
+  }));
   vi.stubGlobal('location', new URL(path, origin));
   vi.stubGlobal('Element', Link);
   const api = await import('./visit-navigation.js');
@@ -112,6 +116,51 @@ describe('one reading through same-tab navigation', () => {
     leave();
     expect((await page('/birth-chart/')).resumeChart()).toBe(false);
   });
+
+  const savedId = '4c63712a-6639-4395-b8b0-6866ed54757b';
+  async function linkedPage(saved = false) {
+    const chart = await page('/birth-chart/', 'result');
+    if (!saved) chart.rememberVisit({ chart: personal });
+    const hash = saved ? '#profileChartId=' + savedId : '#from-chart';
+    Object.assign(document, { querySelector: (selector: string) =>
+      selector === '[data-chart-card-link]' ? { hash } : selector === '[data-saved-today]' ? saved : true });
+    click('/today/'); leave();
+    if (saved) expect(JSON.stringify([...tab.values])).not.toContain(personal.birth.date);
+    return page('/today/', 'linked');
+  }
+  function goBack(key = 'result') {
+    const event = new Event('navigate');
+    Object.assign(event, { navigationType: 'traverse', destination: { key, url: origin + '/birth-chart/' } });
+    (window as unknown as { navigation: EventTarget }).navigation.dispatchEvent(event);
+    leave();
+  }
+
+  it.each([true, false])('resumes only the original discarded result (saved %s)', async saved => {
+    await linkedPage(saved);
+    goBack();
+    const back = await page('/birth-chart/', 'result', 'back_forward');
+    expect(back.resumeChart()).toBe(true);
+    expect(back.resumeChart(savedId)).toBe(saved);
+    expect(back.resumeChart(null)).toBe(!saved);
+    expect(back.resumeChart('different')).toBe(false);
+    expect(back.visitReading()?.chart).toEqual(saved ? undefined : personal);
+    expect(envelopes()).toEqual([]);
+    expect((await page('/birth-chart/', 'result', 'reload')).resumeChart()).toBe(false);
+  });
+
+  it.each(['other destination', 'other entry', 'reload', 'owner change', 'cleared', 'replaced'])(
+    'never restores the old chart after %s', async reason => {
+      const linked = await linkedPage();
+      if (reason === 'cleared') linked.forgetVisit();
+      if (reason === 'replaced') linked.rememberVisit({ chart: personal });
+      goBack(reason === 'other destination' ? 'blank' : 'result');
+      if (reason === 'owner change') device.setItem('zodiacs.account-sync-v2.local-owner.v1', '{}');
+      const back = await page('/birth-chart/', reason === 'other entry' ? 'new' : 'result',
+        reason === 'reload' ? 'reload' : 'back_forward');
+      expect(back.resumeChart()).toBe(false);
+      expect(back.visitReading()).toBeNull();
+      expect(envelopes()).toEqual([]);
+    });
 
   it('never adopts a friend, a named import, or an untimed rising angle', async () => {
     const api = await page('/birth-chart/');

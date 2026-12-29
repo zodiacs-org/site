@@ -1561,7 +1561,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         }).catch(() => {}); // The profile and blank-form links work offline.
       }
       void visitLoaded.then(() => {
-        if (live && untouched === profileHandoffIdRef.current && !typedEarly && resumeChart()) close = openProfileChart(null);
+        if (!live) return;
+        if (untouched === profileHandoffIdRef.current && !typedEarly && resumeChart()) {
+          savedArrivalRef.current = chartIsOpening();
+          close = openProfileChart(null);
+        } else if (chartIsOpening()) endChartOpening();
       });
       return () => { live = false; dispose(); close(); };
     }
@@ -1589,13 +1593,17 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           }
           const visit = resumeSelf ? visitReading() : null;
           const profileChartId = resumeSelf && !visit ? loadSelfChartId() : selectedId;
-          const input: RunInput | null = visit ? visitRunInput(visit)
+          const input: RunInput | null = resumeSelf && !resumeChart(profileChartId) ? null
+            : visit ? visitRunInput(visit)
             : profileChartId ? loadProfileChartRunInput(profileChartId) : null;
           active = false;
           window.removeEventListener('zodiacs:profile-access', onProfileAccess);
           if (!input) {
             // The Chart tab asks for no chart in particular, so there is nothing to explain.
-            if (selectedId === null) return;
+            if (selectedId === null) {
+              if (chartIsOpening()) endChartOpening();
+              return;
+            }
             const kept = loadProfileChart(selectedId);
             if (!kept) return sayNoChart();
             // Saved without a birthplace, so it cannot be drawn yet. Its date and time are filled in,
@@ -1652,7 +1660,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       };
       window.addEventListener('zodiacs:profile-access', onProfileAccess);
       resolveCurrentProfileChart();
-      if (!resumeSelf) sayWhenLocked(handoffIsCurrent);
+      if (!resumeSelf || chartIsOpening()) sayWhenLocked(handoffIsCurrent);
       return () => {
         active = false;
         window.removeEventListener('zodiacs:profile-access', onProfileAccess);
@@ -1720,8 +1728,13 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   useLayoutEffect(() => {
     const grid = formRef.current?.closest('.bc-grid');
     grid?.toggleAttribute('data-chart-result', hasResult);
+    // A discarded result returns through the loading screen. Put the wheel
+    // in place before the first paint without that screen.
+    if (hasResult && resumed && document.documentElement.dataset.chartReload === 'back_forward') {
+      resultRef.current?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    }
     return () => grid?.removeAttribute('data-chart-result');
-  }, [hasResult]);
+  }, [hasResult, resumed]);
   // The form comes back as soon as it has something to say.
   useLayoutEffect(() => { if (error || arrivalNote) endChartOpening(); }, [error, arrivalNote]);
 
@@ -2875,6 +2888,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       <form
         ref={formRef}
         class="calc__form shell"
+        autoComplete={mode === 'full' ? 'off' : undefined}
         onFocusCapture={() => {
           void loadEngine();
           if (mode === 'full' && locale === 'en' && window.matchMedia('(width < 920px)').matches) {

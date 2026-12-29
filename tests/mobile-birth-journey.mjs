@@ -192,9 +192,32 @@ async function repeatedHour(page, url, pass) {
     assert.ok((await page.locator('[data-chart-receipt]').textContent()).includes(pass === 'later' ? '06:30' : '05:30'));
     assert.equal(await page.locator('.chart-glance__choices strong').last().textContent(), pass === 'later' ? 'Virgo' : 'Leo');
   };
+  // Default automated Chromium discards the old document. A cache hit would
+  // conceal a broken return path, particularly after the second 01:30.
+  const backFromCard = async (saved) => {
+    const card = page.locator(saved
+      ? '[data-chart-card-link][href^="/big-three/#profileChartId="]'
+      : '[data-chart-card-link][href="/big-three/#from-chart"]');
+    await card.waitFor();
+    await card.tap();
+    await page.locator('[data-big-three-result]').waitFor();
+    await page.goBack();
+    assert.equal(page.url(), url + '/birth-chart/');
+    assert.equal(await page.evaluate(() => performance.getEntriesByType('navigation')[0].type), 'back_forward');
+    await check();
+    await page.waitForFunction(selector => {
+      const node = document.querySelector(selector);
+      const rect = node?.getBoundingClientRect();
+      return rect && rect.top >= 0 && rect.bottom < innerHeight;
+    }, wheel);
+    assert.ok(await page.evaluate(() => !Object.keys(sessionStorage).some(k => k.startsWith('zodiacs.visit-chart.'))));
+    assert.equal(await page.evaluate(() => !!localStorage.getItem('zodiacs.profile.v1')), saved);
+  };
   await check();
+  if (pass === 'later') await backFromCard(false);
   await button(page, 'Save on this device').tap();
   await page.locator('[data-saved-today]').first().waitFor({ state: 'attached' });
+  if (pass === 'later') await backFromCard(true);
   await page.reload();
   await button(page, 'Resume saved chart').tap();
   await check();

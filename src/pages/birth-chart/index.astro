@@ -135,8 +135,19 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
   <script slot="head" is:inline set:html={SAVED_RESULT_FORWARD} />
   <script slot="head" is:inline>
     try {
-      if (!location.hash && !location.search && performance.getEntriesByType('navigation')[0]?.type === 'reload') {
-        document.documentElement.setAttribute('data-chart-reload', '');
+      var chartNavigation = performance.getEntriesByType('navigation')[0]?.type;
+      if (!location.hash && !location.search && (chartNavigation === 'reload' || chartNavigation === 'back_forward')) {
+        document.documentElement.setAttribute('data-chart-reload', chartNavigation);
+        if (chartNavigation === 'back_forward') {
+          // The previous scroll position belongs to a much longer result.
+          // Hold its place before the visit loader consumes the one-use key.
+          for (var entry = 0; entry < sessionStorage.length; entry++) {
+            if (sessionStorage.key(entry)?.startsWith('zodiacs.visit-chart.v1.')) {
+              document.documentElement.setAttribute('data-chart-opening', '');
+              break;
+            }
+          }
+        }
       }
       var chartShareParams = new URLSearchParams(location.hash.slice(1));
       if (chartShareParams.has('p') || chartShareParams.has('c')) {
@@ -213,6 +224,7 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
   html[data-level-ask='open'] .bc-level-slot .level-switch { display: none; }
   .bc-main { grid-area: main; min-width: 0; }
   .bc-aside { grid-area: aside; min-width: 0; }
+  html[data-chart-reload] { scroll-behavior: auto; }
   .bc-return, .bc-return [hidden] { display: none; }
   html[data-chart-reload] .bc-return:not([hidden]) {
     display: grid;

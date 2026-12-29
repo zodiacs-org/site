@@ -971,6 +971,21 @@ describe('ChartCalculator result ownership', () => {
       const spent = follow(`#h=${'0'.repeat(32)}`);
       await settle(); expect(spent.story()).toEqual(['place given up']);
     }));
+
+    it('lets go of the loading screen without reading a different saved chart on Back', async () => {
+      const read = vi.fn();
+      const back = follow('', { prepare: ({ context, modules }) => {
+        context.placeHeld = true;
+        context.resumeChart = (id?: string) => id === undefined || id === 'previous';
+        modules.set('../lib/profile/profile-chart-handoff', Promise.resolve({
+          loadSelfChartId: () => 'replacement', loadProfileChartRunInput: read,
+        }));
+      } });
+      await settle();
+      expect(back.story()).toEqual(['place given up']);
+      expect(read).not.toHaveBeenCalled();
+      expect(back.context.chart).toBeNull();
+    });
   });
 
   it('does not apply a profile-origin session handoff until profile access is granted', async () => {

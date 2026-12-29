@@ -68,13 +68,18 @@ function receive() {
       sessionStorage.removeItem(key);
       count++;
     }
-    if (count !== 1 || !raw || window.performance?.getEntriesByType?.('navigation')[0]?.type === 'reload') return null;
+    const type = window.performance?.getEntriesByType?.('navigation')[0]?.type;
+    if (count !== 1 || !raw || type === 'reload') return null;
     if (raw.length > 16384) return null;
     const data = JSON.parse(raw);
     const age = Date.now() - data.at;
     if (data.path !== location.pathname || !(age >= 0 && age < MAX_TRANSIT_MS)
       || !sameOwner(data) || typeof data.resume !== 'boolean'
       || (data.visit !== null && (!validVisit(data.visit) || !isCurrent(data)))) return null;
+    if (data.returning && (type !== 'back_forward' || location.pathname !== '/birth-chart/'
+      || location.search || location.hash || !data.returning.key
+      || data.returning.key !== window.navigation?.currentEntry?.key
+      || (data.visit ? data.returning.savedId !== null : !data.returning.savedId))) return null;
     return data;
   } catch { return null; }
 }
@@ -83,9 +88,23 @@ let active = null;
 let admitted = false;
 let installed = false;
 
-/** Only the ordinary Chart navigation may automatically resume a result. */
-export function resumeChart() {
-  return active?.resume === true;
+/** Back may reopen only the displayed reading, never a substitute self chart. */
+export function resumeChart(id) {
+  return active?.resume === true
+    && (id === undefined || !active.returning || active.returning.savedId === id);
+}
+
+// A phone can discard the chart document while reading a linked page. The
+// calculator sets this card only for the result on screen. Bind one return
+// trip to its browser entry, without putting a reading in history or a URL.
+function chartOrigin() {
+  const key = window.navigation?.currentEntry?.key;
+  if (!key || location.pathname !== '/birth-chart/' || location.hash || location.search
+    || !profileAccessAllowed() || !document.querySelector('.bc-grid[data-chart-result]')) return null;
+  const hash = document.querySelector('[data-chart-card-link]')?.hash;
+  if (visitReading()) return hash === '#from-chart' ? { key, savedId: null } : null;
+  const savedId = hash?.match(/^#profileChartId=([0-9a-f-]{36})$/i)?.[1];
+  return savedId && document.querySelector('[data-saved-today]') ? { key, savedId } : null;
 }
 
 export function visitReading() {
@@ -154,13 +173,25 @@ export function installVisitNavigation() {
     const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
     if (!link || typeof link.href !== 'string' || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
     const url = new URL(link.href);
+    const fromChart = chartOrigin();
+    const savedCard = fromChart?.savedId && link.hasAttribute('data-chart-card-link')
+      && url.pathname === '/big-three/' && url.hash === '#profileChartId=' + fromChart.savedId;
     if (url.origin !== location.origin || !url.pathname.endsWith('/') || url.search
-      || (url.hash && (url.pathname === location.pathname || url.hash.includes('=')))
+      || (url.hash && (url.pathname === location.pathname || (url.hash.includes('=') && !savedCard)))
       // Pages without this script would leave the envelope unread in the tab.
       || /^\/(?:api|archive|astrofolio|developers|embed|precision-preview|registry|sdk|terminal|thesis)\//.test(url.pathname)) return;
     const resume = CHART_PATH.test(url.pathname) && (!url.hash || (url.hash === '#edit-details' && link.hasAttribute('data-visit-open')))
       && (!!active?.visit || !!link.closest('[data-mobile-dock], [data-nav], [data-visit-open], .mobile-menu'));
-    if (resume || active?.visit) next = { path: url.pathname, resume, at: Date.now() };
+    if (resume || active?.visit || fromChart) next = { path: url.pathname, resume, fromChart, at: Date.now() };
+  });
+  window.navigation?.addEventListener('navigate', event => {
+    if (event.navigationType !== 'traverse') return;
+    next = null;
+    const returning = active?.fromChart;
+    if (!returning || event.destination.sameDocument || event.destination.key !== returning.key
+      || event.destination.url !== location.origin + '/birth-chart/' || !sameOwner(active)
+      || !profileAccessAllowed() || (!returning.savedId && !visitReading())) return;
+    next = { path: '/birth-chart/', resume: true, returning, at: Date.now() };
   });
   window.addEventListener('pagehide', () => {
     const destination = next;
@@ -171,7 +202,8 @@ export function installVisitNavigation() {
     // still on its first 30 seconds, and the next page's account guard
     // decides whether to show it.
     const visit = admitted ? visitReading() : (active && sameOwner(active) ? active.visit : null);
-    if (!visit && !destination.resume) return;
+    if (!visit && !destination.resume && !destination.fromChart) return;
+    if (destination.returning && (active?.fromChart !== destination.returning || !sameOwner(active))) return;
     try {
       const data = {
         ...destination, id: active?.id, visit, at: visit && !admitted ? active.at : Date.now(),
@@ -182,7 +214,10 @@ export function installVisitNavigation() {
     } catch { /* A denied handoff must never block a link or fall back to a URL. */ }
   });
   window.addEventListener('pageshow', event => {
-    if (!event.persisted || !active) return;
+    if (!event.persisted) return;
+    // A cached document needs no return envelope. Consume it here too.
+    receive();
+    if (!active) return;
     try {
       if (active.visit && !isCurrent(active)) {
         // Cleared since: nothing of it stays on screen. Replaced since: the
