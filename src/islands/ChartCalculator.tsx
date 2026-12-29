@@ -31,8 +31,6 @@ import {
   type FirstReadingProgress,
   type FirstReadingStatus,
 } from './explorer/tour/progress';
-import { buildSceneModel } from '../lib/scene/build';
-import { emphasisFor } from '../lib/scene/emphasis';
 import {
   ALL_ASPECT_TYPES, entityId, parseEntityId,
   type ChartSceneModel, type EntityRef,
@@ -403,7 +401,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const [resultCount, setResultCount] = useState(0);
   const firstResult = resultCount === 1;
   const [wheelViews, setWheel] = useState<Awaited<ReturnType<typeof loadWheel>> | null>(null);
-  const { default: Wheel, LayerChips, BirthTimeWindowEntry, SignChip, AspectGlyph } = wheelViews ?? {};
+  const { default: Wheel, LayerChips, BirthTimeWindowEntry, SignChip, AspectGlyph, buildSceneModel, emphasisFor } = wheelViews ?? {};
   const [RingTurn, setRingTurn] = useState<Awaited<ReturnType<typeof loadRingTurn>> | null>(null);
   const [mirror, setMirror] = useState<Awaited<ReturnType<typeof loadChartMirror>> | null>(null);
   // The way into the chart reader, on every width. On a phone it also brings the placement controls, which
@@ -847,12 +845,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   );
 
   const scene = useMemo(
-    () => (chart && mode === 'full' ? buildSceneModel(chart) : null),
-    [chart, mode],
+    () => (chart && mode === 'full' && buildSceneModel ? buildSceneModel(chart) : null),
+    [chart, mode, buildSceneModel],
   );
   const emphasis = useMemo(
-    () => (scene ? emphasisFor(scene, selection) : { highlight: new Set<string>(), soft: new Set<string>() }),
-    [scene, selection],
+    () => (scene && emphasisFor ? emphasisFor(scene, selection) : { highlight: new Set<string>(), soft: new Set<string>() }),
+    [scene, selection, emphasisFor],
   );
 
   // What the wheel actually renders: the tour's render-only overrides win
@@ -3224,7 +3222,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             </details>
           )}
 
-          {mode === 'full' && scene && Wheel && LayerChips && (
+          {mode === 'full' && scene && Wheel && LayerChips && buildSceneModel && (
             <>
               <div class={`calc__wheel shell${tourOpen ? ' calc__wheel--tour' : ''}`}>
                 <div class="core calc__wheel-core">
