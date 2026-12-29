@@ -1,4 +1,4 @@
-import { localizePath, type PageLocale as Locale, type UiKey } from './i18n';
+import { localizePath, type PageLocale as Locale, type StagedCatalogLocale, type UiKey } from './i18n';
 import { TOOL_ICON_FOR_PATH, type ToolIconName } from './tool-icons';
 import { launchFlagOn, type LaunchFlag } from './launch-flags';
 
@@ -60,14 +60,16 @@ export interface NavTool {
 // These Birthday catalogue labels already disclose the canonical English page.
 // Match only their existing endings so an unqualified future label still gets
 // the navigation's shared English-only courtesy.
-const BIRTHDAY_ENGLISH_ENDINGS: Partial<Record<Locale, string>> = {
+const BIRTHDAY_ENGLISH_ENDINGS: Partial<Record<Locale | StagedCatalogLocale, string>> = {
   es: ' (en inglés)',
   pt: ' (em inglês)',
   fr: ' (en anglais)',
   it: ' (in inglese)',
+  // Staged German catalog: "Geburtstag (auf Englisch)" (docs/i18n/staging/de/COPY-DECK.md §7).
+  de: ' (auf Englisch)',
 };
 
-export function navToolLabelHasEnglishCue(locale: Locale, key: UiKey, text: string): boolean {
+export function navToolLabelHasEnglishCue(locale: Locale | StagedCatalogLocale, key: UiKey, text: string): boolean {
   const ending = BIRTHDAY_ENGLISH_ENDINGS[locale];
   return key === 'birthday' && Boolean(ending && text.endsWith(ending));
 }

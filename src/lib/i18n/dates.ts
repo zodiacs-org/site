@@ -1,4 +1,5 @@
-import { LOCALE_META, type Locale } from './core';
+import type { Locale } from './core';
+import { LOCALE_META } from './locale-meta';
 
 export { TECHNICAL_OFFSET_LOCALE, TECHNICAL_WALL_LOCALE } from '../time/technical-locales';
 

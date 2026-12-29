@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { LOCALES, LOCALE_META, alternatePathEntries } from '../src/lib/i18n';
+import { LOCALES, LOCALE_META, STAGED_CATALOG_LOCALES, alternatePathEntries } from '../src/lib/i18n';
 import { SIGN_SLUGS } from '../src/lib/signs';
 import { dailyEditions } from '../src/lib/return-visits/chart-of-day';
 import learnTranslations from '../src/data/learn-translations.json';
@@ -23,7 +23,10 @@ const released = expansionBlockDeltas();
 
 describe('hreflang release policy', () => {
   it('publishes Russian on core routes without activating Arabic or deferred families', () => {
-    expect(HREFLANG_LOCALE_POLICY.map((entry) => entry.locale)).toEqual(LOCALES);
+    // A staged catalog (German, R0) has no hreflang entry at all: it emits no
+    // route, and check-dist's staged-catalog gate fails on any trace of it.
+    expect(HREFLANG_LOCALE_POLICY.map((entry) => entry.locale))
+      .toEqual(LOCALES.filter((locale) => !(STAGED_CATALOG_LOCALES as readonly string[]).includes(locale)));
     expect(HREFLANG_LOCALE_POLICY.filter((entry) => entry.indexEligible).map((entry) => entry.locale))
       .toEqual(['en', 'es', 'pt', 'fr', 'it', 'ru', 'zh-hans', 'zh-hant']);
     for (const entry of HREFLANG_LOCALE_POLICY) {

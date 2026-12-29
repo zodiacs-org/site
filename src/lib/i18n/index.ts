@@ -14,7 +14,6 @@ export {
   DEFAULT_LOCALE,
   CATALOG_LOCALES,
   LOCALES,
-  LOCALE_META,
   RELEASED_LOCALES,
   SECTION_LOCALES,
   isLocale,
@@ -22,7 +21,6 @@ export {
   isPageLocale,
   isReleasedLocale,
   isSectionLocale,
-  localeHtmlLang,
   normalizeKnownLocale,
   normalizeCatalogLocale,
   normalizeLocale,
@@ -38,6 +36,15 @@ export {
   type SectionLocale,
   type TextDirection,
 } from './core';
+export { LOCALE_META, localeHtmlLang } from './locale-meta';
+export {
+  STAGED_CATALOG_LOCALES,
+  isLookupLocale,
+  isStagedCatalogLocale,
+  requireLookupLocale,
+  type LookupLocale,
+  type StagedCatalogLocale,
+} from './staged';
 export { UI } from './ui/server';
 export { ENGLISH_ONLY_COPY, englishOnlyCue, type EnglishOnlyCue } from './english-only';
 export { pluralCategory, pluralText, tp } from './plural';
@@ -55,6 +62,7 @@ export const LOCALE_PATH_PREFIX = {
   ar: '/ar',
   'zh-hans': '/zh-hans',
   'zh-hant': '/zh-hant',
+  de: '/de',
 } as const satisfies Record<Locale, string>;
 
 /** D9 policy: authored interpretation corpora remain English-only. */
