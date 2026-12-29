@@ -46,20 +46,23 @@ export interface ChartWords {
 
 const STYLE_ID = 'chart-words-css';
 
-export function createChartWords({ chart, subject, young, onProgress, onAddTime, onOpen, name, onOwn }: ChartWordsOptions): ChartWords {
+export function installChartWordsStyle() {
   if (!document.getElementById(STYLE_ID)) {
     const style = document.createElement('style');
     style.id = STYLE_ID;
     style.textContent = CHART_WORDS_CSS;
     document.head.append(style);
   }
+}
+
+export function createChartWords({ chart, subject, young, onProgress, onAddTime, onOpen, name, onOwn }: ChartWordsOptions): ChartWords {
+  installChartWordsStyle();
   const dialog = document.createElement('dialog');
   dialog.className = 'chart-words';
   dialog.setAttribute('aria-labelledby', 'chart-words-title');
   dialog.dataset.chartWords = '';
   const stage = document.createElement('div');
   dialog.append(stage);
-  document.body.append(dialog);
 
   let trigger: HTMLElement | null = null;
   let place: HTMLElement | null = null;
@@ -97,9 +100,11 @@ export function createChartWords({ chart, subject, young, onProgress, onAddTime,
   }
   function rest() {
     if (!place?.isConnected) return;
+    // Its square already has its final width. Read once before moving
+    // the SVGs, then attach the complete, scaled chart in one operation.
+    fitted = place.clientWidth;
+    reader.inPage(fitted);
     place.append(stage);
-    reader.inPage();
-    fit(); // The place may be a new one: a level change takes the chart out of the page and puts it back.
   }
   /** The width of the page's place that the chart was last fitted to; none while that place is not shown. */
   let fitted = 0;
@@ -130,6 +135,7 @@ export function createChartWords({ chart, subject, young, onProgress, onAddTime,
     else if (!fitted) fit();
     else if (place && place.clientWidth !== fitted) requestAnimationFrame(fit);
   });
+  document.body.append(dialog);
   watch.observe(dialog);
 
   return {

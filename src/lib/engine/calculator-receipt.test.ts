@@ -5,7 +5,7 @@ import { natalReplayInput, parseNatalEnvelope } from '@zodiacs/engine/receipt';
 import { prepareLocalTime, resolveLocalToUtc } from '../time/localToUtc';
 import { decodeChartLink, encodeChartLink } from '../share';
 import { computeChart } from './full';
-import { computeCalculatorReceipt, type CalculatorWallTime } from './calculator-receipt';
+import { computeCalculatorReceipt, computePhoneReceipt, type CalculatorWallTime } from './calculator-receipt';
 
 vi.mock('@zodiacs/engine', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@zodiacs/engine')>();
@@ -71,10 +71,16 @@ describe('calculator capture from actual civil resolution', () => {
     expect(resolved.utc.toISOString()).toEqual(instant);
     const reopened = resolveLocalToUtc(date, time, timeZone, { longitude: -74.01, savedUtc: instant });
     expect(reopened).toEqual(resolved);
-    const captured = computeCalculatorReceipt({
+    const input = {
       utc: resolved.utc, latitude: 40.71, longitude: -74.01, flags: resolved.flags,
-      houseSystem: 'whole', timeKnown: true,
-    }, { date, time, timeZone, reference: 'supplied-instant', offsetMinutes: resolved.offsetMinutes, fold: resolved.fold });
+      houseSystem: 'whole' as const, timeKnown: true,
+    };
+    const local: CalculatorWallTime = {
+      date, time, timeZone, reference: 'supplied-instant', offsetMinutes: resolved.offsetMinutes, fold: resolved.fold,
+    };
+    const captured = computeCalculatorReceipt(input, local);
+    expect(await computePhoneReceipt(input, local)).toEqual(captured);
+    expect(natalChart).toHaveBeenCalledTimes(2);
     expect(captured?.chart.angles?.asc).toBeCloseTo(asc, 2);
     const parsed = parseNatalEnvelope(captured!.envelopeJson);
     expect(parsed.ok).toBe(true);

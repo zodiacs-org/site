@@ -86,15 +86,22 @@ export default function RingTurn({ front, width, class: className, after }: Prop
       frame = requestAnimationFrame(step);
     };
 
-    const host = after ? svg.closest(after) : null;
-    const entrance = host?.getAnimations?.({ subtree: true }) ?? [];
-    if (entrance.length === 0) start();
-    else {
-      void Promise.race([
-        Promise.allSettled(entrance.map((animation) => animation.finished)),
-        new Promise((resolve) => setTimeout(resolve, WAIT_CAP_MS)),
-      ]).then(start);
-    }
+    // Reading an ancestor's animations during the layout effect would
+    // synchronously lay out the entire new result. Wait for its first paint.
+    frame = requestAnimationFrame(() => {
+      frame = requestAnimationFrame(() => {
+        if (!svg.getClientRects().length) { finish(); return; }
+        const host = after ? svg.closest(after) : null;
+        const entrance = host?.getAnimations?.({ subtree: true }) ?? [];
+        if (entrance.length === 0) start();
+        else {
+          void Promise.race([
+            Promise.allSettled(entrance.map((animation) => animation.finished)),
+            new Promise((resolve) => setTimeout(resolve, WAIT_CAP_MS)),
+          ]).then(start);
+        }
+      });
+    });
 
     return () => {
       cancelled = true;

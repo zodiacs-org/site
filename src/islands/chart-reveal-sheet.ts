@@ -73,6 +73,10 @@ export const CHART_REVEAL_CSS = `
 .calc__result:has(.chart-reveal) > .bc-mirror-head { display: none; }
 .calc__result:has(.chart-glance__tools [aria-expanded=false]) > :is(.calc__three, .calc__approach, .calc__comm, .reading-path) { display: none; }
 .calc__result .chart-glance__tools { min-width: 0; max-width: 100%; order: 1; }
+/* The hidden explorer arrives after the dial. Keep its signature after the
+   disclosure instead of displacing the visitor's next tap. */
+.calc__result:has([data-chart-shows=plain]) .chart-glance__tools { order: -1; }
+.calc__result:has([data-chart-shows]) > .clock-choice { order: -4; }
 .calc__result .chart-glance__tools button { min-height: 44px; padding: 6px; color: var(--ink-0); background: none; border: 0; font-size: .875rem; cursor: pointer; }
 .calc__result:has(.chart-reveal) .calc__wheel.shell,
 .calc__result:has(.chart-reveal) .calc__wheel .calc__wheel-core { padding: 0; background: none; border: 0; box-shadow: none; }

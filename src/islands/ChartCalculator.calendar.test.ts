@@ -50,7 +50,7 @@ async function chartFor(date: string, city: City) {
     input: { date, time: '12:00', timeKnown: true, city, houseSystem: 'placidus' },
     mode: 'full', locale: 'en', engine: actualEngine, receiptModule: actualReceipt, noticesModule: actualNotices,
     resolveLocalToUtc, assessLocalDateReference, localDateMoonSigns, signForLongitude, moonIsUncertain,
-    runIsCurrent: () => true, localDateReferenceFailure: new Error('unused'),
+    plainFirst: false, runIsCurrent: () => true, localDateReferenceFailure: new Error('unused'),
   }) as {
     result: import('../lib/engine/types').Chart;
     portable: ReturnType<typeof actualReceipt.computeCalculatorReceipt>;

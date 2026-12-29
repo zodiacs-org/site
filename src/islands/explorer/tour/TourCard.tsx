@@ -7,6 +7,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useRef, useState, type MutableRef } from 'preact/hooks';
+import { ShareIcon } from '../../StoryShare';
 import { DETENT_LABELS } from '../sheet-labels';
 import { tourFormat, tourText } from './copy';
 import type { CatalogLocale as Locale } from '../../../lib/i18n';
@@ -111,7 +112,7 @@ export default function TourCard({
             data-tour-share
           >
             <span>{shareStatusLabel}</span>
-            <span aria-hidden="true">↗</span>
+            <ShareIcon />
           </button>
           <button class="insp__close" type="button" onClick={onExit} aria-label={exitLabel} data-tour-exit>×</button>
         </div>

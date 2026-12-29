@@ -13,6 +13,7 @@ import { CheckOurMath, ResultOpening } from './ChartTrust';
 import type { ComponentChildren } from 'preact';
 import { settledSignIndex } from '../lib/profile/settled-signs';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { fitPlaceList } from '../lib/geo/fit-place-list';
 import { BirthFields, birthDateForChart, calendarInPlay, loadBirthCalendar, type CalendarChoice } from './BirthFields';
 import AstroTerm from './AstroTerm';
 import PlanetGlyph from '../components/PlanetGlyph';
@@ -55,6 +56,7 @@ import {
   hasHandoffOrLegacyDetails,
   mineHandoffFromHash,
   savedChartArrival,
+  profileChartHandoffFragment,
   profileHandoffOriginsFromHash,
   sessionHandoffAvailable,
   someoneElseHandoffPath,
@@ -383,6 +385,16 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     ? 'placidus' : 'whole');
   const [repeated, setRepeated] = useState<import('./RepeatedTime').RepeatedChoice | null>(null);
   const [chart, setChart] = useState<Chart | null>(null);
+  // A phone's first plain wheel owns the first paint. Hidden controls
+  // and long readings follow it, with a fallback for a stalled download.
+  const [waitingChart, setWaitingChart] = useState<Chart | null>(null);
+  const [stageRequested, setStageRequested] = useState(true);
+  const [readingRequested, setReadingRequested] = useState(true);
+  useEffect(() => {
+    if (!waitingChart) return;
+    const timer = window.setTimeout(() => setWaitingChart(null), 1600);
+    return () => clearTimeout(timer);
+  }, [waitingChart]);
   // Only a confirmed addition to the current result has a comparison.
   const [timeUpdate, setTimeUpdate] = useState<{ moonWasUncertain: boolean } | null>(null);
   const [engine2Notices, setEngine2Notices] = useState<Engine2NoticeItem[]>([]);
@@ -533,6 +545,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     clearPostChartContext();
     shareRuntimeRef.current.primary = undefined;
     setChart(null);
+    setWaitingChart(null);
     setRepeated(null);
     setResumed(false);
     setTimeUpdate(null);
@@ -896,11 +909,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       const box = wheelboxRef.current;
       if (!box || !matchMedia('(max-width: 959.5px)').matches) return;
       const rect = box.getBoundingClientRect();
-      const visibleTop = 84 + (Number.parseFloat(getComputedStyle(document.documentElement)
-        .getPropertyValue('--safe-top')) || 0);
-      const sheetTop = window.innerHeight * 0.52;
-      if (rect.top >= visibleTop && rect.bottom <= sheetTop) return;
-      window.scrollBy({ top: rect.top - visibleTop, behavior: 'auto' });
+      const visibleTop = (document.querySelector('[data-nav]')?.getBoundingClientRect().height ?? 52) + 8;
+      const sheetTop = resultRef.current?.querySelector('.tour')?.getBoundingClientRect().top ?? innerHeight;
+      if (rect.top >= visibleTop && rect.bottom <= sheetTop - 6) return;
+      const room = Math.max(0, sheetTop - visibleTop - rect.height);
+      window.scrollBy({ top: rect.top - visibleTop - room / 2, behavior: 'instant' });
     });
   }
 
@@ -1536,11 +1549,22 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       const typedEarly = [...(formRef.current?.querySelectorAll<HTMLInputElement>('#birth-date, #birth-time, #place') ?? [])]
         .some((field) => field.value !== field.defaultValue);
       let close = () => {};
+      let dispose = () => {};
       let live = true;
+      const panel = document.querySelector?.<HTMLElement>('[data-chart-reload] .bc-return');
+      if (panel && !typedEarly) {
+        void import('../lib/profile/chart-reload').then(({ offerResume }) => {
+          if (!live || untouched !== profileHandoffIdRef.current) return;
+          dispose = offerResume(panel, (id) => {
+            close();
+            close = openProfileChart(id);
+          });
+        }).catch(() => {}); // The profile and blank-form links work offline.
+      }
       void visitLoaded.then(() => {
         if (live && untouched === profileHandoffIdRef.current && !typedEarly && resumeChart()) close = openProfileChart(null);
       });
-      return () => { live = false; close(); };
+      return () => { live = false; dispose(); close(); };
     }
 
     // Opens a saved chart by its id, or with none the reader's own: this
@@ -1775,6 +1799,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       // pinned history; the downloads run together. A rejection is observed
       // by the loader itself.
       const wheelReady = mode === 'full' ? loadWheel() : null;
+      const receiptReady = mode === 'full' ? loadCalculatorReceipt().catch(() => null) : null;
       const noticesReady = loadNotices();
       const localTimeReady = prepareLocalTime(input.date, input.city.tz);
       // Optional: a failed download leaves the cards without their reading line.
@@ -1829,14 +1854,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         // An exercise still on its way by then is said not to have loaded; if it arrives, it takes that line's place.
         setPractice((current: ReadingPathProps['Practice']) => current ?? null);
       }
-      let receiptModule: Awaited<ReturnType<typeof loadCalculatorReceipt>> | null = null;
-      if (mode === 'full') {
-        try {
-          receiptModule = await loadCalculatorReceipt();
-        } catch {
-          // A failed optional code download may use the existing calculation.
-          // No natal calculation has run yet; calculation failures never retry.
-        }
+      // Only a failed optional download falls back. Calculation errors never retry.
+      const receiptModule = receiptReady ? await receiptReady : null;
+      if (!runIsCurrent()) return;
+      const plainFirst = mode === 'full' && showsEnglishInterpretation && !practising()
+        && document.documentElement?.dataset?.level === 'beginner' && matchMedia('(width < 920px)').matches;
+      if (plainFirst) {
+        // Let the tap and its busy state paint before computing the chart.
+        await new Promise((resolve) => setTimeout(resolve, 0));
         if (!runIsCurrent()) return;
       }
       const effectiveTime = input.timeKnown ? input.time : '12:00';
@@ -1898,7 +1923,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         timeKnown: input.timeKnown,
         flags: resolvedFlags,
       };
-      const portable = receiptModule?.computeCalculatorReceipt(calculationInput, {
+      if (plainFirst) {
+        // Zone resolution can compile a whole set of historical rules.
+        // Yield before the independent ephemeris work on slower devices.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (!runIsCurrent()) return;
+      }
+      const capture = plainFirst ? receiptModule?.computePhoneReceipt : receiptModule?.computeCalculatorReceipt;
+      const portable = await capture?.(calculationInput, {
         date: input.date,
         time: effectiveTime,
         timeZone: input.city.tz,
@@ -1907,6 +1939,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         reference: input.timeKnown ? 'supplied-instant' : 'local-noon',
         ...(input.writtenJulianDate ? { calendar: 'julian' as const, writtenDate: input.writtenJulianDate } : {}),
       });
+      if (!runIsCurrent()) return;
       const result = portable ? portable.chart : engine.computeChart(calculationInput);
       if (!runIsCurrent()) return;
       const nextEngine2Notices = noticesModule.resolveEngine2Notices(locale, result.flags, {
@@ -1935,6 +1968,15 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       const owner: ChartResultOwner = {
         chart: result, runId, inputRevision: runInputRevision, accessGeneration, requiresProfileAccess,
       };
+      if (plainFirst) {
+        // Calculation and first render are independent tasks. An edit
+        // during either one still cancels this result.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (!runIsCurrent()) return;
+        setWaitingChart(result);
+      }
+      setStageRequested(!plainFirst);
+      setReadingRequested(!plainFirst);
       resultOwnerRef.current = owner;
       if (wheel) setWheel(wheel);
       setTimeUpdate(comparison);
@@ -2019,6 +2061,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       });
       void import('./PositionsShareSurface').then(async (surface) => {
         if (!runIsCurrent()) return;
+        if (plainFirst) {
+          // The options dialog works immediately. Prepare the one-tap
+          // fallback once the result has painted, away from the first tap.
+          await new Promise<void>((resolve) => setTimeout(resolve, 1400));
+          if (!runIsCurrent()) return;
+        }
         // Rasterizing the export can occupy a phone's main thread for several
         // frames. CSS owns the entrance; only the background export waits.
         const wheel = resultRef.current?.querySelector('.wheel--settle');
@@ -2429,6 +2477,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       },
       summary: { houseSystem: chart.houses?.system ?? computedInput.houseSystem, ...(chart.flags.includes('dst-fold') ? { utcISO: chart.input.utc.toISOString(), flags: chart.flags } : {}) },
     };
+    const card = document.querySelector?.<HTMLAnchorElement>('[data-chart-card-link]');
     void import('../lib/profile/store').then(({ findMatchingChart }) => {
       if (
         !active
@@ -2439,6 +2488,21 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       const match = findMatchingChart(identity);
       if (!resultIsCurrent(owner) || accessGeneration !== profileAccessGeneration.current) return;
       setMatchedName(match?.name ?? null);
+      // Only the chart on screen may fill this link. A visit can still exist
+      // in this tab while a different chart (e.g. an import) is being read.
+      if (card) {
+        const visit = visitReading()?.chart;
+        const currentVisit = visit && computedInput.subjectMode === 'self'
+          && visit.summary.utcISO === chart.input.utc.toISOString()
+          && visit.birth.date === computedInput.date
+          && visit.birth.timeKnown === computedInput.timeKnown
+          && (!computedInput.timeKnown || visit.birth.time === computedInput.time)
+          && visit.birth.place?.tz === computedInput.city.tz
+          && visit.birth.place.lat === computedInput.city.lat
+          && visit.birth.place.lon === computedInput.city.lon;
+        const fragment = match ? profileChartHandoffFragment(match.id) : currentVisit ? 'from-chart' : null;
+        card.setAttribute('href', fragment ? `/big-three/#${fragment}` : '/big-three/');
+      }
       publishPostChartContext({
         mode: 'full',
         sunSign: computedInput.timeKnown ? sunSign?.slug ?? null : null,
@@ -2446,7 +2510,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         contextId,
       });
     }).catch(() => {});
-    return () => { active = false; };
+    return () => {
+      active = false;
+      card?.setAttribute('href', '/big-three/');
+    };
   }, [chart, computedInput, mode, profileRevision, sunSign?.slug]);
 
   useEffect(() => {
@@ -2767,7 +2834,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const preparingChartImage = mode === 'full' && card === 'busy' && !shareRuntimeRef.current.primary;
   // Prepare the two reading images after the first chart image so their canvas
   // work also stays outside the entrance. The readings render immediately.
-  const prepareReadingImages = !firstResult || !preparingChartImage;
+  const prepareReadingImages = !preparingChartImage;
+  // Both sections are hidden in the introductory phone view. Mount them on
+  // demand, retaining them thereafter (selection, scroll and export state).
+  const stageVisible = stageRequested || !phoneWidth || !readerOffered || !!wheelInUse;
+  const mountReading = readingRequested || !phoneWidth || !readerOffered;
   const shareLabel = subjectMode === 'other' ? wheelActionCopy.shareOther : t(locale, 'shareChart');
   const shareActionLabel = preparingChartImage
     ? `${shareLabel} · ${t(locale, 'chartActionsMore')}`
@@ -2787,6 +2858,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         onFocusCapture={() => {
           void loadEngine();
           if (mode === 'full' && locale === 'en' && window.matchMedia('(width < 920px)').matches) {
+            // Fetch the code while the visitor is filling the form. Sign
+            // paintings still wait until the reader is actually opened.
+            void loadChartReveal().then((view) => view.warmPlainWheel(), () => {});
+            void Promise.allSettled([loadWheel(), loadCalculatorReceipt(), loadInterpretations()]);
             preloadSignIcons(128);
             preloadSignIcons(48);
           }
@@ -2854,6 +2929,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                   : t(locale, 'chartTimeHelp')
                 : undefined}
               placeHelp={t(locale, 'searchGeo')}
+              fitPlaceList={fitPlaceList}
               dateError={fieldErrors.calendar ?? (fieldErrors.date === 'range'
                 ? t(locale, 'birthDateRange')
                 : fieldErrors.date ? t(locale, 'birthDateRequired') : undefined)}
@@ -3012,6 +3088,16 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
               onPlacement={index => { if (selection) applySelect(null); setMobilePlacement(index); }} chart={chart} read={readBigThree}
               subject={saved === 'saved' ? subjectMode : resultSubject}
               fullReading={practising()} wheelInUse={wheelInUse}
+              onRequestStage={() => setStageRequested(true)}
+              onRequestReading={() => setReadingRequested(true)}
+              onWheelReady={() => {
+                if (waitingChart !== chart) return;
+                // Paint the wheel before mounting the material below the
+                // fold. Keep that work out of the scroll frame itself.
+                requestAnimationFrame(() => setTimeout(() => {
+                  setWaitingChart((pending) => pending === chart ? null : pending);
+                }, 0));
+              }}
               birthDate={computedInput?.date} saveError={saveError} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
               shareLabel={preparingChartImage ? shareLabel : shareActionStatusLabel} shareDisabled={shareActionDisabled}
               onShare={shareChartFromAction} onAddTime={addBirthTime}
@@ -3020,11 +3106,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                 : track('first_reading_completed', {}))} />
           )}
 
-          {mode === 'full' && locale === 'en' && mirror && <mirror.default chart={chart} subject={resultSubject} />}
+          {waitingChart === chart && !wheelInUse && readerOffered && phoneWidth && !savePromptOpen
+            ? <div style={{ height: '100svh', order: 2 }} aria-hidden="true" />
+            : <>
+          {(!phoneWidth || !readerOffered) && mode === 'full' && locale === 'en' && mirror && <mirror.default chart={chart} subject={resultSubject} />}
 
           {/* Big three / hero cards */}
           <div class={`calc__three calc__three--${heroCards.length}`}>
-            {heroCards.map(({ kind, title, lon }) => {
+            {mountReading && heroCards.map(({ kind, title, lon }) => {
               const cue = mode === 'full' && locale === 'en' && mirror && lon !== null
                 ? <span class="three-card__mirror">{mirror.mirrorCue(kind, resultSubject)}</span>
                 : null;
@@ -3140,7 +3229,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
               <div class={`calc__wheel shell${tourOpen ? ' calc__wheel--tour' : ''}`}>
                 <div class="core calc__wheel-core">
                   <div class="xplr">
-                    <div class="xplr__stage">
+                    {stageVisible && <div class="xplr__stage">
                       {/* role=group implies no interaction model, so the
                           arrow-key affordance must be spoken: a hidden hint
                           reaches AT via aria-describedby. */}
@@ -3286,7 +3375,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                           onRing={onLensRing}
                         />
                       )}
-                    </div>
+                    </div>}
                     <div class="xplr__aside">
                       {tourOpen && tourMod && chartActionDockModule && Inspector ? (
                         <tourMod.ChartTour
@@ -3477,7 +3566,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
               )}
 
               {/* A visual story leads; exact data remains available below. */}
-              {showsEnglishInterpretation && reading && ReadingPath && (
+              {mountReading && showsEnglishInterpretation && reading && ReadingPath && (
                 <ReadingPath
                   Practice={Practice}
                   practiceSource={primaryProfileChartIdRef.current && computedInput ? {
@@ -3512,11 +3601,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                 </div>
               )}
 
-              {mode === 'full' && showsEnglishInterpretation && ApproachRead && (
+              {mountReading && mode === 'full' && showsEnglishInterpretation && ApproachRead && (
                 <ApproachRead prepareImage={prepareReadingImages} chart={chart} locale={locale} moonAmbiguous={moonAmbiguous} birthDate={computedInput?.date} />
               )}
 
-              {mode === 'full' && showsEnglishInterpretation && CommunicationRead && (
+              {mountReading && mode === 'full' && showsEnglishInterpretation && CommunicationRead && (
                 <CommunicationRead prepareImage={prepareReadingImages} chart={chart} locale={locale} birthDate={computedInput?.date} />
               )}
             </>
@@ -3818,7 +3907,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
               </div>
             </details>
           )}
-
+            </>}
         </div>
       )}
 

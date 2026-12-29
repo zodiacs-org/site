@@ -108,7 +108,7 @@ async function capture(value: ReturnType<typeof input>, mode = 'full', fallback 
     calls.moonSamples++; return actualEngine.bodyLongitude(...args);
   } };
   const result = await execute({ input: value, mode, locale: 'en', engine, receiptModule, noticesModule: actualNotices, resolveLocalToUtc, assessLocalDateReference: assess,
-    localDateMoonSigns, signForLongitude, moonIsUncertain, runIsCurrent: () => true,
+    localDateMoonSigns, signForLongitude, moonIsUncertain, plainFirst: false, runIsCurrent: () => true,
     localDateReferenceFailure: new Error('local-date reference refused'),
   });
   return { ...result, calls } as { result: Chart; portable: ReturnType<typeof actualReceipt.computeCalculatorReceipt>;
@@ -460,14 +460,14 @@ describe('an untimed Moon sign verified across the birth date', () => {
 
   it('names the verified Moon sign without noon’s degree in the hero and the full tour, which give the degree with the time', async () => {
     const heroCards = componentMemo<Array<{ kind: string; title: string; lon: number | null }>>('heroCards');
-    const heroMarkup = componentJsx('heroCards.map(');
+    const heroMarkup = componentJsx('mountReading && heroCards.map(');
     /** The page's big three cards, each as rendered. */
     function hero(source: Chart, mode: 'full' | 'moon') {
       const sun = source.bodies.find((row) => row.body === 'Sun');
       const moon = source.bodies.find((row) => row.body === 'Moon');
       const cards = heroCards({ chart: source, mode, sun, moon, asc: source.angles?.asc ?? null, locale: 'en', t, settledSignIndex });
       const markup = render(h(Fragment, null, heroMarkup({
-        h, Fragment, chart: source, heroCards: cards, locale: 'en', t, moonIsUncertain, moonDegreeUnsettled, moonLabel,
+        h, Fragment, chart: source, mountReading: true, heroCards: cards, locale: 'en', t, moonIsUncertain, moonDegreeUnsettled, moonLabel,
         moonCandidates, localizePath, signName, signBySlug, signForLongitude, signIcon, formatLongitude,
         showsEnglishInterpretation: true, readBigThree: null,
         // The Sun card's lockup ring (RingTurn) is fetched after a calculation starts; not yet here.

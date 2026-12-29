@@ -125,7 +125,7 @@ export const CHART_WORDS_CSS = `
 .cw.is-keys.is-wide .cw-rounds:focus-visible { outline:none; }
 .cw.is-keys.is-wide .cw-rounds:focus-visible .cw-round:not([inert]) .cw-pane { border-radius:20px; outline:2px solid var(--ink-0); outline-offset:4px; }
 .cw-rounds::-webkit-scrollbar { display:none; }
-.cw-round { flex:none; width:100%; height:100%; padding:calc(var(--ct) * 1px) 20px calc(var(--cb) * 1px); scroll-snap-align:center; scroll-snap-stop:always; }
+.cw-round { content-visibility:auto; flex:none; width:100%; height:100%; padding:calc(var(--ct) * 1px) 20px calc(var(--cb) * 1px); scroll-snap-align:center; scroll-snap-stop:always; }
 .cw-pane { position:relative; height:100%; }
 .cw-ask { position:absolute; inset:0; display:grid; grid-template-rows:auto minmax(0,1fr); gap:9px; }
 .cw-ask > p { font-size:15px; line-height:22px; text-align:center; }
@@ -151,7 +151,7 @@ export const CHART_WORDS_CSS = `
 .cw-answer::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px var(--hair-2); pointer-events:none; }
 .is-front .cw-answer, .is-turning .cw-answer, .is-turning .cw-ask { visibility:visible; }
 .is-front:not(.is-turning) .cw-ask { visibility:hidden; }
-.cw-picture { position:relative; flex:1; min-height:0; }
+.cw-picture { position:relative; flex:1; min-height:0; background:no-repeat center / 82px 82px; }
 .cw-picture img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 42%; -webkit-user-drag:none; }
 .cw .cw-term { position:absolute; z-index:1; left:18px; right:56px; top:14px; font:500 14px/1.3 var(--font-sans); color:var(--ink-0); }
 .cw-term b, .cw-say b { font-weight:inherit; color:var(--c); }
@@ -243,7 +243,8 @@ export const CHART_WORDS_CSS = `
 /* On a page: the whole chart in plain words, without its bars and cards. A tap on it opens the reader. */
 .cw.is-in-page { max-width:none; min-height:0; }
 .is-in-page > :not(.cw-dial,.sr-only) { display:none; }
-.is-in-page .cw-symbol { cursor:pointer; }
+.is-in-page .cw-symbol { cursor:pointer; transition:none; }
+.is-in-page :is(.cw-dial, .cw-symbol, .cw-disc img, .cw-number i, .cw-symbol i) { will-change:auto; }
 @container (width < 350px) {
   .cw .cw-seg button { padding:0 8px; }
 }
