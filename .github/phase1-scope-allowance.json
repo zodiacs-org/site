@@ -1,11 +1,13 @@
 {
   "version": 1,
-  "id": "locale-release-batch-8-2026-12-29",
-  "baseCommit": "de78ed1d41e0bf0fa736e5f54be7acff24fb8e7f",
+  "id": "mobile-clock-choice-2026-12-29",
+  "baseCommit": "b69bbafb7b35d9f0e67b836e23097a4c4aad7d44",
   "protectedPaths": [
-    "src/pages/es/moon-phase/index.astro",
-    "src/pages/fr/moon-phase/index.astro",
-    "src/pages/it/moon-phase/index.astro",
-    "src/pages/pt/moon-phase/index.astro"
+    "src/lib/i18n/ui/en.ts",
+    "src/lib/i18n/ui/es.ts",
+    "src/lib/i18n/ui/fr.ts",
+    "src/lib/i18n/ui/it.ts",
+    "src/lib/i18n/ui/pt.ts",
+    "src/lib/i18n/ui/ru.ts"
   ]
 }
