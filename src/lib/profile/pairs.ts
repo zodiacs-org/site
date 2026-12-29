@@ -111,6 +111,12 @@ function persist(pairs: SavedPair[]): boolean {
   }
 }
 
+/** Earlier is also the only possible pass in comparisons saved before
+ * the time choice was added. Keep their original identity. */
+export function pairBirthKey(date: string, time: string | null, lat: number, lon: number, fold?: ShareChartInput['fold']) {
+  return `${date}|${time ?? ''}|${lat}|${lon}${fold === 'later' ? '|later' : ''}`;
+}
+
 /** Identity of one side, for order-insensitive dedupe. A chart side with
  *  a birth key collides with an input side carrying the same birth data —
  *  one person, one identity, however they were entered. */
@@ -121,8 +127,8 @@ function sideKey(side: SavedPairSide): string {
   if (side.kind === 'positions') {
     return `positions:${encodePositionsLink(side.chart) ?? ''}`;
   }
-  const { date, time, lat, lon } = side.input;
-  return `input:${date}|${time ?? ''}|${lat}|${lon}`;
+  const { date, time, lat, lon, fold } = side.input;
+  return `input:${pairBirthKey(date, time, lat, lon, fold)}`;
 }
 
 function samePair(a: SavedPair, b: SavedPair): boolean {

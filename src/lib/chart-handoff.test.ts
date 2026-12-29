@@ -174,6 +174,24 @@ describe('the session handoff', () => {
     expect(takeChartHandoff(alone.split('#')[1])).toEqual({ kind: 'pair', a: PERSON, b: null });
   });
 
+  it('retains each chosen hour through another chart and both comparison slots without putting it in the URL', () => {
+    const mine = { ...MINE, date: '1990-10-28', time: '01:30', fold: 'later' as const };
+    const other = { ...mine, name: 'Other', fold: 'earlier' as const };
+    const visit = someoneElseHandoffPath(mine)!;
+    expect(visit).toMatch(/^\/birth-chart\/someone-else\/#h=[0-9a-f]{32}$/);
+    const entry = takeChartHandoff(visit.split('#')[1]);
+    if (entry?.kind !== 'mine') throw new Error('Own chart missing');
+    expect(entry.input).toEqual(mine);
+    const chart = takeChartHandoff(stashChartHandoff(other, { mine: { kind: 'input', input: entry.input } })!);
+    if (chart?.kind !== 'chart' || !chart.mine) throw new Error('Missing second chart');
+    const compare = compatibilityHandoffPath(chart.input, { kind: 'input', input: chart.mine })!;
+    expect(compare).toMatch(/^\/compatibility\/#h=[0-9a-f]{32}$/);
+    const key = compare.split('#')[1];
+    expect(takeChartHandoff(key)).toEqual({ kind: 'pair', a: mine, b: other });
+    expect(takeChartHandoff(key)).toBeNull();
+    expect(handoffKeys()).toHaveLength(0);
+  });
+
   it('reads nothing from a malformed, duplicated, unknown or corrupt key', () => {
     const fragment = stashChartHandoff(PERSON)!;
     const key = new URLSearchParams(fragment).get('h')!;

@@ -201,6 +201,43 @@ async function repeatedHour(page, url, pass) {
   if (pass === 'later') await savedMoment(page);
 }
 
+async function compareRepeatedHours(page, url) {
+  // Person A entered the second pass. Person B was born one hour earlier.
+  // The city, date and clock read identically on both sides.
+  await form(page, url, '1990-10-28', '01:30');
+  await page.locator('[data-clock-pass="later"]').tap();
+  await page.locator('[data-read-another-chart]').first().tap();
+  await page.locator('#other-chart-name').fill('River');
+  await page.locator('#other-birth-date').fill('1990-10-28');
+  await page.locator('#other-birth-time').fill('01:30');
+  const field = page.locator('#other-birth-place');
+  await field.tap();
+  await field.pressSequentially('New York', { delay: 60 });
+  await page.getByRole('option').first().tap();
+  await page.locator('form[data-entry-mode="details"] input[type=checkbox]:visible').last().check();
+  await button(page, 'Open their full chart').tap();
+  await page.locator('[data-clock-pass="earlier"]').tap();
+  await page.locator('[data-compare-with-mine]').first().tap();
+  const checkSides = async () => {
+    const people = page.locator('.syn__person');
+    await people.first().waitFor();
+    assert.equal(await people.count(), 2);
+    assert.match(await people.nth(0).innerText(), /Rising\s+Virgo/i);
+    assert.match(await people.nth(1).innerText(), /Rising\s+Leo/i);
+    assert.deepEqual(await page.locator('.syn-meet [data-check-our-math] time').allTextContents(), [
+      '1990-10-28T06:30:00.000Z', '1990-10-28T05:30:00.000Z',
+    ]);
+    assert.equal(page.url(), url + '/compatibility/');
+    assert.ok(await page.evaluate(() => !Object.keys(sessionStorage).some(k => k.startsWith('zodiacs.handoff.'))));
+  };
+  await checkSides();
+  await page.locator('[data-save-pair]').tap();
+  await page.locator('[data-pair-status]').waitFor();
+  await page.reload();
+  await page.locator('.syn__pair-restore').first().tap();
+  await checkSides();
+}
+
 async function savedMoment(page) {
   await page.locator('[data-saved-today]:visible').first().tap();
   await page.waitForURL('**/today/');
@@ -246,6 +283,10 @@ try {
       await repeatedHour(page, url, pass);
       await page.close();
     }
+    const comparison = await browser.newPage(touch(390, 844));
+    await compareRepeatedHours(comparison, url);
+    await comparison.close();
+    console.log('Comparison retained both clock choices before and after reopening');
     const page = await browser.newPage(touch(320, 568));
     await form(page, url, '1990-07-15', null);
     await checkRows(page, 14);

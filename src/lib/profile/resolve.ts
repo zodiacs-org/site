@@ -6,6 +6,8 @@ export interface ResolvedSavedChart {
   bodies: { body: string; lon: number }[];
   asc: number | null;
   timeKnown: boolean;
+  /** Distinguishes a saved comparison side from the first pass of the same hour. */
+  fold?: 'later';
   /** All derived fields belong to the same calculation, including share receipts. */
   summary: SavedChart['summary'];
 }
@@ -49,7 +51,8 @@ export async function resolveSavedChart(
       import('../time/localToUtc'),
       import('../time/saved-calendar'),
     ]);
-    if (current && !birthplaceTimeCanApply(chart.birth.date)) return stored;
+    const repeated = chart.birth.timeKnown && chart.summary.flags?.includes('dst-fold');
+    if (current && !repeated && !birthplaceTimeCanApply(chart.birth.date)) return stored;
     await prepareLocalTime(chart.birth.date, place.tz);
     const resolved = resolveLocalToUtc(
       chart.birth.date,
@@ -64,6 +67,7 @@ export async function resolveSavedChart(
     const effectiveFlags = preserveSavedCalendarUnknown(resolved.flags, chart.summary, chart.birth.date);
     const calendarChanged = effectiveFlags.includes('calendar-unknown') !== chart.summary.flags.includes('calendar-unknown');
     if (current && resolved.utc.toISOString() === chart.summary.utcISO) {
+      if (resolved.fold) stored.fold = resolved.fold;
       if (!calendarChanged) return stored;
       const flags = effectiveFlags.includes('calendar-unknown')
         ? [...chart.summary.flags, 'calendar-unknown' as const]
@@ -82,6 +86,7 @@ export async function resolveSavedChart(
       bodies: result.bodies.map(({ body, lon }) => ({ body, lon })),
       asc: result.angles?.asc ?? null,
       timeKnown: chart.birth.timeKnown,
+      ...(resolved.fold ? { fold: resolved.fold } : {}),
       summary: {
         engineVersion: result.engineVersion,
         utcISO: result.input.utc.toISOString(),

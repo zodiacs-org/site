@@ -1417,6 +1417,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       clearFragment();
       const baseRun: RunInput = {
         date: decoded.date, time: decoded.time ?? '', timeKnown: decoded.timeKnown,
+        fold: decoded.fold,
         city: linkCity, houseSystem: decoded.houseSystem,
         name: decoded.name,
         subjectMode: nextSubjectMode,
@@ -2064,6 +2065,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         date: input.date,
         time: input.timeKnown ? input.time : null,
         timeKnown: input.timeKnown,
+        ...(input.timeKnown && resolved.flags.includes('dst-fold') ? { fold: resolved.fold ?? 'earlier' } : {}),
         lat: input.city.lat,
         lon: input.city.lon,
         tz: input.city.tz,
