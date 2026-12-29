@@ -140,6 +140,8 @@ function painting(slug: string): string {
     + `<img src="/assets/sign-art/${slug}-${dense ? 1200 : 720}.webp?v=vespro" alt="" width="720" height="480" draggable="false" decoding="async"></picture>`;
 }
 
+const symbolName = (id: string) => id === 'Rising' ? 'Rising / ASC' : id;
+
 // The same cards, in the same order, without having to hit a tiny glyph.
 // A native picker keeps the rest of the chart in place on narrow phones.
 export function symbolPicker(symbols: readonly ReadSymbol[], open: (n: number, from: HTMLElement) => void) {
@@ -147,7 +149,7 @@ export function symbolPicker(symbols: readonly ReadSymbol[], open: (n: number, f
   picker.className = 'cw-picker';
   picker.setAttribute('aria-label', 'Choose a symbol by name');
   picker.add(new Option('Choose a symbol by name', ''));
-  for (const { id, n } of symbols) picker.add(new Option(id === 'Rising' ? 'Rising (ASC)' : id, String(n)));
+  for (const { id, n } of symbols) picker.add(new Option(symbolName(id), String(n)));
   picker.onchange = () => {
     const value = picker.value;
     picker.selectedIndex = 0;
@@ -643,7 +645,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     const states = answers === marks
       ? ['Not answered yet', 'Right', 'Wrong']
       : [read.has(card.n) ? 'Read' : 'Not read yet', `Sounds like ${them ? 'them' : 'you'}`, `Does not sound like ${them ? 'them' : 'you'}`];
-    const name = card.symbol.id === 'Rising' ? 'Rising (ASC)' : card.symbol.id;
+    const name = symbolName(card.symbol.id);
     card.button.setAttribute('aria-label', `${name}. ${card.symbol.label}. ${states[answer === undefined ? 0 : answer ? 1 : 2]}`);
   }
   function light() {

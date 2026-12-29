@@ -71,6 +71,10 @@ async function chart(page, url) {
   const picker = page.locator('[data-symbol-picker] select');
   assert.ok((await picker.boundingBox()).height >= 44);
   assert.equal(await picker.locator('option').count(), await page.locator(wheel).count() + 1);
+  const rising = page.locator(wheel + '.is-rising');
+  const risingLabel = await picker.locator('option').filter({ hasText: 'Rising' }).innerText();
+  assert.ok(risingLabel.split(' ').includes(await rising.innerText()));
+  assert.ok((await rising.getAttribute('aria-label')).startsWith(risingLabel));
   await button(page, 'Full wheel').tap();
   await button(page, 'Plain words').tap();
   await page.locator(wheel).first().waitFor();
@@ -81,6 +85,7 @@ async function chart(page, url) {
   for (let step = 1; step <= 10; step++) {
     const next = page.locator('[data-tour-next]');
     await next.waitFor();
+    assert.equal(await page.locator('[data-tour-card] .insp__body').evaluate(el => el.tabIndex), 0);
     // Check the untouched position. Locator.tap() on its own can scroll an unreachable control into view.
     const point = await next.evaluate(n => {
       const r = n.getBoundingClientRect();

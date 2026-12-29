@@ -118,7 +118,7 @@ export default function TourCard({
         </div>
       </div>
       {/* Remount only the scroller. Sun, Moon and Rising share a chapter title. */}
-      <div class="insp__body" key={stop}>
+      <div class="insp__body" key={stop} tabIndex={0} role="region" aria-label={title}>
         <div class="tour__stage">
           {paragraphs.map((p, i) => <p class="insp__read" key={i}>{p}</p>)}
           {feature}
