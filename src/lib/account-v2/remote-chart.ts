@@ -88,17 +88,17 @@ export async function savedChartFromRemote(input: unknown): Promise<{
       import('../engine/full'),
       import('../time/localToUtc'),
     ]);
-    await prepareLocalTime(parsed.birth.date, parsed.birth.place.tz);
+    const place = parsed.birth.place;
+    await prepareLocalTime(parsed.birth.date, place.tz);
     let resolved = resolveLocalToUtc(
       parsed.birth.date,
       parsed.birth.timeKnown && parsed.birth.time ? parsed.birth.time : '12:00',
-      parsed.birth.place.tz,
+      place.tz,
       {
-        longitude: parsed.birth.place.lon,
+        longitude: place.lon,
         reconstructedCalendar: true,
       },
     );
-    const place = parsed.birth.place;
     const at = (resolution: typeof resolved) => computeChart({
       utc: resolution.utc,
       latitude: place.lat,
