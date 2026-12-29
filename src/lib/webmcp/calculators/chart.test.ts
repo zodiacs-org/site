@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import type { RepeatedChoice } from '../../../islands/RepeatedTime';
 import * as receiptModule from '../../engine/calculator-receipt';
 import * as engine from '../../engine/full';
 import type { Chart, HouseSystem } from '../../engine/types';
@@ -59,8 +60,16 @@ async function chartPage(mode: 'full' | 'moon' | 'rising', birth: Birth, houseSy
   const state: { chart: Chart | null; error: string; moonAmbiguous: boolean | null; onMeanTime: boolean | null } = {
     chart: null, error: '', moonAmbiguous: null, onMeanTime: null,
   };
-  await runChart({
-    mode, locale: 'en', showsEnglishInterpretation: false,
+  const choices: RepeatedChoice['props'][] = [];
+  const runtime = {
+    mode, locale: 'en', showsEnglishInterpretation: false, plainFirst: false,
+    __import: async (specifier: string) => {
+      if (specifier === './RepeatedTime') return import('../../../islands/RepeatedTime');
+      throw new Error(`${specifier} is not loaded in this test`);
+    },
+    setRepeated: (choice: RepeatedChoice | null) => {
+      if (choice) choices.push(choice.props);
+    },
     inputRevisionRef: ref(0), runChartIdRef: ref(0), profileAccessGeneration: ref(0), primaryProfileOriginRef: ref(false),
     focusAfterComputeRef: ref(false), resultOwnerRef: ref(null), receiptExportRef: ref(null), chartContextIdRef: ref(0),
     shareRuntimeRef: ref({}), resultRef: ref(null), chartActionDockModule: null,
@@ -77,10 +86,24 @@ async function chartPage(mode: 'full' | 'moon' | 'rising', birth: Birth, houseSy
     setOnMeanTime: (value: boolean) => { state.onMeanTime = value; },
     window: { dispatchEvent: () => true }, CustomEvent: class { constructor(readonly type: string) {} },
     requestAnimationFrame: () => 0, matchMedia: () => ({ matches: true }), console: { error() {} },
-  }, {
+  };
+  const input = {
     date: birth.date, time: birth.time ?? '', timeKnown: birth.time !== null, city: city(birth), houseSystem,
-  }, false, 'fresh');
-  return state;
+  };
+  await runChart(runtime, input, false, 'fresh');
+  // A tool without a fold parameter uses the first instant. The interactive
+  // page must offer both instants before we choose that one for comparison.
+  if (choices.length) {
+    expect(state.chart).toBeNull();
+    expect(state.error).toBe('');
+    const { selected, times } = choices[0];
+    expect(selected).toBeUndefined();
+    expect(times.earlier.utc.getTime()).toBeLessThan(times.later.utc.getTime());
+    await runChart(runtime, { ...input, fold: 'earlier' }, false, 'fresh');
+    expect(choices[1].selected).toBe('earlier');
+    expect(state.chart?.input.utc.toISOString()).toBe(times.earlier.utc.toISOString());
+  }
+  return { ...state, offeredBoth: choices.length > 0 };
 }
 
 async function tool(birth: Birth, houseSystem: HouseSystem, receipt: boolean) {
@@ -123,6 +146,7 @@ describe('the chart tools calculate what the chart pages calculate', () => {
     }
     expect(computed.error).toBeNull();
     expect(shown.chart).not.toBeNull();
+    expect(shown.offeredBoth).toBe(computed.reading!.chart.flags.includes('dst-fold'));
     expect(computed.reading!.chart).toEqual(shown.chart);
     expect(computed.reading!.localMeanTime).toBe(shown.onMeanTime);
     expect(moonCandidates(computed.reading!.chart).length !== 1).toBe(shown.moonAmbiguous);
