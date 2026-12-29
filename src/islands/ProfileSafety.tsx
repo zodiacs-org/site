@@ -141,12 +141,12 @@ export default function ProfileSafety({ syncConfigured = false, accountBound = f
     </div>
     <details class="pf-safety__details"><summary>What is saved where?</summary>
       <p>Clearing site data removes local saves. Use a backup to move device-only charts to another device.</p>
-      {accountBound ? (
+      {syncConfigured && (accountBound ? (
         <p>Signing in alone does not upload your charts. You can choose one chart of your own for encrypted sync. Other charts and saved comparisons stay on this device. Living Chart moments have separate sync and export options.</p>
       ) : (
         <p>Chart sync is paused: nothing new is sent to your account, and you can still remove charts you synced before. Your charts, name, photo, and received cards stay in this browser and are included in chart backups. Saved comparisons stay here. Timeline observations have their own export above.</p>
-      )}
-      {!syncConfigured && !accountBound && <p>Account sync is unavailable in this build. Use a backup to transfer charts to another device.</p>}
+      ))}
+      {!syncConfigured && <p>Account sync is unavailable here. Use a backup to transfer charts to another device.</p>}
       {note && <p>{note}</p>}
     </details>
     {pending && <div class="pf-safety__restore" ref={panel} tabIndex={-1} role="group" aria-label="Review backup before restoring">

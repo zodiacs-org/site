@@ -1663,8 +1663,10 @@ export default function AccountSyncV2Panel({ enabled = false, momentSync = false
       <div class="core pf-sync__core">
         <div class="pf-account-v2__intro">
           <span class="mono--label pf-sync__label">Optional Zodiacs account</span>
-          <strong role="heading" aria-level={2}>{session ? 'Sync options' : 'Sign in to choose what to sync'}</strong>
-          {momentSync && (
+          <strong role="heading" aria-level={2}>
+            {session ? 'Sync options' : view === 'error' ? 'Sign-in unavailable' : 'Sign in to choose what to sync'}
+          </strong>
+          {momentSync && view !== 'error' && (
             <p>To sync moments, turn on Living Chart sync after signing in. Moments already on this device stay here until you choose to bring them in.</p>
           )}
           <p>
@@ -1725,6 +1727,7 @@ export default function AccountSyncV2Panel({ enabled = false, momentSync = false
           </>
         )}
 
+        {view === 'error' && !session && <a class="pf-quiet" href="/today/">Return to Today</a>}
         {view === 'error' && session && (
           <section class="pf-account-v2__section" aria-labelledby="unavailable-account-controls-heading">
             <h2 id="unavailable-account-controls-heading">Account privacy controls remain available</h2>
