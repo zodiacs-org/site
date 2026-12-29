@@ -37,12 +37,13 @@ export function offerResume(panel: HTMLElement, resume: (id: string) => void) {
     field?.scrollIntoView({ block: 'center', behavior: 'instant' });
   }
   const events = ['zodiacs:profile-access', 'zodiacs:profile', 'storage', 'pageshow'];
-  // In browsers without a usable return entry, Back can put the reader
-  // several screens below the form on a page that no longer has a result.
+  // Back without a usable return entry, or reloading a long result, can
+  // leave the recovery actions several screens above the reader. Leave
+  // ordinary article reloads and anyone already using the form alone.
   function showOptions() {
-    if (document.documentElement.dataset.chartReload !== 'back_forward') return;
+    if (document.documentElement.dataset.chartReload !== 'back_forward' && !panel.closest('[data-result-reload]')) return;
     requestAnimationFrame(() => {
-      if (panel.offsetHeight && panel.getBoundingClientRect().bottom <= 0 && document.activeElement === document.body) {
+      if (panel.offsetHeight && panel.getBoundingClientRect().top < 56 && document.activeElement === document.body) {
         panel.scrollIntoView({ behavior: 'instant', block: 'center' });
       }
     });

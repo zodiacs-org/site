@@ -224,6 +224,36 @@ async function repeatedHour(page, url, pass) {
   if (pass === 'later') await savedMoment(page);
 }
 
+async function deepReload(page, url, saved) {
+  await form(page, url, '1990-07-15', '14:30');
+  await page.locator(wheel).first().waitFor();
+  if (saved) {
+    await button(page, 'Save on this device').tap();
+    await page.locator('[data-saved-today]').first().waitFor({ state: 'attached' });
+  }
+  // The same position is retained when Back hits the page cache. A click
+  // would scroll the button into view for us, so check before any action.
+  await page.locator('[data-chart-card-link]').evaluate(el => el.scrollIntoView({ block: 'center', behavior: 'instant' }));
+  await page.waitForFunction(() => window.scrollY > 3 * innerHeight);
+  assert.deepEqual(await page.evaluate(() => history.state), { chartResultLayout: true });
+  await page.reload();
+  await page.waitForFunction(saved => {
+    const el = document.querySelector(saved ? '[data-resume-chart]' : '[data-start-chart]');
+    const r = el?.getBoundingClientRect();
+    return r && r.height >= 44 && r.top > 50 && r.bottom < innerHeight - 56 && el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+  }, saved);
+  assert.equal(await page.locator('[data-resume-chart]').isVisible(), saved);
+  assert.equal(await page.evaluate(() => !!localStorage.getItem('zodiacs.profile.v1')), saved);
+  assert.equal(await page.evaluate(() => history.state), null);
+  // Refreshing the article without a chart must still keep its own position.
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: 'instant' }));
+  await page.waitForFunction(() => window.scrollY > 3 * innerHeight);
+  await page.reload();
+  await page.locator('astro-island[component-url*="ChartCalculator"]:not([ssr])').first().waitFor({ state: 'attached' });
+  await page.waitForFunction(() => window.scrollY > 3 * innerHeight);
+  assert.equal(await page.locator('[data-result-reload]').count(), 0);
+}
+
 async function compareRepeatedHours(page, url) {
   // Person A entered the second pass. Person B was born one hour earlier.
   // The city, date and clock read identically on both sides.
@@ -306,6 +336,12 @@ try {
       await repeatedHour(page, url, pass);
       await page.close();
     }
+    for (const saved of [false, true]) {
+      const page = await browser.newPage(touch(390, 844));
+      await deepReload(page, url, saved);
+      await page.close();
+    }
+    console.log('Deep reloads show recovery actions only when a chart was open');
     const comparison = await browser.newPage(touch(390, 844));
     await compareRepeatedHours(comparison, url);
     await comparison.close();

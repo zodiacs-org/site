@@ -1728,6 +1728,20 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   useLayoutEffect(() => {
     const grid = formRef.current?.closest('.bc-grid');
     grid?.toggleAttribute('data-chart-result', hasResult);
+    // A reload can restore a scroll position from much further down a long
+    // reading. Remember only the layout, never a chart, its ID or any input.
+    if (grid && location.pathname === '/birth-chart/') {
+      try {
+        const state = history.state;
+        if (hasResult && state === null) {
+          history.replaceState({ chartResultLayout: true }, '');
+        } else if (!hasResult && state?.chartResultLayout === true) {
+          if (document.documentElement.dataset.chartReload === 'reload') grid.setAttribute('data-result-reload', '');
+          const { chartResultLayout: _, ...rest } = state;
+          history.replaceState(Object.keys(rest).length ? rest : null, '');
+        }
+      } catch { /* With history blocked the recovery links still work. */ }
+    }
     // A discarded result returns through the loading screen. Put the wheel
     // in place before the first paint without that screen.
     if (hasResult && resumed && document.documentElement.dataset.chartReload === 'back_forward') {
