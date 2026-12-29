@@ -88,6 +88,8 @@ async function calculate(page, { unknown = false } = {}) {
     && root.querySelectorAll('.cw-symbol').length > 8 && Math.abs(root.getBoundingClientRect().width - root.getBoundingClientRect().height) < 1)
     && await page.locator('.xplr__wheelbox').isHidden() && await page.locator('[data-chart-view=plain]').getAttribute('aria-pressed') === 'true');
   await aboveDock('chart in plain words', '[data-chart-plain]');
+  await aboveDock('three named placements', '.chart-glance__choices');
+  await aboveDock('named symbol selector', '[data-symbol-picker] select');
   await aboveDock('chart reader', '.chart-glance__acts');
   await fits(page, 'Chart in plain words');
   await shot(page, `plain-${unknown ? 'unknown-time' : 'known-time'}-${page.viewportSize().width}`);
@@ -123,7 +125,13 @@ async function calculate(page, { unknown = false } = {}) {
     await page.locator('[data-chart-view=plain]').click();
     await plain.waitFor();
   }
-  await choices.first().evaluate(button => button.click()); // Lets go of the last selection.
+  // A placement opens its card in plain words. Use the wheel controls to
+  // release the last selection, the same way a reader does.
+  await page.locator('[data-chart-view=wheel]').click();
+  await choices.first().click();
+  check('Sun releases the last wheel selection', await choices.first().getAttribute('aria-pressed') === 'true');
+  await page.locator('[data-chart-view=plain]').click();
+  await plain.waitFor();
   await page.getByRole('button', { name: 'Less detail', exact: true }).click();
   await page.evaluate(() => scrollTo({ top: 0, behavior: 'instant' }));
 }

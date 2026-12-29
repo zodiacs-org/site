@@ -70,11 +70,26 @@ async function chart(page, url) {
   assert.deepEqual(await page.locator('.chart-glance__choices strong').allTextContents(), ['Cancer', 'Aries', 'Scorpio']);
   const picker = page.locator('[data-symbol-picker] select');
   assert.ok((await picker.boundingBox()).height >= 44);
+  const positions = await page.evaluate(() => {
+    const dock = document.querySelector('.mobile-dock').getBoundingClientRect().top;
+    return ['.chart-glance__choices', '[data-symbol-picker] select', '.chart-glance__head button', '.chart-glance__acts']
+      .map(key => {
+        const r = document.querySelector(key).getBoundingClientRect();
+        return { key, fits: r.top >= 0 && r.bottom <= dock && r.height >= 44 };
+      });
+  });
+  for (const { key, fits } of positions) assert.ok(fits, key + ' must fit above the dock');
   assert.equal(await picker.locator('option').count(), await page.locator(wheel).count() + 1);
   const rising = page.locator(wheel + '.is-rising');
   const risingLabel = await picker.locator('option').filter({ hasText: 'Rising' }).innerText();
   assert.ok(risingLabel.split(' ').includes(await rising.innerText()));
   assert.ok((await rising.getAttribute('aria-label')).startsWith(risingLabel));
+  await page.locator('.chart-glance__choices button').nth(1).tap();
+  const moon = page.locator('dialog[open] .cw-round:not([inert])');
+  await moon.waitFor();
+  assert.match(await moon.getAttribute('aria-label'), /Card 2 of 11/);
+  await page.locator('dialog[open] [data-chart-words-whole]').tap();
+  await page.locator('dialog[open] [data-chart-words-close]').tap();
   await button(page, 'Full wheel').tap();
   await button(page, 'Plain words').tap();
   await page.locator(wheel).first().waitFor();

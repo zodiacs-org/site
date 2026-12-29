@@ -250,6 +250,12 @@ export default function ChartReveal(props: ChartRevealProps) {
     });
     return () => { live = false; };
   }, [chart, subject, plain]);
+  const heading = (
+    <div class="chart-glance__head">
+      <h3>{subject === 'other' ? 'Their birth chart' : 'Your birth chart'}</h3>
+      <button type="button" onClick={onShare} disabled={shareDisabled} aria-label={shareLabel}><ShareIcon /></button>
+    </div>
+  );
   const failed = state === 'failed'
     && <span role="alert" class="calc__error">The cards could not be loaded. Check your connection and try again.</span>;
 
@@ -264,7 +270,10 @@ export default function ChartReveal(props: ChartRevealProps) {
         <div class="chart-plain">
           <div class="chart-plain__wheel" ref={place} role="group" data-chart-plain
             aria-label={`${subject === 'other' ? 'The chart' : 'Your chart'} in plain words. Each symbol opens its card.`} />
-          <div class="chart-plain__picker" data-symbol-picker />
+          <div class="chart-plain__bar">
+            <div class="chart-plain__picker" data-symbol-picker />
+            {!onWheel && heading}
+          </div>
         </div>
       </>}
       <div class="chart-invite">
@@ -282,10 +291,7 @@ export default function ChartReveal(props: ChartRevealProps) {
         {!plain && <Preview />}
       </div>
       <div class="chart-glance">
-        <div class="chart-glance__head">
-          <h3>{subject === 'other' ? 'Their birth chart' : 'Your birth chart'}</h3>
-          <button type="button" onClick={onShare} disabled={shareDisabled} aria-label={shareLabel}><ShareIcon /></button>
-        </div>
+        {(!plain || onWheel) && heading}
         {/* The dock hides its own save button when this row has one. */}
         <div class={`chart-glance__acts${subject === 'other' ? '' : ' chart-glance__save'}`}>
           <button type="button" class="chart-glance__read" aria-haspopup="dialog" aria-busy={state === 'loading'}
