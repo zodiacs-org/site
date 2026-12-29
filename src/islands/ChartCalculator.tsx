@@ -101,6 +101,8 @@ interface Props {
 }
 
 interface RunInput {
+  fold?: 'earlier' | 'later';
+  savedUtc?: string;
   date: string;
   time: string;
   timeKnown: boolean;
@@ -379,6 +381,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   } | null>(null);
   const [houseSystem, setHouseSystem] = useState<HouseSystem>(initialField('#house-system')?.value === 'placidus'
     ? 'placidus' : 'whole');
+  const [repeated, setRepeated] = useState<import('./RepeatedTime').RepeatedChoice | null>(null);
   const [chart, setChart] = useState<Chart | null>(null);
   // Only a confirmed addition to the current result has a comparison.
   const [timeUpdate, setTimeUpdate] = useState<{ moonWasUncertain: boolean } | null>(null);
@@ -530,6 +533,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     clearPostChartContext();
     shareRuntimeRef.current.primary = undefined;
     setChart(null);
+    setRepeated(null);
     setResumed(false);
     setTimeUpdate(null);
     setEditingDetails(false);
@@ -1841,7 +1845,39 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         longitude: input.city.lon,
         writtenJulianDate: input.writtenJulianDate,
         reconstructedCalendar,
+        fold: input.fold,
+        savedUtc: input.savedUtc,
       });
+      if (input.timeKnown && resolved.flags.includes('dst-fold')) {
+        const { default: View } = await import('./RepeatedTime');
+        if (!runIsCurrent()) return;
+        const selected = input.fold ?? (input.savedUtc === resolved.utc.toISOString()
+          ? resolved.fold ?? 'earlier' : undefined);
+        const other = resolveLocalToUtc(input.date, effectiveTime, input.city.tz, {
+          longitude: input.city.lon,
+          writtenJulianDate: input.writtenJulianDate,
+          reconstructedCalendar,
+          fold: resolved.fold === 'later' ? 'earlier' : 'later',
+        });
+        const times = resolved.fold === 'later'
+          ? { earlier: other, later: resolved } : { earlier: resolved, later: other };
+        setRepeated({ View, props: {
+          locale, selected, times, engine, time: input.time, latitude: input.city.lat, longitude: input.city.lon,
+          onChoose: (fold) => {
+            if (runIsCurrent()) void runChart({ ...input, fold }, true, source, comparison, resuming);
+          },
+          onUnknown: mode === 'rising' ? undefined : () => {
+            if (!runIsCurrent()) return;
+            setTimeKnown(false);
+            void runChart({ ...input, timeKnown: false, time: '', fold: undefined, savedUtc: undefined }, true, source);
+          },
+        } });
+        if (!selected) {
+          endChartOpening();
+          setCard('idle');
+          return;
+        }
+      }
       let referenceAssessment: LocalDateReferenceAssessment | null = null;
       if (!input.timeKnown) {
         try {
@@ -1867,6 +1903,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         time: effectiveTime,
         timeZone: input.city.tz,
         offsetMinutes: resolved.offsetMinutes,
+        ...(resolved.fold ? { fold: resolved.fold } : {}),
         reference: input.timeKnown ? 'supplied-instant' : 'local-noon',
         ...(input.writtenJulianDate ? { calendar: 'julian' as const, writtenDate: input.writtenJulianDate } : {}),
       });
@@ -1909,7 +1946,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       try {
         if (names) setMatchedName(names.findMatchingChart({
           birth: { date: input.date, time: input.timeKnown ? input.time : null, timeKnown: input.timeKnown, place: input.city },
-          summary: { houseSystem: result.houses?.system ?? input.houseSystem },
+          summary: { houseSystem: result.houses?.system ?? input.houseSystem, ...(result.flags.includes('dst-fold') ? { utcISO: result.input.utc.toISOString(), flags: result.flags } : {}) },
         })?.name ?? null);
       } catch { /* A damaged entry among the saved charts costs the name, not the chart. */ }
       setChart(result);
@@ -2390,7 +2427,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           tz: computedInput.city.tz,
         },
       },
-      summary: { houseSystem: chart.houses?.system ?? computedInput.houseSystem },
+      summary: { houseSystem: chart.houses?.system ?? computedInput.houseSystem, ...(chart.flags.includes('dst-fold') ? { utcISO: chart.input.utc.toISOString(), flags: chart.flags } : {}) },
     };
     void import('../lib/profile/store').then(({ findMatchingChart }) => {
       if (
@@ -2435,7 +2472,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           tz: computedInput.city.tz,
         },
       },
-      summary: { houseSystem: chart.houses?.system ?? computedInput.houseSystem },
+      summary: { houseSystem: chart.houses?.system ?? computedInput.houseSystem, ...(chart.flags.includes('dst-fold') ? { utcISO: chart.input.utc.toISOString(), flags: chart.flags } : {}) },
     };
   }
 
@@ -2825,6 +2862,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             />
           </div>
 
+          {repeated && !chart ? <repeated.View {...repeated.props} /> : (
           <button class="btn btn--primary calc__submit" type="submit" disabled={busy}>
             <span>
               {busy ? t(locale, 'computing')
@@ -2836,6 +2874,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             </span>
             <ActionArrow />
           </button>
+          )}
           <p class="calc__privacy">
             {subjectMode === 'other' ? otherSubjectCopy.privacy : t(locale, 'privacyDevice')}
           </p>
@@ -2920,9 +2959,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           {chart.flags.includes('dst-gap') && (
             <p class="notice" role="status">{t(locale, 'dstGapNotice')}</p>
           )}
-          {chart.flags.includes('dst-fold') && (
-            <p class="notice" role="status">{t(locale, 'dstFoldNotice')}</p>
-          )}
+          {repeated && <repeated.View {...repeated.props} />}
           {(chart.flags.includes('lmt') || onMeanTime) && (
             <p class="notice" role="status">{t(locale, 'lmtNotice')} <a href={localizePath(locale, '/methodology/')}>{t(locale, 'howWeCompute')}</a>.</p>
           )}

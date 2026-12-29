@@ -348,7 +348,7 @@ const it = {
   dstGapNotice:
     "Quell’ora è stata saltata quando gli orologi sono stati spostati in avanti, quindi non è mai esistita davvero. L’abbiamo spostata in avanti oltre quel salto, secondo la convenzione standard.",
   dstFoldNotice:
-    "Nel tuo luogo di nascita quell’ora si è ripetuta; abbiamo usato il primo passaggio. Se sai che era il secondo, il tema cambia appena. La Luna si muove di circa mezzo grado all’ora.",
+    "Gli orologi sono stati spostati indietro nel tuo luogo di nascita. Quest’ora si è ripetuta. Il tuo ascendente e le case possono cambiare tra le due ore.",
   lmtNotice:
     "La tua nascita precede la standardizzazione dei fusi orari. Abbiamo usato il tempo medio locale dell’epoca, la stessa convenzione dei software professionali.",
   polarNotice:

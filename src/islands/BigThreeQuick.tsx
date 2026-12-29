@@ -38,6 +38,7 @@ import { localizePath, t, type CatalogLocale } from '../lib/i18n';
 interface SavedBirth {
   date: string;
   time: string;
+  savedUtc?: string;
   city: City;
 }
 
@@ -193,7 +194,7 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
           setError('This saved chart has no birthplace. The date is filled in. Add a place to see Sun, Moon and Rising.');
           return;
         }
-        const from: SavedBirth = { date: saved.date, time: saved.time, city: saved.city };
+        const from: SavedBirth = { date: saved.date, time: saved.time, city: saved.city, savedUtc: saved.savedUtc };
         savedCalendarRef.current = {
           date: from.date,
           tz: from.city.tz,
@@ -319,6 +320,7 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
       await prepareLocalTime(day, city.tz);
       const resolution = resolveLocalToUtc(day, time, city.tz, {
         longitude: city.lon,
+        savedUtc: from?.savedUtc,
         writtenJulianDate,
         reconstructedCalendar: keepSavedCalendar && preservedSavedUnknown === undefined,
       });

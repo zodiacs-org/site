@@ -305,7 +305,7 @@ const es = {
     contextHelpCue: 'Toca los términos subrayados con puntos para ver una explicación sencilla.',
     editorialHow: 'normas editoriales',
     dstGapNotice: 'Esa hora se saltó cuando se adelantaron los relojes, así que no existió exactamente. La movimos hacia adelante, la convención estándar.',
-    dstFoldNotice: 'Los relojes repitieron esa hora donde naciste; usamos la primera pasada. Si sabes que fue la segunda, tu carta casi no cambia. La Luna avanza cerca de medio grado por hora.',
+    dstFoldNotice: 'Los relojes se atrasaron en tu lugar de nacimiento. Esta hora se repitió. Tu ascendente y tus casas pueden cambiar de una vez a otra.',
     lmtNotice: 'Naciste antes de las zonas horarias estandarizadas. Usamos hora media local para esa época, la misma convención que usa el software profesional.',
     polarNotice: 'Las casas Placidus no están definidas tan cerca del polo, así que esta carta usa casas de signos completos.',
   referenceChartName: "Referencia",

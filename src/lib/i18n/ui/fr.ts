@@ -305,7 +305,7 @@ const fr = {
   contextHelpCue: 'Touche les termes soulignés en pointillés pour obtenir une explication simple.',
   editorialHow: 'normes éditoriales',
   dstGapNotice: 'Cette heure a été sautée quand les horloges ont été avancées et n’a donc jamais existé. Nous l’avons décalée après le saut, comme le veut la convention.',
-  dstFoldNotice: 'À ton lieu de naissance, les horloges ont affiché deux fois cette heure ; nous avons retenu la première occurrence. Si tu sais qu’il s’agissait de la seconde, ton thème change à peine. La Lune avance d’environ un demi-degré par heure.',
+  dstFoldNotice: 'Les horloges ont reculé à ton lieu de naissance. Cette heure a eu lieu deux fois. Ton ascendant et tes maisons peuvent changer entre les deux.',
   lmtNotice: 'Ta naissance remonte à une époque antérieure à la normalisation des fuseaux horaires. Nous avons utilisé l’heure moyenne locale de l’époque, comme le font les logiciels professionnels.',
   polarNotice: 'Les maisons de Placidus ne sont pas définies aussi près du pôle ; ce thème utilise donc les maisons en signes entiers.',
   referenceChartName: "Référence",

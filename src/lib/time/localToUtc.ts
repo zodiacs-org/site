@@ -36,6 +36,9 @@ export interface LocalTimeOptions {
    * default, or "later". It changes nothing for any other wall time.
    */
   fold?: 'earlier' | 'later';
+  /** A saved chart may already identify a pass. Honor it only on an exact
+   * match to one of the two instants returned by the zone resolver. */
+  savedUtc?: string;
   /**
    * When the birth date was entered in the Old Style (Julian) calendar and
    * already converted to the Gregorian `date` argument, pass the entered
@@ -54,6 +57,8 @@ export interface LocalTimeOptions {
 
 export interface LocalTimeResolution {
   utc: Date;
+  /** The later pass is meaningful only for a repeated wall time. */
+  fold?: 'later';
   /** Offset applied, minutes east of UTC (may be fractional for LMT). */
   offsetMinutes: number;
   /** The engine's flags; engine 2.0.0 added calendar-unknown and host-zone-data-differs. */
@@ -312,12 +317,23 @@ export function resolveLocalToUtc(
     throw new Error('The local-time resolver is not loaded: await prepareLocalTime(date, timeZone) before resolving.');
   }
   const hasJulian = writtenJulianDate !== undefined;
+  let later = fold === 'later';
   let resolved: ReturnType<EngineGeo['resolveLocalToUtc']>;
   try {
     if (hasJulian) {
       resolved = geo.resolveLocalToUtc(writtenJulianDate, time, tz, { ...place, calendar: 'julian' });
     } else {
       resolved = geo.resolveLocalToUtc(date, time, tz, place);
+    }
+    if (!fold && options.savedUtc && resolved.flags.includes('dst-fold')
+      && resolved.utc.toISOString() !== options.savedUtc) {
+      const second = hasJulian
+        ? geo.resolveLocalToUtc(writtenJulianDate, time, tz, { ...place, calendar: 'julian', fold: 'later' })
+        : geo.resolveLocalToUtc(date, time, tz, { ...place, fold: 'later' });
+      if (second.utc.toISOString() === options.savedUtc) {
+        resolved = second;
+        later = true;
+      }
     }
   } catch (error) {
     // Not loaded yet: the caller must await prepareLocalTime first.
@@ -332,6 +348,7 @@ export function resolveLocalToUtc(
   }
   const result: LocalTimeResolution = {
     utc: resolved.utc,
+    ...(later && resolved.flags.includes('dst-fold') ? { fold: 'later' as const } : {}),
     offsetMinutes: resolved.offsetMinutes,
     flags: [...resolved.flags],
     ...(resolved.jump && resolved.transition ? {

@@ -305,7 +305,7 @@ const en = {
     contextHelpCue: 'Dotted terms can be tapped for a plain-English explanation.',
     editorialHow: 'editorial standards',
     dstGapNotice: 'That clock time was skipped when the clocks jumped forward, so it never quite existed. We shifted forward across the gap, the standard convention.',
-    dstFoldNotice: 'Clocks repeated that hour where you were born; we used the earlier pass. If you know it was the later one, your chart barely changes. The Moon moves about half a degree an hour.',
+    dstFoldNotice: 'The clocks went back at your birthplace. This time occurred twice. Your Rising sign and houses can change between the two times.',
     lmtNotice: 'Born before standardized time zones. We used local mean time for that era, the same convention professional software uses.',
     polarNotice: "Placidus houses aren't defined that close to the pole, so this chart uses whole sign houses instead.",
   referenceChartName: "Reference",

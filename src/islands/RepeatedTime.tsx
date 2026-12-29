@@ -1,0 +1,78 @@
+import { useLayoutEffect, useRef, useState } from 'preact/hooks';
+import { t, type CatalogLocale as Locale } from '../lib/i18n';
+import type { EngineModule } from '../lib/hooks/useEngine';
+import type { LocalTimeResolution } from '../lib/time/localToUtc';
+import { signForLongitude, signName } from '../lib/signs';
+
+type Pass = 'earlier' | 'later';
+const copy = {
+  en: ['First', 'Second', 'I’m not sure', 'Compare both times', 'Choose a time only if you know which one it was. You can also use the chart without a birth time.'],
+  es: ['Primera', 'Segunda', 'No lo sé', 'Comparar las dos horas', 'Elige solo si sabes cuál fue. También puedes ver la carta sin hora de nacimiento.'],
+  fr: ['Première', 'Seconde', 'Je ne sais pas', 'Comparer les deux heures', 'Choisis uniquement si tu connais la bonne heure. Tu peux aussi voir le thème sans heure de naissance.'],
+  pt: ['Primeira', 'Segunda', 'Não sei', 'Comparar os dois horários', 'Escolha apenas se souber qual foi. Também pode ver o mapa sem a hora de nascimento.'],
+  it: ['Prima', 'Seconda', 'Non lo so', 'Confronta i due orari', 'Scegli solo se sai qual era. Puoi anche vedere il tema senza ora di nascita.'],
+  ru: ['Первый раз', 'Второй раз', 'Не знаю', 'Сравнить оба варианта', 'Выберите время, только если знаете, какой это был раз. Также можно построить карту без времени рождения.'],
+} as const satisfies Record<Locale, readonly string[]>;
+
+function offset(minutes: number) {
+  const seconds = Math.round(Math.abs(minutes) * 60);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return 'UTC' + (minutes < 0 ? '-' : '+') + pad(Math.floor(seconds / 3600)) + ':' +
+    pad(Math.floor(seconds / 60) % 60) + (seconds % 60 ? ':' + pad(seconds % 60) : '');
+}
+
+interface Props {
+  locale: Locale;
+  time: string;
+  selected?: Pass;
+  times: Record<Pass, LocalTimeResolution>;
+  engine: EngineModule;
+  latitude: number;
+  longitude: number;
+  onChoose: (pass: Pass) => void;
+  onUnknown?: () => void;
+}
+
+export type RepeatedChoice = { View: typeof RepeatedTime; props: Props };
+
+/** Only the selected pass can own a result, a saved chart or a receipt.
+ * The comparison stays in this form and uses the same engine as the chart. */
+export default function RepeatedTime({ locale, time, selected, times, engine, latitude, longitude, onChoose, onUnknown }: Props) {
+  const [compare, setCompare] = useState(false);
+  const root = useRef<HTMLDivElement>(null);
+  const [first, second, unsure, compareLabel, hint] = copy[locale];
+  useLayoutEffect(() => {
+    if (selected || !root.current) return;
+    root.current.focus({ preventScroll: true });
+    root.current.scrollIntoView({ block: 'center', behavior: 'instant' });
+  }, [selected]);
+
+  function describe(pass: Pass) {
+    const { utc, offsetMinutes } = times[pass];
+    const iso = utc.toISOString();
+    return <>{pass === 'earlier' ? first : second} {time} ({offset(offsetMinutes)}) · <time dateTime={iso}>{iso.slice(11, utc.getUTCSeconds() ? 19 : 16)} UTC</time></>;
+  }
+  function angles(pass: Pass) {
+    const { utc, flags } = times[pass];
+    const result = engine.computeChart({ utc, latitude, longitude, timeKnown: true, houseSystem: 'whole', flags });
+    if (!result.angles) return null;
+    return <strong>{t(locale, 'rising')} · {signName(signForLongitude(result.angles.asc), locale)} · MC · {signName(signForLongitude(result.angles.mc), locale)}</strong>;
+  }
+  return (
+    <div class="notice clock-choice" role="group" aria-label={t(locale, 'birthTime')} tabIndex={-1} ref={root} data-clock-choice>
+      <p>{t(locale, 'dstFoldNotice')}</p>
+      {selected && <strong data-clock-selected={selected}>{describe(selected)}</strong>}
+      {!compare && <button class="btn btn--ghost" type="button" onClick={() => setCompare(true)}>
+        {selected ? compareLabel : unsure}
+      </button>}
+      {compare && onUnknown && <p role="status">{hint}</p>}
+      {(!selected || compare) && (['earlier', 'later'] as const).map((pass) => (
+        <button class="btn btn--glass" type="button" key={pass} data-clock-pass={pass}
+          aria-pressed={selected === pass} onClick={() => onChoose(pass)}>
+          {compare && angles(pass)}<span>{describe(pass)}</span>
+        </button>
+      ))}
+      {compare && onUnknown && <button class="btn btn--ghost" type="button" onClick={onUnknown}>{t(locale, 'noBirthTime')}</button>}
+    </div>
+  );
+}

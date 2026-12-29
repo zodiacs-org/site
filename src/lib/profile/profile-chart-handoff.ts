@@ -9,6 +9,7 @@ export interface ProfileChartRunInput {
   date: string;
   time: string;
   timeKnown: boolean;
+  savedUtc?: string;
   city: City;
   houseSystem: HouseSystem;
   subjectMode: 'self' | 'other';
@@ -31,6 +32,7 @@ export function profileChartRunInput(
     date: chart.birth.date,
     time: chart.birth.time ?? '',
     timeKnown: chart.birth.timeKnown,
+    ...(chart.birth.timeKnown && chart.summary.flags?.includes('dst-fold') ? { savedUtc: chart.summary.utcISO } : {}),
     city: { ...place, pop: 0 },
     houseSystem: chart.summary.houseSystem,
     // Only an explicit classification can grant the one-tap self-save path.
@@ -65,6 +67,7 @@ export function visitRunInput(visit: Visit) {
     date: birth.date, time: birth.time ?? '', timeKnown: birth.timeKnown,
     city: { ...birth.place, pop: 0 }, subjectMode: 'self' as const,
     houseSystem: summary.houseSystem,
+    ...(birth.timeKnown && summary.flags?.includes('dst-fold') ? { savedUtc: summary.utcISO } : {}),
     oldStyle: visit.oldStyle, writtenJulianDate: visit.writtenJulianDate,
   };
 }

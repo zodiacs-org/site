@@ -178,6 +178,21 @@
 }
 .notice a { color: var(--text); }
 .notice + .notice { margin-top: 8px; }
+.clock-choice { display: grid; gap: 10px; min-width: 0; color: var(--text); }
+.clock-choice p { margin: 0; }
+.clock-choice .btn {
+  display: grid;
+  gap: 4px;
+  justify-content: center;
+  min-height: 46px;
+  padding: 10px 12px;
+  border-radius: var(--r-md);
+  text-align: center;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+  white-space: normal;
+}
+.clock-choice [aria-pressed='true'] { border-color: var(--accent); }
 .calc__a2hs { display: flex; align-items: center; justify-content: space-between; gap: 14px; }
 .calc__a2hs .place__clear { flex: 0 0 auto; }
 

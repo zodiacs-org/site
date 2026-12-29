@@ -57,6 +57,7 @@ export async function resolveSavedChart(
       place.tz,
       {
         longitude: place.lon,
+        savedUtc: chart.birth.timeKnown ? chart.summary.utcISO : undefined,
         reconstructedCalendar: !hasVerifiedSavedCalendarFlags(chart.summary),
       },
     );
