@@ -118,19 +118,22 @@ describe('one reading through same-tab navigation', () => {
   });
 
   const savedId = '4c63712a-6639-4395-b8b0-6866ed54757b';
-  async function linkedPage(saved = false) {
+  async function showChart(saved = false) {
     const chart = await page('/birth-chart/', 'result');
     if (!saved) chart.rememberVisit({ chart: personal });
     const hash = saved ? '#profileChartId=' + savedId : '#from-chart';
     Object.assign(document, { querySelector: (selector: string) =>
       selector === '[data-chart-card-link]' ? { hash } : selector === '[data-saved-today]' ? saved : true });
+  }
+  async function linkedPage(saved = false) {
+    await showChart(saved);
     click('/today/'); leave();
     if (saved) expect(JSON.stringify([...tab.values])).not.toContain(personal.birth.date);
     return page('/today/', 'linked');
   }
-  function goBack(key = 'result') {
+  function goBack(key = 'result', path = '/birth-chart/') {
     const event = new Event('navigate');
-    Object.assign(event, { navigationType: 'traverse', destination: { key, url: origin + '/birth-chart/' } });
+    Object.assign(event, { navigationType: 'traverse', destination: { key, url: origin + path } });
     (window as unknown as { navigation: EventTarget }).navigation.dispatchEvent(event);
     leave();
   }
@@ -147,6 +150,84 @@ describe('one reading through same-tab navigation', () => {
     expect(envelopes()).toEqual([]);
     expect((await page('/birth-chart/', 'result', 'reload')).resumeChart()).toBe(false);
   });
+
+  const other = '/birth-chart/someone-else/';
+  const handoff = 'a'.repeat(32);
+  function toOther(hash: string, path = origin + other) {
+    const stop = new AbortController();
+    const event = new Event('navigate');
+    Object.assign(event, { navigationType: 'push', destination: { url: path + hash }, signal: stop.signal });
+    (window as unknown as { navigation: EventTarget }).navigation.dispatchEvent(event);
+    return stop;
+  }
+
+  it.each(['visit', 'newly saved', 'reopened'])('returns to the %s chart after reading for someone else', async kind => {
+    const saved = kind !== 'visit';
+    await showChart(saved);
+    if (kind === 'reopened') toOther('#mineId=' + savedId + '&mineSource=profile');
+    else {
+      tab.setItem('zodiacs.handoff.' + handoff, 'stash');
+      toOther('#h=' + handoff);
+    }
+    leave();
+    if (saved) expect(JSON.stringify([...tab.values])).not.toContain(personal.birth.date);
+    const next = await page(other, 'other');
+    expect(next.resumeChart()).toBe(false);
+    goBack();
+    const back = await page('/birth-chart/', 'result', 'back_forward');
+    expect(back.resumeChart(saved ? savedId : null)).toBe(true);
+    expect(back.visitReading()?.chart).toEqual(saved ? undefined : personal);
+    expect(envelopes()).toEqual([]);
+  });
+
+  it.each(['other id', 'external', 'extra field', 'unknown key', 'cancelled'])(
+    'does not remember a return for a different or interrupted link (%s)', async kind => {
+      await showChart(true);
+      const fragment = '#mineId=' + savedId + '&mineSource=profile';
+      if (kind === 'other id') toOther(fragment.replace(savedId, 'b'.repeat(36)));
+      if (kind === 'external') toOther(fragment, 'https://example.org' + other);
+      if (kind === 'extra field') toOther(fragment + '&x=1');
+      if (kind === 'unknown key') toOther('#h=' + handoff);
+      if (kind === 'cancelled') toOther(fragment).abort();
+      leave();
+      expect(envelopes()).toEqual([]);
+    });
+
+  it('keeps a saved chart through both Profile shortcuts and a second discarded page', async () => {
+    await showChart(true);
+    click('/profile/'); leave();
+    await page('/profile/', 'profile');
+    for (const path of ['/big-three/', '/birth-chart/']) {
+      click(path + '#profileChartId=' + savedId); leave();
+      expect(JSON.stringify([...tab.values])).not.toContain(personal.birth.date);
+      await page(path, 'detail');
+      goBack('profile', '/profile/');
+      const profile = await page('/profile/', 'profile', 'back_forward');
+      expect(profile.resumeChart()).toBe(false);
+    }
+    goBack();
+    const back = await page('/birth-chart/', 'result', 'back_forward');
+    expect(back.resumeChart(savedId)).toBe(true);
+    expect(back.resumeChart('another')).toBe(false);
+    expect(envelopes()).toEqual([]);
+  });
+
+  it.each(['wrong chart', 'different entry', 'reload', 'access lost'])(
+    'drops the Profile return after %s', async kind => {
+      sync = true;
+      await showChart(true);
+      click('/profile/'); leave();
+      await page('/profile/', 'profile');
+      click('/big-three/#profileChartId=' + (kind === 'wrong chart' ? 'd'.repeat(36) : savedId)); leave();
+      await page('/big-three/', 'card');
+      if (kind === 'access lost') allowed = false;
+      goBack('profile', '/profile/');
+      allowed = true;
+      await page('/profile/', kind === 'different entry' ? 'replacement' : 'profile',
+        kind === 'reload' ? 'reload' : 'back_forward');
+      goBack();
+      expect((await page('/birth-chart/', 'result', 'back_forward')).resumeChart()).toBe(false);
+    });
 
   it.each(['other destination', 'other entry', 'reload', 'owner change', 'cleared', 'replaced'])(
     'never restores the old chart after %s', async reason => {

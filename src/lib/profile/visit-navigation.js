@@ -80,6 +80,8 @@ function receive() {
       || location.search || location.hash || !data.returning.key
       || data.returning.key !== window.navigation?.currentEntry?.key
       || (data.visit ? data.returning.savedId !== null : !data.returning.savedId))) return null;
+    if (data.backToProfile && (type !== 'back_forward' || location.pathname !== '/profile/'
+      || location.search || location.hash || data.backToProfile !== window.navigation?.currentEntry?.key)) return null;
     return data;
   } catch { return null; }
 }
@@ -167,13 +169,26 @@ export function installVisitNavigation() {
     if (!event.key || event.key === PROFILE_KEY || event.key === ACCOUNT_V2_LOCAL_OWNER_KEY
       || event.key === ACCOUNT_V2_RETAINED_OWNER_KEY) forgetVisit();
   });
+  // A handoff may call location.assign() from the link's own click handler.
+  // Clear the previous intent before that happens, not as the click bubbles.
+  window.addEventListener('click', () => { next = null; }, true);
   window.addEventListener('click', event => {
-    next = null;
     if (event.defaultPrevented || event.button || event.metaKey || event.ctrlKey || event.altKey || event.shiftKey) return;
     const link = event.target instanceof Element ? event.target.closest('a[href]') : null;
     if (!link || typeof link.href !== 'string' || link.hasAttribute('download') || (link.target && link.target !== '_self')) return;
     const url = new URL(link.href);
     const fromChart = chartOrigin();
+    // Profile can open this saved chart or its card, then receive Back
+    // twice. Carry its entry key across just those two links, never a copy
+    // of the saved data or a reference to a different chart.
+    const profileKey = window.navigation?.currentEntry?.key;
+    if (profileKey && location.pathname === '/profile/' && !location.hash && !location.search
+      && active?.fromChart?.savedId && !active.visit && sameOwner(active) && profileAccessAllowed()
+      && url.origin === location.origin && !url.search && (url.pathname === '/big-three/' || url.pathname === '/birth-chart/')
+      && url.hash === '#profileChartId=' + active.fromChart.savedId) {
+      next = { path: url.pathname, resume: false, profileKey, fromChart: active.fromChart, at: Date.now() };
+      return;
+    }
     const savedCard = fromChart?.savedId && link.hasAttribute('data-chart-card-link')
       && url.pathname === '/big-three/' && url.hash === '#profileChartId=' + fromChart.savedId;
     if (url.origin !== location.origin || !url.pathname.endsWith('/') || url.search
@@ -185,12 +200,36 @@ export function installVisitNavigation() {
     if (resume || active?.visit || fromChart) next = { path: url.pathname, resume, fromChart, at: Date.now() };
   });
   window.navigation?.addEventListener('navigate', event => {
+    // Read another chart uses either a one-use tab key or this chart's
+    // saved ID. Neither is an ordinary link. Keep only the origin needed
+    // for Back, and never use the next person's details as the return chart.
+    const other = '/birth-chart/someone-else/';
+    if (event.navigationType === 'push' && !event.destination.sameDocument
+      && event.destination.url?.startsWith(location.origin + other + '#')) {
+      const fromChart = chartOrigin();
+      if (!fromChart) return;
+      const hash = new URL(event.destination.url).hash;
+      const key = hash.match(/^#h=([0-9a-f]{32})$/)?.[1];
+      if (key) {
+        try { if (!sessionStorage.getItem('zodiacs.handoff.' + key)) return; }
+        catch { return; }
+      } else if (!fromChart.savedId || hash !== '#mineId=' + fromChart.savedId + '&mineSource=profile') return;
+      const pending = { path: other, resume: false, fromChart, at: Date.now() };
+      next = pending;
+      event.signal?.addEventListener('abort', () => { if (next === pending) next = null; }, { once: true });
+      return;
+    }
     if (event.navigationType !== 'traverse') return;
     next = null;
     const returning = active?.fromChart;
-    if (!returning || event.destination.sameDocument || event.destination.key !== returning.key
-      || event.destination.url !== location.origin + '/birth-chart/' || !sameOwner(active)
-      || !profileAccessAllowed() || (!returning.savedId && !visitReading())) return;
+    if (!returning || event.destination.sameDocument || !sameOwner(active) || !profileAccessAllowed()) return;
+    if (returning.savedId && active.profileKey && event.destination.key === active.profileKey
+      && event.destination.url === location.origin + '/profile/') {
+      next = { path: '/profile/', resume: false, backToProfile: active.profileKey, fromChart: returning, at: Date.now() };
+      return;
+    }
+    if (event.destination.key !== returning.key || event.destination.url !== location.origin + '/birth-chart/'
+      || (!returning.savedId && !visitReading())) return;
     next = { path: '/birth-chart/', resume: true, returning, at: Date.now() };
   });
   window.addEventListener('pagehide', () => {
@@ -204,6 +243,8 @@ export function installVisitNavigation() {
     const visit = admitted ? visitReading() : (active && sameOwner(active) ? active.visit : null);
     if (!visit && !destination.resume && !destination.fromChart) return;
     if (destination.returning && (active?.fromChart !== destination.returning || !sameOwner(active))) return;
+    if ((destination.profileKey || destination.backToProfile)
+      && (active?.fromChart !== destination.fromChart || !sameOwner(active) || !profileAccessAllowed())) return;
     try {
       const data = {
         ...destination, id: active?.id, visit, at: visit && !admitted ? active.at : Date.now(),
