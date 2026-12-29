@@ -1,10 +1,11 @@
 import { build } from 'esbuild';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { natalChart } from '@zodiacs/engine';
-import { natalReplayInput, parseNatalEnvelope } from '@zodiacs/engine/receipt';
+import { natalReplayInput, parseNatalEnvelope, serializeNatalEnvelope } from '@zodiacs/engine/receipt';
 import { prepareLocalTime, resolveLocalToUtc } from '../time/localToUtc';
 import { decodeChartLink, encodeChartLink } from '../share';
 import { computeChart } from './full';
+import { computePortableChart } from './portable';
 import { computeCalculatorReceipt, computePhoneReceipt, type CalculatorWallTime } from './calculator-receipt';
 
 vi.mock('@zodiacs/engine', async (importOriginal) => {
@@ -220,6 +221,23 @@ describe('calculator capture from actual civil resolution', () => {
       instant: '1907-07-06T15:06:36.000Z', inputFlags: ['lmt'],
       localResolution: { offsetMinutes: -396.6, gapShiftMinutes: 0 },
     });
+  });
+
+  it.each([true, false])('matches the portable result across a phone yield with timeKnown=%s', async (timeKnown) => {
+    const date = '2001-12-21', time = timeKnown ? '08:30' : '12:00';
+    const input = { utc: new Date(date + 'T' + time + ':00Z'), latitude: 78.2232, longitude: 15.6267,
+      houseSystem: 'placidus' as const, timeKnown };
+    const local: CalculatorWallTime = { date, time, timeZone: 'UTC', offsetMinutes: 0,
+      reference: timeKnown ? 'supplied-instant' : 'local-noon' };
+    const expected = computePortableChart(input, { reference: local.reference,
+      localResolution: { date, time, timeZone: 'UTC', offsetMinutes: 0, gapShiftMinutes: 0,
+        policy: { fold: 'earlier', gap: 'shift-forward' } } });
+    const pending = computePhoneReceipt(input, local);
+    input.utc.setUTCFullYear(1990);
+    input.latitude = 0;
+    local.time = '04:21';
+    expect(await pending).toEqual({ chart: expected.chart, envelopeJson: serializeNatalEnvelope(expected.envelope) });
+    expect(natalChart).toHaveBeenCalledTimes(2);
   });
 
   it('keeps serialized data detached from subsequent presentation and Date mutations', () => {

@@ -1,8 +1,9 @@
 /** Lazy, calculator-only receipt capture. Never reconstructs a legacy summary. */
-import type { BirthInput } from '@zodiacs/engine';
-import { serializeNatalEnvelope, type NatalReference } from '@zodiacs/engine/receipt';
+import { natalChart, type BirthInput } from '@zodiacs/engine';
+import { createNatalEnvelope, serializeNatalEnvelope, type NatalEnvelopeContext, type NatalReference } from '@zodiacs/engine/receipt';
 import { parseCivilDate, parseCivilTime } from '../time/civil-date';
-import { computePortableChart, PortableChartError } from './portable';
+import { adaptChart, siteHouseSystem } from './chart-adapter';
+import { PortableChartError } from './portable';
 
 export interface CalculatorWallTime {
   date: string;
@@ -25,8 +26,8 @@ export function computeCalculatorReceipt(input: BirthInput, local: CalculatorWal
 export async function computePhoneReceipt(input: BirthInput, local: CalculatorWallTime) {
   const finish = capture(input, local);
   if (!finish) return null;
-  // The native result and immutable receipt are ready. Give input a turn
-  // before serializing the export, without changing the shared engine.
+  // Yield between the ephemeris and building the export. No caller-owned
+  // input or presentation state is read after this boundary.
   await new Promise<void>((resolve) => setTimeout(resolve, 0));
   return finish();
 }
@@ -52,7 +53,7 @@ function capture(input: BirthInput, local: CalculatorWallTime) {
     // older minute-resolution results. Preserve the chart without certifying them.
     // Do not round the shift away, invent a flag, or calculate a second time.
     if (gapShiftMinutes < 0 || (input.flags?.includes('dst-gap') ?? false) !== (gapShiftMinutes > 0)) return null;
-    const { chart, envelope } = computePortableChart(input, {
+    const context: NatalEnvelopeContext = {
       reference: local.reference,
       localResolution: {
         date: local.date,
@@ -64,10 +65,21 @@ function capture(input: BirthInput, local: CalculatorWallTime) {
         ...(local.calendar ? { calendar: local.calendar } : {}),
         ...(local.writtenDate ? { writtenDate: local.writtenDate } : {}),
       },
-    });
-    // Strings remain immutable even while the presentation chart is augmented.
+    };
+    const native = natalChart(input);
+    // The calculator only exposes a string, so it can keep the native result
+    // private until the SDK has validated and detached the receipt.
     return () => {
       try {
+        const envelope = createNatalEnvelope(native, context);
+        const { receipt } = envelope;
+        const chart = adaptChart(native, {
+          utc: new Date(receipt.instant),
+          houseSystem: siteHouseSystem(receipt.houses.requested),
+          timeKnown: receipt.timeKnown,
+          flags: [...receipt.inputFlags],
+          ...(receipt.coordinates ?? {}),
+        });
         return { chart, envelopeJson: serializeNatalEnvelope(envelope) };
       } catch {
         throw new PortableChartError();
