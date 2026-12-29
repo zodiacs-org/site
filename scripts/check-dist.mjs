@@ -36,6 +36,7 @@ import {
 } from './search-index-lib.mjs';
 import { backstageCopyMatches } from './consumer-copy-lib.mjs';
 import { publicationClock } from './horoscope-freshness-lib.mjs';
+import { parsePage } from './seo/seo-audit-lib.mjs';
 import { natalAspectsPublished, NATAL_ASPECT_PAIRS } from './natal-aspects-policy.mjs';
 import { PUBLICATION_RECORD_MARKER, chunksWithPublicationRecord } from './publication-record-chunks.mjs';
 import { EXPANSION_FAMILY_IDS, HOROSCOPE_PERIODS, enabledLocalesForPath, publishedLocalesForPath } from '../src/lib/locale-expansion/policy.mjs';
@@ -1227,6 +1228,19 @@ for (const block of sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)) {
     const target = targetPath(path);
     if (!target?.endsWith('.html')) continue;
     const html = idCache.get(target) ?? (await readFile(target, 'utf8'));
+    // ZOD-493. Check the breadcrumb itself, since both destinations also appear below the reading.
+    const januaryMoon = /^\/(es|pt|fr|it)\/(new-moon\/2027-01-07|full-moon\/2027-01-22)\/$/u.exec(path);
+    if (januaryMoon) {
+      const [, locale, event] = januaryMoon;
+      const parent = `/${locale}/${event.startsWith('new-moon/') ? 'moon-phase' : 'full-moon-calendar'}/`;
+      const link = html.match(/<nav\b[^>]*\blun-crumbs\b[^>]*>\s*(<a\b[^>]*>)/iu)?.[1] ?? '';
+      const { jsonLd } = parsePage(html);
+      const crumbs = jsonLd.find((node) => node['@type'] === 'BreadcrumbList')?.itemListElement;
+      const article = jsonLd.find((node) => node['@type'] === 'Article');
+      if (attr(link, 'href') !== parent || attr(link, 'hreflang') === 'en') fail(`${path} breadcrumb must link to ${parent} in ${locale}`);
+      if (crumbs?.[1]?.item !== SITE_ORIGIN + parent) fail(`${path} BreadcrumbList must use ${parent} as its parent`);
+      if (article?.dateModified?.slice(0, 10) !== lastmod) fail(`${path} Article.dateModified must match sitemap lastmod ${lastmod}`);
+    }
     for (const [, shown] of html.matchAll(/Updated <time datetime="([^"]+)"/g)) {
       printed++;
       if (shown !== lastmod) fail(`sitemap.xml: ${path} prints Updated ${shown} but its lastmod is ${lastmod}`);

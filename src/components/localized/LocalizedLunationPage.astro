@@ -11,6 +11,7 @@ import { SIGNS, signBySlug, signName } from '../../lib/signs';
 import { solarHouse } from '../../lib/daily';
 import { degreeMinutes } from '../../lib/today-sky';
 import { EDITOR_AUTHOR } from '../../lib/editorial';
+import { LOCALIZED_JANUARY_MOON_PAGES, LOCALIZED_MOON_RELEASE_LASTMOD, latestModifiedAt } from '../../lib/seo-lastmod';
 import { SUN_SIGN_READING_CONFIDENCE } from '../../lib/locale-expansion/confidence';
 import { isHeldPreview } from '../../lib/locale-expansion/policy.mjs';
 import { dayMonthYear, utcClock } from '../../lib/locale-expansion/horoscope/format';
@@ -32,6 +33,7 @@ const path = `/${locale}${englishPath}`;
 const canonicalUrl = `https://zodiacs.org${path}`;
 const local = (target: string) => localizePath(locale as Locale, target);
 const held = isHeldPreview(locale, englishPath);
+const parentHref = local(kind === 'new' && !held ? '/moon-phase/' : '/full-moon-calendar/');
 /** The UTC day as this locale writes it (Italian puts "1°" on the first of the month). */
 const day = (at: string) => (c.day ? c.day(at) : dayMonthYear(locale, at));
 const sign = signBySlug(facts.sign);
@@ -60,7 +62,9 @@ const jsonLd = [
     description,
     url: canonicalUrl,
     datePublished: published,
-    dateModified: published,
+    dateModified: !held && LOCALIZED_JANUARY_MOON_PAGES.includes(path)
+      ? latestModifiedAt(published, LOCALIZED_MOON_RELEASE_LASTMOD)
+      : published,
     author: EDITOR_AUTHOR,
     publisher: { '@id': 'https://zodiacs.org/#org' },
     mainEntityOfPage: { '@type': 'WebPage', '@id': canonicalUrl },
@@ -71,7 +75,7 @@ const jsonLd = [
     '@type': 'BreadcrumbList',
     itemListElement: [
       { '@type': 'ListItem', position: 1, name: 'Zodiacs.org', item: `https://zodiacs.org${local('/')}` },
-      { '@type': 'ListItem', position: 2, name: c.crumbsRoot, item: `https://zodiacs.org${local('/full-moon-calendar/')}` },
+      { '@type': 'ListItem', position: 2, name: c.crumbsRoot, item: `https://zodiacs.org${parentHref}` },
       { '@type': 'ListItem', position: 3, name: c.h1(facts), item: canonicalUrl },
     ],
   },
@@ -94,7 +98,7 @@ const jsonLd = [
   <article class="lun" style={`--sign:${sign.hue}`}>
     <header class="kwrap lun-hero">
       <nav class="lun-crumbs" aria-label={c.crumbsRoot}>
-        <a href={local('/full-moon-calendar/')} hreflang={local('/full-moon-calendar/').startsWith(`/${locale}/`) ? undefined : 'en'}>{c.crumbsRoot}</a>
+        <a href={parentHref} hreflang={parentHref.startsWith(`/${locale}/`) ? undefined : 'en'}>{c.crumbsRoot}</a>
         <span aria-hidden="true">/</span><span aria-current="page">{c.h1(facts)}</span>
       </nav>
       <span class="kicker">{day(facts.at)}</span>

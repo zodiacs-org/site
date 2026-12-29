@@ -9,6 +9,12 @@ export const BIRTHDAY_FAMOUS_LINE_MODIFIED_AT = '2026-10-19T00:00:00.000Z';
 export const PEOPLE_TEMPLATE_MODIFIED_AT = '2026-10-16T00:00:00.000Z';
 export const TERMINAL_RESEARCH_BASE_LASTMOD = '2026-08-13';
 
+/** ZOD-493. The January Moon articles and sitemap share the date of the localized release. */
+export const LOCALIZED_MOON_RELEASE_LASTMOD = '2026-12-29';
+export const LOCALIZED_JANUARY_MOON_PAGES = ['es', 'pt', 'fr', 'it'].flatMap((locale) => [
+  `/${locale}/new-moon/2027-01-07/`, `/${locale}/full-moon/2027-01-22/`,
+]);
+
 // The routes measured to have changed in the DE440 release builds, and those
 // measured to have changed again when the site moved to engine 2.1.0 (its
 // continuous UTC time rule moves far-future instants). A route takes the later

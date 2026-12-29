@@ -24,6 +24,8 @@ import { INDEXABLE_PEOPLE, PEOPLE_DIRECTORY_INDEXABLE, peopleForBirthday } from 
 import {
   BIRTHDAY_CUSP_OG_MODIFIED_AT,
   BIRTHDAY_FAMOUS_LINE_MODIFIED_AT,
+  LOCALIZED_JANUARY_MOON_PAGES,
+  LOCALIZED_MOON_RELEASE_LASTMOD,
   PEOPLE_TEMPLATE_MODIFIED_AT,
   de440UpdatedDate,
   lastmodDate,
@@ -1503,12 +1505,14 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
     if (LOCALIZED_MOON_CALENDAR_LINK_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-27');
   }
   // ZOD-493: January Moon pages, their discovery links and updated December readings.
-  const LOCALIZED_MOON_RELEASE_PAGES = new Set(['es', 'pt', 'fr', 'it'].flatMap((locale) => [
-    `/${locale}/new-moon/2027-01-07/`, `/${locale}/full-moon/2027-01-22/`, `/${locale}/full-moon/2026-12-24/`,
-    `/${locale}/full-moon-calendar/`, `/${locale}/moon-phase/`,
-  ]));
+  const LOCALIZED_MOON_RELEASE_PAGES = new Set([
+    ...LOCALIZED_JANUARY_MOON_PAGES,
+    ...['es', 'pt', 'fr', 'it'].flatMap((locale) => [
+      `/${locale}/full-moon/2026-12-24/`, `/${locale}/full-moon-calendar/`, `/${locale}/moon-phase/`,
+    ]),
+  ]);
   for (const url of [...urls, ...localizedUrls]) {
-    if (LOCALIZED_MOON_RELEASE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, '2026-12-29');
+    if (LOCALIZED_MOON_RELEASE_PAGES.has(url.loc)) url.lastmod = laterDate(url.lastmod, LOCALIZED_MOON_RELEASE_LASTMOD);
   }
   // The Sun's year plate on the sign guides (src/components/guide/SunYearPlate.astro), in English, Spanish, French,
   // Italian and Portuguese (the Russian guides are not listed), on the day of the daily edition it was built with.
