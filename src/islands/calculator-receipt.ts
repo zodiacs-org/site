@@ -1,18 +1,25 @@
 // Load the export helper with the result so a download can run in the original tap.
 import { computeCalculatorReceipt } from '../lib/engine/calculator-receipt';
 import { PortableChartError } from '../lib/engine/portable';
+import { serveReceipt } from './calculator-receipt.worker';
 export { computeCalculatorReceipt };
 export { downloadCalculationReceipt } from '../lib/receipt-download';
 
 type Receipt = ReturnType<typeof computeCalculatorReceipt>;
 let spare: { worker: Worker; ready: boolean; take: () => void } | undefined;
 
+// Use this same lazy ES module as the worker entry, so Vite emits a single
+// calculation shared by both contexts. Only a dedicated worker accepts input.
+if (typeof DedicatedWorkerGlobalScope !== 'undefined' && self instanceof DedicatedWorkerGlobalScope) {
+  serveReceipt(self);
+}
+
 /** Warm code only on form intent. An unused worker holds no user data. */
 export function warmPhoneCalculator() {
   if (spare || typeof Worker === 'undefined') return;
   let worker: Worker;
   try {
-    worker = new Worker(new URL('./calculator-receipt.worker.ts', import.meta.url), { type: 'module' });
+    worker = new Worker(import.meta.url, { type: 'module' });
   } catch { return; }
   const take = () => {
     clearTimeout(timer);

@@ -2708,7 +2708,7 @@
     {"path":"src/pages/birth-chart/index.astro","text":"The sample chart with and without a birth time","exempt":"not-a-claim"},
     {"path":"src/pages/birth-chart/index.astro","text":"The whole chart is worked out on your device.","claim":"priv.on-device"},
     {"path":"src/pages/birth-chart/index.astro","text":"There is no server-side chart service to send your details to.","claim":"priv.on-device"},
-    {"path":"src/pages/birth-chart/index.astro","text":"To keep this chart for future readings, choose Save on this device above.","claim":"priv.local-storage"},
+    {"path":"src/pages/birth-chart/index.astro","text":"To keep a new chart, choose Save on this device.","claim":"priv.local-storage"},
     {"path":"src/pages/birth-chart/index.astro","text":"What happens to my birth data?","exempt":"not-a-claim"},
     {"path":"src/pages/birth-chart/index.astro","text":"Without a time we use 12:00 local time as a reference and leave out the rising sign and houses.","claim":"time.unknown-time"},
     {"path":"src/pages/birth-chart/index.astro","text":"You get your Sun, planets and aspects from a noon reference.","claim":"time.unknown-time"},

@@ -456,6 +456,10 @@ const REVIEWED_OPAQUE_LOADS = new Map([
     exprs: ["document.createElement(tag)"],
     reason: 'UI terminal helper creating static layout/control tags only',
   }],
+  ["src/islands/calculator-receipt.ts", {
+    exprs: ["typeof Worker", "new Worker(import.meta.url, { type: 'module' })"],
+    reason: 'checks for worker support and runs this exact ES module once in a dedicated worker, sharing the same compiled receipt and natal calculation as the page',
+  }],
   ["src/islands/DeveloperDemo.tsx", {
     exprs: ["import(/* @vite-ignore */ PLAYGROUND_ENGINE_PATH)"],
     bindings: [

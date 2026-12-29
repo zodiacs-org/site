@@ -117,6 +117,26 @@ async function chart(page, url) {
   }
   await page.locator('[data-tour-card]').waitFor({ state: 'hidden' });
 
+  const profile = page.locator('.bc-nextgrid a[href="/profile/"]');
+  // This section skips rendering its contents until the reader reaches it.
+  await profile.evaluate(async element => {
+    // Wait for the tour to return to its trigger, then let the deferred
+    // sections above Profile acquire their actual content heights.
+    const frame = () => new Promise(resolve => requestAnimationFrame(resolve));
+    for (let i = 0; i < 3; i++) {
+      await frame();
+      element.scrollIntoView({ block: 'center', behavior: 'instant' });
+      await frame();
+      const box = element.getBoundingClientRect();
+      if (element.contains(document.elementFromPoint(box.x + box.width / 2, box.y + box.height / 2))
+        && element.innerText) return;
+    }
+    throw Error('The Profile link could not be reached');
+  });
+  assert.ok(await profile.isVisible(), 'The chart must still have its own route to Profile');
+  assert.equal(await profile.locator('h3').innerText(), 'Open Profile');
+  assert.match(await profile.innerText(), /choose Save on this device/);
+  assert.equal(await page.locator('.bc-next a[href="/today/"]').count(), 1);
   const link = page.locator('[data-chart-card-link]');
   await page.locator('[data-chart-card-link][href="/big-three/#from-chart"]').waitFor();
   await link.tap();
@@ -133,7 +153,7 @@ async function receiptFor(browser, url, useWorker) {
     const finished = [];
     if (useWorker) {
       page.on('worker', worker => {
-        if (worker.url().includes('calculator-receipt.worker')) worker.on('close', () => finished.push(true));
+        if (worker.url().includes('/calculator-receipt.')) worker.on('close', () => finished.push(true));
       });
     } else {
       await page.addInitScript(() => { window.Worker = undefined; });
