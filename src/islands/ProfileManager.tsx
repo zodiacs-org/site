@@ -1066,7 +1066,9 @@ export default function ProfileManager({
         ))}
       </div>
 
-      <p class="pf-privacy">{PF_BOOK_COPY[locale].privacy}</p>
+      <p class="pf-privacy">{accountSyncV2Enabled && locale === 'en'
+        ? 'Saved on this device. You can choose one chart of your own to sync in your account settings.'
+        : PF_BOOK_COPY[locale].privacy}</p>
 
       {pairsBlock}
 

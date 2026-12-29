@@ -111,7 +111,7 @@ const keptNote = livingChartSurfaceEnabled
 
     <SavedRecordsPanel enabled={savedRecordsSurfaceEnabled} locale="en" client:load />
 
-    <AccountSyncV2Panel enabled={accountSyncV2Enabled} client:load />
+    <AccountSyncV2Panel enabled={accountSyncV2Enabled} momentSync={livingChartSyncPrivacyEnabled} client:load />
 
     <ProfileKeepClose accountBound={accountSyncV2Enabled} client:idle />
 
@@ -119,4 +119,8 @@ const keptNote = livingChartSurfaceEnabled
     <ProfileSafety syncConfigured={syncConfigured} accountBound={accountSyncV2Enabled} note={keptNote} client:load />
   </section>
 <section class="section--tight container"><ReturnToolLinks locale="en" /></section>
+  <script>
+    import { followProfileSync } from '../../lib/profile/sync-anchor';
+    followProfileSync();
+  </script>
 </Base>

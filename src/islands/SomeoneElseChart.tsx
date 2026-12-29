@@ -15,6 +15,7 @@ import {
   type MineHandoff,
 } from '../lib/chart-handoff';
 import { birthDateRefusal, birthDateRefusalText } from '../lib/birth-date-policy';
+import { explicitSelfChart } from '../lib/profile/read-store';
 import { useProfile } from '../lib/hooks/useProfile';
 import { useProfileAccessGeneration } from '../lib/hooks/useProfileAccessGeneration';
 import { bigThree } from '../lib/interpretations';
@@ -61,6 +62,22 @@ export function parseSharedChartUrl(value: string, currentOrigin = 'https://zodi
   } catch {
     return null;
   }
+}
+
+/** One choice supplies both the hint and its matching action. No full chart
+ * can be reconstructed from labels or positions alone. */
+export function comparisonAction(mode: EntryMode, hasMine: boolean, ownSun: string | null, link?: 'details' | 'positions') {
+  if (mode === 'link' && !link) {
+    return { label: 'Check link', help: 'Full details allow a chart comparison. Positions alone give a sign guide.' };
+  }
+  if (mode === 'details' || (mode === 'link' && link === 'details')) {
+    return hasMine
+      ? { label: 'Compare with mine', help: 'Your chart is ready to compare with their birth details.' }
+      : { label: 'Add my chart to compare', help: 'A full comparison needs birth details for both people.' };
+  }
+  return ownSun
+    ? { label: mode === 'big-three' ? 'Compare your Sun signs' : 'Read your Sun-sign pairing', help: 'This guide compares Sun signs only.' }
+    : { label: 'Open compatibility', help: 'A full comparison needs birth details. For a sign pairing instead, choose your Sun sign below.' };
 }
 
 export function comparisonPath(ownSun: string | null, theirSun: string): string {
@@ -196,9 +213,13 @@ export default function SomeoneElseChart() {
     setCurrentMine(null);
   });
 
-  const latestChart = useMemo(() => profile.charts.reduce((latest, chart) => (
-    !latest || chart.updatedAt > latest.updatedAt ? chart : latest
-  ), profile.charts[0] ?? null), [profile]);
+  // A more recent chart for someone else must not become “mine”. An
+  // incoming, unsaved chart also takes precedence over a stale saved Sun.
+  const latestChart = useMemo(() => {
+    if (currentMine?.kind === 'input' || pendingProfileMineId) return null;
+    if (currentMine?.kind === 'saved') return profile.charts.find(chart => chart.id === currentMine.id) ?? null;
+    return explicitSelfChart(profile.charts);
+  }, [profile, currentMine, pendingProfileMineId]);
   const savedOwnSun = useMemo(() => {
     const position = latestChart?.summary.bodies.find((body) => body.body === 'Sun');
     return position ? signForLongitude(position.lon).slug : null;
@@ -371,6 +392,7 @@ export default function SomeoneElseChart() {
   const sharedBigThree = shared?.kind === 'positions' ? bigThreeFromPositions(shared.chart) : null;
   const theirComparisonSun = mode === 'big-three' ? sun : sharedBigThree?.sun ?? '';
   const compareHref = comparisonPath(ownSun, theirComparisonSun);
+  const action = comparisonAction(mode, !!comparisonMine, ownSun, shared?.kind);
 
   function openSharedChart() {
     if (!shared || !consent) return;
@@ -433,11 +455,9 @@ export default function SomeoneElseChart() {
               ))}
             </div>
           </fieldset>
-          {currentMine && (
-            <p class="other-chart__saved-context" role="status">
-              Your current chart is ready to use when you choose “Compare with mine.”
-            </p>
-          )}
+          <p class="other-chart__saved-context" role="status">
+            {action.help} Choose “{action.label}”.
+          </p>
         </div>
       </section>
 
@@ -500,7 +520,7 @@ export default function SomeoneElseChart() {
                 disabled={!consent || !date || !city || (timeKnown && !time)}
                 onClick={compareFullChart}
               >
-                <span>{comparisonMine ? 'Compare with mine' : 'Add my chart to compare'}</span>
+                <span>{action.label}</span>
               </button>
             </div>
             <EvidenceDisclosure label="How their information is handled">
@@ -536,7 +556,7 @@ export default function SomeoneElseChart() {
               </div>
             )}
             {savedOwnSun && (
-              <p class="other-chart__saved-context">Using your most recently saved chart: {signName(signBySlug(savedOwnSun))} Sun.</p>
+              <p class="other-chart__saved-context">Using your saved chart: {signName(signBySlug(savedOwnSun))} Sun.</p>
             )}
             {permission}
             <div class="other-chart__actions">
@@ -555,7 +575,7 @@ export default function SomeoneElseChart() {
                 disabled={!consent || !sun}
                 onClick={() => go(compareHref)}
               >
-                <span>{ownSun ? 'Compare your Sun signs' : 'Open compatibility'}</span>
+                <span>{action.label}</span>
               </button>
             </div>
             {manualReadOpen && consent && (
@@ -662,11 +682,11 @@ export default function SomeoneElseChart() {
               </button>
               {shared?.kind === 'details' ? (
                 <button class="btn btn--ghost" type="button" disabled={!consent} onClick={compareSharedDetails}>
-                  <span>{comparisonMine ? 'Compare with mine' : 'Add my chart to compare'}</span>
+                  <span>{action.label}</span>
                 </button>
               ) : sharedBigThree ? (
                 <button class="btn btn--ghost" type="button" disabled={!consent} onClick={() => go(compareHref)}>
-                  <span>{ownSun ? 'Read your Sun-sign pairing' : 'Open compatibility'}</span>
+                  <span>{action.label}</span>
                 </button>
               ) : null}
             </div>

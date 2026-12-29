@@ -1,5 +1,6 @@
 ---
 import SignIcon from './SignIcon.astro';
+import { accountSyncV2Enabled } from '../lib/account-v2/feature-flags';
 import EmailCaptureEnhancement from './EmailCaptureEnhancement.astro';
 import { hasStandaloneWeeklyEmailCapture } from '../lib/email/config';
 import { dailyEmailFeatureEnabled, hasDailySunEmailProvider } from '../lib/email/daily-config';
@@ -181,8 +182,13 @@ const id = `email-${placement}-${locale}`;
       <p class="email-capture__privacy">{capture.privacy}</p>
       {postChartManaged && (
         <p class="email-capture__privacy email-capture__device-note" data-post-chart-device-note hidden>
-          Prefer a brief matched to this exact chart? This needs a chart you synced earlier. Chart sync is paused for now.{' '}
-          <a href="/profile/#profile-sync">About the pause</a>
+          {accountSyncV2Enabled() ? (
+            <>This email uses your Sun sign. Syncing a chart is a separate choice and does not start a daily brief.{' '}
+              <a href="/profile/#profile-sync">Sync options</a></>
+          ) : (
+            <>Prefer a brief matched to this exact chart? This needs a chart you synced earlier. Chart sync is paused for now.{' '}
+              <a href="/profile/#profile-sync">About the pause</a></>
+          )}
         </p>
       )}
       <p class="email-capture__status" role="status" aria-live="polite" data-email-status></p>
