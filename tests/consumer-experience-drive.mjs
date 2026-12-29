@@ -73,7 +73,11 @@ async function compute(page, { unknown = false, placidus = false } = {}) {
 
 async function calculate(page, { unknown = false } = {}) {
   await compute(page, { unknown });
-  check('The placements table is accessible on the first result', await page.locator('.calc__detail').getByRole('table').isVisible());
+  // Phones paint the wheel first. The table must still open on its own,
+  // without scrolling, tapping a disclosure or changing the chart view.
+  const placements = page.locator('.calc__detail').getByRole('table');
+  await placements.waitFor({ state: 'visible', timeout: 2_000 });
+  check('The placements table is accessible on the first result', await placements.getByRole('row').count() > 1);
   check('The result heading has focus', await page.locator('.calc__result > h2').evaluate(heading => document.activeElement === heading));
   const read = page.locator('[data-chart-words-open]');
   const aboveDock = (name, opening) => page.locator(opening).evaluate(element => {
