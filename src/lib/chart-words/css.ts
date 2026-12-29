@@ -55,7 +55,8 @@ export const CHART_WORDS_CSS = `
 .cw-word { width:152px; height:56px; max-width:none; margin:-28px -76px; overflow:visible; transform:rotate(var(--t)) translateY(var(--r)); }
 .cw-word, .cw-number, .cw-disc { pointer-events:none; }
 .cw-word, .cw-number { opacity:0; transition:opacity .32s var(--cw-ease); }
-.cw-word text { text-anchor:middle; font-family:var(--font-serif); font-size:var(--size); font-weight:500; letter-spacing:.005em; fill:var(--c); }
+/* Fractional advances keep SVG text on its arc even during the first scaled paint. */
+.cw-word text { text-rendering:geometricPrecision; text-anchor:middle; font-family:var(--font-serif); font-size:var(--size); font-weight:500; letter-spacing:.005em; fill:var(--c); }
 .cw-place text { font-style:italic; font-weight:400; }
 .cw-word.is-empty { --o:.5; }
 .cw[data-mode=simple] .cw-plain.is-any,

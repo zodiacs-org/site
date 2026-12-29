@@ -441,9 +441,6 @@
     background: rgba(13, 16, 23, 0.96);
     border-bottom: 1px solid var(--hair-1);
   }
-  .tour--quick {
-    height: min(74dvh, 680px);
-  }
 }
 @media (max-width: 959.5px) and (prefers-reduced-transparency: reduce) {
   .insp--card {
@@ -757,12 +754,37 @@ tr[data-selected='true'] td:last-child {
 
 @media (max-width: 959.5px) {
   .tour__share { display: inline-flex; }
-  .tour__nav {
-    position: sticky;
-    z-index: 2;
-    bottom: 0;
-    background: rgba(13, 16, 23, 0.98);
+  /* Size the sheet to its visible area. The previous translated panel
+     pinned navigation to an edge below the phone's viewport. */
+  .tour.insp--card {
+    display: flex;
+    flex-direction: column;
+    transform: none;
+    height: min(56dvh, 510px);
+    overflow: hidden;
   }
+  .tour.insp--full { height: min(82dvh, 760px); }
+  .tour > .insp__handle, .tour > .insp__head, .tour__nav {
+    flex: none;
+    position: static;
+  }
+  .tour > .insp__handle { min-height: 28px; }
+  .tour > .insp__head { max-height: 32dvh; overflow-y: auto; }
+  .tour > .insp__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    align-content: start;
+  }
+  .tour__nav { background: rgba(13, 16, 23, 0.98); }
+}
+@media (max-width: 959.5px) and (max-height: 650px) {
+  .tour.insp--half { height: min(77dvh, 460px); }
+}
+@media (max-width: 959.5px) and (max-height: 460px) {
+  .tour.insp--card { height: calc(100dvh - env(safe-area-inset-top)); }
+  .tour__nav { padding-block: 4px; row-gap: 2px; }
 }
 
 @media (min-width: 960px) {
