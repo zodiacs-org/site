@@ -15,7 +15,8 @@ const ofSign = (slug: string) => prep('di', withArticle(sign(slug)));
 const kindName = (facts: LunationFacts) => (facts.kind === 'full' ? 'Luna piena' : 'Luna nuova');
 
 /** "24 novembre 2026", con "1°" per il primo del mese. */
-const when = (facts: LunationFacts) => dayMonthYear(L, facts.at).replace(/^1 /, '1° ');
+const day = (at: string) => dayMonthYear(L, at).replace(/^1 /u, '1° ');
+const when = (facts: LunationFacts) => day(facts.at);
 /** "il 24 novembre 2026", "l’8 novembre 2026", "l’11 novembre 2026". */
 const theDate = (facts: LunationFacts) => {
   const day = Number(facts.at.slice(8, 10));
@@ -50,8 +51,29 @@ const SIGN_TOPIC: Record<string, string> = {
   pisces: 'la sensibilità, il riposo e ciò che resta non detto',
 };
 
+/** Il tipo d’eclissi prima di "di Sole" o "di Luna": "un’eclissi totale di Luna", "un’eclissi penombrale di Luna". */
 const ECLIPSE_KIND: Record<string, string> = {
-  total: 'totale', partial: 'parziale', annular: 'anulare', penumbral: 'di penombra', hybrid: 'ibrida',
+  total: 'totale', partial: 'parziale', annular: 'anulare', penumbral: 'penombrale', hybrid: 'ibrida',
+};
+
+/**
+ * Il primo passo concreto che la Luna nuova suggerisce in ogni segno: una
+ * cosa piccola, da fare subito, legata a ciò che il segno mette in gioco
+ * (SIGN_TOPIC) senza ripeterne le parole.
+ */
+const FIRST_STEP: Record<string, string> = {
+  aries: 'Come primo passo, scegli una cosa che rimandi da tempo e dedicale dieci minuti oggi stesso.',
+  taurus: 'Come primo passo, scegli un’abitudine semplice che ti dia calma e mantienila per una settimana.',
+  gemini: 'Come primo passo, scrivi oggi a qualcuno che non senti da tempo.',
+  cancer: 'Come primo passo, dedica un po’ di tempo, con calma, a chi ti sta vicino.',
+  leo: 'Come primo passo, riprendi qualcosa che ti piace fare e mostralo a una persona di fiducia.',
+  virgo: 'Come primo passo, scegli un solo compito in sospeso e portalo a termine entro sera.',
+  libra: 'Come primo passo, parla con calma di una questione rimasta aperta con un’altra persona.',
+  scorpio: 'Come primo passo, racconta a una persona vicina qualcosa che finora hai tenuto per te.',
+  sagittarius: 'Come primo passo, scegli un argomento che vuoi capire meglio e cerca un libro o un corso che ne parli.',
+  capricorn: 'Come primo passo, scegli un traguardo per i prossimi mesi e segna in agenda la data in cui inizi a lavorarci.',
+  aquarius: 'Come primo passo, racconta a qualcuno della tua cerchia un progetto a cui tieni e ascolta che cosa ne pensa.',
+  pisces: 'Come primo passo, tieniti un’ora senza schermi né impegni, solo per te.',
 };
 
 export const it: LunationCopy = {
@@ -60,6 +82,7 @@ export const it: LunationCopy = {
   h1: (f) => `${kindName(f)} in ${sign(f.sign)}`,
   description: (f) => `La ${kindName(f)} ${prep('di', theDate(f))} è esatta alle ${utcClock(f.at)}, a ${degreeMinutes(f.degree)} ${ofSign(f.sign)}. Che cosa significa e che cosa cambia per ogni segno.`,
   kindLabel: (kind) => (kind === 'full' ? 'Luna piena' : 'Luna nuova'),
+  day,
   crumbsRoot: 'Calendario lunare',
   lead: (f) => (f.kind === 'full'
     ? `La Luna piena ${prep('di', theDate(f))} è esatta alle ${utcClock(f.at)}, con la Luna a ${degreeMinutes(f.degree)} ${ofSign(f.sign)} e il Sole proprio di fronte. È il punto più luminoso del ciclo: quello che è partito con la Luna nuova precedente ora si vede con chiarezza.`
@@ -68,18 +91,18 @@ export const it: LunationCopy = {
     if (!f.eclipse) return '';
     const kind = f.eclipse.kind && ECLIPSE_KIND[f.eclipse.kind] ? ` ${ECLIPSE_KIND[f.eclipse.kind]}` : '';
     return f.eclipse.type === 'solar'
-      ? `Questa Luna nuova coincide con un’eclissi di Sole${kind}, perciò di solito la si legge come un inizio più marcato del solito.`
-      : `Questa Luna piena coincide con un’eclissi di Luna${kind}, perciò di solito la si legge come una chiusura più netta del solito.`;
+      ? `Questa Luna nuova coincide con un’eclissi${kind} di Sole, perciò in astrologia la si legge come un inizio più marcato del solito.`
+      : `Questa Luna piena coincide con un’eclissi${kind} di Luna, perciò in astrologia la si legge come una chiusura più netta del solito.`;
   },
   factLabels: { exact: 'Momento esatto', position: 'Posizione', phase: 'Fase' },
   meaning: (f) => (f.kind === 'full'
     ? [
-      `In ${sign(f.sign)} la Luna piena mette a fuoco ${SIGN_TOPIC[f.sign]}. È un buon momento per raccogliere i risultati, chiudere qualcosa rimasto a metà e dire ad alta voce quello che sai già.`,
-      'Non serve prendere grandi decisioni proprio quel giorno: la Luna piena porta chiarezza, e la settimana dopo serve ad aggiustare le cose con calma.',
+      `In ${sign(f.sign)} la Luna piena mette a fuoco ${SIGN_TOPIC[f.sign]}. È un buon momento per raccogliere i risultati, chiudere qualcosa rimasto a metà e dire ad alta voce ciò che sai già.`,
+      'Non serve prendere grandi decisioni quel giorno stesso: la Luna piena fa luce, e nella settimana che segue puoi aggiustare le cose con calma.',
     ]
     : [
-      `In ${sign(f.sign)} la Luna nuova apre un ciclo che riguarda ${SIGN_TOPIC[f.sign]}. Funziona meglio un primo passo piccolo che una lunga lista di buoni propositi.`,
-      'Scrivi una sola intenzione e riprendila alla Luna piena successiva, circa due settimane dopo.',
+      `In ${sign(f.sign)} la Luna nuova mette al centro ${SIGN_TOPIC[f.sign]}. ${FIRST_STEP[f.sign]}`,
+      'Annota quello che decidi e riprendilo alla Luna piena successiva, mezzo mese dopo.',
     ]),
   signNotesHeading: 'Che cosa cambia per ogni segno',
   signNotesIntro: 'Se si conta dal tuo segno solare (case solari a segno intero), questa Luna cade in un’area diversa per ogni segno.',
@@ -90,8 +113,9 @@ export const it: LunationCopy = {
   moonPhaseLink: 'La fase lunare di oggi',
   horoscopesLink: 'Oroscopi',
   confidence: (value) => `Fiducia della lettura ${value}%`,
-  confidenceNote: 'Il numero dice quanto sono specifici i dati della lettura (qui, solo il segno solare), non la probabilità che qualcosa accada.',
+  confidenceNote: 'Il numero dice quanto sono dettagliati i dati della lettura (qui, solo il segno solare), non la probabilità che qualcosa accada.',
   method: 'Il momento esatto e la posizione sono calcolati con il motore astronomico del sito. Gli orari sono in UTC.',
+  nasaMethod: 'La posizione è calcolata con il motore astronomico del sito. Il momento esatto è quello del JPL della NASA, tratto dalle sue effemeridi DE441. Gli orari sono in UTC.',
   faqHeading: 'Domande frequenti',
   faq: (f) => {
     const local = italianTime(f.at);

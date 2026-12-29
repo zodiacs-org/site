@@ -11,7 +11,7 @@ import { readingConfidence } from '../../ai-tools/reading-confidence';
 import { HOROSCOPE_MODULES } from './horoscope/modules';
 import { englishReading, localizedMonthlyReading, localizedPeriodReading, PERIOD_SURFACES } from './horoscope/engine';
 import { expansionMonth } from './horoscope/month';
-import { LUNATION_COPY } from './lunation/modules';
+import { LUNATION_COPY, lunationMethod } from './lunation/modules';
 import { lunations } from './lunation/catalog';
 import { zodiacDatesCopy } from './zodiac-dates/modules';
 import { fr as frDaily } from './daily-copy/fr';
@@ -145,7 +145,7 @@ for (const [locale, copy] of Object.entries(LUNATION_COPY) as Array<[ExpansionLo
       for (const kind of ['full', 'new'] as const) {
         for (const { facts } of lunations(kind)) {
           const texts = [copy.title(facts), copy.h1(facts), copy.description(facts), copy.lead(facts), copy.eclipseNote(facts),
-            ...copy.meaning(facts), ...copy.faq(facts).flatMap(({ q, a }) => [q, a]),
+            ...copy.meaning(facts), ...copy.faq(facts).flatMap(({ q, a }) => [q, a]), copy.confidenceNote, lunationMethod(copy, facts),
             ...SIGN_SLUGS.map((sign, index) => copy.signNote(sign, index + 1, facts))].filter(Boolean);
           expect(copy.title(facts).length, copy.title(facts)).toBeLessThanOrEqual(60);
           if (facts.eclipse) expect(copy.eclipseNote(facts)).not.toBe('');
@@ -156,12 +156,30 @@ for (const [locale, copy] of Object.entries(LUNATION_COPY) as Array<[ExpansionLo
     });
 
     it('prints the reading confidence label with its number', () => {
-      expect(copy.confidence(readingConfidence('sign'))).toMatch(/40 ?%/u);
+      expect(copy.confidence(readingConfidence('sign'))).toMatch(/40[ \u202f]?%/u);
+      // As the French horoscopes: a narrow no-break space keeps the number and "%" on one line.
+      if (locale === 'fr') expect(copy.confidence(readingConfidence('sign'))).toBe('Confiance de lecture 40\u202f%');
       if (locale === 'it') {
         expect(copy.confidence(readingConfidence('sign'))).toBe('Fiducia della lettura 40%');
         expect(copy.confidenceNote).not.toMatch(/affidabil|attendibil|accuratezz|precision/iu);
       }
     });
+
+    // The note explains the label in the words Dias approved for the daily
+    // horoscope on 3 December 2026 (ZOD-416), so it reads the same on every
+    // translated page; the Moon pages took the French and Italian words on
+    // 14 December 2026, decided under Dias's delegation.
+    const APPROVED_NOTE: Partial<Record<ExpansionLocale, string>> = {
+      es: 'qué tan detallados son los datos', pt: 'o quanto são detalhados os dados',
+      fr: 'les données de la lecture sont détaillées', it: 'quanto sono dettagliati i dati',
+    };
+    if (APPROVED_NOTE[locale]) {
+      it('explains the label in the approved words of the daily horoscope', () => {
+        expect(copy.confidenceNote).toContain(APPROVED_NOTE[locale]);
+        expect(HOROSCOPE_MODULES[locale]!.chrome.confidenceNote).toContain(APPROVED_NOTE[locale]);
+        expect(copy.confidenceNote).not.toMatch(/spécifiques|specifici/u);
+      });
+    }
   });
 }
 

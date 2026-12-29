@@ -48,10 +48,39 @@ const SIGN_TOPIC: Record<string, string> = {
   virgo: 'el orden, el trabajo bien hecho y los detalles',
   libra: 'los acuerdos, la justicia y la convivencia',
   scorpio: 'la confianza, lo compartido y lo que se transforma',
-  sagittarius: 'el sentido, los viajes y las creencias',
+  sagittarius: 'el sentido de las cosas, los viajes y las creencias',
   capricorn: 'la responsabilidad, las metas y el tiempo',
   aquarius: 'la amistad, los grupos y las ideas nuevas',
   pisces: 'la sensibilidad, el descanso y lo que no se dice',
+};
+
+/**
+ * El primer paso concreto que propone la Luna nueva en cada signo: algo
+ * pequeño, para hacer ya, ligado a lo que el signo pone en juego (SIGN_TOPIC)
+ * sin repetir sus palabras.
+ */
+const FIRST_STEP: Record<string, string> = {
+  aries: 'Para empezar, elige algo que llevas tiempo aplazando y dedícale hoy diez minutos.',
+  taurus: 'Para empezar, elige un hábito sencillo que te dé calma y sostenlo durante una semana.',
+  gemini: 'Para empezar, escribe hoy a alguien con quien hace tiempo que no hablas.',
+  cancer: 'Para empezar, dedica un rato tranquilo a tu casa o a alguien de los tuyos.',
+  leo: 'Para empezar, retoma algo que te gusta hacer y enséñaselo a una persona de confianza.',
+  virgo: 'Para empezar, elige una sola tarea pendiente y déjala terminada antes de que acabe el día.',
+  libra: 'Para empezar, habla con calma de algo que tengas pendiente con otra persona.',
+  scorpio: 'Para empezar, cuéntale a alguien cercano algo que hasta ahora te has guardado.',
+  sagittarius: 'Para empezar, elige un tema que quieras entender mejor y busca un libro o una clase sobre él.',
+  capricorn: 'Para empezar, elige un objetivo para los próximos meses y apunta en el calendario la fecha del primer paso.',
+  aquarius: 'Para empezar, cuéntale a alguien de tu entorno un proyecto que te ilusione y escucha qué le parece.',
+  pisces: 'Para empezar, guarda un rato sin pantallas ni planes, solo para ti.',
+};
+
+/** "un eclipse total de Sol", "un eclipse penumbral de Luna"; sin tipo, "un eclipse de Sol". */
+const ECLIPSE_KIND: Record<string, string> = {
+  total: 'total', partial: 'parcial', annular: 'anular', penumbral: 'penumbral', hybrid: 'híbrido',
+};
+const eclipseName = (eclipse: NonNullable<LunationFacts['eclipse']>) => {
+  const kind = eclipse.kind && ECLIPSE_KIND[eclipse.kind] ? ` ${ECLIPSE_KIND[eclipse.kind]}` : '';
+  return `un eclipse${kind} de ${eclipse.type === 'solar' ? 'Sol' : 'Luna'}`;
 };
 
 export const es: LunationCopy = {
@@ -66,8 +95,8 @@ export const es: LunationCopy = {
     : `La Luna nueva del ${when(f)} es exacta ${atClock(f.at)}, con el Sol y la Luna juntos a ${degreeMinutes(f.degree)} de ${sign(f.sign)}. Es el inicio de un ciclo de unas cuatro semanas, el momento clásico para fijar una intención pequeña y concreta.`),
   eclipseNote: (f) => (f.eclipse
     ? f.eclipse.type === 'solar'
-      ? 'Esta Luna nueva coincide con un eclipse de Sol, así que su efecto se suele leer como un comienzo más marcado de lo habitual.'
-      : 'Esta Luna llena coincide con un eclipse de Luna, así que su cierre se suele leer como más rotundo de lo habitual.'
+      ? `Esta Luna nueva coincide con ${eclipseName(f.eclipse)}, y en astrología se lee como un comienzo más marcado de lo habitual.`
+      : `Esta Luna llena coincide con ${eclipseName(f.eclipse)}, y en astrología se lee como un cierre más rotundo de lo habitual.`
     : ''),
   factLabels: { exact: 'Momento exacto', position: 'Posición', phase: 'Fase' },
   meaning: (f) => (f.kind === 'full'
@@ -76,8 +105,8 @@ export const es: LunationCopy = {
       'No hace falta tomar grandes decisiones el mismo día: la Luna llena aclara, y la semana siguiente sirve para ajustar con calma.',
     ]
     : [
-      `En ${sign(f.sign)}, la Luna nueva abre un ciclo para ${SIGN_TOPIC[f.sign]}. Funciona mejor con un primer paso pequeño que con una lista larga de propósitos.`,
-      'Escribe una sola intención y revísala en la Luna llena siguiente, unas dos semanas después.',
+      `En ${sign(f.sign)}, la Luna nueva pone el acento en ${SIGN_TOPIC[f.sign]}. ${FIRST_STEP[f.sign]}`,
+      'Anota lo que decidas y revísalo en la Luna llena siguiente, unos quince días después.',
     ]),
   signNotesHeading: 'Cómo afecta a cada signo',
   signNotesIntro: 'Si se cuenta desde tu signo solar (casas solares de signo entero), esta Luna cae en una casa distinta para cada signo.',
@@ -90,6 +119,7 @@ export const es: LunationCopy = {
   confidence: (value) => `Confianza de lectura ${value}%`,
   confidenceNote: 'La cifra dice qué tan detallados son los datos de la lectura (aquí, solo el signo solar), no la probabilidad de que algo pase.',
   method: 'El momento exacto y la posición se calculan con el motor astronómico del sitio. Las horas están en UTC.',
+  nasaMethod: 'La posición se calcula con el motor astronómico del sitio. El momento exacto es el de NASA JPL, tomado de sus efemérides DE441. Las horas están en UTC.',
   faqHeading: 'Preguntas frecuentes',
   faq: (f) => {
     const spain = localTime(f.at, 'Europe/Madrid');

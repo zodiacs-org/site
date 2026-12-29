@@ -3,6 +3,7 @@ import Base from '../../../layouts/Base.astro';
 import HeroArt from '../../../components/art/HeroArt.astro';
 import Faq from '../../../components/Faq.astro';
 import MoonPhaseTool from '../../../islands/MoonPhaseTool';
+import LocalizedMoonDates from '../../../components/localized/LocalizedMoonDates.astro';
 import '../../../styles/calculator.css';
 import { artPageCard } from '../../../lib/og-art-cards.mjs';
 
@@ -68,6 +69,8 @@ const jsonLd = [
       <p>Questo calcolatore delle fasi lunari richiede JavaScript. Attiva JavaScript e ricarica la pagina per vedere la fase di stasera o consultare quella di un’altra data.</p>
     </noscript>
   </section>
+
+  <LocalizedMoonDates locale="it" />
 
   <section class="section--tight container container--narrow">
     <Faq items={faq} heading="Domande sulle fasi lunari" />
