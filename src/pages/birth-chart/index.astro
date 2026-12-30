@@ -136,16 +136,24 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
   <script slot="head" is:inline>
     try {
       var chartNavigation = performance.getEntriesByType('navigation')[0]?.type;
-      if (!location.hash && !location.search && (chartNavigation === 'reload' || chartNavigation === 'back_forward')) {
-        document.documentElement.setAttribute('data-chart-reload', chartNavigation);
-        if (chartNavigation === 'back_forward') {
-          // The previous scroll position belongs to a much longer result.
-          // Hold its place before the visit loader consumes the one-use key.
-          for (var entry = 0; entry < sessionStorage.length; entry++) {
-            if (sessionStorage.key(entry)?.startsWith('zodiacs.visit-chart.v1.')) {
-              document.documentElement.setAttribute('data-chart-opening', '');
-              break;
+      if (!location.hash && !location.search) {
+        if (chartNavigation === 'reload' || chartNavigation === 'back_forward') {
+          document.documentElement.setAttribute('data-chart-reload', chartNavigation);
+        }
+        // The dock can bring back an untimed chart too. Keep its form out
+        // of view until its time explanation is ready. A first visit and
+        // a cleared chart still open on the form. Never open a transfer or
+        // a profile here. Only the calculator can decide what to restore.
+        if (chartNavigation === 'back_forward' || chartNavigation === 'navigate') {
+          for (let entry = 0; entry < sessionStorage.length; entry++) {
+            if (!sessionStorage.key(entry)?.startsWith('zodiacs.visit-chart.v1.')) continue;
+            // The tab's current marker is an opaque ID, blank after Clear.
+            let holdChart = chartNavigation === 'back_forward' || !!sessionStorage.getItem('zodiacs.visit-current.v1');
+            for (let stored = 0; !holdChart && stored < localStorage.length; stored++) {
+              holdChart = localStorage.key(stored) === 'zodiacs.profile.v1';
             }
+            if (holdChart) document.documentElement.setAttribute('data-chart-opening', '');
+            break;
           }
         }
       }

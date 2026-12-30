@@ -35,6 +35,15 @@ async function drive(base, width, height, reducedMotion) {
       ? route.continue() : route.abort();
   });
   await page.addInitScript(() => {
+    if (location.pathname === '/birth-chart/') {
+      const firstView = () => {
+        if (document.querySelector('.calc__result')) window.firstChartView = 'result';
+        else if (document.querySelector('.calc__form')?.getClientRects().length) window.firstChartView = 'form';
+        else if (document.querySelector('.chart-opening')?.getClientRects().length) window.firstChartView = 'opening';
+        else requestAnimationFrame(firstView);
+      };
+      requestAnimationFrame(firstView);
+    }
     window.shiftTotal = 0;
     window.moved = [];
     new PerformanceObserver(entries => {
@@ -55,6 +64,15 @@ async function drive(base, width, height, reducedMotion) {
     }));
     assert.ok(state.clearAddress && state.clean && state.fits, name + ' navigation, transfer and width');
     assert.equal(state.saved, saved, name + ' persistence');
+    if (name === 'computed' || name === 'clear') {
+      assert.equal(await page.evaluate(() => window.firstChartView), 'form', name + ' should open directly on the form');
+    }
+    if (['chart', 'untimed', 'saved-chart'].includes(name)) {
+      // A flashed form moves Calculate when the missing-time note arrives.
+      const first = await page.evaluate(() => window.firstChartView);
+      assert.ok(first === 'opening' || first === 'result', name + ' flashed the empty form');
+      assert.ok(!state.moved.flat().some(node => node.includes('calc__submit')), name + ' moved Calculate');
+    }
     if (pictures) await page.screenshot({ path: resolve(pictures, width + '-' + name + '.png') });
     console.log(width, name, 'CLS', state.shift, state.moved);
   };
@@ -258,7 +276,8 @@ async function backButton(base, width, height, reducedMotion) {
     await visit.page.locator('.bc-nextgrid a[href="/profile/"]').tap();
     await visit.page.waitForURL(base + '/profile/');
     const tiles = visit.page.locator('[data-pf-body="chart"] .pf-home__tile-sign');
-    await tiles.first().waitFor();
+    // The three placeholders can be visible while Profile opens the visit.
+    await tiles.filter({ hasText: /\S/ }).nth(2).waitFor();
     assert.deepEqual(await tiles.allInnerTexts(), ['Cancer', 'Aries', 'Scorpio']);
     assert.equal((await carried(visit.page)).time, '14:30');
     assert.equal(await visit.page.evaluate(() => localStorage.getItem('zodiacs.profile.v1')), null);
