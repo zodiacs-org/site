@@ -57,19 +57,28 @@ function isCurrent(data) {
   return typeof data.id === 'string' && data.id !== '' && data.id === sessionStorage.getItem(CURRENT);
 }
 
-function receive() {
+// A cached document already has its reading. Discard any return for it
+// without reading the contents. A new document can accept exactly one.
+function takePending(discard = false) {
   try {
-    let raw;
+    let raw = null;
     let count = 0;
     for (let i = sessionStorage.length - 1; i >= 0; i--) {
       const key = sessionStorage.key(i);
       if (!key?.startsWith(KEY)) continue;
-      raw = sessionStorage.getItem(key);
+      if (!discard) raw = sessionStorage.getItem(key);
       sessionStorage.removeItem(key);
       count++;
     }
+    return count === 1 ? raw : null;
+  } catch { return null; }
+}
+
+function receive() {
+  try {
+    const raw = takePending();
     const type = window.performance?.getEntriesByType?.('navigation')[0]?.type;
-    if (count !== 1 || !raw || type === 'reload') return null;
+    if (!raw || type === 'reload') return null;
     if (raw.length > 16384) return null;
     const data = JSON.parse(raw);
     const age = Date.now() - data.at;
@@ -158,6 +167,7 @@ export function installVisitNavigation() {
     read: visitReading, clear: forgetVisit, remember: rememberVisit, resume: resumeChart,
   });
   let next = null;
+  let restored = false;
   const sync = () => {
     if (!active) return;
     if (!sameOwner(active) || (admitted && !profileAccessAllowed())) return forgetVisit();
@@ -166,6 +176,13 @@ export function installVisitNavigation() {
   };
   window.addEventListener('zodiacs:profile-access', sync);
   window.addEventListener('storage', event => {
+    // Back can restore us before the departing page writes its return.
+    // Never leave that extra envelope for the next destination to reject.
+    if (restored && event.key?.startsWith(KEY) && event.newValue !== null) {
+      try {
+        if (event.storageArea === sessionStorage) sessionStorage.removeItem(event.key);
+      } catch { /* Storage may have been disabled during the visit. */ }
+    }
     if (!event.key || event.key === PROFILE_KEY || event.key === ACCOUNT_V2_LOCAL_OWNER_KEY
       || event.key === ACCOUNT_V2_RETAINED_OWNER_KEY) forgetVisit();
   });
@@ -233,6 +250,9 @@ export function installVisitNavigation() {
     next = { path: '/birth-chart/', resume: true, returning, at: Date.now() };
   });
   window.addEventListener('pagehide', () => {
+    // The next tap can also leave before the storage event is delivered.
+    if (restored) takePending(true);
+    restored = false;
     const destination = next;
     next = null;
     if (!destination || Date.now() - destination.at >= MAX_TRANSIT_MS) return;
@@ -256,8 +276,8 @@ export function installVisitNavigation() {
   });
   window.addEventListener('pageshow', event => {
     if (!event.persisted) return;
-    // A cached document needs no return envelope. Consume it here too.
-    receive();
+    restored = true;
+    takePending(true);
     if (!active) return;
     try {
       if (active.visit && !isCurrent(active)) {

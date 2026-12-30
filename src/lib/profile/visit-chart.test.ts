@@ -151,6 +151,36 @@ describe('one reading through same-tab navigation', () => {
     expect((await page('/birth-chart/', 'result', 'reload')).resumeChart()).toBe(false);
   });
 
+  it.each(['before pageshow', 'after pageshow', 'before notification'])(
+    'drops a cached return arriving %s before sending the next visit', async timing => {
+      await showChart();
+      const result = { window, document, location };
+      click('/big-three/#from-chart'); leave();
+      const card = await page('/big-three/', 'card');
+      expect(card.visitReading()?.chart).toEqual(personal);
+      goBack();
+      const [key] = envelopes();
+      const value = tab.getItem(key!)!;
+      expect(JSON.parse(value).returning.key).toBe('result');
+      if (timing !== 'before pageshow') tab.removeItem(key!);
+
+      // The restored document can run pageshow before the departing
+      // page writes its one-use return. Reuse the original listeners.
+      for (const [name, current] of Object.entries(result)) vi.stubGlobal(name, current);
+      window.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+      if (timing !== 'before pageshow') tab.setItem(key!, value);
+      if (timing === 'after pageshow') {
+        window.dispatchEvent(Object.assign(new Event('storage'), { storageArea: tab, key, newValue: value }));
+      }
+      if (timing !== 'before notification') expect(envelopes()).toEqual([]);
+      click('/profile/'); leave();
+      expect(envelopes()).toHaveLength(1);
+      expect((await page('/profile/', 'profile')).visitReading()?.chart).toEqual(personal);
+      expect(envelopes()).toEqual([]);
+      expect(device.values.size).toBe(0);
+    },
+  );
+
   const other = '/birth-chart/someone-else/';
   const handoff = 'a'.repeat(32);
   function toOther(hash: string, path = origin + other) {
