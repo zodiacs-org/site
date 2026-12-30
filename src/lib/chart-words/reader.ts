@@ -1118,7 +1118,14 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   arrows();
   light();
 
-  const paintings = () => { if (!gallery.firstChild) gallery.innerHTML = SIGNS.map((sign) => painting(sign.slug)).join(''); };
+  function paintings() {
+    if (gallery.firstChild) return;
+    // Assemble each picture in an inert fragment. Otherwise the parser can
+    // start twelve WebP downloads before it sees the preferred AVIF sources.
+    const template = document.createElement('template');
+    template.innerHTML = SIGNS.map((sign) => painting(sign.slug)).join('');
+    gallery.append(template.content);
+  }
 
   return {
     inPage(diameter) {

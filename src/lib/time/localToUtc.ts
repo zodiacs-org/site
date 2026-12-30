@@ -140,10 +140,13 @@ function loadGeo(): Promise<EngineGeo> {
       if (geoLoad === pending) geoLoad = null;
     });
   }
-  return geoLoad.then((module) => {
-    geo = module;
-    return module;
-  });
+  return geoLoad;
+}
+
+/** Fetch only the shared clock code on form focus. No date, zone or history
+ * is requested here. A failed import is observed and cleared in loadGeo. */
+export function warmTimeResolver(): void {
+  void loadGeo();
 }
 
 /**
@@ -160,6 +163,7 @@ function loadGeo(): Promise<EngineGeo> {
 export function prepareLocalTime(date: string, timeZone: string): Promise<void> {
   const ready = (async () => {
     const engine = await loadGeo();
+    geo = engine;
     // The engine refuses such input with a RangeError, which is not a download failure.
     if (!parseCivilDate(date) || !birthplaceTimeCanApply(date) || !intlAccepts(timeZone)) return;
     try {

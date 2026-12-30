@@ -38,7 +38,7 @@ import {
 import { formatLongitude, signBySlug, signForLongitude, signName, signPrepositional, type Sign } from '../lib/signs';
 import { signInRu } from '../lib/sign-ru';
 import { preloadSignIcons, signIcon } from '../lib/sign-icon';
-import { prepareLocalTime, resolveLocalToUtc } from '../lib/time/localToUtc';
+import { prepareLocalTime, resolveLocalToUtc, warmTimeResolver } from '../lib/time/localToUtc';
 import { gregorianToJulian } from '../lib/time/calendar';
 import { CALENDAR_CHOICE_BEFORE } from '../lib/time/calendar-choice';
 import { assessLocalDateReference, type LocalDateReferenceAssessment } from '../lib/time/local-date-reference';
@@ -1723,25 +1723,28 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     openDetails(linked, nextMineHandoff, 'shared_details');
   }, []);
 
+  // A reload can restore a scroll position from much further down a long
+  // reading. Remember only the layout, never a chart, its ID or any input.
+  function markResultLayout(grid: Element | null | undefined, visible: boolean) {
+    if (!grid || location.pathname !== '/birth-chart/') return;
+    try {
+      const state = history.state;
+      if (visible && state === null) {
+        history.replaceState({ chartResultLayout: true }, '');
+      } else if (!visible && state?.chartResultLayout === true) {
+        if (document.documentElement.dataset.chartReload === 'reload') grid.setAttribute('data-result-reload', '');
+        const { chartResultLayout: _, ...rest } = state;
+        history.replaceState(Object.keys(rest).length ? rest : null, '');
+      }
+    } catch { /* With history blocked the recovery links still work. */ }
+  }
+
   const formSummary = levels && chart ? computedInput : null;
   const hasResult = Boolean(chart || positionsOnly);
   useLayoutEffect(() => {
     const grid = formRef.current?.closest('.bc-grid');
     grid?.toggleAttribute('data-chart-result', hasResult);
-    // A reload can restore a scroll position from much further down a long
-    // reading. Remember only the layout, never a chart, its ID or any input.
-    if (grid && location.pathname === '/birth-chart/') {
-      try {
-        const state = history.state;
-        if (hasResult && state === null) {
-          history.replaceState({ chartResultLayout: true }, '');
-        } else if (!hasResult && state?.chartResultLayout === true) {
-          if (document.documentElement.dataset.chartReload === 'reload') grid.setAttribute('data-result-reload', '');
-          const { chartResultLayout: _, ...rest } = state;
-          history.replaceState(Object.keys(rest).length ? rest : null, '');
-        }
-      } catch { /* With history blocked the recovery links still work. */ }
-    }
+    markResultLayout(grid, hasResult);
     // A discarded result returns through the loading screen. Put the wheel
     // in place before the first paint without that screen.
     if (hasResult && resumed && document.documentElement.dataset.chartReload === 'back_forward') {
@@ -2013,6 +2016,9 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         // during either one still cancels this result.
         await new Promise((resolve) => setTimeout(resolve, 0));
         if (!runIsCurrent()) return;
+        // replaceState can force layout. Mark the confirmed result before
+        // changing the DOM, so the first wheel needs only its normal layout.
+        markResultLayout(formRef.current?.closest('.bc-grid'), true);
         setWaitingChart(result);
       }
       setStageRequested(!plainFirst);
@@ -2908,6 +2914,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           if (mode === 'full' && locale === 'en' && window.matchMedia('(width < 920px)').matches) {
             // Fetch the code while the visitor is filling the form. Sign
             // paintings still wait until the reader is actually opened.
+            warmTimeResolver();
             void loadChartReveal().then((view) => view.warmPlainWheel(), () => {});
             void Promise.allSettled([loadWheel(), loadInterpretations(), loadCalculatorReceipt().then((module) => {
               if (document.documentElement.dataset.level === 'beginner') module.warmPhoneCalculator();

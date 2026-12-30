@@ -86,10 +86,27 @@ async function chart(page, url) {
   const risingLabel = await picker.locator('option').filter({ hasText: 'Rising' }).innerText();
   assert.ok(risingLabel.split(' ').includes(await rising.innerText()));
   assert.ok((await rising.getAttribute('aria-label')).startsWith(risingLabel));
+  // Select a format before starting the twelve requests. The browser can
+  // cancel all twelve fallbacks and still leave every visible card intact.
+  const pictures = new Set();
+  const art = request => {
+    const path = new URL(request.url()).pathname;
+    if (path.startsWith('/assets/sign-art/')) pictures.add(path);
+  };
+  page.on('request', art);
   await page.locator('.chart-glance__choices button').nth(1).tap();
   const moon = page.locator('dialog[open] .cw-round:not([inert])');
   await moon.waitFor();
   assert.match(await moon.getAttribute('aria-label'), /Card 2 of 11/);
+  await page.waitForFunction(() => {
+    const images = [...document.querySelectorAll('dialog[open] .cw-gallery img')];
+    return images.length === 12 && images.every(img => img.complete && img.naturalWidth);
+  });
+  page.off('request', art);
+  const selected = await page.locator('dialog[open] .cw-gallery img')
+    .evaluateAll(images => images.map(img => new URL(img.currentSrc).pathname));
+  assert.equal(new Set(selected).size, 12);
+  assert.deepEqual(pictures, new Set(selected), 'The browser should request only the selected image format');
   await page.locator('dialog[open] [data-chart-words-whole]').tap();
   await page.locator('dialog[open] [data-chart-words-close]').tap();
   await button(page, 'Full wheel').tap();

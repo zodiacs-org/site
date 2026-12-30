@@ -1,9 +1,20 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { offsetAt, prepareLocalTime, resolveLocalToUtc } from './localToUtc';
 
 describe('resolveLocalToUtc', () => {
   // The resolver is the engine's, which the site loads on first use.
   beforeAll(() => prepareLocalTime('2000-01-01', 'UTC'));
+
+  it('warming the shared clock code alone does not prepare a birthplace or a time', async () => {
+    const fresh = await import('./localToUtc?warm' as string) as typeof import('./localToUtc');
+    fresh.warmTimeResolver();
+    fresh.warmTimeResolver();
+    await vi.dynamicImportSettled();
+    const resolve = () => fresh.resolveLocalToUtc('2024-11-03', '01:30', 'America/New_York', { fold: 'later' });
+    expect(resolve).toThrow(/await prepareLocalTime/);
+    await fresh.prepareLocalTime('2024-11-03', 'America/New_York');
+    expect(resolve().utc.toISOString()).toBe('2024-11-03T06:30:00.000Z');
+  });
 
   it('matches the later half-hour in Lord Howe only when the saved instant still belongs to the fold', async () => {
     const date = '2024-04-07', zone = 'Australia/Lord_Howe';

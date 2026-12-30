@@ -157,7 +157,10 @@ describe('ChartReveal', () => {
     expect(html(timed)).not.toMatch(/<img|sign-card|sign-art|zodiac-icons/u);
     // The set is built from the zodiac, never from the chart's own signs (audit finding F-18;
     // the requests themselves are compared in tests/sign-icon-requests-drive.mjs).
-    expect(reader).toContain("gallery.innerHTML = SIGNS.map((sign) => painting(sign.slug)).join('')");
+    expect(reader).toContain("const template = document.createElement('template')");
+    expect(reader).toContain("template.innerHTML = SIGNS.map((sign) => painting(sign.slug)).join('')");
+    expect(reader).toContain('gallery.append(template.content)');
+    expect(reader).not.toContain('gallery.innerHTML');
     expect(reader.match(/painting\(/g)).toHaveLength(2);
   });
 
