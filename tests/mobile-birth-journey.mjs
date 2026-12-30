@@ -76,9 +76,9 @@ async function chart(page, url) {
   assert.ok(await page.locator('.calc__result > h2').evaluate(title => document.activeElement === title),
     'A new chart should move focus to its result heading');
   await page.waitForFunction(() => window.shareLeft.length && document.querySelector('.chart-plain__bar select'));
-  const positions = await page.evaluate(() => window.shareLeft.concat(
+  const shareOffsets = await page.evaluate(() => window.shareLeft.concat(
     document.querySelector('.chart-plain__bar button').getBoundingClientRect().left));
-  assert.ok(positions.length > 1 && Math.max(...positions) - Math.min(...positions) <= 1,
+  assert.ok(shareOffsets.length > 1 && Math.max(...shareOffsets) - Math.min(...shareOffsets) <= 1,
     'Inserting the symbol picker moved Share');
   // With the original regression, switching views fixed an unreadable first render.
   const lengths = () => page.locator('.chart-plain .cw-word text').evaluateAll(nodes => nodes
