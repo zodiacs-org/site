@@ -58,10 +58,28 @@ async function checkRows(page, expected) {
 }
 
 async function chart(page, url) {
+  await page.addInitScript(() => {
+    const sample = () => {
+      const bar = document.querySelector('.chart-plain__bar');
+      const share = bar?.querySelector('button');
+      if (share) {
+        window.shareLeft.push(share.getBoundingClientRect().left);
+        if (bar.querySelector('select')) return;
+      }
+      requestAnimationFrame(sample);
+    };
+    window.shareLeft = [];
+    document.addEventListener('submit', () => requestAnimationFrame(sample), { capture: true, once: true });
+  });
   await form(page, url, '1990-07-15', '14:30');
   await page.locator(wheel).first().waitFor();
   assert.ok(await page.locator('.calc__result > h2').evaluate(title => document.activeElement === title),
     'A new chart should move focus to its result heading');
+  await page.waitForFunction(() => window.shareLeft.length && document.querySelector('.chart-plain__bar select'));
+  const positions = await page.evaluate(() => window.shareLeft.concat(
+    document.querySelector('.chart-plain__bar button').getBoundingClientRect().left));
+  assert.ok(positions.length > 1 && Math.max(...positions) - Math.min(...positions) <= 1,
+    'Inserting the symbol picker moved Share');
   // With the original regression, switching views fixed an unreadable first render.
   const lengths = () => page.locator('.chart-plain .cw-word text').evaluateAll(nodes => nodes
     .filter(n => n.getBoundingClientRect().width && +getComputedStyle(n.parentElement).opacity)

@@ -128,7 +128,10 @@ export const CHART_REVEAL_CSS = `
 @media (max-height: 680px) {
   .chart-plain__bar { flex-direction: row; align-items: center; justify-content: center; gap: 6px; }
   .chart-plain__bar .chart-glance__head h3 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
-  .chart-plain__picker .cw-picker { padding-inline: 5px; }
+  /* Reserve the selector's column before the wheel inserts it, so Share
+     stays where the reader first sees it on short phones. */
+  .chart-plain__picker { flex-basis: 14.5rem; }
+  .chart-plain__picker .cw-picker { width: 100%; padding-inline: 5px; }
 }
 @media (max-height: 620px) {
   .chart-glance { gap: 4px; }
