@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { visitComparisonInput, type Visit } from './visit-chart';
+import type { Visit } from './visit-chart';
+import { visitComparisonInput } from './visit-comparison';
 import type { SavedChart } from './schema';
 
 const origin = 'https://zodiacs.org';

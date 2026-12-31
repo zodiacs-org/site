@@ -18,7 +18,8 @@ import {
 } from '../lib/chart-handoff';
 import { birthDateRefusal, birthDateRefusalText } from '../lib/birth-date-policy';
 import { explicitSelfChart } from '../lib/profile/read-store';
-import { loadVisit, visitComparisonInput, visitReading, type Visit } from '../lib/profile/visit-chart';
+import { loadVisit, visitReading, type Visit } from '../lib/profile/visit-chart';
+import { visitComparisonInput } from '../lib/profile/visit-comparison';
 import { useProfile } from '../lib/hooks/useProfile';
 import { useProfileAccessGeneration } from '../lib/hooks/useProfileAccessGeneration';
 import { bigThree } from '../lib/interpretations';
