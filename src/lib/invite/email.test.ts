@@ -31,6 +31,10 @@ describe('Phase 4 completion email', () => {
     expect(email.subject).toBe('Your invitation was read');
     expect(email.text).toContain('COMPATIBILITY INVITATION · FRIDAY, JULY 24, 2026');
     expect(email.text).toContain('The link has closed, and the positions it carried are deleted.');
+    expect(email.text).toContain('shareable link carrying both charts as positions and labels');
+    expect(email.text).not.toContain('private link');
+    expect(email.html).toContain('shareable link carrying both charts as positions and labels');
+    expect(email.html).not.toContain('private link');
     expect(email.text).toContain('Nothing recurring, nothing else to manage.');
     expect(email.html).toContain('Frida &lt;private&gt;');
     expect(email.html).not.toContain('<img');

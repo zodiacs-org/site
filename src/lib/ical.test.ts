@@ -195,6 +195,15 @@ describe('serializeTransitContacts', () => {
     }
   });
 
+  it('omits (exact) and includes a noon-reference caveat when untimed is true', () => {
+    const calendar = serializeTransitContacts(SATURN_PASSES, { ...OPTIONS, untimed: true });
+    const unfolded = calendar.replace(/\r\n[ \t]/g, '');
+    expect(unfolded).not.toContain('(exact)');
+    expect(unfolded).not.toContain('Exact tropical transit contact.');
+    expect(unfolded).toContain('Tropical transit contact.');
+    expect(unfolded).toContain('No birth time was given');
+  });
+
   it('rejects an empty component list and invalid timestamps', () => {
     expect(() => serializeTransitContacts([], OPTIONS)).toThrow('at least one contact');
     expect(() => serializeTransitContacts(SATURN_PASSES, { generatedAt: 'invalid' })).toThrow('Invalid UTC');

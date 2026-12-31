@@ -249,7 +249,7 @@ export default function YearScoreCalculator() {
               </h2>
               <p class="ys__tier">{result.reading.tier.label}</p>
               {rangeWorthShowing(result.range) && (
-                <p class="ys__range">Without a birth time this could be anywhere from {result.range.low.toFixed(1)} to {result.range.high.toFixed(1)}. Add your birth time and place to settle it.</p>
+                <p class="ys__range">Untimed samples without the Moon scored {result.range.low.toFixed(1)} to {result.range.high.toFixed(1)}. Adding your birth time and place includes the Moon and can place your score outside that range.</p>
               )}
               <p class="ys__summary">{result.reading.tier.summary}</p>
               {result.sign

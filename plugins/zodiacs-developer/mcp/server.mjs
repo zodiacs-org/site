@@ -39940,10 +39940,10 @@ var events_publication_default = {
         "Venus"
       ],
       signs: [
-        "libra",
-        "scorpio"
+        "scorpio",
+        "libra"
       ],
-      summary: "Venus appears to reverse through Libra and Scorpio.",
+      summary: "Venus appears to reverse through Scorpio and Libra.",
       lastModified: "2026-10-16",
       card: "/assets/og/v2/events/venus-retrograde-2026-10-03.png"
     },
@@ -40120,10 +40120,10 @@ var events_publication_default = {
         "Mars"
       ],
       signs: [
-        "leo",
-        "virgo"
+        "virgo",
+        "leo"
       ],
-      summary: "Mars appears to reverse through Leo and Virgo.",
+      summary: "Mars appears to reverse through Virgo and Leo.",
       lastModified: "2026-10-16",
       card: "/assets/og/v2/events/mars-retrograde-2027-01-10.png"
     },
@@ -40211,10 +40211,10 @@ var events_publication_default = {
         "Mercury"
       ],
       signs: [
-        "aquarius",
-        "pisces"
+        "pisces",
+        "aquarius"
       ],
-      summary: "Mercury appears to reverse through Aquarius and Pisces.",
+      summary: "Mercury appears to reverse through Pisces and Aquarius.",
       lastModified: "2026-10-16",
       card: "/assets/og/v2/events/mercury-retrograde-2027-02-09.png"
     },
@@ -40429,10 +40429,10 @@ var events_publication_default = {
         "Mercury"
       ],
       signs: [
-        "gemini",
-        "cancer"
+        "cancer",
+        "gemini"
       ],
-      summary: "Mercury appears to reverse through Gemini and Cancer.",
+      summary: "Mercury appears to reverse through Cancer and Gemini.",
       lastModified: "2026-10-16",
       card: "/assets/og/v2/events/mercury-retrograde-2027-06-10.png"
     },
@@ -40738,10 +40738,10 @@ var events_publication_default = {
         "Mercury"
       ],
       signs: [
-        "libra",
-        "scorpio"
+        "scorpio",
+        "libra"
       ],
-      summary: "Mercury appears to reverse through Libra and Scorpio.",
+      summary: "Mercury appears to reverse through Scorpio and Libra.",
       lastModified: "2026-10-16",
       card: "/assets/og/v2/events/mercury-retrograde-2027-10-07.png"
     },
@@ -44226,8 +44226,8 @@ function birthDayRange(midday, natalAt, ends, longitudeAt2, start) {
 function rangeWorthShowing(range) {
   return range !== null && Math.round((range.high - range.low) * 10) >= 3;
 }
-var UNTIMED_NOTE_WITH_RANGE = "No birth time was given, so the chart is cast for midday and the Moon is left out. The score can move with the birth time; the range shows by how much.";
-var UNTIMED_NOTE = "No birth time was given, so the chart is cast for midday and the Moon is left out. The score can move with the birth time.";
+var UNTIMED_NOTE_WITH_RANGE = "No birth time was given, so the chart is cast for midday and the Moon is left out. The sample range reflects untimed checks across the day without the Moon; adding a birth time includes the Moon and can place your score outside that range.";
+var UNTIMED_NOTE = "No birth time was given, so the chart is cast for midday and the Moon is left out. Adding a birth time includes the Moon and can change the score.";
 function untimedScoreNote(range) {
   return rangeWorthShowing(range) ? UNTIMED_NOTE_WITH_RANGE : UNTIMED_NOTE;
 }

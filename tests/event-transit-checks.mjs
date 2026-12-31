@@ -25,6 +25,8 @@ const modifiedFor = (event) => iso(Math.max(Date.parse(`${event.lastModified}T00
   ...engineDates.filter(({ paths }) => paths.includes(event.path)).map(({ date }) => Date.parse(`${date}T00:00:00.000Z`)),
   // The pages with Guide questions (WATCH_FAMILIES, src/lib/events/watch.ts) also date the line above them.
   ...(['lunation', 'eclipse', 'retrograde'].includes(event.family) ? [Date.parse(`${EVENT_GUIDE_NOTE_UPDATED}T00:00:00.000Z`)] : []),
+  // Two-sign retrograde pages updated to chronological start-to-end sign order (src/lib/seo-lastmod.ts).
+  ...(event.family === 'retrograde' && Array.isArray(event.signs) && event.signs.length >= 2 ? [Date.parse('2026-12-31T00:00:00.000Z')] : []),
   Date.parse(`${READING_CONFIDENCE_UPDATED}T00:00:00.000Z`)));
 const events = ids.map((id) => {
   const event = publication.pages.find((page) => page.id === id);

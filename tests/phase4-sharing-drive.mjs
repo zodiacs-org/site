@@ -537,7 +537,7 @@ async function runInvitationAndReturn(browser, baseURL) {
   await page.waitForFunction(() => globalThis.__phase4Clipboard.length === 0
     && document.querySelector('.syn-sendback button'));
   await settled.locator('.syn-sendback').getByRole('button', {
-    name: 'Copy the private link',
+    name: 'Copy the link',
   }).click();
   await page.waitForFunction(() => globalThis.__phase4Clipboard.length === 1);
   const returnedURL = await page.evaluate(() => globalThis.__phase4Clipboard[0]);

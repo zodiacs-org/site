@@ -78,4 +78,13 @@ describe('the year-page format on the style-guide event pages', () => {
       expect(description).toContain('New York, London, Kolkata and Sydney');
     }
   });
+
+  it('orders retrograde station signs chronologically in clock rows and FAQs', () => {
+    const mars2027 = catalog.byId.get('mars-retrograde-2027-01-10')!;
+    const rows = eventClockRows(mars2027.facts).map((row) => row.label);
+    expect(rows[1]).toBe('Mars turns retrograde in Virgo');
+    expect(rows[2]).toBe('Mars turns direct in Leo');
+    const questions = eventQuestions(mars2027, resolve, catalog.events);
+    expect(questions.some((item) => item.a.includes('turns retrograde in Virgo and backs into Leo'))).toBe(true);
+  });
 });
