@@ -817,3 +817,153 @@ describe('assistant profile-access privacy fence', () => {
     }
   });
 });
+
+describe('Guide in the page overlay stack', () => {
+  it('leaves the scroll lock and Escape to the stack, closing the more menu first', async () => {
+    const drawer = await readFile(new URL('./open-assistant.ts', import.meta.url), 'utf8');
+    expect(drawer).toContain("import { dismissModalLayers, popLayer, pushLayer } from '../overlay-stack';");
+    expect(drawer).not.toContain('previousOverflow');
+    expect(drawer).not.toContain('style.overflow');
+    expect(drawer).not.toMatch(/document\.addEventListener\('keydown'/u);
+    expect(drawer).toContain("dismissModalLayers('guide');");
+    expect(drawer).toContain("pushLayer({ id: 'guide', modal: true, opener, onEscape: onGuideEscape, onReset: () => closeAssistant(false) });");
+    const escape = drawer.slice(drawer.indexOf('function onGuideEscape(): void {'), drawer.indexOf('const PANEL_COPY'));
+    expect(escape.indexOf('toggleMoreMenu(false); moreButton?.focus(); return;')).toBeGreaterThan(-1);
+    expect(escape.indexOf('toggleMoreMenu(false)')).toBeLessThan(escape.indexOf('closeAssistant();'));
+    const close = drawer.slice(drawer.indexOf('function closeAssistant('), drawer.indexOf('function onGuideEscape(): void {'));
+    expect(close).toContain("popLayer('guide', { focus: back ?? false })");
+    const suspend = drawer.slice(drawer.indexOf('function suspendGuideForPageCache(): void {'), drawer.indexOf('function restoreGuideAfterPageCache('));
+    expect(suspend).toContain("popLayer('guide', { focus: false });");
+  });
+
+  it('coexists with Search: Search, then Guide, then Escape twice unlocks the page once', async () => {
+    const { overlayState, popLayer, pushLayer } = await import('../overlay-stack');
+    const listeners: Array<(event: unknown) => void> = [];
+    const html = {
+      style: { overflow: 'auto' },
+      attrs: new Map<string, string>(),
+      setAttribute(name: string, value: string) { this.attrs.set(name, value); },
+      removeAttribute(name: string) { this.attrs.delete(name); },
+    };
+    const previousDocument = (globalThis as { document?: unknown }).document;
+    const previousRecord = (globalThis as { __zodiacsOverlays?: unknown }).__zodiacsOverlays;
+    delete (globalThis as { __zodiacsOverlays?: unknown }).__zodiacsOverlays;
+    (globalThis as { document?: unknown }).document = {
+      documentElement: html,
+      querySelector: () => null,
+      addEventListener: (type: string, fn: (event: unknown) => void) => { if (type === 'keydown') listeners.push(fn); },
+    };
+    const escape = () => {
+      const event = { key: 'Escape', isComposing: false, preventDefault() {}, stopImmediatePropagation() {} };
+      for (const listener of listeners) listener(event);
+    };
+    try {
+      let moreMenuOpen = true;
+      pushLayer({ id: 'search', modal: true, onEscape: () => popLayer('search') });
+      pushLayer({
+        id: 'guide',
+        modal: true,
+        onEscape: () => { if (moreMenuOpen) { moreMenuOpen = false; return; } popLayer('guide'); },
+      });
+      expect(html.attrs.get('data-overlay')).toBe('guide');
+      escape();
+      expect(moreMenuOpen).toBe(false);
+      expect(html.attrs.get('data-overlay')).toBe('guide');
+      escape();
+      expect(html.attrs.get('data-overlay')).toBe('search');
+      expect(html.style.overflow).toBe('hidden');
+      escape();
+      expect(overlayState().layers).toHaveLength(0);
+      expect(html.style.overflow).toBe('auto');
+      expect(html.attrs.has('data-overlay')).toBe(false);
+    } finally {
+      (globalThis as { document?: unknown }).document = previousDocument;
+      (globalThis as { __zodiacsOverlays?: unknown }).__zodiacsOverlays = previousRecord;
+    }
+  });
+
+  it('hides the launcher under any overlay and steps it aside over a control, after the sliced launcher rule', async () => {
+    const shellCss = await readFile(new URL('./guide-bootstrap.css', import.meta.url), 'utf8');
+    const launcherRule = shellCss.slice(
+      shellCss.indexOf('.zguide-launcher {'),
+      shellCss.indexOf('.zguide-launcher[data-footer-guide-visible]'),
+    );
+    expect(launcherRule).not.toContain('data-overlay');
+    expect(launcherRule).not.toContain('data-guide-avoid');
+    const after = shellCss.slice(shellCss.indexOf('.zguide-launcher[data-footer-guide-visible]'));
+    expect(after).toContain('html[data-overlay] .zguide-launcher { visibility: hidden; pointer-events: none; }');
+    expect(after).toContain('.zguide-launcher[data-guide-avoid] { opacity: 0; pointer-events: none; transform: scale(0.88); }');
+    expect(after).toContain(':root:has([data-daily-date]) .zguide-launcher { transition: none; }');
+    // The reduced-motion rule still removes the fade.
+    expect(shellCss).toMatch(/@media \(prefers-reduced-motion: reduce\) \{\s*\.zguide-launcher \{[^}]*transition: none !important;/u);
+  });
+
+  it('wires the step-aside beside the footer sync, on scroll stops and resizes only', async () => {
+    const shell = await readFile(new URL('./guide-bootstrap.ts', import.meta.url), 'utf8');
+    const sync = shell.slice(shell.indexOf('function syncLauncherWithProtectedActions(): void {'), shell.indexOf('function wireOpeners(): void {'));
+    expect(sync).toContain("window.addEventListener('scrollend', updateLauncher, { passive: true })");
+    expect(sync).toContain("window.addEventListener('scroll', settle, { passive: true })");
+    expect(sync).toContain("window.addEventListener('resize', settle, { passive: true })");
+    expect(sync).toContain("if (root.classList.contains('nav-menu-open') || root.hasAttribute('data-overlay')) return;");
+    expect(sync).toContain('const keepForFocus = document.activeElement === launcher;');
+    expect(sync).not.toContain('requestAnimationFrame');
+    expect(shell).toContain('const SCROLL_SETTLE_MS = 120;');
+    const bootstrap = shell.slice(shell.indexOf('export async function bootstrapGuide('));
+    expect(bootstrap.indexOf('syncLauncherWithFooterGuide();')).toBeLessThan(bootstrap.indexOf('syncLauncherWithProtectedActions();'));
+  });
+
+  it('steps aside only when a link or control is beneath the launcher', async () => {
+    const { launcherCoversAction } = await import('./guide-bootstrap');
+    const PROTECTED = 'a, button, input, select, textarea, label, summary, [role=button], [role=link], [tabindex]:not([tabindex="-1"])';
+    const element = (name: string, interactive: boolean, parent?: { closest: (selector: string) => unknown }) => ({
+      name,
+      closest(selector: string): unknown {
+        expect(selector).toBe(PROTECTED);
+        return interactive ? this : parent?.closest(selector) ?? null;
+      },
+    });
+    const launcher = {
+      getBoundingClientRect: () => ({ left: 300, top: 700, right: 344, bottom: 744, width: 44, height: 44 }),
+      contains: (node: unknown) => node === canvas,
+    };
+    const canvas = element('canvas', false);
+    const body = element('body', false);
+    const link = element('a', true);
+    const linkText = element('span', false, link);
+    const sampled: Array<[number, number]> = [];
+    const page = (beneath: (x: number, y: number) => unknown) => ({
+      elementsFromPoint: (x: number, y: number) => {
+        sampled.push([x, y]);
+        return [launcher, canvas, beneath(x, y), body];
+      },
+    });
+
+    expect(launcherCoversAction(launcher as unknown as HTMLElement, page(() => body) as unknown as Document)).toBe(false);
+    const d = (22 - 4) * Math.SQRT1_2;
+    expect(sampled).toEqual([[322, 722], [322 - d, 722 - d], [322 + d, 722 - d], [322 - d, 722 + d], [322 + d, 722 + d]]);
+    // Every sample stays strictly inside the circular rim (radius 22, inset 4).
+    for (const [x, y] of sampled) expect(Math.hypot(x - 322, y - 722)).toBeLessThanOrEqual(18 + 1e-9);
+    // Text inside a link counts as the link.
+    expect(launcherCoversAction(launcher as unknown as HTMLElement, page(() => linkText) as unknown as Document)).toBe(true);
+    // One rim point inside the circle over a control is enough.
+    expect(launcherCoversAction(
+      launcher as unknown as HTMLElement,
+      page((x, y) => (Math.abs(x - (322 + d)) < 1e-6 && Math.abs(y - (722 + d)) < 1e-6 ? link : body)) as unknown as Document,
+    )).toBe(true);
+    // A neighbour link entering only the empty square corner outside the circle does not hide Guide.
+    expect(launcherCoversAction(
+      launcher as unknown as HTMLElement,
+      page((x, y) => (x < 309 && y < 709 ? link : body)) as unknown as Document,
+    )).toBe(false);
+    // Only the topmost element beneath counts: a link under an opaque panel is not tappable there.
+    const panel = element('div', false);
+    expect(launcherCoversAction(launcher as unknown as HTMLElement, {
+      elementsFromPoint: () => [launcher, panel, link, body],
+    } as unknown as Document)).toBe(false);
+    // A launcher with no box (hidden by a page rule) never steps aside.
+    expect(launcherCoversAction({
+      getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }),
+      contains: () => false,
+    } as unknown as HTMLElement, page(() => link) as unknown as Document)).toBe(false);
+  });
+});
