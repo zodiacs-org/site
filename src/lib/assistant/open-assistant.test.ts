@@ -903,6 +903,7 @@ describe('Guide in the page overlay stack', () => {
     expect(sync).toContain("window.addEventListener('scrollend', updateLauncher, { passive: true })");
     expect(sync).toContain("window.addEventListener('scroll', settle, { passive: true })");
     expect(sync).toContain("window.addEventListener('resize', settle, { passive: true })");
+    expect(sync).toContain("if (root.classList.contains('nav-menu-open') || root.hasAttribute('data-overlay')) return;");
     expect(sync).toContain('const keepForFocus = document.activeElement === launcher;');
     expect(sync).not.toContain('requestAnimationFrame');
     expect(shell).toContain('const SCROLL_SETTLE_MS = 120;');

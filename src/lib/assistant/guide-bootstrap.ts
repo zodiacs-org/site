@@ -287,6 +287,11 @@ function syncLauncherWithProtectedActions(): void {
   const updateLauncher = (): void => {
     if (settleTimer !== null) { clearTimeout(settleTimer); settleTimer = null; }
     if (!launcher) return;
+    // When the site menu or an overlay owns the screen, CSS hides the launcher
+    // already; do not sample controls inside that overlay and leave
+    // data-guide-avoid stuck after Escape closes it.
+    const root = document.documentElement;
+    if (root.classList.contains('nav-menu-open') || root.hasAttribute('data-overlay')) return;
     const keepForFocus = document.activeElement === launcher;
     launcher.toggleAttribute('data-guide-avoid', !keepForFocus && launcherCoversAction(launcher));
   };
