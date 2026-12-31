@@ -2303,7 +2303,7 @@ function build(): void {
   closeButton.type = 'button';
   closeButton.className = 'zassistant__close';
   closeButton.textContent = '✕';
-  closeButton.addEventListener('click', closeAssistant);
+  closeButton.addEventListener('click', () => closeAssistant());
   expandButton = document.createElement('button');
   expandButton.type = 'button';
   expandButton.className = 'zassistant__expand';
