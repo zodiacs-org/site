@@ -515,7 +515,7 @@ export default function TodayBrief({
             ) : null}
 
             {!visit && YOUR_DAY_ENABLED && (
-              <p class="today-your-day-cue" data-your-chart-today>
+              <p class="today-private" data-your-chart-today>
                 <span>For your chart:</span>{' '}
                 <a
                   href="/your-day/"

@@ -272,59 +272,69 @@ export async function resolveSaved(chart: SavedChart, loadEngine: EngineLoader):
 }
 
 async function resolveBirthInput(
-  input: { date: string; time: string | null; timeKnown: boolean; lat: number; lon: number; tz: string; fold?: 'earlier' | 'later' },
+  birth: { date: string; time: string | null; timeKnown: boolean; lat: number; lon: number; tz: string; fold?: 'earlier' | 'later' },
   label: string,
   loadEngine: EngineLoader,
-  oldStyle?: string,
-): Promise<Person> {
+): Promise<{ person: Person; resolved: { utc: Date } }> {
+  const { timeKnown } = birth;
   const [engine, { prepareLocalTime, resolveLocalToUtc }, localDateRef] = await Promise.all([
     loadEngine(),
     loadModule(() => import('../lib/time/localToUtc')),
-    input.timeKnown ? Promise.resolve(null) : loadModule(() => import('../lib/time/local-date-reference')),
+    timeKnown ? Promise.resolve(null) : loadModule(() => import('../lib/time/local-date-reference')),
   ]);
-  await prepareLocalTime(input.date, input.tz);
+  await prepareLocalTime(birth.date, birth.tz);
   const resolved = resolveLocalToUtc(
-    input.date,
-    input.timeKnown && input.time ? input.time : '12:00',
-    input.tz,
-    { longitude: input.lon, ...(input.timeKnown && input.fold ? { fold: input.fold } : {}) },
+    birth.date,
+    timeKnown && birth.time ? birth.time : '12:00',
+    birth.tz,
+    { longitude: birth.lon, ...(timeKnown && birth.fold ? { fold: birth.fold } : {}) },
   );
-  if (!input.timeKnown && localDateRef) {
+  if (!timeKnown && localDateRef) {
     let status: string;
-    try { status = localDateRef.assessLocalDateReference(input.date, resolved.utc, input.tz).referenceStatus; }
+    try { status = localDateRef.assessLocalDateReference(birth.date, resolved.utc, birth.tz).referenceStatus; }
     catch { throw new LocalDateReferenceError(); }
     if (status !== 'member') throw new LocalDateReferenceError();
   }
   const result = engine.computeChart({
     utc: resolved.utc,
-    latitude: input.lat,
-    longitude: input.lon,
+    latitude: birth.lat,
+    longitude: birth.lon,
     houseSystem: 'whole',
-    timeKnown: input.timeKnown,
+    timeKnown,
     flags: resolved.flags,
   });
   return {
-    ...personFromChart(result, label, input.timeKnown),
-    computedUtc: resolved.utc,
-    flags: result.flags,
-    ...(input.timeKnown && resolved.flags.includes('dst-fold') && resolved.fold ? { fold: resolved.fold } : {}),
-    ...(input.timeKnown ? { utc: resolved.utc } : { untimedDate: input.date }),
-    ...(oldStyle ? { oldStyle } : {}),
+    resolved,
+    person: {
+      ...personFromChart(result, label, timeKnown),
+      computedUtc: resolved.utc,
+      flags: result.flags,
+      ...(timeKnown && resolved.flags.includes('dst-fold') && resolved.fold ? { fold: resolved.fold } : {}),
+    },
   };
 }
 
 export async function resolveLink(link: { input: ShareChartInput; label: string }, loadEngine: EngineLoader): Promise<Person> {
-  return resolveBirthInput(link.input, link.label, loadEngine);
+  const { input } = link;
+  const { person, resolved } = await resolveBirthInput(input, link.label, loadEngine);
+  return {
+    ...person,
+    ...(input.timeKnown ? { utc: resolved.utc } : { untimedDate: input.date }),
+  };
 }
 
 export async function resolveForm(slot: SlotState, fallbackLabel: string, loadEngine: EngineLoader): Promise<Person> {
   const timeKnown = slot.timeKnown && slot.time !== '';
-  return resolveBirthInput(
+  const { person, resolved } = await resolveBirthInput(
     { date: slot.date, time: timeKnown ? slot.time : null, timeKnown, lat: slot.city!.lat, lon: slot.city!.lon, tz: slot.city!.tz, fold: slot.fold },
     slot.name.trim() || fallbackLabel,
     loadEngine,
-    slot.oldStyle,
   );
+  return {
+    ...person,
+    ...(timeKnown ? { utc: resolved.utc } : { untimedDate: slot.date }),
+    oldStyle: slot.oldStyle,
+  };
 }
 
 /** Shared projection for entered details and birth-input links. */

@@ -233,8 +233,6 @@ export default function LivingChartTimeline({
     if (!enabled) setMessage('Sync could not be turned on. Your Living Chart is still saved on this device.');
   };
 
-  const hasSavedSelf = explicitSelfChart(loadProfile().charts) !== null;
-  const activeVisit = !hasSavedSelf ? visitReading()?.chart ?? null : null;
   const emptyDeviceNote = moments.length === 0 && syncConsent !== 'granted';
   const displayedSyncMessage = !allowSyncGrant
     && (syncConsent === 'pending' || syncConsent === 'withdrawn')
@@ -242,6 +240,12 @@ export default function LivingChartTimeline({
     : emptyDeviceNote && syncStatus.message === 'Saved on this device.'
       ? 'Moments you save stay on this device.'
       : syncStatus.message;
+  const hasSavedSelf = !loading && ownerReady && moments.length === 0
+    ? explicitSelfChart(loadProfile().charts) !== null
+    : false;
+  const activeVisit = !loading && ownerReady && moments.length === 0 && !hasSavedSelf
+    ? visitReading()?.chart ?? null
+    : null;
 
   return (
     <section class="living-chart shell" id="living-chart" ref={sectionRef} data-living-chart aria-labelledby="living-chart-heading">

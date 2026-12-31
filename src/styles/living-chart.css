@@ -149,19 +149,6 @@
   line-height: 1.55;
 }
 
-.today-your-day-cue {
-  margin: 0;
-  color: var(--muted);
-  font-size: var(--text-sm);
-  line-height: 1.55;
-}
-
-.today-your-day-cue a {
-  color: var(--text);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
 .living-moment-composer__categories {
   display: flex;
   flex-wrap: wrap;
