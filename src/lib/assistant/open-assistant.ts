@@ -15,7 +15,7 @@ import {
   isAccountV2Id,
 } from '../account-v2/storage-identity';
 import { degreeInSign, signForLongitude, signName } from '../signs';
-import { popLayer, pushLayer } from '../overlay-stack';
+import { dismissModalLayers, popLayer, pushLayer } from '../overlay-stack';
 import type { BodyPosition } from '../engine/types';
 import {
   MY_SIGN_COPY, asksAboutMySign, followUpsFor, pageStarters, skyGreeting, waitLinks, withMySign,
@@ -2120,19 +2120,22 @@ function focusableControls(): HTMLElement[] {
     .filter((element) => element.getClientRects().length > 0);
 }
 
-function closeAssistant(): void {
+function closeAssistant(restoreFocus = true): void {
   if (!root || root.hidden) return;
   abortRequest();
   dismissPendingConsent?.();
   dismissPendingCloudConsent?.();
+  if (moreMenu && !moreMenu.hidden) toggleMoreMenu(false);
   root.hidden = true;
   launcher?.removeAttribute('aria-expanded');
   // A hidden opener (a search question, or a question carried across the
   // private reload) cannot take focus; the launcher does instead. The overlay
   // stack restores the page's scroll and returns focus without scrolling,
   // bringing the control into view only if it is off screen.
-  const back = opener && opener.isConnected && !opener.hidden && opener.getClientRects().length > 0 ? opener : launcher;
-  if (!popLayer('guide', { focus: back ?? false })) back?.focus({ preventScroll: true });
+  const back = restoreFocus
+    ? (opener && opener.isConnected && !opener.hidden && opener.getClientRects().length > 0 ? opener : launcher)
+    : null;
+  if (!popLayer('guide', { focus: back ?? false }) && back) back.focus({ preventScroll: true });
   opener = null;
 }
 
@@ -2458,7 +2461,10 @@ export async function openAssistant(requestedLocale?: string, from?: HTMLElement
   root!.hidden = false;
   // One modal at a time, one counted scroll lock and one Escape listener for
   // the page (../overlay-stack); Guide no longer writes the page's overflow.
-  if (opening) pushLayer({ id: 'guide', modal: true, opener, onEscape: onGuideEscape });
+  if (opening) {
+    dismissModalLayers('guide');
+    pushLayer({ id: 'guide', modal: true, opener, onEscape: onGuideEscape, onReset: () => closeAssistant(false) });
+  }
   const keyboardOpen = from?.matches(':focus-visible') ?? false;
   root!.toggleAttribute('data-keyboard-open', keyboardOpen);
   syncGuideViewport();

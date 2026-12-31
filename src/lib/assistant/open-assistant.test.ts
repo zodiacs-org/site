@@ -821,15 +821,16 @@ describe('assistant profile-access privacy fence', () => {
 describe('Guide in the page overlay stack', () => {
   it('leaves the scroll lock and Escape to the stack, closing the more menu first', async () => {
     const drawer = await readFile(new URL('./open-assistant.ts', import.meta.url), 'utf8');
-    expect(drawer).toContain("import { popLayer, pushLayer } from '../overlay-stack';");
+    expect(drawer).toContain("import { dismissModalLayers, popLayer, pushLayer } from '../overlay-stack';");
     expect(drawer).not.toContain('previousOverflow');
     expect(drawer).not.toContain('style.overflow');
     expect(drawer).not.toMatch(/document\.addEventListener\('keydown'/u);
-    expect(drawer).toContain("if (opening) pushLayer({ id: 'guide', modal: true, opener, onEscape: onGuideEscape });");
+    expect(drawer).toContain("dismissModalLayers('guide');");
+    expect(drawer).toContain("pushLayer({ id: 'guide', modal: true, opener, onEscape: onGuideEscape, onReset: () => closeAssistant(false) });");
     const escape = drawer.slice(drawer.indexOf('function onGuideEscape(): void {'), drawer.indexOf('const PANEL_COPY'));
     expect(escape.indexOf('toggleMoreMenu(false); moreButton?.focus(); return;')).toBeGreaterThan(-1);
     expect(escape.indexOf('toggleMoreMenu(false)')).toBeLessThan(escape.indexOf('closeAssistant();'));
-    const close = drawer.slice(drawer.indexOf('function closeAssistant(): void {'), drawer.indexOf('function onGuideEscape(): void {'));
+    const close = drawer.slice(drawer.indexOf('function closeAssistant('), drawer.indexOf('function onGuideEscape(): void {'));
     expect(close).toContain("popLayer('guide', { focus: back ?? false })");
     const suspend = drawer.slice(drawer.indexOf('function suspendGuideForPageCache(): void {'), drawer.indexOf('function restoreGuideAfterPageCache('));
     expect(suspend).toContain("popLayer('guide', { focus: false });");

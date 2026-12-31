@@ -195,3 +195,16 @@ export function popLayer(id: OverlayId, options: PopOptions = {}): boolean {
 export function isLayerOpen(id: OverlayId): boolean {
   return overlayState().layers.some((open) => open.id === id);
 }
+
+/**
+ * Dismisses any other open modal layers without moving focus, so a newly
+ * opened modal never sits logically above a visually higher modal.
+ */
+export function dismissModalLayers(exceptId?: OverlayId): void {
+  const state = overlayState();
+  const others = state.layers.filter((layer) => layer.modal && layer.id !== exceptId).reverse();
+  for (const layer of others) {
+    try { (layer.onReset ?? layer.onEscape)(); } catch { /* ignore */ }
+    popLayer(layer.id, { focus: false });
+  }
+}

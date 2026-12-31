@@ -2,6 +2,7 @@ import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   OVERLAY_ATTRIBUTE,
+  dismissModalLayers,
   isLayerOpen,
   overlayState,
   popLayer,
@@ -204,6 +205,33 @@ describe('overlay stack', () => {
     expect(overlayState().layers).toHaveLength(1);
     popLayer('search');
     expect(html().style.overflow).toBe('scroll');
+  });
+
+  it('dismisses other open modal layers without moving focus when switching modals', () => {
+    const guideOpener = new FakeElement('button', doc);
+    let guideHidden = 0;
+    html().style.overflow = 'auto';
+    pushLayer({
+      id: 'guide',
+      modal: true,
+      opener: guideOpener as unknown as HTMLElement,
+      onEscape: () => popLayer('guide'),
+      onReset: () => { guideHidden += 1; },
+    });
+    pushLayer({ id: 'menu', modal: false, onEscape: () => popLayer('menu') });
+
+    dismissModalLayers('search');
+    expect(guideHidden).toBe(1);
+    expect(guideOpener.focusCalls).toHaveLength(0);
+    expect(isLayerOpen('guide')).toBe(false);
+    expect(isLayerOpen('menu')).toBe(true);
+
+    pushLayer({ id: 'search', modal: true, onEscape: () => popLayer('search') });
+    expect(topLayer()?.id).toBe('search');
+    expect(html().style.overflow).toBe('hidden');
+    doc.key('Escape');
+    expect(isLayerOpen('search')).toBe(false);
+    expect(html().style.overflow).toBe('auto');
   });
 
   it('closes everything on pagehide so a cached page starts with no layer open', () => {

@@ -12,7 +12,7 @@
  */
 import { searchIndex, type SearchEntry } from './score';
 import { GUIDE_OPEN_PROMPT_KEY } from '../assistant/guide-loader.mjs';
-import { popLayer, pushLayer } from '../overlay-stack';
+import { dismissModalLayers, nativeDialogOpen, popLayer, pushLayer } from '../overlay-stack';
 
 const KIND_LABEL: Record<string, string> = {
   tool: 'Tool',
@@ -432,8 +432,10 @@ function build() {
 
 /** Open the dialog (idempotent to call while open). */
 export async function openSearch(from?: HTMLElement | null) {
+  if (nativeDialogOpen()) return;
   if (!root) build();
   if (root!.hidden) {
+    dismissModalLayers('search');
     opener = from ?? (document.activeElement as HTMLElement | null);
     root!.hidden = false;
     pushLayer({

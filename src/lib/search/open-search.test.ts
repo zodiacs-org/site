@@ -66,7 +66,9 @@ describe('search source contract', () => {
     ]);
     expect(source).not.toContain('style.overflow');
     expect(source).not.toMatch(/addEventListener\('keydown'[^\n]*true\)/u);
-    expect(source).toContain("import { popLayer, pushLayer } from '../overlay-stack';");
+    expect(source).toContain("import { dismissModalLayers, nativeDialogOpen, popLayer, pushLayer } from '../overlay-stack';");
+    expect(source).toContain("if (nativeDialogOpen()) return;");
+    expect(source).toContain("dismissModalLayers('search');");
     expect(source).toContain("id: 'search',");
     expect(source).toContain("popLayer('search'");
     // Ask Guide leaves the stack first, without moving focus, so only one modal is open.
