@@ -78,6 +78,8 @@ export interface ChartSheetBirthDetails {
   date: string;
   time: string;
   timeKnown: boolean;
+  /** The occurrence verified for this result, including a reopened saved instant. */
+  fold?: 'earlier' | 'later';
   city: string;
   admin1?: string;
   country?: string;
@@ -1310,10 +1312,10 @@ function utcReceipt(utc: Date): string {
   return `${iso.slice(0, 10)} ${iso.slice(11, utc.getUTCSeconds() ? 19 : 16)} UTC`;
 }
 
-function chartFlagReceipt(chart: Pick<Chart, 'flags'>): string | null {
+function chartFlagReceipt(chart: Pick<Chart, 'flags'>, fold: ChartSheetBirthDetails['fold']): string | null {
   const notes = [
     chart.flags.includes('dst-gap') ? 'DST gap adjusted forward' : null,
-    chart.flags.includes('dst-fold') ? 'DST fold · earlier occurrence used' : null,
+    chart.flags.includes('dst-fold') && fold ? `DST fold · ${fold} occurrence used` : null,
     chart.flags.includes('lmt') ? 'Historical local mean time' : null,
     chart.flags.includes('polar-fallback') ? 'Polar fallback · whole sign houses used' : null,
   ].filter(Boolean);
@@ -1339,7 +1341,7 @@ export function chartSheetProvenanceLines(
     uniquePlace(details),
     [coordinates, details.timezone].filter(Boolean).join(' · '),
     `${utcLabel} · ${utcReceipt(chart.input.utc)}`,
-    chartFlagReceipt(chart),
+    chartFlagReceipt(chart, details.timeKnown && chart.input.timeKnown ? details.fold : undefined),
   ].filter((line): line is string => Boolean(line));
 }
 
@@ -1452,6 +1454,9 @@ function drawSheetLabel(
   ctx.fillText(short, x + (compact ? 38 : 44), y);
 }
 
+// Give input a chance between the vector wheel, tables and PNG encode.
+const yieldForInput = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
+
 async function drawChartSheet(
   chart: Chart,
   options: ShareCardOptions & { housesLeftOut?: boolean } = {},
@@ -1464,10 +1469,13 @@ async function drawChartSheet(
     document.fonts.load(`400 27px ${MONO}`),
   ]).catch(() => {});
   const wheel = await wheelSvgString(chart, true).then(loadSvg);
+  await yieldForInput();
   const canvas = document.createElement('canvas');
   canvas.width = SHEET_W;
   canvas.height = SHEET_H;
-  const ctx = canvas.getContext('2d');
+  // This canvas is never displayed. Rasterize it on the CPU so the phone
+  // does not have to read back an entire GPU surface for the PNG.
+  const ctx = canvas.getContext('2d', { willReadFrequently: true });
   if (!ctx) throw new Error('canvas unavailable');
 
   ctx.fillStyle = BG;
@@ -1517,6 +1525,7 @@ async function drawChartSheet(
     });
   });
 
+  await yieldForInput();
   ctx.drawImage(
     wheel,
     CHART_SHEET_LAYOUT.wheelX,
@@ -1525,6 +1534,7 @@ async function drawChartSheet(
     CHART_SHEET_LAYOUT.wheelSize,
   );
 
+  await yieldForInput();
   const tableX = 92;
   const tableTop = CHART_SHEET_LAYOUT.tableTop;
   const rowHeight = CHART_SHEET_LAYOUT.tableRowHeight;
@@ -1555,6 +1565,7 @@ async function drawChartSheet(
     ctx.stroke();
   });
 
+  await yieldForInput();
   const gridX = CHART_SHEET_LAYOUT.aspectGridX;
   const gridY = CHART_SHEET_LAYOUT.aspectGridY;
   const cell = CHART_SHEET_LAYOUT.aspectCellSize;
@@ -1612,6 +1623,7 @@ async function drawChartSheet(
   ctx.fillText(content.settings, 92, CHART_SHEET_LAYOUT.footerY, 1260);
   ctx.textAlign = 'right';
   ctx.fillText(content.engine, SHEET_W - 92, CHART_SHEET_LAYOUT.footerY);
+  await yieldForInput();
   const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/png'));
   if (!blob) throw new Error('png encode failed');
   return blob;

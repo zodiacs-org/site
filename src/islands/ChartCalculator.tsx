@@ -13,6 +13,7 @@ import { CheckOurMath, ResultOpening } from './ChartTrust';
 import type { ComponentChildren } from 'preact';
 import { settledSignIndex } from '../lib/profile/settled-signs';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { fitPlaceList } from '../lib/geo/fit-place-list';
 import { BirthFields, birthDateForChart, calendarInPlay, loadBirthCalendar, type CalendarChoice } from './BirthFields';
 import AstroTerm from './AstroTerm';
 import PlanetGlyph from '../components/PlanetGlyph';
@@ -30,8 +31,6 @@ import {
   type FirstReadingProgress,
   type FirstReadingStatus,
 } from './explorer/tour/progress';
-import { buildSceneModel } from '../lib/scene/build';
-import { emphasisFor } from '../lib/scene/emphasis';
 import {
   ALL_ASPECT_TYPES, entityId, parseEntityId,
   type ChartSceneModel, type EntityRef,
@@ -39,7 +38,7 @@ import {
 import { formatLongitude, signBySlug, signForLongitude, signName, signPrepositional, type Sign } from '../lib/signs';
 import { signInRu } from '../lib/sign-ru';
 import { preloadSignIcons, signIcon } from '../lib/sign-icon';
-import { prepareLocalTime, resolveLocalToUtc } from '../lib/time/localToUtc';
+import { prepareLocalTime, resolveLocalToUtc, warmTimeResolver } from '../lib/time/localToUtc';
 import { gregorianToJulian } from '../lib/time/calendar';
 import { CALENDAR_CHOICE_BEFORE } from '../lib/time/calendar-choice';
 import { assessLocalDateReference, type LocalDateReferenceAssessment } from '../lib/time/local-date-reference';
@@ -55,6 +54,7 @@ import {
   hasHandoffOrLegacyDetails,
   mineHandoffFromHash,
   savedChartArrival,
+  profileChartHandoffFragment,
   profileHandoffOriginsFromHash,
   sessionHandoffAvailable,
   someoneElseHandoffPath,
@@ -101,6 +101,8 @@ interface Props {
 }
 
 interface RunInput {
+  fold?: 'earlier' | 'later';
+  savedUtc?: string;
   date: string;
   time: string;
   timeKnown: boolean;
@@ -379,7 +381,18 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   } | null>(null);
   const [houseSystem, setHouseSystem] = useState<HouseSystem>(initialField('#house-system')?.value === 'placidus'
     ? 'placidus' : 'whole');
+  const [repeated, setRepeated] = useState<import('./RepeatedTime').RepeatedChoice | null>(null);
   const [chart, setChart] = useState<Chart | null>(null);
+  // A phone's first plain wheel owns the first paint. Hidden controls
+  // and long readings follow it, with a fallback for a stalled download.
+  const [waitingChart, setWaitingChart] = useState<Chart | null>(null);
+  const [stageRequested, setStageRequested] = useState(true);
+  const [readingRequested, setReadingRequested] = useState(true);
+  useEffect(() => {
+    if (!waitingChart) return;
+    const timer = window.setTimeout(() => setWaitingChart(null), 1600);
+    return () => clearTimeout(timer);
+  }, [waitingChart]);
   // Only a confirmed addition to the current result has a comparison.
   const [timeUpdate, setTimeUpdate] = useState<{ moonWasUncertain: boolean } | null>(null);
   const [engine2Notices, setEngine2Notices] = useState<Engine2NoticeItem[]>([]);
@@ -388,7 +401,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const [resultCount, setResultCount] = useState(0);
   const firstResult = resultCount === 1;
   const [wheelViews, setWheel] = useState<Awaited<ReturnType<typeof loadWheel>> | null>(null);
-  const { default: Wheel, LayerChips, BirthTimeWindowEntry, SignChip, AspectGlyph } = wheelViews ?? {};
+  const { default: Wheel, LayerChips, BirthTimeWindowEntry, SignChip, AspectGlyph, buildSceneModel, emphasisFor } = wheelViews ?? {};
   const [RingTurn, setRingTurn] = useState<Awaited<ReturnType<typeof loadRingTurn>> | null>(null);
   const [mirror, setMirror] = useState<Awaited<ReturnType<typeof loadChartMirror>> | null>(null);
   // The way into the chart reader, on every width. On a phone it also brings the placement controls, which
@@ -530,6 +543,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     clearPostChartContext();
     shareRuntimeRef.current.primary = undefined;
     setChart(null);
+    setWaitingChart(null);
+    setRepeated(null);
     setResumed(false);
     setTimeUpdate(null);
     setEditingDetails(false);
@@ -754,12 +769,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     dialog.close();
     // The result already owns the resolved date, including any calendar
     // conversion. Only change the time, and only on explicit confirmation.
-    invalidateProfileHandoff();
-    setFromLink(false);
     setTime(value);
     setTimeKnown(true);
     setFieldErrors({});
-    void runChart({ ...computedInput, time: value, timeKnown: true }, true, 'fresh', comparison);
+    runEditedChart({ ...computedInput, time: value, timeKnown: true }, comparison);
   }
 
   // ── Chart Explorer state (full mode) ──
@@ -830,12 +843,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   );
 
   const scene = useMemo(
-    () => (chart && mode === 'full' ? buildSceneModel(chart) : null),
-    [chart, mode],
+    () => (chart && mode === 'full' && buildSceneModel ? buildSceneModel(chart) : null),
+    [chart, mode, buildSceneModel],
   );
   const emphasis = useMemo(
-    () => (scene ? emphasisFor(scene, selection) : { highlight: new Set<string>(), soft: new Set<string>() }),
-    [scene, selection],
+    () => (scene && emphasisFor ? emphasisFor(scene, selection) : { highlight: new Set<string>(), soft: new Set<string>() }),
+    [scene, selection, emphasisFor],
   );
 
   // What the wheel actually renders: the tour's render-only overrides win
@@ -892,11 +905,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       const box = wheelboxRef.current;
       if (!box || !matchMedia('(max-width: 959.5px)').matches) return;
       const rect = box.getBoundingClientRect();
-      const visibleTop = 84 + (Number.parseFloat(getComputedStyle(document.documentElement)
-        .getPropertyValue('--safe-top')) || 0);
-      const sheetTop = window.innerHeight * 0.52;
-      if (rect.top >= visibleTop && rect.bottom <= sheetTop) return;
-      window.scrollBy({ top: rect.top - visibleTop, behavior: 'auto' });
+      const visibleTop = (document.querySelector('[data-nav]')?.getBoundingClientRect().height ?? 52) + 8;
+      const sheetTop = resultRef.current?.querySelector('.tour')?.getBoundingClientRect().top ?? innerHeight;
+      if (rect.top >= visibleTop && rect.bottom <= sheetTop - 6) return;
+      const room = Math.max(0, sheetTop - visibleTop - rect.height);
+      window.scrollBy({ top: rect.top - visibleTop - room / 2, behavior: 'instant' });
     });
   }
 
@@ -1398,10 +1411,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       setPositionsOnly(null);
       primaryProfileOriginRef.current = profileOrigin;
       primaryProfileChartIdRef.current = null;
-      mineProfileOriginRef.current = handoffOrigins.mine && mine !== null;
+      mineProfileOriginRef.current = (handoffOrigins.mine || profileOrigin) && mine !== null;
       clearFragment();
       const baseRun: RunInput = {
         date: decoded.date, time: decoded.time ?? '', timeKnown: decoded.timeKnown,
+        fold: decoded.fold,
         city: linkCity, houseSystem: decoded.houseSystem,
         name: decoded.name,
         subjectMode: nextSubjectMode,
@@ -1532,11 +1546,26 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       const typedEarly = [...(formRef.current?.querySelectorAll<HTMLInputElement>('#birth-date, #birth-time, #place') ?? [])]
         .some((field) => field.value !== field.defaultValue);
       let close = () => {};
+      let dispose = () => {};
       let live = true;
+      const panel = document.querySelector?.<HTMLElement>('[data-chart-reload] .bc-return');
+      if (panel && !typedEarly) {
+        void import('../lib/profile/chart-reload').then(({ offerResume }) => {
+          if (!live || untouched !== profileHandoffIdRef.current) return;
+          dispose = offerResume(panel, (id) => {
+            close();
+            close = openProfileChart(id);
+          });
+        }).catch(() => {}); // The profile and blank-form links work offline.
+      }
       void visitLoaded.then(() => {
-        if (live && untouched === profileHandoffIdRef.current && !typedEarly && resumeChart()) close = openProfileChart(null);
+        if (!live) return;
+        if (untouched === profileHandoffIdRef.current && !typedEarly && resumeChart()) {
+          savedArrivalRef.current = chartIsOpening();
+          close = openProfileChart(null);
+        } else if (chartIsOpening()) endChartOpening();
       });
-      return () => { live = false; close(); };
+      return () => { live = false; dispose(); close(); };
     }
 
     // Opens a saved chart by its id, or with none the reader's own: this
@@ -1562,13 +1591,17 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           }
           const visit = resumeSelf ? visitReading() : null;
           const profileChartId = resumeSelf && !visit ? loadSelfChartId() : selectedId;
-          const input: RunInput | null = visit ? visitRunInput(visit)
+          const input: RunInput | null = resumeSelf && !resumeChart(profileChartId) ? null
+            : visit ? visitRunInput(visit)
             : profileChartId ? loadProfileChartRunInput(profileChartId) : null;
           active = false;
           window.removeEventListener('zodiacs:profile-access', onProfileAccess);
           if (!input) {
             // The Chart tab asks for no chart in particular, so there is nothing to explain.
-            if (selectedId === null) return;
+            if (selectedId === null) {
+              if (chartIsOpening()) endChartOpening();
+              return;
+            }
             const kept = loadProfileChart(selectedId);
             if (!kept) return sayNoChart();
             // Saved without a birthplace, so it cannot be drawn yet. Its date and time are filled in,
@@ -1596,12 +1629,13 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             setCalendar('gregorian');
           }
           if (!visit) setStoredDate(input.date);
-          setSavedCalendarContext(visit ? null : {
+          setSavedCalendarContext(visit && !input.fromSavedChart ? null : {
             date: input.date,
             tz: linkCity.tz,
             calendar: 'gregorian',
             fromSavedChart: true,
             savedCalendarUnknown: input.savedCalendarUnknown,
+            ...(input.calendarUnverified ? { calendarUnverified: true } : {}),
           });
           setTime(input.time);
           setTimeKnown(input.timeKnown);
@@ -1625,7 +1659,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       };
       window.addEventListener('zodiacs:profile-access', onProfileAccess);
       resolveCurrentProfileChart();
-      if (!resumeSelf) sayWhenLocked(handoffIsCurrent);
+      if (!resumeSelf || chartIsOpening()) sayWhenLocked(handoffIsCurrent);
       return () => {
         active = false;
         window.removeEventListener('zodiacs:profile-access', onProfileAccess);
@@ -1688,13 +1722,35 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     openDetails(linked, nextMineHandoff, 'shared_details');
   }, []);
 
+  // A reload can restore a scroll position from much further down a long
+  // reading. Remember only the layout, never a chart, its ID or any input.
+  function markResultLayout(grid: Element | null | undefined, visible: boolean) {
+    if (!grid || location.pathname !== '/birth-chart/') return;
+    try {
+      const state = history.state;
+      if (visible && state === null) {
+        history.replaceState({ chartResultLayout: true }, '');
+      } else if (!visible && state?.chartResultLayout === true) {
+        if (document.documentElement.dataset.chartReload === 'reload') grid.setAttribute('data-result-reload', '');
+        const { chartResultLayout: _, ...rest } = state;
+        history.replaceState(Object.keys(rest).length ? rest : null, '');
+      }
+    } catch { /* With history blocked the recovery links still work. */ }
+  }
+
   const formSummary = levels && chart ? computedInput : null;
   const hasResult = Boolean(chart || positionsOnly);
   useLayoutEffect(() => {
     const grid = formRef.current?.closest('.bc-grid');
     grid?.toggleAttribute('data-chart-result', hasResult);
+    markResultLayout(grid, hasResult);
+    // A discarded result returns through the loading screen. Put the wheel
+    // in place before the first paint without that screen.
+    if (hasResult && resumed && document.documentElement.dataset.chartReload === 'back_forward') {
+      resultRef.current?.scrollIntoView({ behavior: 'instant', block: 'start' });
+    }
     return () => grid?.removeAttribute('data-chart-result');
-  }, [hasResult]);
+  }, [hasResult, resumed]);
   // The form comes back as soon as it has something to say.
   useLayoutEffect(() => { if (error || arrivalNote) endChartOpening(); }, [error, arrivalNote]);
 
@@ -1705,7 +1761,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       focusAfterComputeRef.current = false;
       return;
     }
-    if (chart) {
+    if (chart && waitingChart !== chart) {
       resultHeadingRef.current?.focus();
       focusAfterComputeRef.current = false;
     }
@@ -1733,9 +1789,6 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     }
     const runInputRevision = inputRevisionRef.current;
     const localDateReferenceFailure = new Error('Could not establish a calculation time within the local date.');
-    const signatureModule = mode === 'full' && showsEnglishInterpretation
-      ? import('../lib/chart-signature').catch(() => null)
-      : null;
     const accessGeneration = profileAccessGeneration.current;
     const requiresProfileAccess = primaryProfileOriginRef.current;
     const runId = runChartIdRef.current + 1;
@@ -1758,19 +1811,35 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     setCard('busy');
     setSubjectMode(input.subjectMode ?? 'self');
     setMineHandoff(input.mine ?? null);
-    if (mode === 'full' && !chartActionDockModule) requestChartControls();
-    if (mode === 'full') {
-      void import('./CalendarSubscribe').then(setCalendarSurface, () => {});
-      if (showsEnglishInterpretation) {
-        void import('./CommunicationRead').then(setCommunicationSurface, () => {});
-        void import('./ApproachRead').then(setApproachSurface, () => {});
-      }
-    }
     try {
+      const plainFirst = mode === 'full' && showsEnglishInterpretation && !practising()
+        && document.documentElement?.dataset?.level === 'beginner' && matchMedia('(width < 920px)').matches;
+      if (plainFirst) {
+        // Let the form acknowledge the tap before the module loader starts
+        // resolving the dependencies for the optional chart controls.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (!runIsCurrent()) return;
+      }
+      const signatureModule = mode === 'full' && showsEnglishInterpretation
+        ? import('../lib/chart-signature').catch(() => null)
+        : null;
+      if (mode === 'full' && !chartActionDockModule) requestChartControls();
+      if (mode === 'full') {
+        void import('./CalendarSubscribe').then(setCalendarSurface, () => {});
+        if (showsEnglishInterpretation) {
+          void import('./CommunicationRead').then(setCommunicationSurface, () => {});
+          void import('./ApproachRead').then(setApproachSurface, () => {});
+        }
+      }
       // Early dates also download the local mean time table and the zone's
       // pinned history; the downloads run together. A rejection is observed
       // by the loader itself.
+      // On a reopened historical chart the calendar choices above the
+      // result can otherwise arrive after the scroll and move it a full row.
+      const calendarReady = (input.writtenJulianDate ?? input.date) < CALENDAR_CHOICE_BEFORE
+        ? loadBirthCalendar().catch(() => null) : null;
       const wheelReady = mode === 'full' ? loadWheel() : null;
+      const receiptReady = mode === 'full' ? loadCalculatorReceipt().catch(() => null) : null;
       const noticesReady = loadNotices();
       const localTimeReady = prepareLocalTime(input.date, input.city.tz);
       // Optional: a failed download leaves the cards without their reading line.
@@ -1797,6 +1866,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       const wheel = await wheelReady;
       const noticesModule = await noticesReady;
       const names = await savedNames;
+      if (calendarReady) {
+        // A stalled optional control cannot hold the result indefinitely.
+        await Promise.race([calendarReady, new Promise((resolve) => setTimeout(resolve, 8_000))]);
+      }
       if (!runIsCurrent()) return;
       if (readingsReady) {
         const read = await readingsReady;
@@ -1825,14 +1898,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         // An exercise still on its way by then is said not to have loaded; if it arrives, it takes that line's place.
         setPractice((current: ReadingPathProps['Practice']) => current ?? null);
       }
-      let receiptModule: Awaited<ReturnType<typeof loadCalculatorReceipt>> | null = null;
-      if (mode === 'full') {
-        try {
-          receiptModule = await loadCalculatorReceipt();
-        } catch {
-          // A failed optional code download may use the existing calculation.
-          // No natal calculation has run yet; calculation failures never retry.
-        }
+      // Only a failed optional download falls back. Calculation errors never retry.
+      const receiptModule = receiptReady ? await receiptReady : null;
+      if (!runIsCurrent()) return;
+      if (plainFirst) {
+        // Keep the zone rules separate from the module downloads.
+        await new Promise((resolve) => setTimeout(resolve, 0));
         if (!runIsCurrent()) return;
       }
       const effectiveTime = input.timeKnown ? input.time : '12:00';
@@ -1841,7 +1912,52 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         longitude: input.city.lon,
         writtenJulianDate: input.writtenJulianDate,
         reconstructedCalendar,
+        fold: input.fold,
+        savedUtc: input.savedUtc,
       });
+      if (input.timeKnown && resolved.flags.includes('dst-fold')) {
+        const { default: View } = await import('./RepeatedTime');
+        if (!runIsCurrent()) return;
+        const selected = input.fold ?? (input.savedUtc === resolved.utc.toISOString()
+          ? resolved.fold ?? 'earlier' : undefined);
+        const other = resolveLocalToUtc(input.date, effectiveTime, input.city.tz, {
+          longitude: input.city.lon,
+          writtenJulianDate: input.writtenJulianDate,
+          reconstructedCalendar,
+          fold: resolved.fold === 'later' ? 'earlier' : 'later',
+        });
+        const times = resolved.fold === 'later'
+          ? { earlier: other, later: resolved } : { earlier: resolved, later: other };
+        const chooseTime = (fold?: RunInput['fold']) => {
+          if (!runIsCurrent() || (fold && fold === selected)) return;
+          // The other occurrence and an unknown time are new inputs. Drop
+          // the old saved ID, but keep the access guard for the whole page.
+          const ownEdit = source === 'fresh' && input.subjectMode === 'self'
+            && primaryProfileChartIdRef.current !== null;
+          if (selected || primaryProfileChartIdRef.current) invalidateProfileHandoff();
+          if (ownEdit) {
+            setFromLink(false);
+            setLinkName(null);
+          }
+          if (!fold) setTimeKnown(false);
+          void runChart({
+            ...input, fold, savedUtc: undefined,
+            ...(ownEdit ? { name: undefined } : {}),
+            ...(!fold ? { timeKnown: false, time: '' } : {}),
+          }, true, source, fold ? comparison : null);
+        };
+        setRepeated({ View, props: {
+          locale, selected, times, engine, time: input.time, latitude: input.city.lat, longitude: input.city.lon,
+          otherPerson: input.subjectMode === 'other',
+          onChoose: chooseTime,
+          onUnknown: mode === 'rising' ? undefined : () => chooseTime(),
+        } });
+        if (!selected) {
+          endChartOpening();
+          setCard('idle');
+          return;
+        }
+      }
       let referenceAssessment: LocalDateReferenceAssessment | null = null;
       if (!input.timeKnown) {
         try {
@@ -1862,14 +1978,23 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         timeKnown: input.timeKnown,
         flags: resolvedFlags,
       };
-      const portable = receiptModule?.computeCalculatorReceipt(calculationInput, {
+      if (plainFirst) {
+        // Zone resolution can compile a whole set of historical rules.
+        // Yield before the independent ephemeris work on slower devices.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (!runIsCurrent()) return;
+      }
+      const capture = plainFirst ? receiptModule?.computePhoneReceipt : receiptModule?.computeCalculatorReceipt;
+      const portable = await capture?.(calculationInput, {
         date: input.date,
         time: effectiveTime,
         timeZone: input.city.tz,
         offsetMinutes: resolved.offsetMinutes,
+        ...(resolved.fold ? { fold: resolved.fold } : {}),
         reference: input.timeKnown ? 'supplied-instant' : 'local-noon',
         ...(input.writtenJulianDate ? { calendar: 'julian' as const, writtenDate: input.writtenJulianDate } : {}),
       });
+      if (!runIsCurrent()) return;
       const result = portable ? portable.chart : engine.computeChart(calculationInput);
       if (!runIsCurrent()) return;
       const nextEngine2Notices = noticesModule.resolveEngine2Notices(locale, result.flags, {
@@ -1898,6 +2023,18 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       const owner: ChartResultOwner = {
         chart: result, runId, inputRevision: runInputRevision, accessGeneration, requiresProfileAccess,
       };
+      if (plainFirst) {
+        // Calculation and first render are independent tasks. An edit
+        // during either one still cancels this result.
+        await new Promise((resolve) => setTimeout(resolve, 0));
+        if (!runIsCurrent()) return;
+        // replaceState can force layout. Mark the confirmed result before
+        // changing the DOM, so the first wheel needs only its normal layout.
+        markResultLayout(formRef.current?.closest('.bc-grid'), true);
+        setWaitingChart(result);
+      }
+      setStageRequested(!plainFirst);
+      setReadingRequested(!plainFirst);
       resultOwnerRef.current = owner;
       if (wheel) setWheel(wheel);
       setTimeUpdate(comparison);
@@ -1909,7 +2046,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       try {
         if (names) setMatchedName(names.findMatchingChart({
           birth: { date: input.date, time: input.timeKnown ? input.time : null, timeKnown: input.timeKnown, place: input.city },
-          summary: { houseSystem: result.houses?.system ?? input.houseSystem },
+          summary: { houseSystem: result.houses?.system ?? input.houseSystem, ...(result.flags.includes('dst-fold') ? { utcISO: result.input.utc.toISOString(), flags: result.flags } : {}) },
         })?.name ?? null);
       } catch { /* A damaged entry among the saved charts costs the name, not the chart. */ }
       setChart(result);
@@ -1927,13 +2064,18 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       // Only a successful, deliberate full calculation for oneself becomes
       // the visit reading. Shared receivers, imports and saved people cannot
       // replace it. Returning through the dock is not another calculation.
+      const calendarChecked = !input.fromSavedChart
+        || (input.savedCalendarUnknown !== undefined && !input.calendarUnverified);
+      // A corrected profile chart can be a visit even if sync did not
+      // preserve the original calendar check. Never promote that check.
+      const profileEdit = requiresProfileAccess && input.fromSavedChart && !primaryProfileChartIdRef.current;
       if (mode === 'full' && focusAfterCompute && source === 'fresh'
-        && input.subjectMode === 'self' && !input.name
-        && (!input.fromSavedChart || (input.savedCalendarUnknown !== undefined && !input.calendarUnverified))) {
+        && input.subjectMode === 'self' && !input.name && (calendarChecked || profileEdit)) {
         const { name, admin1, country, lat, lon, tz } = input.city;
         const now = new Date().toISOString();
         rememberVisit({
           oldStyle: input.oldStyle, writtenJulianDate: input.writtenJulianDate,
+          ...(input.timeKnown && resolved.flags.includes('dst-fold') ? { fold: resolved.fold ?? 'earlier' } : {}),
           chart: {
             id: 'visit', name: '', relationship: 'self', createdAt: now, updatedAt: now,
             birth: {
@@ -1945,7 +2087,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
               houseSystem: input.houseSystem,
               bodies: result.bodies.map(({ body, lon, retrograde }) => ({ body, lon, retrograde })),
               angles: result.angles && input.timeKnown ? { asc: result.angles.asc, mc: result.angles.mc } : null,
-              flags: result.flags, calendarChecked: true,
+              flags: result.flags, ...(calendarChecked ? { calendarChecked: true as const } : {}),
             },
           },
         });
@@ -1973,6 +2115,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         date: input.date,
         time: input.timeKnown ? input.time : null,
         timeKnown: input.timeKnown,
+        ...(input.timeKnown && resolved.flags.includes('dst-fold') ? { fold: resolved.fold ?? 'earlier' } : {}),
         lat: input.city.lat,
         lon: input.city.lon,
         tz: input.city.tz,
@@ -1982,6 +2125,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       });
       void import('./PositionsShareSurface').then(async (surface) => {
         if (!runIsCurrent()) return;
+        if (plainFirst) {
+          // The options dialog works immediately. Prepare the one-tap
+          // fallback once the result has painted, away from the first tap.
+          await new Promise<void>((resolve) => setTimeout(resolve, 1400));
+          if (!runIsCurrent()) return;
+        }
         // Rasterizing the export can occupy a phone's main thread for several
         // frames. CSS owns the entrance; only the background export waits.
         const wheel = resultRef.current?.querySelector('.wheel--settle');
@@ -2022,6 +2171,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           exercise.focus({ preventScroll: true });
           exercise.scrollIntoView({ behavior: 'instant', block: 'start' });
           return;
+        }
+        if (plainFirst && focusAfterComputeRef.current) {
+          // Share this frame's layout with scrolling. Focusing the clipped
+          // title during render would first scroll it into view on its own.
+          resultHeadingRef.current?.focus({ preventScroll: true });
+          focusAfterComputeRef.current = false;
         }
         // Put the first wheel in view before its entrance. Smooth scrolling
         // during the reveal also makes the phone lay out intervening sections.
@@ -2134,6 +2289,23 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     }
   }
 
+  // Both edit paths start a new calculation. A saved self label must not
+  // disqualify the corrected chart from this visit, and the old instant
+  // cannot choose an occurrence for the new time. Keep the access guard.
+  function runEditedChart(input: RunInput, comparison: typeof timeUpdate = null) {
+    invalidateProfileHandoff();
+    setFromLink(false);
+    if (subjectMode === 'self') setLinkName(null);
+    void runChart({
+      ...input,
+      subjectMode,
+      mine: mineHandoff,
+      name: subjectMode === 'other' ? linkName ?? undefined : undefined,
+      fold: undefined,
+      savedUtc: undefined,
+    }, true, 'fresh', comparison);
+  }
+
   function compute(e: Event) {
     e.preventDefault();
     if (busy) return;
@@ -2158,9 +2330,6 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     }
     if (!city) return;
     const start = (entry: { date: string; oldStyle?: string; writtenJulianDate?: string }) => {
-      invalidateProfileHandoff();
-      setFromLink(false);
-      if (subjectMode === 'self') setLinkName(null);
       const samePlaceForSavedCal = Boolean(
         savedCalendarContext
         && city.tz.toLowerCase() === savedCalendarContext.tz.toLowerCase(),
@@ -2172,7 +2341,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         && (savedCalendarContext.fromSavedChart || samePlaceForSavedCal),
       );
       if (!keepSavedCalendar && savedCalendarContext) setSavedCalendarContext(null);
-      runChart({
+      runEditedChart({
         date: entry.date,
         oldStyle: entry.oldStyle,
         writtenJulianDate: entry.writtenJulianDate,
@@ -2191,10 +2360,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         timeKnown,
         city,
         houseSystem,
-        subjectMode,
-        mine: mineHandoff,
-        ...(subjectMode === 'other' && linkName ? { name: linkName } : {}),
-      }, true);
+      });
     };
     if (!calendarInPlay(date, calendar)) return start({ date });
     // A date before 1924 is read in its calendar first; an edit meanwhile wins.
@@ -2356,18 +2522,32 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       : '/compatibility/'
     : undefined;
   const onCompareWithMineClick = compareWithMineHref && shareInput
-    ? (event: MouseEvent) => followWithHandoff(event, () => compatibilityHandoffPath(shareInput, mineHandoff))
+    ? (event: MouseEvent) => followWithHandoff(event, () =>
+        currentResultOwner() ? compatibilityHandoffPath(shareInput, mineHandoff) : null)
     : undefined;
-  const anotherChartHref = subjectMode === 'self' && shareInput
-    ? primaryProfileOriginRef.current
-      ? primaryProfileChartIdRef.current
-        ? someoneElseProfileHandoffPath(primaryProfileChartIdRef.current) ?? '/birth-chart/someone-else/'
-        : '/birth-chart/someone-else/'
-      : '/birth-chart/someone-else/'
-    : '/birth-chart/someone-else/';
-  const onAnotherChartClick = subjectMode === 'self' && shareInput
-    && (!primaryProfileOriginRef.current || (resumed && !primaryProfileChartIdRef.current))
-    ? (event: MouseEvent) => followWithHandoff(event, () => someoneElseHandoffPath(shareInput))
+  function matchesVisit() {
+    const visit = visitReading()?.chart;
+    return Boolean(visit && chart && computedInput?.subjectMode === 'self'
+      && visit.summary.utcISO === chart.input.utc.toISOString()
+      && visit.summary.houseSystem === computedInput.houseSystem
+      && visit.birth.date === computedInput.date
+      && visit.birth.timeKnown === computedInput.timeKnown
+      && (!computedInput.timeKnown || visit.birth.time === computedInput.time)
+      && visit.birth.place?.tz === computedInput.city.tz
+      && visit.birth.place.lat === computedInput.city.lat
+      && visit.birth.place.lon === computedInput.city.lon);
+  }
+  // A profile-derived edit stays in the guarded visit. The ordinary
+  // link transfers it once and the receiver checks the same owner.
+  const otherPage = '/birth-chart/someone-else/';
+  const savedOrigin = primaryProfileOriginRef.current && subjectMode === 'self' && shareInput;
+  const anotherChartHref = savedOrigin && primaryProfileChartIdRef.current
+    ? someoneElseProfileHandoffPath(primaryProfileChartIdRef.current) ?? otherPage
+    : savedOrigin && (matchesVisit() || (saved !== 'saved' && !visitReading()))
+      ? otherPage + '#from-chart' : otherPage;
+  const onAnotherChartClick = subjectMode === 'self' && shareInput && !primaryProfileOriginRef.current
+    ? (event: MouseEvent) => followWithHandoff(event, () =>
+        currentResultOwner() ? someoneElseHandoffPath(shareInput) : null)
     : undefined;
 
   useEffect(() => {
@@ -2390,8 +2570,9 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           tz: computedInput.city.tz,
         },
       },
-      summary: { houseSystem: chart.houses?.system ?? computedInput.houseSystem },
+      summary: { houseSystem: chart.houses?.system ?? computedInput.houseSystem, ...(chart.flags.includes('dst-fold') ? { utcISO: chart.input.utc.toISOString(), flags: chart.flags } : {}) },
     };
+    const card = document.querySelector?.<HTMLAnchorElement>('[data-chart-card-link]');
     void import('../lib/profile/store').then(({ findMatchingChart }) => {
       if (
         !active
@@ -2402,6 +2583,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       const match = findMatchingChart(identity);
       if (!resultIsCurrent(owner) || accessGeneration !== profileAccessGeneration.current) return;
       setMatchedName(match?.name ?? null);
+      // Only the chart on screen may fill this link. A visit can still exist
+      // in this tab while a different chart (e.g. an import) is being read.
+      if (card) {
+        // A recalculation may also match a saved chart. Back restores
+        // the active visit, so this link must use the same source.
+        const fragment = matchesVisit() ? 'from-chart' : match ? profileChartHandoffFragment(match.id) : null;
+        card.setAttribute('href', fragment ? `/big-three/#${fragment}` : '/big-three/');
+      }
       publishPostChartContext({
         mode: 'full',
         sunSign: computedInput.timeKnown ? sunSign?.slug ?? null : null,
@@ -2409,7 +2598,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         contextId,
       });
     }).catch(() => {});
-    return () => { active = false; };
+    return () => {
+      active = false;
+      card?.setAttribute('href', '/big-three/');
+    };
   }, [chart, computedInput, mode, profileRevision, sunSign?.slug]);
 
   useEffect(() => {
@@ -2435,7 +2627,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           tz: computedInput.city.tz,
         },
       },
-      summary: { houseSystem: chart.houses?.system ?? computedInput.houseSystem },
+      summary: { houseSystem: chart.houses?.system ?? computedInput.houseSystem, ...(chart.flags.includes('dst-fold') ? { utcISO: chart.input.utc.toISOString(), flags: chart.flags } : {}) },
     };
   }
 
@@ -2730,7 +2922,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const preparingChartImage = mode === 'full' && card === 'busy' && !shareRuntimeRef.current.primary;
   // Prepare the two reading images after the first chart image so their canvas
   // work also stays outside the entrance. The readings render immediately.
-  const prepareReadingImages = !firstResult || !preparingChartImage;
+  const prepareReadingImages = !preparingChartImage;
+  // Both sections are hidden in the introductory phone view. Mount them on
+  // demand, retaining them thereafter (selection, scroll and export state).
+  const stageVisible = stageRequested || !phoneWidth || !readerOffered || !!wheelInUse;
+  const mountReading = readingRequested || !phoneWidth || !readerOffered;
   const shareLabel = subjectMode === 'other' ? wheelActionCopy.shareOther : t(locale, 'shareChart');
   const shareActionLabel = preparingChartImage
     ? `${shareLabel} · ${t(locale, 'chartActionsMore')}`
@@ -2747,9 +2943,17 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       <form
         ref={formRef}
         class="calc__form shell"
+        autoComplete={mode === 'full' ? 'off' : undefined}
         onFocusCapture={() => {
           void loadEngine();
           if (mode === 'full' && locale === 'en' && window.matchMedia('(width < 920px)').matches) {
+            // Fetch the code while the visitor is filling the form. Sign
+            // paintings still wait until the reader is actually opened.
+            warmTimeResolver();
+            void loadChartReveal().then((view) => view.warmPlainWheel(), () => {});
+            void Promise.allSettled([loadWheel(), loadInterpretations(), loadCalculatorReceipt().then((module) => {
+              if (document.documentElement.dataset.level === 'beginner') module.warmPhoneCalculator();
+            })]);
             preloadSignIcons(128);
             preloadSignIcons(48);
           }
@@ -2817,6 +3021,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                   : t(locale, 'chartTimeHelp')
                 : undefined}
               placeHelp={t(locale, 'searchGeo')}
+              fitPlaceList={fitPlaceList}
               dateError={fieldErrors.calendar ?? (fieldErrors.date === 'range'
                 ? t(locale, 'birthDateRange')
                 : fieldErrors.date ? t(locale, 'birthDateRequired') : undefined)}
@@ -2825,6 +3030,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             />
           </div>
 
+          {repeated && !chart ? <repeated.View {...repeated.props} /> : (
           <button class="btn btn--primary calc__submit" type="submit" disabled={busy}>
             <span>
               {busy ? t(locale, 'computing')
@@ -2836,6 +3042,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             </span>
             <ActionArrow />
           </button>
+          )}
           <p class="calc__privacy">
             {subjectMode === 'other' ? otherSubjectCopy.privacy : t(locale, 'privacyDevice')}
           </p>
@@ -2920,9 +3127,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           {chart.flags.includes('dst-gap') && (
             <p class="notice" role="status">{t(locale, 'dstGapNotice')}</p>
           )}
-          {chart.flags.includes('dst-fold') && (
-            <p class="notice" role="status">{t(locale, 'dstFoldNotice')}</p>
-          )}
+          {repeated && <repeated.View {...repeated.props} />}
           {(chart.flags.includes('lmt') || onMeanTime) && (
             <p class="notice" role="status">{t(locale, 'lmtNotice')} <a href={localizePath(locale, '/methodology/')}>{t(locale, 'howWeCompute')}</a>.</p>
           )}
@@ -2975,6 +3180,20 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
               onPlacement={index => { if (selection) applySelect(null); setMobilePlacement(index); }} chart={chart} read={readBigThree}
               subject={saved === 'saved' ? subjectMode : resultSubject}
               fullReading={practising()} wheelInUse={wheelInUse}
+              onRequestStage={() => { setWaitingChart(null); setStageRequested(true); }}
+              onRequestReading={() => { setWaitingChart(null); setReadingRequested(true); }}
+              onWheelReady={() => {
+                if (waitingChart !== chart) return;
+                // Keep the table and secondary tools out of the initial
+                // paint and tap. A request for them above always wins.
+                requestAnimationFrame(() => setTimeout(() => {
+                  // If the user tapped a symbol straight away, let the
+                  // card open first. The fallback above will finish the page.
+                  if (!document.querySelector('dialog.chart-words[open]')) {
+                    setWaitingChart((pending) => pending === chart ? null : pending);
+                  }
+                }, 240));
+              }}
               birthDate={computedInput?.date} saveError={saveError} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
               shareLabel={preparingChartImage ? shareLabel : shareActionStatusLabel} shareDisabled={shareActionDisabled}
               onShare={shareChartFromAction} onAddTime={addBirthTime}
@@ -2983,11 +3202,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                 : track('first_reading_completed', {}))} />
           )}
 
-          {mode === 'full' && locale === 'en' && mirror && <mirror.default chart={chart} subject={resultSubject} />}
+          {waitingChart === chart && !wheelInUse && readerOffered && phoneWidth && !savePromptOpen
+            ? <div style={{ height: '100svh', order: 2 }} aria-hidden="true" />
+            : <>
+          {(!phoneWidth || !readerOffered) && mode === 'full' && locale === 'en' && mirror && <mirror.default chart={chart} subject={resultSubject} />}
 
           {/* Big three / hero cards */}
           <div class={`calc__three calc__three--${heroCards.length}`}>
-            {heroCards.map(({ kind, title, lon }) => {
+            {mountReading && heroCards.map(({ kind, title, lon }) => {
               const cue = mode === 'full' && locale === 'en' && mirror && lon !== null
                 ? <span class="three-card__mirror">{mirror.mirrorCue(kind, resultSubject)}</span>
                 : null;
@@ -3098,12 +3320,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             </details>
           )}
 
-          {mode === 'full' && scene && Wheel && LayerChips && (
+          {mode === 'full' && scene && Wheel && LayerChips && buildSceneModel && (
             <>
               <div class={`calc__wheel shell${tourOpen ? ' calc__wheel--tour' : ''}`}>
                 <div class="core calc__wheel-core">
                   <div class="xplr">
-                    <div class="xplr__stage">
+                    {stageVisible && <div class="xplr__stage">
                       {/* role=group implies no interaction model, so the
                           arrow-key affordance must be spoken: a hidden hint
                           reaches AT via aria-describedby. */}
@@ -3249,7 +3471,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                           onRing={onLensRing}
                         />
                       )}
-                    </div>
+                    </div>}
                     <div class="xplr__aside">
                       {tourOpen && tourMod && chartActionDockModule && Inspector ? (
                         <tourMod.ChartTour
@@ -3440,7 +3662,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
               )}
 
               {/* A visual story leads; exact data remains available below. */}
-              {showsEnglishInterpretation && reading && ReadingPath && (
+              {mountReading && showsEnglishInterpretation && reading && ReadingPath && (
                 <ReadingPath
                   Practice={Practice}
                   practiceSource={primaryProfileChartIdRef.current && computedInput ? {
@@ -3475,11 +3697,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                 </div>
               )}
 
-              {mode === 'full' && showsEnglishInterpretation && ApproachRead && (
+              {mountReading && mode === 'full' && showsEnglishInterpretation && ApproachRead && (
                 <ApproachRead prepareImage={prepareReadingImages} chart={chart} locale={locale} moonAmbiguous={moonAmbiguous} birthDate={computedInput?.date} />
               )}
 
-              {mode === 'full' && showsEnglishInterpretation && CommunicationRead && (
+              {mountReading && mode === 'full' && showsEnglishInterpretation && CommunicationRead && (
                 <CommunicationRead prepareImage={prepareReadingImages} chart={chart} locale={locale} birthDate={computedInput?.date} />
               )}
             </>
@@ -3700,7 +3922,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                   : <><span class="mono">{chart.aspects.length}</span>{detailLabels.aspects}</>}
               </summary>
               <div class="calc__detail-body">
-                <p class="calc__receipt mono" data-depth="advanced" data-chart-receipt>
+                <p class="calc__receipt mono" data-chart-receipt>
                   {chart.input.utc.toISOString().replace('T', ' · ').slice(0, 21)} UTC
                   {city ? ` · ${city.lat.toFixed(2)}°, ${city.lon.toFixed(2)}°` : ''}
                   {chart.houses ? <HouseSystemReceipt locale={locale} system={chart.houses.system} /> : ''}
@@ -3737,7 +3959,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                               ? <><SignChip lon={p.lon} locale={locale} /> · {t(locale, 'needsBirthTime')}</>
                               : <SignChip lon={p.lon} locale={locale} />}</td>
                             {chart.houses && <td class="mono">{p.house}</td>}
-                            <td class="mono calc__retro">{p.retrograde ? 'Rx' : ''}</td>
+                            <td class="mono calc__retro">{p.retrograde && <abbr title={t(locale, 'retrogrades')}>Rx</abbr>}</td>
                           </tr>
                         );
                       })}
@@ -3745,8 +3967,11 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                   </table>
                 </div>
 
+                {placements.some((p) => p.retrograde) && (
+                  <p class="calc__legend"><span class="mono">Rx</span> · {t(locale, 'retrogrades')}</p>
+                )}
                 {chart.aspects.length > 0 && (
-                  <section class="calc__aspects" data-depth="advanced" aria-labelledby="calc-aspects-title">
+                  <section class="calc__aspects" aria-labelledby="calc-aspects-title">
                     <h3 id="calc-aspects-title">{t(locale, 'aspectsFound')} {locale === 'ru' ? '—' : '-'} {locale === 'ru'
                       ? tp('ru', 'aspects', chart.aspects.length, russianCopy!.plurals)
                       : <>{chart.aspects.length} {t(locale, 'found')}</>}</h3>
@@ -3778,7 +4003,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
               </div>
             </details>
           )}
-
+            </>}
         </div>
       )}
 
@@ -3825,6 +4050,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             date: computedInput.date,
             time: computedInput.time,
             timeKnown: computedInput.timeKnown,
+            fold: shareInput.fold,
             city: computedInput.city.name,
             admin1: computedInput.city.admin1,
             country: computedInput.city.country,

@@ -61,6 +61,33 @@ describe('calculator capture from actual civil resolution', () => {
   beforeAll(() => Promise.all([...historicalGaps.map(([zone, date]) => prepareLocalTime(date, zone)),
     prepareLocalTime('1907-07-06', 'America/Mexico_City')]));
 
+  it.each([
+    ['earlier', '1990-10-28T05:30:00.000Z', 144.3335, -240],
+    ['later', '1990-10-28T06:30:00.000Z', 156.132, -300],
+  ] as const)('reopens and exports the %s pass of a repeated hour', async (fold, instant, asc, offsetMinutes) => {
+    const date = '1990-10-28', time = '01:30', timeZone = 'America/New_York';
+    await prepareLocalTime(date, timeZone);
+    const resolved = resolveLocalToUtc(date, time, timeZone, { longitude: -74.01, fold });
+    expect(resolved.utc.toISOString()).toEqual(instant);
+    const reopened = resolveLocalToUtc(date, time, timeZone, { longitude: -74.01, savedUtc: instant });
+    expect(reopened).toEqual(resolved);
+    const input = {
+      utc: resolved.utc, latitude: 40.71, longitude: -74.01, flags: resolved.flags,
+      houseSystem: 'whole' as const, timeKnown: true,
+    };
+    const local: CalculatorWallTime = {
+      date, time, timeZone, reference: 'supplied-instant', offsetMinutes: resolved.offsetMinutes, fold: resolved.fold,
+    };
+    const captured = computeCalculatorReceipt(input, local);
+    expect(natalChart).toHaveBeenCalledTimes(1);
+    expect(captured?.chart.angles?.asc).toBeCloseTo(asc, 2);
+    const parsed = parseNatalEnvelope(captured!.envelopeJson);
+    expect(parsed.ok).toBe(true);
+    if (!parsed.ok) throw Error('Invalid receipt');
+    expect(parsed.envelope.receipt.instant).toEqual(instant);
+    expect(parsed.envelope.receipt.localResolution).toMatchObject({ offsetMinutes, policy: { fold } });
+  });
+
   it.each([-90, 90])('preserves known-time exact-pole %s charts without entering portable calculation', (latitude) => {
     const input = { utc: new Date('2001-12-21T08:30:00Z'), latitude, longitude: 0,
       timeKnown: true, houseSystem: 'placidus' as const };

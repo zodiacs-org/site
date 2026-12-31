@@ -57,7 +57,7 @@ describe('ChartReveal', () => {
     expect(invitation(html(untimed))).toBe(own);
     // One of the two ways in is drawn at a time, and the short guide to the wheel is not offered beside either.
     expect(css).toMatch(/^\.chart-invite \{ display: none; \}$/mu);
-    expect(css.slice(css.indexOf('@media screen and (width >= 920px)'), css.indexOf('@media (width < 920px)'))).toContain('.chart-glance, .chart-glance__tools { display: none; }');
+    expect(css.slice(css.indexOf('@media screen and (width >= 920px)'), css.indexOf('@media (width < 920px)'))).toContain('.chart-glance, .chart-glance__tools, .chart-glance__head { display: none; }');
     expect(calculator).toContain('const readerOffered = Boolean(reveal && readBigThree);');
     expect(calculator).toContain('placement={phoneWidth && readerOffered ? mobilePlacement : undefined}');
   });
@@ -157,7 +157,10 @@ describe('ChartReveal', () => {
     expect(html(timed)).not.toMatch(/<img|sign-card|sign-art|zodiac-icons/u);
     // The set is built from the zodiac, never from the chart's own signs (audit finding F-18;
     // the requests themselves are compared in tests/sign-icon-requests-drive.mjs).
-    expect(reader).toContain("gallery.innerHTML = SIGNS.map((sign) => painting(sign.slug)).join('')");
+    expect(reader).toContain("const template = document.createElement('template')");
+    expect(reader).toContain("template.innerHTML = SIGNS.map((sign) => painting(sign.slug)).join('')");
+    expect(reader).toContain('gallery.append(template.content)');
+    expect(reader).not.toContain('gallery.innerHTML');
     expect(reader.match(/painting\(/g)).toHaveLength(2);
   });
 

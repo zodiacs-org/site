@@ -1,8 +1,7 @@
 /**
- * Share-link codec: a chart's birth input, encoded into a URL *fragment*.
- * Fragments never reach a server, so the on-device privacy story survives
- * sharing — the link itself carries the data, and only the person holding
- * it can read it. Encoding is `1.` + base64url(compact JSON); the decoder
+ * The one-use session handoff stores this token on device. Only its random
+ * lookup key goes into a new URL. Legacy fragments can still be read.
+ * Encoding is `1.` + base64url(compact JSON); the decoder
  * trusts nothing and returns null on any malformed, out-of-range, or
  * future-versioned token rather than throwing into an island.
  */
@@ -14,6 +13,8 @@ export interface ShareChartInput {
   date: string;            // YYYY-MM-DD
   time: string | null;     // HH:MM, null when unknown
   timeKnown: boolean;
+  /** The visitor's choice for a repeated local time, if already resolved. */
+  fold?: 'earlier' | 'later';
   lat: number;
   lon: number;
   tz: string;              // IANA zone
@@ -30,6 +31,7 @@ const PLACE_MAX = 40;
 interface Wire {
   d: string;    // date
   t?: string;   // time; absent ⇒ time unknown
+  f?: 'earlier' | 'later';
   z: string;    // tz
   la: number;   // lat, 4dp
   lo: number;   // lon, 4dp
@@ -74,7 +76,10 @@ export function encodeChartLink(input: ShareChartInput): string {
     la: Math.round(input.lat * 1e4) / 1e4,
     lo: Math.round(input.lon * 1e4) / 1e4,
   };
-  if (input.timeKnown && input.time) wire.t = input.time;
+  if (input.timeKnown && input.time) {
+    wire.t = input.time;
+    if (input.fold) wire.f = input.fold;
+  }
   const name = input.name ? clean(input.name, NAME_MAX) : '';
   if (name) wire.n = name;
   const place = input.place ? clean(input.place, PLACE_MAX) : '';
@@ -117,6 +122,7 @@ export function decodeChartLink(token: string): ShareChartInput | null {
     if (typeof w.t !== 'string' || !parseCivilTime(w.t)) return null;
     time = w.t;
   }
+  if (w.f !== undefined && (!time || (w.f !== 'earlier' && w.f !== 'later'))) return null;
 
   if (typeof w.z !== 'string' || !validTz(w.z)) return null;
   if (typeof w.la !== 'number' || !Number.isFinite(w.la) || Math.abs(w.la) > 90) return null;
@@ -132,6 +138,7 @@ export function decodeChartLink(token: string): ShareChartInput | null {
     date: w.d,
     time,
     timeKnown: time !== null,
+    ...(w.f === 'earlier' || w.f === 'later' ? { fold: w.f } : {}),
     lat: w.la,
     lon: w.lo,
     tz: w.z,

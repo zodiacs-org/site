@@ -6,7 +6,9 @@
  * comes back through callbacks.
  */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useRef, useState, type MutableRef } from 'preact/hooks';
+import { useRef, useState, type MutableRef } from 'preact/hooks';
+import { ShareIcon } from '../../StoryShare';
+import { DETENT_LABELS } from '../sheet-labels';
 import { tourFormat, tourText } from './copy';
 import type { CatalogLocale as Locale } from '../../../lib/i18n';
 
@@ -15,6 +17,7 @@ interface Dot { label: string; active: boolean; complete: boolean }
 interface Props {
   locale: Locale;
   variant: 'quick' | 'full';
+  stop: number;
   kicker: string;
   title: string;
   dotsLabel: string;
@@ -39,33 +42,30 @@ interface Props {
 }
 
 export default function TourCard({
-  locale, variant, kicker, title, dotsLabel, exitLabel, finishLabel, nextLabel, paragraphs, feature, dots,
+  locale, variant, stop, kicker, title, dotsLabel, exitLabel, finishLabel, nextLabel, paragraphs, feature, dots,
   onDot, onPrev, onNext, onFinish, prevDisabled, isLast, onExit, headingRef,
   shareLabel, shareStatusLabel, shareDisabled, onShare,
 }: Props) {
   // The four-step first reading opens expanded on phones so the lesson and
   // its navigation are immediately legible. Longer tours retain the peek.
   const [detent, setDetent] = useState<'half' | 'full'>(variant === 'quick' ? 'full' : 'half');
-  const dragFrom = useRef<{ x: number; y: number } | null>(null);
-  const cardRef = useRef<HTMLDivElement | null>(null);
-
-  // The mobile sheet itself scrolls. Start every chapter at its title rather
-  // than carrying the previous chapter's scroll position forward.
-  useEffect(() => {
-    if (cardRef.current) cardRef.current.scrollTop = 0;
-  }, [kicker, title]);
+  const dragFrom = useRef<{ id: number; x: number; y: number } | null>(null);
+  const swiped = useRef(false);
 
   // Same drag grammar as the Inspector sheet, plus a horizontal axis:
   // a sideways swipe on the handle turns the page.
   const onHandlePointerDown = (e: PointerEvent) => {
-    dragFrom.current = { x: e.clientX, y: e.clientY };
+    if (!e.isPrimary) return;
+    swiped.current = false;
+    dragFrom.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
     (e.target as HTMLElement).setPointerCapture(e.pointerId);
   };
   const onHandlePointerUp = (e: PointerEvent) => {
-    if (!dragFrom.current) return;
+    if (dragFrom.current?.id !== e.pointerId) return;
     const dx = e.clientX - dragFrom.current.x;
     const dy = e.clientY - dragFrom.current.y;
     dragFrom.current = null;
+    swiped.current = Math.max(Math.abs(dx), Math.abs(dy)) > 5;
     if (Math.abs(dx) > Math.abs(dy) && Math.abs(dx) > 48) {
       if (dx < 0) onNext();
       else if (!prevDisabled) onPrev();
@@ -77,7 +77,6 @@ export default function TourCard({
 
   return (
     <div
-      ref={cardRef}
       class={`insp insp--card insp--${detent} tour tour--${variant}`}
       data-explorer-inspector
       data-tour-card
@@ -85,11 +84,18 @@ export default function TourCard({
         if (e.key === 'Escape') { e.stopPropagation(); onExit(); }
       }}
     >
-      <div
+      <button
+        type="button"
         class="insp__handle"
         onPointerDown={onHandlePointerDown}
         onPointerUp={onHandlePointerUp}
-        aria-hidden="true"
+        onPointerCancel={() => { dragFrom.current = null; }}
+        onClick={(event) => {
+          if (!event.detail || !swiped.current) setDetent(detent === 'half' ? 'full' : 'half');
+          swiped.current = false;
+        }}
+        aria-label={detent === 'half' ? DETENT_LABELS[locale].expand : DETENT_LABELS[locale].collapse}
+        aria-expanded={detent === 'full'}
       />
       <div class="insp__head">
         <div class="tour__heading">
@@ -106,12 +112,13 @@ export default function TourCard({
             data-tour-share
           >
             <span>{shareStatusLabel}</span>
-            <span aria-hidden="true">↗</span>
+            <ShareIcon />
           </button>
           <button class="insp__close" type="button" onClick={onExit} aria-label={exitLabel} data-tour-exit>×</button>
         </div>
       </div>
-      <div class="insp__body" key={`${kicker}-${title}`}>
+      {/* Remount only the scroller. Sun, Moon and Rising share a chapter title. */}
+      <div class="insp__body" key={stop} tabIndex={0} role="region" aria-label={title}>
         <div class="tour__stage">
           {paragraphs.map((p, i) => <p class="insp__read" key={i}>{p}</p>)}
           {feature}

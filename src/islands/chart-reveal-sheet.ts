@@ -24,7 +24,7 @@ export const CHART_REVEAL_CSS = `
 /* After the chart's title and any notices, before its big three. */
 .calc__result:has(.chart-reveal) > .chart-reveal { display: block; order: 1; }
 .calc__result:has(.chart-reveal) > :is(.calc__three, .calc__three ~ *) { order: 2; }
-.chart-glance, .chart-glance__tools { display: none; }
+.chart-glance, .chart-glance__tools, .chart-glance__head { display: none; }
 .chart-invite { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 32px; padding: 28px 34px; border: 1px solid var(--hair-2); border-radius: 24px; background: var(--void-1); }
 .chart-invite h3 { margin: 0; color: var(--ink-0); font: 500 clamp(1.75rem, 2.7vw, 2.375rem)/1.08 var(--font-serif); letter-spacing: -.015em; text-wrap: balance; }
 .chart-invite p { max-width: 44ch; margin: 10px 0 22px; color: var(--ink-1); font-size: 1.0625rem; line-height: 1.5; text-wrap: pretty; }
@@ -39,7 +39,7 @@ export const CHART_REVEAL_CSS = `
 .calc__result:has([data-chart-shows]) .calc__wheel { scroll-margin-top: calc(84px + env(safe-area-inset-top)); }
 }
 .chart-plain__wheel { position: relative; width: 100%; margin-inline: auto; aspect-ratio: 1; }
-.chart-plain p { margin: 10px 0 0; color: var(--ink-2); font-size: .9375rem; line-height: 1.4; text-align: center; }
+.chart-plain__picker { margin-top: 6px; min-height: 44px; }
 @media screen and (width < 920px) {
 .chart-views { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 40px; padding: 3px; border-radius: 20px; background: var(--void-2); box-shadow: inset 0 0 0 1px var(--hair-2); }
 .chart-views button { position: relative; height: 44px; margin: -5px 0; padding: 0 10px; color: var(--ink-2); background: none; border: 0; font: 500 .9375rem/1 var(--font-sans); cursor: pointer; }
@@ -47,14 +47,23 @@ export const CHART_REVEAL_CSS = `
 .chart-views { isolation: isolate; }
 .chart-views button[aria-pressed=true] { color: var(--ink-0); }
 .chart-views button[aria-pressed=true]::before { background: rgba(198,204,218,.24); }
-.chart-plain__wheel { max-width: max(240px, 100svh - 336px); }
+/* Reserve space for the placement buttons and picker, in addition to the
+   reader actions, fixed dock and header. A short phone shares the row. */
+.chart-plain__wheel { max-width: max(240px, 100svh - 432px - env(safe-area-inset-bottom)); }
+.chart-plain__bar { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+.chart-plain__picker { margin-top: 0; min-width: 0; }
 /* The chart and its buttons first, on one screen, whatever the chart has to note. The notes come right after them. */
 [data-chart-shows] :is(.chart-views, .chart-plain, .chart-glance),
 .calc__result:has([data-chart-shows=wheel]) > .calc__wheel { order: -1; }
 .calc__result:has([data-chart-shows]) > .notice { overflow-anchor: none; }
-.chart-plain p { margin-top: 4px; font-size: .875rem; }
+/* Keep the three placements above the wheel in both modes. The same
+   buttons open their cards in plain mode, and drive the full wheel there. */
+[data-chart-shows=plain] .chart-glance { display: contents; }
+[data-chart-shows=plain] .chart-glance__choices { order: -2; }
+[data-chart-shows=plain] .chart-views { order: -3; }
+[data-chart-shows=plain] .chart-glance__acts { order: -1; }
 [data-chart-shows=wheel] .chart-plain,
-[data-chart-shows=plain] :is(.chart-glance__choices,.chart-glance__reading),
+[data-chart-shows=plain] .chart-glance__reading,
 .calc__result:has([data-chart-shows=plain]) .xplr__stage { display: none; }
 }
 @media (width < 920px) {
@@ -68,6 +77,10 @@ export const CHART_REVEAL_CSS = `
 .calc__result:has(.chart-reveal) > .bc-mirror-head { display: none; }
 .calc__result:has(.chart-glance__tools [aria-expanded=false]) > :is(.calc__three, .calc__approach, .calc__comm, .reading-path) { display: none; }
 .calc__result .chart-glance__tools { min-width: 0; max-width: 100%; order: 1; }
+/* The hidden explorer arrives after the dial. Keep its signature after the
+   disclosure instead of displacing the visitor's next tap. */
+.calc__result:has([data-chart-shows=plain]) .chart-glance__tools { order: -1; }
+.calc__result:has([data-chart-shows]) > .clock-choice { order: -4; }
 .calc__result .chart-glance__tools button { min-height: 44px; padding: 6px; color: var(--ink-0); background: none; border: 0; font-size: .875rem; cursor: pointer; }
 .calc__result:has(.chart-reveal) .calc__wheel.shell,
 .calc__result:has(.chart-reveal) .calc__wheel .calc__wheel-core { padding: 0; background: none; border: 0; box-shadow: none; }
@@ -90,19 +103,18 @@ export const CHART_REVEAL_CSS = `
 .chart-glance .chart-glance__acts .chart-glance__read { border-color:transparent; color:var(--void-0); background:var(--ink-0); }
 /* Longer than the button it takes the place of, on the same line of a 390px phone. */
 .chart-glance .chart-glance__acts a { padding-inline:11px; }
-.chart-glance .chart-glance__head button { min-width:44px; display:grid; place-items:center; border:1px solid var(--hair-2); border-radius:50%; }
 @media (max-width:389px) {
   .chart-glance__acts { gap:6px; }
   .chart-glance .chart-glance__acts :is(button,a) { padding-inline:11px; font-size:.84rem; }
 }
 .chart-glance button { color: var(--ink-1); font: inherit; font-size: .875rem; min-height: 44px; cursor: pointer; }
 .chart-glance button { background: none; border: 0; padding: 0; }
-.chart-glance .chart-glance__head button { padding-inline: 8px; background: transparent; color: var(--ink-1); font-weight: 500; }
+.chart-reveal .chart-glance__head button { min-width:44px; min-height:44px; display:grid; place-items:center; border:1px solid var(--hair-2); border-radius:50%; padding:0 8px; background:transparent; color:var(--ink-1); font-weight:500; cursor:pointer; }
 .chart-glance button:is(:active,[aria-busy=true]) { opacity: .65; }
 .chart-glance__head, .chart-glance__tools { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .chart-glance__head h3 { font: 500 clamp(1.5rem, 7vw, 2rem)/1.1 var(--font-serif); margin: 0; }
 .chart-glance__choices { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 6px; }
-.chart-glance__choices button { padding: 9px 2px; border-radius: 15px; border: 1px solid var(--hair-2); overflow-wrap: anywhere; }
+.chart-glance__choices button { min-height: 48px; padding: 9px 2px; border-radius: 15px; border: 1px solid var(--hair-2); overflow-wrap: anywhere; }
 .chart-glance__choices button[aria-pressed=true] { background: color-mix(in oklab,var(--sign) 12%,var(--void-1)); border-color: var(--sign); }
 .chart-glance__choices span { display: block; font-size: .8125rem; color: var(--sign); }
 .chart-glance__choices strong { display: block; font: 500 clamp(1rem,4.7vw,1.3rem)/1.25 var(--font-serif); }
@@ -110,6 +122,17 @@ export const CHART_REVEAL_CSS = `
 .chart-glance__tools { border-block: 1px solid var(--hair-2); padding: 4px 0; }
 .chart-glance__tools button { flex: 1; }
 .chart-glance__tools button + button { border-left: 1px solid var(--hair-2); }
+@media (max-width: 355px) {
+  .chart-glance .chart-glance__acts :is(button,a) { white-space: normal; text-wrap: balance; flex: 1 1 0; padding: 4px 9px; }
+}
+@media (max-height: 680px) {
+  .chart-plain__bar { flex-direction: row; align-items: center; justify-content: center; gap: 6px; }
+  .chart-plain__bar .chart-glance__head h3 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  /* Reserve the selector's column before the wheel inserts it, so Share
+     stays where the reader first sees it on short phones. */
+  .chart-plain__picker { flex-basis: 14.5rem; }
+  .chart-plain__picker .cw-picker { width: 100%; padding-inline: 5px; }
+}
 @media (max-height: 620px) {
   .chart-glance { gap: 4px; }
   .calc__result:has(.chart-reveal) .xplr__wheelbox { width:min(100%,max(204px,100svh - 370px)); }

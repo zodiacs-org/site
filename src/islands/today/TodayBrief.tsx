@@ -299,7 +299,8 @@ export default function TodayBrief({
     const active = reading.contacts.length > 0;
     const lines = active
       ? reading.contacts.map((contact) => ({
-          id: `contact:${contact.transiting.toLowerCase()}:${contact.type}:${contact.natal.toLowerCase()}`,
+          // A space in North Node or South Node invalidates the entire saved reading.
+          id: `contact:${contact.transiting.toLowerCase()}:${contact.type}:${contact.natal.toLowerCase()}`.replaceAll(' ', '-'),
           text: captureModule.possibleContactLine(contact),
           receipt: transitsModule.contactReceipt(contact),
         }))

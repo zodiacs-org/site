@@ -104,10 +104,12 @@ export async function runLearningPracticeChecks({ browser, baseURL, check, outDi
       await page.goto(`${baseURL}/learn/`, { waitUntil: 'networkidle' });
       check(`practice ${width}: ordinary five destinations remain`, await page.locator('[data-learning-step] a').count() === 5);
       await page.goto(`${baseURL}/birth-chart/#profileChartId=${id}`, { waitUntil: 'networkidle' });
-      await title.waitFor({ state: 'attached', timeout: 45_000 });
-      // The page goes to the result one frame after the exercise is in it.
+      // A phone can defer the folded reading, including its exercise, until
+      // the reader opens it. Check where the result lands before that tap.
+      await page.locator('.calc__result').waitFor({ state: 'visible', timeout: 45_000 });
       const atResult = await comesTrue(page.waitForFunction(() => Math.abs(document.querySelector('.calc__result').getBoundingClientRect().top) < innerHeight / 2, undefined, { timeout: 10_000 }));
-      check(`practice ${width}: a saved chart opened any other way starts at its result`, atResult && !await arrived());
+      check(`practice ${width}: a saved chart opened any other way starts at its result`, atResult
+        && await page.evaluate(() => document.activeElement?.id !== 'learning-practice-title'));
       if (phone) {
         // A beginner's result opens in plain words, with the wheel one tap away. At the other levels the wheel is there at once.
         const beginner = await page.evaluate(() => document.documentElement.dataset.level === 'beginner');
@@ -115,10 +117,12 @@ export async function runLearningPracticeChecks({ browser, baseURL, check, outDi
         check(`practice ${width}: only a beginner has the switch to the full wheel`, await toWheel.count() === Number(beginner));
         if (beginner) await toWheel.click();
         check(`practice ${width}: its reading stays folded, with the reader and the wheel shown`, await shows(page.locator('[data-chart-words-open]'))
-          && await shows(page.locator('.wheel--interactive')) && await fullReading.textContent() === 'Full reading' && await title.isHidden());
+          && await shows(page.locator('.wheel--interactive')) && await fullReading.textContent() === 'Full reading'
+          && await fullReading.getAttribute('aria-expanded') === 'false' && await title.isHidden());
         await fullReading.click();
+        check(`practice ${width}: one tap opens the full reading`, await fullReading.getAttribute('aria-expanded') === 'true');
       }
-      check(`practice ${width}: its full reading ends with the exercise`, await shows(title));
+      check(`practice ${width}: its full reading ends with the exercise`, await shows(title) && await shows(practice));
 
       await practiseFromLearn(page, baseURL, unknownId);
       check(`practice unknown ${width}: opens on the exercise, with no other tap`, await arrived());
