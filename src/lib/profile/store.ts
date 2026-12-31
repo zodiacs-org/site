@@ -100,13 +100,27 @@ export function findMatchingChart(chart: StoredChartIdentity): SavedChart | null
 
 export function saveChart(
   chart: SavedChart,
-  options: { explicitName?: string; relationship?: SavedChartRelationship } = {},
+  options: {
+    explicitName?: string;
+    relationship?: SavedChartRelationship;
+    replaceChartId?: string;
+    replaceAutoName?: boolean;
+    skipSelfMatch?: boolean;
+  } = {},
 ): 'saved' | 'updated' | 'full' | 'error' {
   const profile = loadProfile();
   const explicitName = options.explicitName?.trim() || undefined;
-  let existing = profile.charts.findIndex((c) => c.id === chart.id);
+  let existing = options.replaceChartId
+    ? profile.charts.findIndex((c) => c.id === options.replaceChartId)
+    : -1;
   if (existing < 0) {
-    existing = profile.charts.findIndex((candidate) => sameStoredInput(candidate, chart));
+    existing = profile.charts.findIndex((c) => c.id === chart.id);
+  }
+  if (existing < 0) {
+    existing = profile.charts.findIndex((candidate) => (
+      !(options.skipSelfMatch && candidate.relationship === 'self')
+      && sameStoredInput(candidate, chart)
+    ));
   }
   if (existing >= 0) {
     const saved = profile.charts[existing];
@@ -125,11 +139,13 @@ export function saveChart(
           calendarChecked: true as const,
         }
       : chart.summary;
+    const preservedName = explicitName
+      ?? (options.replaceAutoName && saved.name.includes(' · ') ? chart.name : saved.name);
     const updated = {
       ...chart,
       summary: mergedSummary,
       id: saved.id,
-      name: explicitName ?? saved.name,
+      name: preservedName,
       createdAt: saved.createdAt,
       updatedAt: new Date().toISOString(),
       ...(relationship ? { relationship } : {}),

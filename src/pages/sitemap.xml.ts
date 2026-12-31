@@ -1788,6 +1788,21 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
       url.lastmod = laterDate(url.lastmod, RETROGRADE_SIGN_ORDER_UPDATED);
     }
   }
+  const DAILY_JOURNEY_HANDOFF_ROUTES = new Set([
+    '/profile/',
+    '/your-day/',
+    '/transits/',
+    '/es/transits/',
+    '/pt/transits/',
+    '/fr/transits/',
+    '/it/transits/',
+    '/ru/transits/',
+  ]);
+  for (const url of [...urls, ...localizedUrls]) {
+    if (DAILY_JOURNEY_HANDOFF_ROUTES.has(url.loc)) {
+      url.lastmod = laterDate(url.lastmod, '2026-12-31');
+    }
+  }
   for (const url of [...urls, ...localizedUrls]) {
     const engineUpdated = de440UpdatedDate(url.loc);
     if (engineUpdated) url.lastmod = laterDate(url.lastmod, engineUpdated);

@@ -91,4 +91,14 @@ describe('self chart upload wire', () => {
     expect(new TextEncoder().encode(byteOverflow.name).byteLength).toBeGreaterThan(480);
     expect(selfChartPutWire(byteOverflow, DEVICE, MUTATION, 0)).toBeNull();
   });
+
+  it('omits local-only writtenJulianDate from the account sync birth wire', () => {
+    const julian = savedChart();
+    julian.birth.date = '1907-07-06';
+    julian.birth.writtenJulianDate = '1907-06-23';
+    const wire = selfChartPutWire(julian, DEVICE, MUTATION, 0);
+    expect(wire).not.toBeNull();
+    expect(Object.keys(wire!.birth).sort()).toEqual(['date', 'place', 'time', 'timeKnown']);
+    expect('writtenJulianDate' in wire!.birth).toBe(false);
+  });
 });

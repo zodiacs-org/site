@@ -6,7 +6,39 @@ import type {
   LivingMomentV1,
 } from '../../lib/living-chart/types';
 import { useLivingChart } from '../../lib/hooks/useLivingChart';
-import { trackAnalytics } from '../../lib/analytics';
+
+function trackLivingEvent(name: string, props?: Record<string, string>): void {
+  if (typeof window === 'undefined') return;
+  (window as Window & {
+    zodiacsAnalytics?: { track?: (event: string, properties?: Record<string, string>) => void };
+  }).zodiacsAnalytics?.track?.(name, props);
+}
+
+const NOTE_MAX_LENGTH = 500;
+
+function formatEditionDate(day: string): string {
+  const parsed = new Date(`${day}T12:00:00.000Z`);
+  if (!Number.isFinite(parsed.getTime())) return day;
+  return new Intl.DateTimeFormat('en', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(parsed);
+}
+
+export function appendDayPromptToNote(
+  current: string,
+  addition: string,
+): { ok: true; next: string; alreadyIncluded: boolean } | { ok: false; reason: 'limit' } {
+  const cleanAddition = addition.trim();
+  if (!cleanAddition) return { ok: true, next: current, alreadyIncluded: true };
+  if (current.includes(cleanAddition)) return { ok: true, next: current, alreadyIncluded: true };
+  const trimmedEnd = current.trimEnd();
+  const next = trimmedEnd ? `${trimmedEnd}\n\n${cleanAddition}` : cleanAddition;
+  if (next.length > NOTE_MAX_LENGTH) return { ok: false, reason: 'limit' };
+  return { ok: true, next, alreadyIncluded: false };
+}
 
 const CATEGORIES: Array<{ value: LivingMomentCategory; label: string }> = [
   { value: 'work', label: 'Work' },
@@ -22,6 +54,8 @@ interface Props {
   chartLabel: string;
   forecast: LivingForecastSnapshotV1;
   reflectionQuestionId: string;
+  dayHeadline?: string;
+  dayQuestion?: string;
   syncEnabled?: boolean;
   onCancel(): void;
   onSaved(moment: LivingMomentV1): void;
@@ -50,6 +84,8 @@ export default function LivingMomentComposer({
   chartLabel,
   forecast,
   reflectionQuestionId,
+  dayHeadline,
+  dayQuestion,
   syncEnabled = false,
   onCancel,
   onSaved,
@@ -64,6 +100,24 @@ export default function LivingMomentComposer({
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState('');
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const forecastDateLabel = useMemo(() => formatEditionDate(forecast.editionDate), [forecast.editionDate]);
+  const promptAddition = useMemo(() => {
+    const cleanQuestion = dayQuestion?.trim() ?? '';
+    const cleanHeadline = dayHeadline?.trim() ?? '';
+    if (cleanHeadline && cleanQuestion) return `${cleanHeadline}: ${cleanQuestion}`;
+    return cleanQuestion || cleanHeadline;
+  }, [dayHeadline, dayQuestion]);
+
+  const insertDayPrompt = () => {
+    if (!promptAddition) return;
+    const outcome = appendDayPromptToNote(note, promptAddition);
+    if (!outcome.ok) {
+      setMessage('Your note is close to the 500-character limit. Shorten it first to include this day’s question.');
+      return;
+    }
+    setMessage('');
+    if (!outcome.alreadyIncluded) setNote(outcome.next);
+  };
 
   useEffect(() => {
     headingRef.current?.focus();
@@ -99,7 +153,7 @@ export default function LivingMomentComposer({
         : 'Living Chart storage is unavailable in this browser.');
       return;
     }
-    trackAnalytics('living_chart_saved', {
+    trackLivingEvent('living_chart_saved', {
       mode: forecast.source === 'quiet' ? 'quiet' : 'active',
     });
     onSaved(result);
@@ -118,13 +172,28 @@ export default function LivingMomentComposer({
         <span class="living-moment-composer__label">What happened? <span aria-hidden="true">(optional)</span></span>
         <textarea
           value={note}
-          maxLength={500}
+          maxLength={NOTE_MAX_LENGTH}
           placeholder="A short note"
           aria-describedby="living-moment-requirement living-moment-counter"
           onInput={(event) => setNote((event.currentTarget as HTMLTextAreaElement).value)}
         />
         <span class="living-moment-composer__counter" id="living-moment-counter">{note.length}/500</span>
       </label>
+      {promptAddition && (
+        <div class="living-moment-composer__prompt-action">
+          <button
+            class="living-chart__text-action"
+            type="button"
+            data-living-insert-prompt
+            disabled={busy || note.includes(promptAddition)}
+            onClick={insertDayPrompt}
+          >
+            {note.includes(promptAddition)
+              ? 'This day’s question is in your note'
+              : 'Include this day’s question in my note'}
+          </button>
+        </div>
+      )}
 
       <fieldset class="living-moment-composer__categories" aria-describedby="living-moment-requirement">
         <legend class="living-moment-composer__legend">Part of life <span aria-hidden="true">(optional)</span></legend>
@@ -177,9 +246,19 @@ export default function LivingMomentComposer({
         </div>
       </fieldset>
 
-      <p class="living-moment-composer__hint">
-        The forecast shown above is saved with this entry exactly as you saw it.
-      </p>
+      <div class="living-moment-composer__preview" data-living-forecast-preview>
+        <p class="living-moment-composer__hint">
+          Saved with this entry ({forecastDateLabel}):
+        </p>
+        <ul>
+          {forecast.lines.map((line) => (
+            <li key={line.id}>
+              <span>{line.text}</span>
+              <span class="living-chart__receipt">{line.receipt}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
       {message && <p class="living-moment-composer__status" role="alert">{message}</p>}
       <div class="living-moment-composer__actions">
         <button class="btn btn--primary" type="submit" disabled={busy}>

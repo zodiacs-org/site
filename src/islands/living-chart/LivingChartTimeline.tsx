@@ -2,9 +2,36 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import '../../styles/living-chart.css';
 import { useLivingChart } from '../../lib/hooks/useLivingChart';
 import type { LivingMomentCategory, LivingMomentV1 } from '../../lib/living-chart/types';
-import { trackAnalytics } from '../../lib/analytics';
 import { announceSavedReadings } from '../../lib/profile/home-signals';
+import { explicitSelfChart, loadProfile } from '../../lib/profile/read-store';
+import { visitReading } from '../../lib/profile/visit-chart';
 import MomentsFigure from '../../components/art/MomentsFigure';
+
+function trackLivingEvent(name: string, props?: Record<string, string>): void {
+  if (typeof window === 'undefined') return;
+  (window as Window & {
+    zodiacsAnalytics?: { track?: (event: string, properties?: Record<string, string>) => void };
+  }).zodiacsAnalytics?.track?.(name, props);
+}
+
+function forecastEditionLabel(day: string): string {
+  const parsed = new Date(`${day}T12:00:00.000Z`);
+  if (!Number.isFinite(parsed.getTime())) return day;
+  return new Intl.DateTimeFormat('en', {
+    month: 'long',
+    day: 'numeric',
+    year: 'numeric',
+    timeZone: 'UTC',
+  }).format(parsed);
+}
+
+function hasActiveOverlay(): boolean {
+  if (typeof document === 'undefined') return false;
+  const stack = (globalThis as { __zodiacsOverlays?: { layers?: unknown[] } }).__zodiacsOverlays;
+  if (Array.isArray(stack?.layers) && stack.layers.length > 0) return true;
+  if (document.documentElement.hasAttribute('data-overlay')) return true;
+  return Boolean(document.querySelector('dialog[open]'));
+}
 
 const CATEGORY_LABELS: Record<LivingMomentCategory, string> = {
   work: 'Work',
@@ -83,11 +110,45 @@ export default function LivingChartTimeline({
   const [editNote, setEditNote] = useState('');
   const [editCategory, setEditCategory] = useState<LivingMomentCategory | ''>('');
   const [withdrawArmed, setWithdrawArmed] = useState(false);
+  const sectionRef = useRef<HTMLElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
+  const manualScrollRef = useRef(false);
+  const hashHandledRef = useRef(false);
 
   useEffect(() => {
-    trackAnalytics('living_chart_open', { source: 'profile' });
+    trackLivingEvent('living_chart_open', { source: 'profile' });
   }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return;
+    if (window.scrollY > 40) manualScrollRef.current = true;
+    const onScroll = () => {
+      if (!hashHandledRef.current && window.scrollY > 40) manualScrollRef.current = true;
+    };
+    const scrollToTimeline = (respectManual: boolean) => {
+      if (window.location.hash !== '#living-chart') return;
+      if (respectManual && manualScrollRef.current) return;
+      if (hasActiveOverlay()) return;
+      const target = sectionRef.current;
+      if (!target) return;
+      hashHandledRef.current = true;
+      const reduced = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      target.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'start' });
+      headingRef.current?.focus({ preventScroll: true });
+    };
+    const onHashChange = () => {
+      if (window.location.hash === '#living-chart') scrollToTimeline(false);
+    };
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('hashchange', onHashChange);
+    if (!loading && ownerReady && !hashHandledRef.current && window.location.hash === '#living-chart') {
+      window.requestAnimationFrame(() => scrollToTimeline(true));
+    }
+    return () => {
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('hashchange', onHashChange);
+    };
+  }, [loading, ownerReady]);
 
   // The profile's "Your saved readings" row says how many are kept here.
   const momentCount = loading || !ownerReady ? null : moments.length;
@@ -109,7 +170,7 @@ export default function LivingChartTimeline({
       setMessage('That moment could not be deleted. Try again.');
       return;
     }
-    trackAnalytics('living_chart_deleted');
+    trackLivingEvent('living_chart_deleted');
     window.requestAnimationFrame(() => headingRef.current?.focus());
   };
 
@@ -122,7 +183,7 @@ export default function LivingChartTimeline({
       setMessage('Your Living Chart could not be exported. Try again.');
       return;
     }
-    trackAnalytics('living_chart_export', { format });
+    trackLivingEvent('living_chart_export', { format });
     downloadText(content, format);
   };
 
@@ -172,13 +233,22 @@ export default function LivingChartTimeline({
     if (!enabled) setMessage('Sync could not be turned on. Your Living Chart is still saved on this device.');
   };
 
+  const emptyDeviceNote = moments.length === 0 && syncConsent !== 'granted';
   const displayedSyncMessage = !allowSyncGrant
     && (syncConsent === 'pending' || syncConsent === 'withdrawn')
-    ? 'Saved on this device.'
-    : syncStatus.message;
+    ? (emptyDeviceNote ? 'Moments you save stay on this device.' : 'Saved on this device.')
+    : emptyDeviceNote && syncStatus.message === 'Saved on this device.'
+      ? 'Moments you save stay on this device.'
+      : syncStatus.message;
+  const hasSavedSelf = !loading && ownerReady && moments.length === 0
+    ? explicitSelfChart(loadProfile().charts) !== null
+    : false;
+  const activeVisit = !loading && ownerReady && moments.length === 0 && !hasSavedSelf
+    ? visitReading()?.chart ?? null
+    : null;
 
   return (
-    <section class="living-chart shell" id="living-chart" data-living-chart aria-labelledby="living-chart-heading">
+    <section class="living-chart shell" id="living-chart" ref={sectionRef} data-living-chart aria-labelledby="living-chart-heading">
       <div class="living-chart__core core">
         <header class="living-chart__head">
           <div>
@@ -232,13 +302,42 @@ export default function LivingChartTimeline({
         ) : moments.length === 0 ? (
           <div class="living-chart__empty-state">
             <MomentsFigure class="pf-figure--timeline" />
-            <p class="living-chart__empty">
-              No moments saved yet. Your first moment begins with a personal forecast in Today, no account setup needed.
-              Markdown and JSON export appear here once a moment is saved.
-            </p>
-            <a class="btn btn--primary" href="/today/#save-moment">
-              <span>Open Today</span><span class="orb" aria-hidden="true">→</span>
-            </a>
+            {activeVisit ? (
+              <>
+                <p class="living-chart__empty">
+                  No moments saved yet. Save the chart from this visit first, then keep a personal reading in Today.
+                  Markdown and JSON export appear here once a moment is saved.
+                </p>
+                <a class="btn btn--primary" href="/birth-chart/" data-visit-open>
+                  <span>Open my chart</span><span class="orb" aria-hidden="true">→</span>
+                </a>
+              </>
+            ) : !hasSavedSelf ? (
+              <>
+                <p class="living-chart__empty">
+                  No moments saved yet. Start by saving your birth chart on this device, then keep a personal reading in Today, no account setup needed.
+                  Markdown and JSON export appear here once a moment is saved.
+                </p>
+                <div class="living-chart__actions">
+                  <a class="btn btn--primary" href="/birth-chart/">
+                    <span>Get your birth chart</span><span class="orb" aria-hidden="true">→</span>
+                  </a>
+                  <a class="btn btn--ghost" href="/today/#save-moment">
+                    <span>Open Today</span><span class="orb" aria-hidden="true">→</span>
+                  </a>
+                </div>
+              </>
+            ) : (
+              <>
+                <p class="living-chart__empty">
+                  No moments saved yet. Your first moment begins with a personal forecast in Today, no account setup needed.
+                  Markdown and JSON export appear here once a moment is saved.
+                </p>
+                <a class="btn btn--primary" href="/today/#save-moment">
+                  <span>Open Today</span><span class="orb" aria-hidden="true">→</span>
+                </a>
+              </>
+            )}
           </div>
         ) : (
           <ol class="living-chart__list">
@@ -285,7 +384,10 @@ export default function LivingChartTimeline({
                   </aside>
                 )}
                 <details class="living-chart__forecast">
-                  <summary>Forecast saved with this moment</summary>
+                  <summary>
+                    Forecast saved with this moment
+                    {moment.forecast.editionDate ? ` · ${forecastEditionLabel(moment.forecast.editionDate)}` : ''}
+                  </summary>
                   <ul>
                     {moment.forecast.lines.map((line, index) => (
                       <li key={line.id}>

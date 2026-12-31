@@ -16,7 +16,7 @@ export interface SelfChartPutWire {
   label: string;
   subjectKind: 'self';
   selfAttestation: true;
-  birth: SavedChart['birth'];
+  birth: Pick<SavedChart['birth'], 'date' | 'time' | 'timeKnown' | 'place'>;
   derived: {
     positions: {
       b: number[];
@@ -76,7 +76,12 @@ export function selfChartPutWire(
     label: chart.name,
     subjectKind: 'self',
     selfAttestation: true,
-    birth: structuredClone(chart.birth),
+    birth: {
+      date: chart.birth.date,
+      time: chart.birth.time,
+      timeKnown: chart.birth.timeKnown,
+      place: chart.birth.place ? structuredClone(chart.birth.place) : null,
+    },
     derived: {
       positions,
       timeKnown: chart.birth.timeKnown,

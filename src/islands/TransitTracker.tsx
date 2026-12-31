@@ -222,6 +222,7 @@ export default function TransitTracker({ locale: rawLocale = 'en' }: { locale?: 
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [eventContext, setEventContext] = useState<{ at: number | null; invalid: boolean }>({ at: null, invalid: false });
+  const [autoOpenTarget, setAutoOpenTarget] = useState<string | null>(null);
   const inputRevision = useRef(0);
   const resultRevision = useRef(0);
   const slotRef = useRef(slot);
@@ -236,6 +237,7 @@ export default function TransitTracker({ locale: rawLocale = 'en' }: { locale?: 
     inputRevision.current += 1;
     inFlight.current = false;
     focusAfterComputeRef.current = false;
+    setAutoOpenTarget(null);
     setResult(null);
     setSearchFocus(null);
     setBusy(false);
@@ -246,6 +248,7 @@ export default function TransitTracker({ locale: rawLocale = 'en' }: { locale?: 
     setSlot(update);
   }
   const profileAccessGeneration = useProfileAccessGeneration(() => {
+    setAutoOpenTarget(null);
     setResult(null);
     setRingMod(null);
     setSearchFocus(null);
@@ -284,11 +287,15 @@ export default function TransitTracker({ locale: rawLocale = 'en' }: { locale?: 
     if (!profileReady || (initialProfileReadRef.current && !visit)) return;
     initialProfileReadRef.current = true;
     // Never overwrite a manual choice while the profile is opening.
-    const personal = visit ?? explicitSelfChart(profile.charts) ?? profile.charts[0];
+    const ownPersonal = visit ?? explicitSelfChart(profile.charts);
+    const personal = ownPersonal ?? profile.charts[0];
     if (personal) {
       setSlot((s) => (s.source === 'form' && s.savedId === '' && s.date === ''
         ? { ...s, source: 'saved', savedId: personal.id }
         : s));
+      if (ownPersonal && eventTransitQuery(window.location?.search ?? '').at === null) {
+        setAutoOpenTarget(ownPersonal.id);
+      }
     }
   }, [profileReady, profile, visit]);
 
@@ -299,6 +306,13 @@ export default function TransitTracker({ locale: rawLocale = 'en' }: { locale?: 
   const ready = slot.source === 'saved'
     ? charts.some((c) => c.id === slot.savedId)
     : slot.date !== '' && slot.city !== null;
+
+  useEffect(() => {
+    if (!autoOpenTarget || busy || result) return;
+    if (slot.source !== 'saved' || slot.savedId !== autoOpenTarget || !ready) return;
+    setAutoOpenTarget(null);
+    void check();
+  }, [autoOpenTarget, busy, ready, result, slot.savedId, slot.source]);
 
   async function check(e?: Event) {
     e?.preventDefault();
@@ -481,6 +495,7 @@ export default function TransitTracker({ locale: rawLocale = 'en' }: { locale?: 
                   onTimeKnownChange={(timeKnown) => changeSlot((s) => ({ ...s, timeKnown }))}
                   onCityChange={(city) => changeSlot((s) => ({ ...s, city }))}
                   onWarm={loadEngine}
+                  toggleBelowTime
                 />
               )}
             </div>

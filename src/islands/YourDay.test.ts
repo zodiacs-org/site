@@ -99,6 +99,15 @@ describe('the Your day form', () => {
   it('logs nothing: no exception, which can carry birth details, reaches the console', () => {
     expect(SOURCE).not.toMatch(/console\./u);
   });
+
+  it('preserves selected day across in-tab navigation, offers saved-chart recovery, and opens visit or saved self charts directly', () => {
+    expect(SOURCE).toContain('zodiacs.your-day.selected.v1');
+    expect(SOURCE).toContain('data-your-day-use-saved');
+    expect(SOURCE).toContain('data-your-day-change-details');
+    expect(SOURCE).toContain('data-your-day-visit-save');
+    expect(SOURCE).toContain('toggleBelowTime');
+    expect(SOURCE).toContain('birth.writtenJulianDate');
+  });
 });
 
 describe('the personal pages drive on this branch', () => {

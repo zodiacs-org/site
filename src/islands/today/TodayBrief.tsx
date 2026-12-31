@@ -19,7 +19,6 @@ type TransitsModule = typeof import('../../lib/transits') & typeof import('../..
 type WeatherModule = typeof import('./day-calendar');
 type LivingMomentCaptureModule = typeof import('../living-chart/LivingMomentCapture');
 type LivingSelfChartChooserModule = typeof import('../living-chart/LivingSelfChartChooser');
-type ForecastSnapshotFactory = typeof import('../../lib/living-chart/forecast-snapshot')['createLivingForecastSnapshot'];
 
 // The edition date and the day's planetary positions arrive as island props.
 // Importing daily.json here would bundle the whole edition (every sign's copy
@@ -35,6 +34,11 @@ interface DailyBody {
 interface UpcomingSkyDay {
   date: string;
   bodies: DailyBody[];
+}
+
+function readSelectedTodayDate(fallback: string): string {
+  if (typeof document === 'undefined' || typeof document.querySelector !== 'function') return fallback;
+  return document.querySelector<HTMLElement>('[data-today-moon] [aria-selected="true"]')?.dataset.date ?? fallback;
 }
 
 function dateLabel(day: string): string {
@@ -77,6 +81,7 @@ function LivingSelfChartPlaceholder() {
 }
 
 const WEB_PUSH_ENABLED = import.meta.env.PUBLIC_WEB_PUSH_ENABLED === '1';
+const YOUR_DAY_ENABLED = import.meta.env.PUBLIC_YOUR_DAY_ENABLED === '1';
 const REFERENCE_NOTICE = 'Birth time is unknown. This comparison uses one time on your birth date; the Sun sign has not been checked across the whole birth date. Rising sign and houses are unavailable.';
 
 interface Props {
@@ -120,8 +125,16 @@ export default function TodayBrief({
   const [transitsFailed, setTransitsFailed] = useState(false);
   const [captureModule, setCaptureModule] = useState<LivingMomentCaptureModule | null>(null);
   const [chooserModule, setChooserModule] = useState<LivingSelfChartChooserModule | null>(null);
-  const [snapshotFactory, setSnapshotFactory] = useState<ForecastSnapshotFactory | null>(null);
   const [weatherModule, setWeatherModule] = useState<WeatherModule | null>(null);
+  const [selectedDate, setSelectedDate] = useState<string>(() => readSelectedTodayDate(editionDate));
+
+  useEffect(() => {
+    setSelectedDate(readSelectedTodayDate(editionDate));
+    if (typeof window === 'undefined' || typeof window.addEventListener !== 'function') return;
+    const syncSelectedDay = () => setSelectedDate(readSelectedTodayDate(editionDate));
+    window.addEventListener('zodiacs:today-day', syncSelectedDay);
+    return () => window.removeEventListener('zodiacs:today-day', syncSelectedDay);
+  }, [editionDate]);
 
   useEffect(() => {
     let returning = false;
@@ -255,14 +268,11 @@ export default function TodayBrief({
     if (visit || !livingChartEnabled || !ready) return;
     let live = true;
     if (chart) {
-      void Promise.all([
-        import('../../lib/living-chart/forecast-snapshot'),
-        import('../living-chart/LivingMomentCapture'),
-      ]).then(([snapshotModule, nextCaptureModule]) => {
-        if (!live) return;
-        setSnapshotFactory(() => snapshotModule.createLivingForecastSnapshot);
-        setCaptureModule(nextCaptureModule);
-      }).catch(() => {});
+      void import('../living-chart/LivingMomentCapture')
+        .then((nextCaptureModule) => {
+          if (live) setCaptureModule(nextCaptureModule);
+        })
+        .catch(() => {});
     } else if (profile.charts.length > 0) {
       void import('../living-chart/LivingSelfChartChooser')
         .then((nextChooserModule) => {
@@ -294,45 +304,45 @@ export default function TodayBrief({
     () => new Date().toISOString(),
     [chart?.id],
   );
+  const skyByDate = useMemo(() => {
+    const map = new Map<string, DailyBody[]>();
+    map.set(editionDate, bodies);
+    for (const day of upcomingDays ?? []) map.set(day.date, day.bodies);
+    return map;
+  }, [bodies, editionDate, upcomingDays]);
+  const activeDay = useMemo(() => {
+    if (!reading) return null;
+    return reading.outlook.find((day) => day.date === selectedDate) ?? reading.outlook[0] ?? null;
+  }, [reading, selectedDate]);
+  const activeDate = activeDay?.date ?? editionDate;
+  const activeDateLabel = useMemo(() => dateLabel(activeDate), [activeDate]);
+  const activeContacts = activeDay?.contacts ?? reading?.contacts ?? [];
+  const activeNearest = useMemo(() => {
+    if (!reading || !transitsModule) return null;
+    if (activeDate === editionDate) return reading.nearest;
+    const dayBodies = skyByDate.get(activeDate);
+    return dayBodies ? transitsModule.nearestTodayContact(reading.natal, dayBodies) : reading.nearest;
+  }, [activeDate, editionDate, reading, skyByDate, transitsModule]);
   const livingForecast = useMemo(() => {
-    if (visit || !livingChartEnabled || !chart || !reading || !transitsModule || !snapshotFactory || !captureModule) return null;
-    const active = reading.contacts.length > 0;
-    const lines = active
-      ? reading.contacts.map((contact) => ({
-          // A space in North Node or South Node invalidates the entire saved reading.
-          id: `contact:${contact.transiting.toLowerCase()}:${contact.type}:${contact.natal.toLowerCase()}`.replaceAll(' ', '-'),
-          text: captureModule.possibleContactLine(contact),
-          receipt: transitsModule.contactReceipt(contact),
-        }))
-      : [{
-          id: `quiet:${editionDate}`,
-          text: `The ${editionLabel} edition looks quieter against your chart. There is less pressure to act on anything immediately.`,
-          receipt: reading.nearest
-            ? `Nearest checked contact · ${transitsModule.contactReceipt(reading.nearest)}`
-            : 'No major contact falls within 3° of the valid points in this saved chart.',
-        }];
-    if (!active && chartSunSign && lines.length < 3) {
-      const baseline = sunSignReadings[chartSunSign.slug];
-      if (baseline) lines.push({
-        id: `sun-sign:${chartSunSign.slug}:${editionDate}`,
-        text: datedEditionText(baseline.text, editionDate),
-        receipt: baseline.receipt,
-      });
-    }
-    if (chart.birth?.timeKnown !== true) {
-      lines[0].text = `${REFERENCE_NOTICE} ${lines[0].text}`;
-    }
-    return snapshotFactory({
+    if (visit || !livingChartEnabled || !chart || !reading || !transitsModule || !captureModule?.buildLivingForecast) return null;
+    return captureModule.buildLivingForecast({
+      activeContacts,
+      activeDate,
+      activeDateLabel,
+      activeNearest,
       editionDate,
       chartId: chart.id,
-      source: active ? 'personalized' : 'quiet',
+      timeKnown: chart.birth?.timeKnown === true,
+      referenceNotice: REFERENCE_NOTICE,
+      chartSunSlug: chartSunSign?.slug ?? null,
+      sunSignReadings,
+      contactReceipt: transitsModule.contactReceipt,
       generatorVersion,
       capturedAt: snapshotCapturedAt,
-      lines,
     });
-  }, [captureModule, chart, chartSunSign, editionDate, editionLabel, generatorVersion, livingChartEnabled, reading, snapshotCapturedAt, snapshotFactory, sunSignReadings, transitsModule]);
+  }, [activeContacts, activeDate, activeDateLabel, activeNearest, captureModule, chart, chartSunSign, editionDate, generatorVersion, livingChartEnabled, reading, snapshotCapturedAt, sunSignReadings, transitsModule, visit]);
   const reflectionPrompt = !visit && livingChartEnabled && personalized && captureModule
-    ? captureModule.reflectionForContact(personalized.reading.contacts[0] ?? null)
+    ? captureModule.reflectionForContact(activeContacts[0] ?? null)
     : null;
   const LivingMomentCapture = captureModule?.default;
   const LivingSelfChartChooser = chooserModule?.default;
@@ -488,6 +498,8 @@ export default function TodayBrief({
                 chartLabel={personalized.chart.name || 'your chart'}
                 forecast={livingForecast}
                 reflectionQuestionId={reflectionPrompt?.id ?? 'reflection:notice.v1'}
+                dayHeadline={activeDay?.title}
+                dayQuestion={activeDay?.line}
                 syncEnabled={livingChartSyncEnabled}
               />
             ) : !visit && livingChartEnabled ? (
@@ -502,6 +514,22 @@ export default function TodayBrief({
               </div>
             ) : null}
 
+            {!visit && YOUR_DAY_ENABLED && (
+              <p class="today-private" data-your-chart-today>
+                <span>For your chart:</span>{' '}
+                <a
+                  href="/your-day/"
+                  onClick={() => {
+                    try {
+                      if (activeDate === editionDate) sessionStorage.removeItem('zodiacs.your-day.selected.v1');
+                      else sessionStorage.setItem('zodiacs.your-day.selected.v1', activeDate);
+                    } catch { /* in-tab handoff is best effort */ }
+                  }}
+                >
+                  See every contact ranked for {activeDateLabel} →
+                </a>
+              </p>
+            )}
             <p class="today-private">
               {visit ? 'This chart is open for this visit. Save it on the Chart page to use it later.' : livingChartEnabled
                 ? livingChartSyncEnabled
@@ -509,8 +537,8 @@ export default function TodayBrief({
                   : 'Saved moments stay on this device now. Existing account sync and privacy controls remain available in Saved charts.'
                 : 'Your saved chart and this comparison stay in this browser.'}
             </p>
-            <personalized.transits.MethodDetails contacts={personalized.reading.contacts}
-              nearest={personalized.reading.nearest} contactReceipt={personalized.transits.contactReceipt}
+            <personalized.transits.MethodDetails contacts={activeContacts}
+              nearest={activeNearest} contactReceipt={personalized.transits.contactReceipt}
               visit={Boolean(visit)} livingChartEnabled={livingChartEnabled} />
             {PushOptIn && <PushOptIn locale="en" context="today-return" />}
           </div>

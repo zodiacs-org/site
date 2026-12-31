@@ -15,10 +15,11 @@ import {
 import { birthDateRefusal, birthDateRefusalLang, birthDateRefusalText } from '../lib/birth-date-policy';
 import { profileAccessAllowed } from '../lib/account-v2/profile-access-reader';
 import { useProfileAccessGeneration } from '../lib/hooks/useProfileAccessGeneration';
-import type { ShareChartInput } from '../lib/share';
 import type { Chart } from '../lib/engine/types';
 import type { Engine2NoticeItem } from '../lib/chart-notices';
 import type { PreparedChartCard } from '../lib/share-card';
+import type { RepeatedChoice } from './RepeatedTime';
+import type { BigThreeHandoff } from './big-three-compute';
 import { formatSharingCopy, type SharingCopy, type SharingKey } from '../lib/sharing/copy-en';
 import { localizePath, t, type CatalogLocale } from '../lib/i18n';
 
@@ -45,8 +46,8 @@ interface SavedBirth {
 type CardModule = typeof import('../lib/share-card');
 const loadReading = createModuleLoader(() => import('../lib/interpretations'));
 const loadResultTrust = createModuleLoader(() => import('./ChartTrust'));
-const loadLocalTime = createModuleLoader(() => import('../lib/time/localToUtc'));
 const loadNotices = createModuleLoader(() => import('../lib/chart-notices'));
+const loadBigThreeCompute = createModuleLoader(() => import('./big-three-compute'));
 type ResultTrust = typeof import('./ChartTrust');
 
 interface Placement {
@@ -86,15 +87,11 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
   const [readingModule, setReadingModule] = useState<typeof import('../lib/interpretations') | null>(null);
   const [placements, setPlacements] = useState<Placement[] | null>(null);
   const [resultNotices, setResultNotices] = useState<Engine2NoticeItem[]>([]);
+  const [dstGap, setDstGap] = useState(false);
+  const [repeated, setRepeated] = useState<RepeatedChoice | null>(null);
   const [resultTrust, setResultTrust] = useState<ResultTrust | null>(null);
   const [resultUtc, setResultUtc] = useState<Date | null>(null);
-  const [handoff, setHandoff] = useState<{
-    input: ShareChartInput;
-    oldStyle?: boolean;
-    fromSavedChart?: true;
-    savedCalendarUnknown?: boolean;
-    calendarUnverified?: true;
-  } | null>(null);
+  const [handoff, setHandoff] = useState<BigThreeHandoff | null>(null);
   const [card, setCard] = useState<{ module: CardModule; prepared: PreparedChartCard; run: number } | null>(null);
   const [cardState, setCardState] = useState<'idle' | 'preparing' | 'ready' | 'sharing' | 'shared' | 'downloaded' | 'failed'>('idle');
   const [cardError, setCardError] = useState('');
@@ -134,6 +131,8 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
     setCity(null);
     setPlacements(null);
     setResultNotices([]);
+    setDstGap(false);
+    setRepeated(null);
     setHandoff(null);
     setCard(null);
     setCardState('idle');
@@ -240,7 +239,7 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
     // but keep profile origin so a revoke still clears inherited fields.
     profileHandoffIdRef.current += 1;
     profileChartIdRef.current = null;
-    setter(value); setBusy(false); setPlacements(null); setResultNotices([]); setHandoff(null);
+    setter(value); setBusy(false); setPlacements(null); setResultNotices([]); setDstGap(false); setRepeated(null); setHandoff(null);
     cardSource.current = null; setCard(null); setCardState('idle'); setCardError(''); setError('');
   }
 
@@ -269,7 +268,7 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
     }
   }
 
-  async function compute(event: Event | null, from?: SavedBirth): Promise<void> {
+  async function compute(event: Event | null, from?: SavedBirth, chosenFold?: 'earlier' | 'later'): Promise<void> {
     event?.preventDefault();
     // A saved chart opened by id brings its own Gregorian date, time and place.
     const birthDate = from ? from.date : date;
@@ -284,6 +283,8 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
     const accessGeneration = profileAccessGeneration.current;
     setBusy(true);
     setError('');
+    setDstGap(false);
+    setRepeated(null);
     cardSource.current = null;
     setCard(null);
     setCardState('idle');
@@ -325,21 +326,8 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
         && city.tz.toLowerCase() === savedCal!.tz.toLowerCase()
         ? savedCal!.savedCalendarUnknown
         : undefined;
-      const { prepareLocalTime, resolveLocalToUtc } = await loadLocalTime();
-      if (run !== generation.current) return;
-      await prepareLocalTime(day, city.tz);
-      const resolution = resolveLocalToUtc(day, time, city.tz, {
-        longitude: city.lon,
-        savedUtc: profileChartIdRef.current ? savedCal?.savedUtc : undefined,
-        writtenJulianDate,
-        reconstructedCalendar: keepSavedCalendar && preservedSavedUnknown === undefined,
-      });
-      const resolvedFlags = preservedSavedUnknown === undefined
-        ? resolution.flags
-        : preservedSavedUnknown && day >= '1582-10-05' && day <= '1918-02-26'
-          ? [...resolution.flags.filter((flag) => flag !== 'calendar-unknown'), 'calendar-unknown' as const]
-          : resolution.flags.filter((flag) => flag !== 'calendar-unknown');
-      const [engine, trust, noticesModule, reading] = await Promise.all([
+      const [computeMod, engine, trust, noticesModule, reading] = await Promise.all([
+        loadBigThreeCompute(),
         loadEngine(),
         loadResultTrust(),
         loadNotices(),
@@ -348,62 +336,40 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
       if (run === generation.current) setReadingModule(reading);
       if (run !== generation.current) return;
       if (profileOriginRef.current && accessGeneration !== profileAccessGeneration.current) return;
-      const chart: Chart = engine.computeChart({
-        utc: resolution.utc,
-        latitude: city.lat,
-        longitude: city.lon,
-        houseSystem: 'whole',
-        timeKnown: true,
-        flags: resolvedFlags,
-      });
-      if (run !== generation.current) return;
-      const chartFlags = chart.flags ?? [];
-      const notices = noticesModule.resolveEngine2Notices(locale, chartFlags, {
-        convertedFromJulian: Boolean(writtenJulianDate),
-        fromSavedChart: keepSavedCalendar,
+      const outcome = await computeMod.runBigThreeCompute({
+        locale,
+        day,
+        time,
+        city,
+        engine,
+        savedUtc: profileChartIdRef.current ? savedCal?.savedUtc : undefined,
+        chosenFold,
+        writtenJulianDate,
+        keepSavedCalendar,
+        preservedSavedUnknown,
+        resolveNotices: noticesModule.resolveEngine2Notices,
+        onChooseFold: (pass) => { void compute(null, from, pass); },
       });
       if (run !== generation.current) return;
       if (profileOriginRef.current && accessGeneration !== profileAccessGeneration.current) return;
-      const sun = chart.bodies.find((body) => body.body === 'Sun');
-      const moon = chart.bodies.find((body) => body.body === 'Moon');
-      if (!sun || !moon || !chart.angles) throw new Error('incomplete chart');
-      cardSource.current = { chart, run };
+      setRepeated(outcome.repeated);
+      if (outcome.kind === 'choose-fold') {
+        setPlacements(null); setResultNotices([]); setHandoff(null);
+        return;
+      }
+      cardSource.current = { chart: outcome.chart, run };
       requestAllDiscs();
       setResultTrust(trust);
-      setResultUtc(chart.input.utc);
-      setResultNotices(notices);
+      setResultUtc(outcome.chart.input.utc);
+      setDstGap(outcome.dstGap);
+      setResultNotices(outcome.notices);
       setPlacements([
-        { kind: 'sun', title: t(locale, 'sun'), lon: sun.lon },
-        { kind: 'moon', title: t(locale, 'moon'), lon: moon.lon },
-        { kind: 'rising', title: t(locale, 'rising'), lon: chart.angles.asc },
+        { kind: 'sun', title: t(locale, 'sun'), lon: outcome.sunLon },
+        { kind: 'moon', title: t(locale, 'moon'), lon: outcome.moonLon },
+        { kind: 'rising', title: t(locale, 'rising'), lon: outcome.ascLon },
       ]);
       if (!keepSavedCalendar) savedCalendarRef.current = null;
-      const calendarUnknown = preservedSavedUnknown ?? resolution.flags.includes('calendar-unknown');
-      const reconstructed = keepSavedCalendar && preservedSavedUnknown === undefined;
-      setHandoff({
-        input: {
-          date: day,
-          time,
-          timeKnown: true,
-          lat: city.lat,
-          lon: city.lon,
-          tz: city.tz,
-          place: city.name,
-          houseSystem: 'whole',
-        },
-        ...(writtenJulianDate ? { oldStyle: true } : {}),
-        ...(keepSavedCalendar
-          ? {
-              fromSavedChart: true as const,
-              ...(day >= '1582-10-05' && day <= '1918-02-26'
-                ? {
-                    savedCalendarUnknown: calendarUnknown,
-                    ...(reconstructed ? { calendarUnverified: true as const } : {}),
-                  }
-                : {}),
-            }
-          : {}),
-      });
+      setHandoff(outcome.handoff);
       track('chart_computed', { mode: 'rising', source: 'fresh' });
       track('result_rendered', { mode: 'rising' });
       requestAnimationFrame(() => {
@@ -488,10 +454,12 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
           timeHelp={<a href={localizePath(locale, '/birth-chart/')}>{s(locale, 'bigHelp')}</a>}
         />
         <div class="big-three__actions">
-          <button type="submit" class="btn btn--primary" disabled={busy} data-big-three-submit>
-            <span>{s(locale, busy ? 'computing' : 'bigSubmit')}</span>
-            <span class="orb">→</span>
-          </button>
+          {repeated && !placements ? <repeated.View {...repeated.props} /> : (
+            <button type="submit" class="btn btn--primary" disabled={busy} data-big-three-submit>
+              <span>{s(locale, busy ? 'computing' : 'bigSubmit')}</span>
+              <span class="orb">→</span>
+            </button>
+          )}
           {profileChartIdRef.current && locale === 'en' && (
             <button type="button" class="btn btn--glass" onClick={() => {
               savedCalendarRef.current = null;
@@ -511,6 +479,10 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
       {placements && (
         <div class="big-three__result" ref={resultRef} data-big-three-result>
           {resultTrust && <><resultTrust.ResultOpening locale={locale} /><resultTrust.CheckOurMath utc={resultUtc} locale={locale} /></>}
+          {repeated && <repeated.View {...repeated.props} />}
+          {dstGap && (
+            <p class="calc__note" role="note" data-big-three-dst-gap>{t(locale, 'dstGapNotice')}</p>
+          )}
           {resultNotices.map((notice) => (
             <p class="calc__note" role="note" key={notice.key} data-big-three-notice={notice.key}>{notice.text}</p>
           ))}

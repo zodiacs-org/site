@@ -5,12 +5,13 @@
  */
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { deleteChart, renameChart } from '../lib/profile/store';
-import { deletePair, loadPairs, pairSideLabels, prunePairs } from '../lib/profile/pairs';
+import { deletePair, loadPairs, pairDisambiguatedLabels, pairSideLabels, prunePairs } from '../lib/profile/pairs';
 import type { SavedPair } from '../lib/profile/pairs';
 import type { SavedChart } from '../lib/profile/schema';
 import { useEngine } from '../lib/hooks/useEngine';
 import { useProfile } from '../lib/hooks/useProfile';
 import { signForLongitude, formatLongitude, signName } from '../lib/signs';
+import { settledSignIndex } from '../lib/profile/settled-signs';
 import { signIcon } from '../lib/sign-icon';
 import { profileChartHandoffFragment } from '../lib/chart-handoff';
 import type { Session } from '@supabase/supabase-js';
@@ -212,10 +213,16 @@ interface ProfileManagerProps {
 
 function ChipRow({ chart, locale }: { chart: SavedChart; locale: Locale }) {
   const find = (name: string) => chart.summary.bodies.find((b) => b.body === name);
+  const timeKnown = chart.birth.timeKnown === true;
+  const settledLon = (body: 'Sun' | 'Moon') => {
+    const lon = find(body)?.lon;
+    if (lon === undefined) return null;
+    return settledSignIndex(body, lon, timeKnown) === null ? null : lon;
+  };
   const entries: { label: UiKey; lon: number | null }[] = [
-    { label: 'sun', lon: find('Sun')?.lon ?? null },
-    { label: 'moon', lon: find('Moon')?.lon ?? null },
-    { label: 'rising', lon: chart.summary.angles?.asc ?? null },
+    { label: 'sun', lon: settledLon('Sun') },
+    { label: 'moon', lon: settledLon('Moon') },
+    { label: 'rising', lon: timeKnown ? (chart.summary.angles?.asc ?? null) : null },
   ];
   return (
     <div class="pf-chart__three">
@@ -434,15 +441,18 @@ export default function ProfileManager({
     });
   }
 
+  const pairLabels = useMemo(() => pairDisambiguatedLabels(visiblePairs, profile.charts), [visiblePairs, profile.charts]);
   const pairsBlock = visiblePairs.length > 0 && (
     <div class="syn__pairs pf-pairs">
       <span class="mono--label" id="pf-pairs-label">{PF_PAIR_COPY[locale].savedPairs}</span>
       <ul class="syn__pairs-list" role="list" aria-labelledby="pf-pairs-label">
         {visiblePairs.map((pair, index) => {
           const labels = pairSideLabels(pair, profile.charts);
-          const spoken = new Intl.ListFormat(intlLocale(locale), {
+          const meta = pairLabels.get(pair.id);
+          const baseSpoken = new Intl.ListFormat(intlLocale(locale), {
             style: 'long', type: 'conjunction',
           }).format(labels);
+          const spoken = meta?.detail ? `${baseSpoken}, ${meta.detail}` : baseSpoken;
           return (
             <li key={pair.id} class="syn__pair">
               <a
@@ -450,7 +460,7 @@ export default function ProfileManager({
                 href={`${localizePath(locale, '/compatibility/')}?pair=${pair.id}`}
                 aria-label={`${t(locale, 'compareCharts')}: ${spoken}`}
               >
-                {labels.join(' × ')}
+                {meta?.display ?? labels.join(' × ')}
               </a>
               <button
                 type="button" class="syn__pair-remove"

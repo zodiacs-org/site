@@ -1,6 +1,30 @@
 export { default as PrivateInviteResultControl } from '../PrivateInviteResultControl';
 export { RelationshipTrust } from '../ChartTrust';
 export { PAIR_RESULT_COPY } from './pairResultCopy';
+
+export function personTimeUsedLine(
+  person: { computedUtc?: Date | string; timeKnown: boolean; flags?: readonly string[]; fold?: 'earlier' | 'later' },
+  locale: Locale,
+): string | null {
+  if (!person.computedUtc) return null;
+  const iso = typeof person.computedUtc === 'string'
+    ? person.computedUtc
+    : person.computedUtc.toISOString();
+  const stamp = `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
+  if (!person.timeKnown) {
+    return locale === 'en'
+      ? `Time used: ${stamp} (midday reference)`
+      : `${stamp} · ${t(locale, 'timeUnknown')}`;
+  }
+  const pass = person.flags?.includes('dst-fold') && person.fold
+    ? locale === 'en' ? ` (${person.fold} occurrence)` : ` (${person.fold})`
+    : '';
+  return locale === 'en' ? `Time used: ${stamp}${pass}` : `${stamp}${pass}`;
+}
+
+export function untimedCompareNoticeEn(untimedNames: string): string {
+  return `No birth time was entered for ${untimedNames}, so that Moon is a midday estimate that can sit roughly seven to eight degrees off, and a Sun near a sign boundary may fall in the neighbouring sign. Aspects near the edge of their orb may change with the real time.`;
+}
 /**
  * The Relationship Wheel's lazy result module. It owns all three comparison
  * views so the /compatibility/ form stays light: the original bi-wheel, a
@@ -513,13 +537,19 @@ export default function RelationshipWheel({
             })}
           </div>
 
-          <p class="syn__tally mono">
-            {locale === 'ru'
-              ? tp('ru', 'aspects', summary.aspects.length, russianRuntime().plurals)
-              : `${summary.aspects.length} ${c.tally}`} ·
-            {' '}{summary.easeful} {c.easeful} ({aspectLabel(locale, 'trine')}/{aspectLabel(locale, 'sextile')}) ·
-            {' '}{summary.charged} {c.charged} ({aspectLabel(locale, 'square')}/{aspectLabel(locale, 'opposition')})
-          </p>
+          {(() => {
+            const conjunctions = summary.aspects.filter((item) => item.type === 'conjunction').length;
+            return (
+              <p class="syn__tally mono">
+                {locale === 'ru'
+                  ? tp('ru', 'aspects', summary.aspects.length, russianRuntime().plurals)
+                  : `${summary.aspects.length} ${c.tally}`} ·
+                {' '}{summary.easeful} {c.easeful} ({aspectLabel(locale, 'trine')}/{aspectLabel(locale, 'sextile')}) ·
+                {' '}{summary.charged} {c.charged} ({aspectLabel(locale, 'square')}/{aspectLabel(locale, 'opposition')})
+                {conjunctions > 0 ? ` · ${conjunctions} ${aspectLabel(locale, 'conjunction')}` : ''}
+              </p>
+            );
+          })()}
 
           {mercurySignA && mercurySignB && mercuryPairKey && (
             <div

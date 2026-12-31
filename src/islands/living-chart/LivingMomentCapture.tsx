@@ -1,9 +1,17 @@
 import { useRef, useState } from 'preact/hooks';
 import type { LivingForecastSnapshotV1, LivingMomentV1 } from '../../lib/living-chart/types';
 import { livingMomentCaptureSyncMode } from '../../lib/living-chart/capture-sync-choice';
+import { createLivingForecastSnapshot } from '../../lib/living-chart/forecast-snapshot';
+import { datedEditionText } from '../../lib/edition-freshness';
 import type { TodayContact } from '../../lib/today';
-import { trackAnalytics } from '../../lib/analytics';
 import { useLivingChart } from '../../lib/hooks/useLivingChart';
+
+function trackLivingEvent(name: string, props?: Record<string, string>): void {
+  if (typeof window === 'undefined') return;
+  (window as Window & {
+    zodiacsAnalytics?: { track?: (event: string, properties?: Record<string, string>) => void };
+  }).zodiacsAnalytics?.track?.(name, props);
+}
 
 type ComposerModule = typeof import('./LivingMomentComposer');
 
@@ -90,10 +98,63 @@ export function reflectionForContact(contact: TodayContact | null): ReflectionPr
   } : QUIET_REFLECTION;
 }
 
+export function buildLivingForecast(args: {
+  activeContacts: TodayContact[];
+  activeDate: string;
+  activeDateLabel: string;
+  activeNearest: TodayContact | null;
+  editionDate: string;
+  chartId: string;
+  timeKnown: boolean;
+  referenceNotice: string;
+  chartSunSlug: string | null;
+  sunSignReadings: Record<string, { text: string; receipt: string; topic?: string }>;
+  contactReceipt: (contact: TodayContact) => string;
+  generatorVersion: string;
+  capturedAt: string;
+}): LivingForecastSnapshotV1 | null {
+  const active = args.activeContacts.length > 0;
+  const lines = active
+    ? args.activeContacts.map((contact) => ({
+        // A space in North Node or South Node invalidates the entire saved reading.
+        id: `contact:${contact.transiting.toLowerCase()}:${contact.type}:${contact.natal.toLowerCase()}`.replaceAll(' ', '-'),
+        text: possibleContactLine(contact),
+        receipt: args.contactReceipt(contact),
+      }))
+    : [{
+        id: `quiet:${args.activeDate}`,
+        text: `The ${args.activeDateLabel} sky looks quieter against your chart. There is less pressure to act on anything immediately.`,
+        receipt: args.activeNearest
+          ? `Nearest checked contact · ${args.contactReceipt(args.activeNearest)}`
+          : 'No major contact falls within 3° of the valid points in this saved chart.',
+      }];
+  if (!active && args.activeDate === args.editionDate && args.chartSunSlug && lines.length < 3) {
+    const baseline = args.sunSignReadings[args.chartSunSlug];
+    if (baseline) lines.push({
+      id: `sun-sign:${args.chartSunSlug}:${args.editionDate}`,
+      text: datedEditionText(baseline.text, args.editionDate),
+      receipt: baseline.receipt,
+    });
+  }
+  if (!args.timeKnown) {
+    lines[0].text = `${args.referenceNotice} ${lines[0].text}`;
+  }
+  return createLivingForecastSnapshot({
+    editionDate: args.activeDate,
+    chartId: args.chartId,
+    source: active ? 'personalized' : 'quiet',
+    generatorVersion: args.generatorVersion,
+    capturedAt: args.capturedAt,
+    lines,
+  });
+}
+
 interface Props {
   chartLabel: string;
   forecast: LivingForecastSnapshotV1;
   reflectionQuestionId: string;
+  dayHeadline?: string;
+  dayQuestion?: string;
   syncEnabled?: boolean;
 }
 
@@ -101,6 +162,8 @@ export default function LivingMomentCapture({
   chartLabel,
   forecast,
   reflectionQuestionId,
+  dayHeadline,
+  dayQuestion,
   syncEnabled = false,
 }: Props) {
   const [composer, setComposer] = useState<ComposerModule | null>(null);
@@ -145,7 +208,7 @@ export default function LivingMomentCapture({
 
   const open = () => {
     if (composer || loading) return;
-    trackAnalytics('living_chart_open', { source: 'today' });
+    trackLivingEvent('living_chart_open', { source: 'today' });
     setMessage('');
     setLoading(true);
     void import('./LivingMomentComposer')
@@ -217,7 +280,7 @@ export default function LivingMomentCapture({
           {(syncStatus.phase === 'error' || syncStatus.phase === 'offline') && syncGranted && (
             <button class="living-chart__text-action" type="button" onClick={() => void retrySync()}>Retry sync</button>
           )}
-          <p>Return to Today for the next edition. Your timeline keeps this reading beside the observation you saved.</p>
+          <p>Come back here for the next edition. Your timeline keeps this reading beside the observation you saved.</p>
           <a href="/profile/#living-chart">Revisit your saved observations →</a>
         </div>
         {message && <p class="living-moment-composer__status" role="alert">{message}</p>}
@@ -255,6 +318,8 @@ export default function LivingMomentCapture({
         chartLabel={chartLabel}
         forecast={forecast}
         reflectionQuestionId={reflectionQuestionId}
+        dayHeadline={dayHeadline}
+        dayQuestion={dayQuestion}
         syncEnabled={syncEnabled}
         onCancel={close}
         onSaved={(moment) => {
