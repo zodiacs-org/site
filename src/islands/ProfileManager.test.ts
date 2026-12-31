@@ -85,3 +85,11 @@ describe('Italian profile chart count', () => {
     );
   });
 });
+
+describe('ProfileManager settled signs (W2-D3)', () => {
+  it('uses settledSignIndex in ChipRow so untimed charts withhold unsettled Moon and cusp Sun', async () => {
+    const source = await readFile(new URL('./ProfileManager.tsx', import.meta.url), 'utf8');
+    expect(source).toContain("import { settledSignIndex } from '../lib/profile/settled-signs'");
+    expect(source).toContain("settledSignIndex(body, lon, timeKnown)");
+  });
+});

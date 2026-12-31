@@ -513,13 +513,19 @@ export default function RelationshipWheel({
             })}
           </div>
 
-          <p class="syn__tally mono">
-            {locale === 'ru'
-              ? tp('ru', 'aspects', summary.aspects.length, russianRuntime().plurals)
-              : `${summary.aspects.length} ${c.tally}`} ·
-            {' '}{summary.easeful} {c.easeful} ({aspectLabel(locale, 'trine')}/{aspectLabel(locale, 'sextile')}) ·
-            {' '}{summary.charged} {c.charged} ({aspectLabel(locale, 'square')}/{aspectLabel(locale, 'opposition')})
-          </p>
+          {(() => {
+            const conjunctions = summary.aspects.filter((item) => item.type === 'conjunction').length;
+            return (
+              <p class="syn__tally mono">
+                {locale === 'ru'
+                  ? tp('ru', 'aspects', summary.aspects.length, russianRuntime().plurals)
+                  : `${summary.aspects.length} ${c.tally}`} ·
+                {' '}{summary.easeful} {c.easeful} ({aspectLabel(locale, 'trine')}/{aspectLabel(locale, 'sextile')}) ·
+                {' '}{summary.charged} {c.charged} ({aspectLabel(locale, 'square')}/{aspectLabel(locale, 'opposition')})
+                {conjunctions > 0 ? ` · ${conjunctions} ${aspectLabel(locale, 'conjunction')}` : ''}
+              </p>
+            );
+          })()}
 
           {mercurySignA && mercurySignB && mercuryPairKey && (
             <div

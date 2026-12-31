@@ -2,8 +2,14 @@ import { useRef, useState } from 'preact/hooks';
 import type { LivingForecastSnapshotV1, LivingMomentV1 } from '../../lib/living-chart/types';
 import { livingMomentCaptureSyncMode } from '../../lib/living-chart/capture-sync-choice';
 import type { TodayContact } from '../../lib/today';
-import { trackAnalytics } from '../../lib/analytics';
 import { useLivingChart } from '../../lib/hooks/useLivingChart';
+
+function trackLivingEvent(name: string, props?: Record<string, string>): void {
+  if (typeof window === 'undefined') return;
+  (window as Window & {
+    zodiacsAnalytics?: { track?: (event: string, properties?: Record<string, string>) => void };
+  }).zodiacsAnalytics?.track?.(name, props);
+}
 
 type ComposerModule = typeof import('./LivingMomentComposer');
 
@@ -94,6 +100,8 @@ interface Props {
   chartLabel: string;
   forecast: LivingForecastSnapshotV1;
   reflectionQuestionId: string;
+  dayHeadline?: string;
+  dayQuestion?: string;
   syncEnabled?: boolean;
 }
 
@@ -101,6 +109,8 @@ export default function LivingMomentCapture({
   chartLabel,
   forecast,
   reflectionQuestionId,
+  dayHeadline,
+  dayQuestion,
   syncEnabled = false,
 }: Props) {
   const [composer, setComposer] = useState<ComposerModule | null>(null);
@@ -145,7 +155,7 @@ export default function LivingMomentCapture({
 
   const open = () => {
     if (composer || loading) return;
-    trackAnalytics('living_chart_open', { source: 'today' });
+    trackLivingEvent('living_chart_open', { source: 'today' });
     setMessage('');
     setLoading(true);
     void import('./LivingMomentComposer')
@@ -217,7 +227,7 @@ export default function LivingMomentCapture({
           {(syncStatus.phase === 'error' || syncStatus.phase === 'offline') && syncGranted && (
             <button class="living-chart__text-action" type="button" onClick={() => void retrySync()}>Retry sync</button>
           )}
-          <p>Return to Today for the next edition. Your timeline keeps this reading beside the observation you saved.</p>
+          <p>Come back here for the next edition. Your timeline keeps this reading beside the observation you saved.</p>
           <a href="/profile/#living-chart">Revisit your saved observations →</a>
         </div>
         {message && <p class="living-moment-composer__status" role="alert">{message}</p>}
@@ -255,6 +265,8 @@ export default function LivingMomentCapture({
         chartLabel={chartLabel}
         forecast={forecast}
         reflectionQuestionId={reflectionQuestionId}
+        dayHeadline={dayHeadline}
+        dayQuestion={dayQuestion}
         syncEnabled={syncEnabled}
         onCancel={close}
         onSaved={(moment) => {

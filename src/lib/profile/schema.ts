@@ -38,6 +38,8 @@ export interface SavedChart {
     time: string | null;    // HH:MM, null when unknown
     timeKnown: boolean;
     place: SavedPlace | null;
+    /** Original Old Style (Julian) YYYY-MM-DD when the chart was entered in Julian. */
+    writtenJulianDate?: string;
   };
   summary: {
     engineVersion: string;

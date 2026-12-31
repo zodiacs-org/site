@@ -123,6 +123,45 @@
   font-size: 10px;
 }
 
+.living-moment-composer__prompt-action {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  margin-top: -6px;
+}
+
+.living-moment-composer__preview {
+  display: grid;
+  gap: 8px;
+  padding: 12px 14px;
+  border: 1px solid var(--hair-1);
+  border-radius: var(--r-sm);
+  background: var(--void-0);
+}
+
+.living-moment-composer__preview ul {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 0 0 0 18px;
+  color: var(--text-2);
+  font-size: 12px;
+  line-height: 1.55;
+}
+
+.today-your-day-cue {
+  margin: 0;
+  color: var(--muted);
+  font-size: var(--text-sm);
+  line-height: 1.55;
+}
+
+.today-your-day-cue a {
+  color: var(--text);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
 .living-moment-composer__categories {
   display: flex;
   flex-wrap: wrap;

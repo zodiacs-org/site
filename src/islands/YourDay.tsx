@@ -19,6 +19,23 @@ import { birthDateRefusal, birthDateRefusalText } from '../lib/birth-date-policy
 
 /** How far from today a day may be read, either side, as the get_personal_day tool allows. */
 const MAX_DAYS = 366;
+const SELECTED_DAY_KEY = 'zodiacs.your-day.selected.v1';
+
+function readRememberedDay(): string | null {
+  try {
+    const value = sessionStorage.getItem(SELECTED_DAY_KEY);
+    return value && /^\d{4}-\d{2}-\d{2}$/u.test(value) ? value : null;
+  } catch {
+    return null;
+  }
+}
+
+function writeRememberedDay(value: string | null): void {
+  try {
+    if (value) sessionStorage.setItem(SELECTED_DAY_KEY, value);
+    else sessionStorage.removeItem(SELECTED_DAY_KEY);
+  } catch { /* in-tab handoff is best effort */ }
+}
 export const UNDER_13 = 'Zodiacs is not directed at children under 13, so it gives no reading for a birth date less than 13 years ago. Nothing was worked out.';
 
 /**
@@ -88,6 +105,8 @@ export default function YourDay() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [copy, setCopy] = useState<CopyLinkState>('idle');
+  const [autoOpenPending, setAutoOpenPending] = useState(false);
+  const [formExpanded, setFormExpanded] = useState(true);
   const revision = useRef(0);
   const resultRef = useRef<HTMLElement>(null);
   const { profile, ready: profileReady } = useProfile();
@@ -95,29 +114,44 @@ export default function YourDay() {
   const personal = visit?.chart ?? (profileReady ? explicitSelfChart(profile.charts) : null);
   const filledFrom = useRef<string | null>(null);
   const touched = useRef(false);
+
+  function applyPersonalChart(autoOpen = false) {
+    if (!personal?.birth.place) return;
+    const { birth } = personal;
+    touched.current = false;
+    filledFrom.current = `${personal.id}/${personal.updatedAt}`;
+    const julianDate = visit?.writtenJulianDate ?? birth.writtenJulianDate;
+    setDate(julianDate ?? birth.date);
+    setCalendar(julianDate ? 'julian' : 'gregorian');
+    setTimeKnown(birth.timeKnown);
+    setTime(birth.time ?? '');
+    setCity({ ...personal.birth.place, pop: 0 });
+    if (autoOpen) setAutoOpenPending(true);
+  }
+
   useEffect(() => {
     const key = personal ? personal.id + '/' + personal.updatedAt : null;
     if (filledFrom.current && key !== filledFrom.current) {
       filledFrom.current = null;
+      setAutoOpenPending(false);
+      setFormExpanded(true);
       clear();
       setDate(''); setTime(''); setCity(null);
       setTimeKnown(true); setCalendar('gregorian');
     }
     if (touched.current || filledFrom.current || !personal?.birth.place || !key) return;
-    filledFrom.current = key;
-    const { birth } = personal;
-    setDate(visit?.writtenJulianDate ?? birth.date);
-    setCalendar(visit?.writtenJulianDate ? 'julian' : 'gregorian');
-    setTimeKnown(birth.timeKnown);
-    setTime(birth.time ?? '');
-    setCity({ ...personal.birth.place, pop: 0 });
+    applyPersonalChart(true);
   }, [profileReady, personal?.id, personal?.updatedAt]);
 
   // The day defaults to today on this device's clock, read after the page loads so the server's clock never shows.
   useEffect(() => {
     const now = deviceClock();
     setClock(now);
-    setDay((current) => current || now.today);
+    const remembered = readRememberedDay();
+    const min = shiftDate(now.today, -MAX_DAYS);
+    const max = shiftDate(now.today, MAX_DAYS);
+    const restored = remembered && remembered >= min && remembered <= max ? remembered : now.today;
+    setDay((current) => current || restored);
   }, []);
 
   // The date is checked as it is entered; the time and birthplace open only once the converted date is accepted.
@@ -125,6 +159,13 @@ export default function YourDay() {
   const ready = birthDateOpen(check) && city !== null && (!timeKnown || time !== '') && day !== '' && clock !== null;
   const minDay = clock ? shiftDate(clock.today, -MAX_DAYS) : undefined;
   const maxDay = clock ? shiftDate(clock.today, MAX_DAYS) : undefined;
+
+  useEffect(() => {
+    if (!autoOpenPending || !ready || busy || shown) return;
+    setAutoOpenPending(false);
+    setFormExpanded(false);
+    void read(day, false);
+  }, [autoOpenPending, busy, day, ready, shown]);
 
   function clear() {
     revision.current += 1;
@@ -159,11 +200,13 @@ export default function YourDay() {
       });
       if (request !== revision.current) return;
       setDay(target);
+      writeRememberedDay(target === current.today ? null : target);
       setShown({ reading, shareUrl: yourDayShareUrl(window.location.origin, { date: reading.date, sun: reading.sunSign }), timed: timeKnown });
       if (scroll) requestAnimationFrame(() => resultRef.current?.scrollIntoView({ block: 'start', behavior: 'smooth' }));
     } catch (cause) {
       if (request !== revision.current) return;
       setShown(null);
+      setFormExpanded(true);
       // A birth time or date the clock skipped gets its own sentence; anything else the general one.
       setError(cause instanceof SkippedBirthTimeError ? SKIPPED_BIRTH_TIME : cause instanceof SkippedBirthDateError ? SKIPPED_BIRTH_DATE
         : calculationError(cause, 'en', 'The day could not be read. Check the details and try again.'));
@@ -173,27 +216,61 @@ export default function YourDay() {
   }
 
   const reading = shown?.reading ?? null;
+  const formCollapsed = Boolean(reading && !formExpanded);
+  const partialRestored = Boolean(personal?.birth.place && date !== '' && (!city || (timeKnown && time === '')));
 
   return (
     <div class="calc yd" data-your-day>
-      <form class="calc__form shell" onSubmit={(event) => { event.preventDefault(); void read(day, true); }} aria-busy={busy}>
+      {formCollapsed && (
+        <div class="bc-edit" data-your-day-collapsed-bar>
+          <span>{visit ? 'Reading this visit’s chart' : personal?.name ? `Reading ${personal.name}` : 'Reading your saved chart'}</span>
+          <button
+            type="button"
+            class="textlink"
+            data-your-day-change-details
+            onClick={() => setFormExpanded(true)}
+          >
+            Use different details
+          </button>
+        </div>
+      )}
+      <form class="calc__form shell" onSubmit={(event) => { event.preventDefault(); void read(day, true); }} aria-busy={busy} hidden={formCollapsed || undefined}>
         <div class="core calc__core">
+          {partialRestored && (
+            <p class="field__help">
+              Some saved details did not come back with this page.{' '}
+              <button
+                type="button"
+                class="textlink"
+                data-your-day-use-saved
+                onClick={() => applyPersonalChart(false)}
+              >
+                Use my saved chart
+              </button>
+            </p>
+          )}
           <div class="calc__fields">
             <GatedBirthFields
               locale="en" dateId="yd-date" timeId="yd-time" placeId="yd-place"
               date={date} check={check} time={time} timeKnown={timeKnown} city={city}
-              onDateChange={(value) => { touched.current = true; clear(); setDate(value); }}
-              calendar={calendar} onCalendarChange={(value) => { touched.current = true; clear(); setCalendar(value); }}
-              onTimeChange={(value) => { touched.current = true; clear(); setTime(value); }}
-              onTimeKnownChange={(known) => { touched.current = true; clear(); setTimeKnown(known); }}
-              onCityChange={(value) => { touched.current = true; clear(); setCity(value); }}
+              onDateChange={(value) => { touched.current = true; setAutoOpenPending(false); clear(); setDate(value); }}
+              calendar={calendar} onCalendarChange={(value) => { touched.current = true; setAutoOpenPending(false); clear(); setCalendar(value); }}
+              onTimeChange={(value) => { touched.current = true; setAutoOpenPending(false); clear(); setTime(value); }}
+              onTimeKnownChange={(known) => { touched.current = true; setAutoOpenPending(false); clear(); setTimeKnown(known); }}
+              onCityChange={(value) => { touched.current = true; setAutoOpenPending(false); clear(); setCity(value); }}
+              toggleBelowTime
               timeHelp="Without a birth time the natal Moon, rising degree and Midheaven are left out."
               placeHelp="The birthplace sets the clock the birth time was read on."
             />
             <div class="field">
               <label class="field__label" for="yd-day">Day to read</label>
               <input ref={keepEarlyEntry} id="yd-day" class="field__input" type="date" required value={day} min={minDay} max={maxDay}
-                onInput={(event) => { clear(); setDay((event.target as HTMLInputElement).value); }} />
+                onInput={(event) => {
+                  const nextDay = (event.target as HTMLInputElement).value;
+                  clear();
+                  setDay(nextDay);
+                  writeRememberedDay(clock && nextDay === clock.today ? null : nextDay || null);
+                }} />
               {/* One text node: the zone is filled in after load, and nothing already drawn may move when it is (zero CLS). */}
               <p class="field__help yd__clock">{`Times are on this device’s clock${clock ? ` (${clock.zone.replaceAll('_', ' ')})` : ''}.`}</p>
             </div>
@@ -243,6 +320,20 @@ export default function YourDay() {
               {reading.contacts.length === 0 && <p class="yd__none">No moving planet is within orb of your chart on this day.</p>}
               {reading.limits.length > 0 && (
                 <ul class="yd__limits">{reading.limits.map((limit) => <li key={limit}>{limit}</li>)}</ul>
+              )}
+
+              {visit && (
+                <p class="field__help" data-your-day-visit-save>
+                  This chart is open for this visit.{' '}
+                  <a
+                    href="/birth-chart/"
+                    data-visit-open
+                    onClick={() => writeRememberedDay(clock && reading.date === clock.today ? null : reading.date)}
+                  >
+                    Save it on the Chart page
+                  </a>{' '}
+                  to keep your details on this device.
+                </p>
               )}
 
               {shown?.shareUrl && (

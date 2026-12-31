@@ -25,7 +25,7 @@ vi.mock('../lib/hooks/useProfileAccessGeneration', () => ({
 vi.mock('../lib/account-v2/profile-access-reader', () => ({ profileAccessAllowed: () => harness.allowed }));
 vi.mock('../lib/profile/pairs', () => ({
   MAX_PAIRS: 12, loadPairs: () => [], hasPair: () => false, positionsPairSide: () => null,
-  pairSideLabels: () => [], deletePair: vi.fn(), prunePairs: vi.fn(), savePair: harness.savePair,
+  pairSideLabels: () => [], pairDisambiguatedLabels: () => new Map(), deletePair: vi.fn(), prunePairs: vi.fn(), savePair: harness.savePair,
 }));
 vi.mock('../lib/share', () => ({ encodeChartLink: () => 'chart', decodeChartLink: vi.fn() }));
 vi.mock('../lib/share-synastry', () => ({ decodeSynastryLink: harness.decode }));

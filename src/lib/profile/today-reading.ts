@@ -81,3 +81,19 @@ export function todayLead(chart: SavedChart, now: Date = new Date()): TodayLead 
   const tight = timeKnown && hit.orb < 1;
   return labelled(transitLine(hit.a, hit.type, hit.b), readingConfidence(detail, tight));
 }
+
+export interface SavedSelfSummary {
+  topContactHeadline: string;
+  date: string;
+}
+
+/** Quiet one-line daily cue for an explicit saved self chart (Beat 3 handoff). */
+export function getSavedSelfSummary(
+  chart: SavedChart | null | undefined,
+  now: Date = new Date(),
+): SavedSelfSummary | null {
+  if (!chart || chart.relationship !== 'self') return null;
+  const lead = todayLead(chart, now);
+  if (!lead) return null;
+  return { topContactHeadline: lead.text, date: lead.date };
+}

@@ -77,7 +77,7 @@ function harness() {
     date: '1990-06-15', time: '14:30', city: input().city, timeKnown: true, houseSystem: 'whole',
     tourOpen: false, depthOpen: false, depthMod: null, lens: 'natal', lensMod: null, tourMod: null, selection: null,
     matchedName: null, autoName: 'Synthetic owner', subjectMode: 'self', sunSign: { slug: 'aries' },
-    fromLink: false, resumed: false, arrivalNote: '',
+    fromLink: false, resumed: false, arrivalNote: '', editingOwnSavedSelf: false,
   };
   const calls: string[] = [], frames: (() => void)[] = [], modules = new Map<string, Promise<any>>();
   const context: Record<string, any> = {
@@ -120,7 +120,7 @@ function harness() {
     jsx: (type: unknown, props: unknown, ...children: unknown[]) => ({ type, props, children }),
     localizePath: (_locale: string, path: string) => path,
   };
-  for (const name of ['inputRevision', 'runChartId', 'chartContextId', 'profileAccessGeneration', 'profileHandoffId', 'savePromptGeneration']) context[name + (name === 'profileAccessGeneration' ? '' : 'Ref')] = { current: 0 };
+  for (const name of ['inputRevision', 'runChartId', 'chartContextId', 'profileAccessGeneration', 'profileHandoffId', 'savePromptGeneration', 'shareIntent']) context[name + (name === 'profileAccessGeneration' ? '' : 'Ref')] = { current: 0 };
   for (const name of ['primaryProfileOrigin', 'mineProfileOrigin', 'focusAfterCompute', 'practiceArrival', 'arrivalSaid', 'savedArrival']) context[name + 'Ref'] = { current: false };
   for (const name of ['resultOwner', 'receiptExport', 'primaryProfileChartId', 'selfChartId', 'result', 'shareReturn', 'saveReturn', 'wheelbox']) context[name + 'Ref'] = { current: null };
   context.shareRuntimeRef = { current: {} }; context.saveOriginRef = { current: 'free' };
@@ -428,6 +428,24 @@ describe('ChartCalculator result ownership', () => {
     await h.context.runChart(input(), true); await flush(); h.context.invalidateProfileHandoff();
     pending.resolve(boundary === 'signature' ? { chartSignature: () => ({ title: 'Obsolete' }) } : { obsolete: true }); await flush();
     expectEmpty(h.context);
+  });
+
+  it('suppresses a delayed share dialog when the reader opens or intent advances', async () => {
+    const h = harness(), pending = deferred();
+    await h.context.runChart(input(), false); await flush();
+    h.modules.set('./ChartShareDialog', pending.promise);
+    const first = h.context.openShareOptions();
+    h.context.shareIntentRef.current += 1;
+    pending.resolve({ default: () => null });
+    await first; await flush();
+    expect(h.context.shareDialogOpen).toBe(false);
+
+    h.context.document.querySelector = (selector: string) => (selector === 'dialog.chart-words[open]' ? {} : null);
+    h.modules.set('./ChartShareDialog', Promise.resolve({ default: () => null }));
+    await h.context.openShareOptions();
+    await flush();
+    expect(h.context.shareDialogOpen).toBe(false);
+    expect(h.context.card).toBe('idle');
   });
 
   it.each(['dialog', 'share-completion'])('ignores a delayed %s after a replacement result', async (boundary) => {

@@ -17,6 +17,8 @@ export interface ProfileChartRunInput {
   fromSavedChart?: boolean;
   /** Saved `calendar-unknown` provenance when saved by engine 2.0.0+. */
   savedCalendarUnknown?: boolean;
+  /** Original Old Style (Julian) YYYY-MM-DD when the chart was entered in Julian. */
+  writtenJulianDate?: string;
 }
 
 /** Resolve only within the profile already admitted by the synchronous access guard. */
@@ -40,6 +42,7 @@ export function profileChartRunInput(
     subjectMode: chart.relationship === 'self' ? 'self' : 'other',
     name: chart.name,
     fromSavedChart: true,
+    ...(chart.birth.writtenJulianDate ? { writtenJulianDate: chart.birth.writtenJulianDate } : {}),
     ...(verifiedCalendarFlags ? {
       savedCalendarUnknown: calendarUnknownCanApply(chart.birth.date) && chart.summary.flags.includes('calendar-unknown'),
     } : {}),

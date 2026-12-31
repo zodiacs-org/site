@@ -509,6 +509,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const saveReturnRef = useRef<HTMLElement | null>(null);
   const saveOriginRef = useRef<'tour' | 'free'>('free');
   const shareReturnRef = useRef<HTMLElement | null>(null);
+  const shareIntentRef = useRef(0);
   const focusAfterComputeRef = useRef(false);
   const chartContextIdRef = useRef(0);
   const inputRevisionRef = useRef(0);
@@ -1632,7 +1633,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           setSavedCalendarContext(visit && !input.fromSavedChart ? null : {
             date: input.date,
             tz: linkCity.tz,
-            calendar: 'gregorian',
+            calendar: input.writtenJulianDate ? 'julian' : 'gregorian',
             fromSavedChart: true,
             savedCalendarUnknown: input.savedCalendarUnknown,
             ...(input.calendarUnverified ? { calendarUnverified: true } : {}),
@@ -1647,6 +1648,18 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           if (resumeSelf && hash === '#edit-details') {
             setEditingDetails(true);
             revealEditForm(formRef);
+            return;
+          }
+          if (input.writtenJulianDate && !input.oldStyle) {
+            const revision = inputRevisionRef.current;
+            void loadBirthCalendar().then((mod) => {
+              if (revision !== inputRevisionRef.current) return;
+              const oldStyle = mod.oldStyleLine(locale, input.writtenJulianDate!, input.date);
+              void runChart({ ...input, oldStyle }, false, 'fresh', null, resumeSelf);
+            }, () => {
+              if (revision !== inputRevisionRef.current) return;
+              void runChart(input, false, 'fresh', null, resumeSelf);
+            });
             return;
           }
           void runChart(input, false, 'fresh', null, resumeSelf);
@@ -2399,18 +2412,23 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   async function openShareOptions(trigger?: HTMLElement) {
     const owner = currentResultOwner();
     if (!owner || !shareInput) return;
+    const intent = ++shareIntentRef.current;
     // A tap in WebKit need not focus the button that opened the dialog.
     shareReturnRef.current = trigger ?? (document.activeElement instanceof HTMLElement
       ? document.activeElement
       : null);
     try {
       const surface = await import('./ChartShareDialog');
-      if (!resultIsCurrent(owner)) return;
+      if (!resultIsCurrent(owner) || intent !== shareIntentRef.current) return;
+      if (document.querySelector?.('dialog.chart-words[open]')) {
+        setCard('idle');
+        return;
+      }
       shareRuntimeRef.current.dialog = surface.default;
       setShareDialogOpen(true);
     } catch (err) {
       console.error(err);
-      if (resultIsCurrent(owner)) setCard('error');
+      if (resultIsCurrent(owner) && intent === shareIntentRef.current) setCard('error');
     }
   }
 
@@ -2626,6 +2644,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           lon: computedInput.city.lon,
           tz: computedInput.city.tz,
         },
+        ...(computedInput.writtenJulianDate ? { writtenJulianDate: computedInput.writtenJulianDate } : {}),
       },
       summary: { houseSystem: chart.houses?.system ?? computedInput.houseSystem, ...(chart.flags.includes('dst-fold') ? { utcISO: chart.input.utc.toISOString(), flags: chart.flags } : {}) },
     };
@@ -2729,6 +2748,18 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     try {
       const { findMatchingChart, saveChart } = await import('../lib/profile/store');
       if (accessGeneration !== profileAccessGeneration.current) throw new Error();
+      const replaceSelfId = subjectMode === 'self'
+        && primaryProfileOriginRef.current
+        && !primaryProfileChartIdRef.current
+        && selfChartIdRef.current
+        ? selfChartIdRef.current
+        : undefined;
+      const saveOptions = explicitName || replaceSelfId
+        ? {
+            ...(explicitName ? { explicitName } : {}),
+            ...(replaceSelfId ? { replaceChartId: replaceSelfId, replaceAutoName: true } : {}),
+          }
+        : undefined;
       const status = saveChart({
         id: crypto.randomUUID(),
         name: explicitName ?? autoName,
@@ -2747,7 +2778,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             ? { calendarChecked: true as const }
             : {}),
         },
-      }, explicitName ? { explicitName } : undefined);
+      }, saveOptions);
       // The requested write may already have completed. Only its UI belongs
       // to this result; an edit does not undo or retry persistence.
       if (!saveUiIsCurrent()) return;
@@ -2871,6 +2902,26 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   }, [chart, mode, sun, moon, asc, locale]);
 
   const PositionsOnlyView = shareRuntimeRef.current.surface?.PositionsOnlyResult;
+  const editingOwnSavedSelf = subjectMode === 'self'
+    && Boolean(selfChartIdRef.current)
+    && primaryProfileOriginRef.current
+    && !primaryProfileChartIdRef.current
+    && saved !== 'saved';
+
+  function openSaveAsOther(trigger?: EventTarget | null) {
+    if (saved === 'saved' || !chartIdentity()) return;
+    setSubjectMode('other');
+    saveOriginRef.current = 'free';
+    savePromptGenerationRef.current += 1;
+    const prefill = (linkName ?? matchedName ?? autoName).slice(0, NAME_MAX);
+    setSaveSource(linkName ? 'link' : matchedName ? 'match' : 'auto');
+    setSaveInitial(prefill);
+    setSaveDraft(prefill);
+    saveReturnRef.current = isConnectedSaveControl(trigger)
+      ? trigger
+      : isConnectedSaveControl(document.activeElement) ? document.activeElement : null;
+    setSavePromptOpen(true);
+  }
   const ShareDialog = shareRuntimeRef.current.dialog;
   const displayedResultOwner = currentResultOwner();
   const ChartActionDock = chartActionDockModule?.default;
@@ -3197,9 +3248,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
               birthDate={computedInput?.date} saveError={saveError} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
               shareLabel={preparingChartImage ? shareLabel : shareActionStatusLabel} shareDisabled={shareActionDisabled}
               onShare={shareChartFromAction} onAddTime={addBirthTime}
-              onReader={(step) => (step === 'opened'
-                ? track('first_reading_prompt', { action: 'start' })
-                : track('first_reading_completed', {}))} />
+              onReader={(step) => {
+                if (step === 'opened') {
+                  shareIntentRef.current += 1;
+                  track('first_reading_prompt', { action: 'start' });
+                } else {
+                  track('first_reading_completed', {});
+                }
+              }} />
           )}
 
           {waitingChart === chart && !wheelInUse && readerOffered && phoneWidth && !savePromptOpen
@@ -3403,6 +3459,15 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                         locale={locale}
                       />
                       </div>
+                      {!EntityPicker && controlsError && (
+                        <div class="xplr-entity-picker" data-chart-controls-state="error">
+                          <p class="field__help" role="alert">
+                            {t(locale, 'explorerControlsError')}
+                          </p>
+                          <button class="btn btn--glass" type="button" data-chart-controls-retry onClick={() => requestChartControls(true)}>{t(locale, 'calculationRetry')}</button>
+                          <CalculationReload error={calculationLoadMessage(locale)} locale={locale} />
+                        </div>
+                      )}
                       <div data-depth="intermediate">
                       {EntityPicker ? <EntityPicker
                         scene={viewScene ?? scene}
@@ -3415,17 +3480,13 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                           }
                           applySelect(ref);
                         }}
-                      /> : (
-                        <div class="xplr-entity-picker" data-chart-controls-state={controlsError ? 'error' : 'loading'}>
-                          <p class="field__help" role={controlsError ? 'alert' : 'status'}>
-                            {t(locale, controlsError ? 'explorerControlsError' : 'explorerControlsLoading')}
+                      /> : !controlsError ? (
+                        <div class="xplr-entity-picker" data-chart-controls-state="loading">
+                          <p class="field__help" role="status">
+                            {t(locale, 'explorerControlsLoading')}
                           </p>
-                          {controlsError && <>
-                            <button class="btn btn--glass" type="button" data-chart-controls-retry onClick={() => requestChartControls(true)}>{t(locale, 'calculationRetry')}</button>
-                            <CalculationReload error={calculationLoadMessage(locale)} locale={locale} />
-                          </>}
                         </div>
-                      )}
+                      ) : null}
                       </div>
                       <div class="calc__depth" data-depth="advanced">
                         <button
@@ -3569,7 +3630,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                             saveLabel={saved === 'saved'
                               ? t(locale, 'chartSavedDevice')
                               : locale === 'en' && subjectMode === 'self'
-                                ? 'Save my chart for Today'
+                                ? (editingOwnSavedSelf ? 'Update my chart' : 'Save my chart for Today')
                                 : t(locale, 'saveThisChart')}
                             onSave={saved === 'saved' ? undefined : (trigger) => {
                               track('next_action_clicked', {
@@ -3599,6 +3660,18 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                             onShare={shareChartFromAction}
                             shareDisabled={shareActionDisabled}
                           />
+                          {editingOwnSavedSelf && !savePromptOpen && locale === 'en' && (
+                            <div class="calc__actions">
+                              <button
+                                class="btn btn--ghost"
+                                type="button"
+                                data-save-as-other
+                                onClick={(event) => openSaveAsOther(event.currentTarget)}
+                              >
+                                Save as another person
+                              </button>
+                            </div>
+                          )}
                           {savePromptOpen && (
                             <div class="chart-action-dock calc__actions">
                               {renderSavePrompt()}

@@ -802,16 +802,22 @@ export default function ProfileIdentity({
               {yearAhead ? yearAhead.line ?? 'Nothing major on your chart’s horizon in the next twelve months.' : 'The next twelve months for your chart.'}
             </Row>
           )}
-          <Row
-            href={savedReadings && savedReadings.count > 0 ? '#living-chart' : '/today/#save-moment'}
-            kicker="Your saved readings"
-          >
-            {savedReadings === null
-              ? 'Readings and notes you keep from Today.'
-              : savedReadings.count === 0
-                ? 'Nothing saved yet. Keep a line from Today and it lands here.'
-                : `${savedReadings.count} saved so far, in date order.`}
-          </Row>
+          {visit ? (
+            <Row href="/birth-chart/" kicker="Your saved readings" attrs={{ 'data-visit-open': '' }}>
+              Save this chart first to keep readings and notes from Today.
+            </Row>
+          ) : (
+            <Row
+              href={savedReadings && savedReadings.count > 0 ? '#living-chart' : '/today/#save-moment'}
+              kicker="Your saved readings"
+            >
+              {savedReadings === null
+                ? 'Readings and notes you keep from Today.'
+                : savedReadings.count === 0
+                  ? 'Nothing saved yet. Keep a line from Today and it lands here.'
+                  : `${savedReadings.count} saved so far, in date order.`}
+            </Row>
+          )}
         </ul>
       )}
     </>

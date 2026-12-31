@@ -105,6 +105,7 @@ interface GatedBirthFieldsProps {
   onCityChange: (city: City | null) => void;
   showUnknownTime?: boolean;
   requireKnownTime?: boolean;
+  toggleBelowTime?: boolean;
   timeHelp?: ComponentChildren;
   placeHelp?: ComponentChildren;
 }
@@ -113,7 +114,7 @@ interface GatedBirthFieldsProps {
 export function GatedBirthFields({
   locale, dateId, timeId, placeId, date, calendar, check, time, timeKnown, city,
   onDateChange, onCalendarChange, onTimeChange, onTimeKnownChange, onCityChange,
-  showUnknownTime = true, requireKnownTime = false, timeHelp, placeHelp,
+  showUnknownTime = true, requireKnownTime = false, toggleBelowTime = false, timeHelp, placeHelp,
 }: GatedBirthFieldsProps) {
   const open = birthDateOpen(check);
   const refusal = check !== null && 'error' in check ? check.error : undefined;
@@ -129,24 +130,26 @@ export function GatedBirthFields({
   const locked = (help: ComponentChildren) => (open ? help : help === undefined ? LOCKED_HELP : [`${LOCKED_HELP} `, help]);
   const shownTimeHelp = locked(timeHelp);
   const shownPlaceHelp = locked(placeHelp);
+  const unknownTimeToggle = showUnknownTime && (
+    <label class="field__toggle">
+      <input
+        class="field__time-switch"
+        type="checkbox" checked={!timeKnown} disabled={!open}
+        onChange={(e) => onTimeKnownChange(!(e.target as HTMLInputElement).checked)}
+      />
+      {t(locale, 'noBirthTime')}
+    </label>
+  );
   return [
     <BirthDateField
       locale={locale} id={dateId} date={date} city={open ? city : null} onDateChange={onDateChange}
       calendar={calendar} onCalendarChange={onCalendarChange} error={refusal}
     />,
 
-    <div class="field">
+    <div class="field" data-time-field={toggleBelowTime ? '' : undefined} data-time-help={toggleBelowTime && shownTimeHelp !== undefined ? '' : undefined}>
       <div class="field__labelrow">
         <label class="field__label" for={timeId}>{t(locale, 'birthTime')}</label>
-        {showUnknownTime && (
-          <label class="field__toggle">
-            <input
-              type="checkbox" checked={!timeKnown} disabled={!open}
-              onChange={(e) => onTimeKnownChange(!(e.target as HTMLInputElement).checked)}
-            />
-            {t(locale, 'noBirthTime')}
-          </label>
-        )}
+        {!toggleBelowTime && unknownTimeToggle}
       </div>
       <input
         id={timeId} class="field__input" type="time"
@@ -154,6 +157,7 @@ export function GatedBirthFields({
         aria-describedby={shownTimeHelp !== undefined ? `${timeId}-help` : undefined}
         onInput={(e) => onTimeChange((e.target as HTMLInputElement).value)}
       />
+      {toggleBelowTime && unknownTimeToggle}
       {shownTimeHelp !== undefined && <p id={`${timeId}-help`} class="field__help">{shownTimeHelp}</p>}
     </div>,
 
