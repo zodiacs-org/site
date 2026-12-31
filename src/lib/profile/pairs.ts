@@ -163,55 +163,41 @@ function sideDetail(
 ): string {
   if (side.kind === 'input') {
     const { date, time, timeKnown, fold } = side.input;
-    const when = timeKnown && time ? `${date} ${time}${fold ? ` ${fold}` : ''}` : `${date} no time`;
-    return when;
+    return timeKnown && time ? `${date} ${time}${fold ? ` ${fold}` : ''}` : `${date} no time`;
   }
   if (side.kind === 'chart') {
-    const found = charts.find((c) => c.id === side.chartId);
-    if (found?.birth) {
-      const fold = found.summary?.flags?.includes('dst-fold') && found.summary.utcISO
-        ? ` ${found.summary.utcISO.slice(11, 16)} UTC`
-        : '';
-      return found.birth.timeKnown && found.birth.time
-        ? `${found.birth.date} ${found.birth.time}${fold}`
-        : `${found.birth.date} no time`;
+    const c = charts.find((x) => x.id === side.chartId);
+    if (c?.birth) {
+      const f = c.summary?.flags?.includes('dst-fold') && c.summary.utcISO ? ` ${c.summary.utcISO.slice(11, 16)} UTC` : '';
+      return c.birth.timeKnown && c.birth.time ? `${c.birth.date} ${c.birth.time}${f}` : `${c.birth.date} no time`;
     }
     if (side.birthKey) {
-      const [date, time, , , fold] = side.birthKey.split('|');
-      return time ? `${date} ${time}${fold ? ` ${fold}` : ''}` : `${date} no time`;
+      const [d, t, , , f] = side.birthKey.split('|');
+      return t ? `${d} ${t}${f ? ` ${f}` : ''}` : `${d} no time`;
     }
   }
   return 'shared';
 }
 
-/**
- * Unique display & accessible labels for a list of saved pairs.
- * Unique pairs keep their concise "A × B" name; only duplicate visible
- * names gain a compact birth-time differentiator so every button is distinct.
- */
 export function pairDisambiguatedLabels(
   pairs: readonly SavedPair[],
   charts: readonly { id: string; name: string; birth?: { date: string; time: string | null; timeKnown: boolean }; summary?: { flags?: readonly string[]; utcISO?: string } }[],
 ): Map<string, { display: string; detail: string | null }> {
   const counts = new Map<string, number>();
-  const bases = pairs.map((pair) => {
-    const base = pairSideLabels(pair, charts).join(' × ');
-    counts.set(base, (counts.get(base) ?? 0) + 1);
-    return { pair, base };
+  const bases = pairs.map((p) => {
+    const b = pairSideLabels(p, charts).join(' × ');
+    counts.set(b, (counts.get(b) ?? 0) + 1);
+    return [p, b] as const;
   });
-  const detailCounts = new Map<string, number>();
+  const seen = new Map<string, number>();
   const out = new Map<string, { display: string; detail: string | null }>();
-  for (const { pair, base } of bases) {
-    if ((counts.get(base) ?? 0) <= 1) {
-      out.set(pair.id, { display: base, detail: null });
-      continue;
-    }
-    const rawDetail = `${sideDetail(pair.a, charts)} / ${sideDetail(pair.b, charts)}`;
-    const dupKey = `${base}|${rawDetail}`;
-    const n = (detailCounts.get(dupKey) ?? 0) + 1;
-    detailCounts.set(dupKey, n);
-    const detail = n > 1 ? `${rawDetail} #${n}` : rawDetail;
-    out.set(pair.id, { display: `${base} (${detail})`, detail });
+  for (const [p, b] of bases) {
+    if ((counts.get(b) ?? 0) <= 1) { out.set(p.id, { display: b, detail: null }); continue; }
+    const raw = `${sideDetail(p.a, charts)} / ${sideDetail(p.b, charts)}`;
+    const n = (seen.get(`${b}|${raw}`) ?? 0) + 1;
+    seen.set(`${b}|${raw}`, n);
+    const detail = n > 1 ? `${raw} #${n}` : raw;
+    out.set(p.id, { display: `${b} (${detail})`, detail });
   }
   return out;
 }
