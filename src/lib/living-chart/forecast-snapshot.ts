@@ -108,9 +108,17 @@ export function createLivingForecastSnapshot(
   input: CreateLivingForecastSnapshotInput,
   now: () => Date = () => new Date(),
 ): LivingForecastSnapshotV1 | null {
+  const normalizedLines = Array.isArray(input.lines)
+    ? input.lines.map((line) => (
+      line && typeof line === 'object' && !Array.isArray(line) && typeof line.id === 'string'
+        ? { ...line, id: line.id.trim().replace(/\s+/gu, '-') }
+        : line
+    ))
+    : input.lines;
   return parseLivingForecastSnapshot({
     schema: LIVING_CHART_FORECAST_SCHEMA,
     ...input,
+    lines: normalizedLines,
     capturedAt: input.capturedAt ?? now().toISOString(),
   });
 }

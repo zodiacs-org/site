@@ -63,7 +63,7 @@ export function renderCompatibilityInviteCompletionEmail(
     '',
     'The link has closed, and the positions it carried are deleted.',
     '',
-    "There's nothing to show you here, and that's on purpose. The reading never touched us. When they read it as partners, there's a button on their result that sends it back: a picture of the reading and a private link that carries chart positions and labels, with no birth details.",
+    "There's nothing to show you here, and that's on purpose. The reading never touched us. When they read it as partners, there's a button on their result that sends it back: a picture of the reading and a shareable link carrying both charts as positions and labels. Anyone with that link can read both charts, and those positions can reveal when and roughly where each person was born.",
     '',
     `Open the compatibility page: ${compatibilityUrl}`,
     '',
@@ -94,7 +94,7 @@ export function renderCompatibilityInviteCompletionEmail(
         <tr><td style="padding:12px 24px 28px;color:#EEF1F7;font:22px/1.55 Georgia,'Times New Roman',serif;">
           <p style="margin:0 0 20px;">The invitation carrying your side as ${safe} was opened, and the reading happened just now, on their device, where it stays.</p>
           <p style="margin:0 0 20px;">The link has closed, and the positions it carried are deleted.</p>
-          <p style="margin:0;">There&#39;s nothing to show you here, and that&#39;s on purpose. The reading never touched us. When they read it as partners, there&#39;s a button on their result that sends it back: a picture of the reading and a private link that carries chart positions and labels, with no birth details.</p>
+          <p style="margin:0;">There&#39;s nothing to show you here, and that&#39;s on purpose. The reading never touched us. When they read it as partners, there&#39;s a button on their result that sends it back: a picture of the reading and a shareable link carrying both charts as positions and labels. Anyone with that link can read both charts, and those positions can reveal when and roughly where each person was born.</p>
         </td></tr>
         <tr><td style="padding:0 24px 28px;">
           <a href="${compatibilityUrl}" style="display:block;padding:15px 18px;border-radius:999px;background:#EEF1F7;color:#10131A;font:600 15px/1.2 Arial,Helvetica,sans-serif;text-align:center;text-decoration:none;">Open the compatibility page</a>

@@ -15,6 +15,21 @@ export const LOCALIZED_JANUARY_MOON_PAGES = ['es', 'pt', 'fr', 'it'].flatMap((lo
   `/${locale}/new-moon/2027-01-07/`, `/${locale}/full-moon/2027-01-22/`,
 ]);
 
+/** Two-sign retrograde event pages updated to list signs in chronological start-to-end order. */
+export const RETROGRADE_SIGN_ORDER_UPDATED = '2026-12-31';
+export const RETROGRADE_SIGN_ORDER_PATHS = new Set([
+  '/mars-retrograde/2027-01-10/',
+  '/mars-retrograde/2029-02-14/',
+  '/mercury-retrograde/2027-02-09/',
+  '/mercury-retrograde/2027-06-10/',
+  '/mercury-retrograde/2027-10-07/',
+  '/mercury-retrograde/2029-01-07/',
+  '/mercury-retrograde/2029-09-02/',
+  '/mercury-retrograde/2030-04-13/',
+  '/mercury-retrograde/2030-12-06/',
+  '/venus-retrograde/2026-10-03/',
+]);
+
 // The routes measured to have changed in the DE440 release builds, and those
 // measured to have changed again when the site moved to engine 2.1.0 (its
 // continuous UTC time rule moves far-future instants). A route takes the later

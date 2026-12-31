@@ -74,11 +74,11 @@ type BigThreeModule = Pick<
 const COPY = {
   sendCue: 'Before anything else',
   sendTitle: 'Send the result back.',
-  sendBody: "{label} can't see this reading. It happened here, on your device. One tap makes a picture of it and a private link that carries the positions and the two labels back, with no birth details.",
+  sendBody: "{label} can't see this reading. It happened here, on your device. One tap makes a picture of it and a shareable link. Anyone with the link can read both charts as positions and the two labels you typed, and those positions can reveal when and roughly where each person was born.",
   sendShare: 'Share it back',
   sendShareText: 'Our charts, read together, from zodiacs.org',
-  sendCopy: 'Copy the private link',
-  sendCopied: 'Link copied. It carries chart positions and the two labels, with no birth details.',
+  sendCopy: 'Copy the link',
+  sendCopied: 'Link copied. Anyone with it can read both charts and the two labels, and the positions can reveal when and roughly where each person was born.',
   sendImage: 'Download the picture',
 } as const;
 
@@ -87,11 +87,11 @@ const COPY = {
 const SHARE_COPY = {
   sendCue: 'Share the reading',
   sendTitle: 'Send this to {label}.',
-  sendBody: 'One tap makes a picture of this reading and a private link that carries both charts as positions, with the labels you typed and no birth details.',
+  sendBody: 'One tap makes a picture of this reading and a shareable link. Anyone with the link can read both charts as positions and the labels you typed, and those positions can reveal when and roughly where each person was born.',
   sendShare: 'Send it',
   sendShareText: 'Our charts, read together, from zodiacs.org',
-  sendCopy: 'Copy the private link',
-  sendCopied: 'Link copied. It carries chart positions and the two labels, with no birth details.',
+  sendCopy: 'Copy the link',
+  sendCopied: 'Link copied. Anyone with it can read both charts and the two labels, and the positions can reveal when and roughly where each person was born.',
   sendImage: 'Download the picture',
 } as const;
 
@@ -102,11 +102,11 @@ const SHARE_COPY = {
 const REPLY_COPY = {
   sendCue: 'Before anything else',
   sendTitle: 'Send this back to the person who invited you.',
-  sendBody: "They can't see this reading yet. It happened here, on your device. One tap makes a picture of it and a private link that carries both charts as positions, with no birth details, so they can open the same reading.",
+  sendBody: "They can't see this reading yet. It happened here, on your device. One tap makes a picture of it and a shareable link. Anyone with the link can read both charts as positions so they can open the same reading, and those positions can reveal when and roughly where each person was born.",
   sendShare: 'Share it back',
   sendShareText: 'Our charts, read together, from zodiacs.org',
-  sendCopy: 'Copy the private link',
-  sendCopied: 'Link copied. It carries chart positions and the two labels, with no birth details.',
+  sendCopy: 'Copy the link',
+  sendCopied: 'Link copied. Anyone with it can read both charts and the two labels, and the positions can reveal when and roughly where each person was born.',
   sendImage: 'Download the picture',
 } as const;
 
@@ -328,7 +328,7 @@ export function ReturnBand({
           <h2 id="syn-return-title">{invalid ? "This result link isn't right." : 'A reading, sent back.'}</h2>
           <p>{invalid
             ? 'It may have been copied incompletely.'
-            : 'Two sides, compared, carried here as chart positions and labels, with no birth details. If one of them is yours, the rest of your chart is a minute away.'}</p>
+            : 'Two sides, compared, carried here as chart positions and labels. Anyone with this link can read both charts, and those positions can reveal when and roughly where each person was born. If one of them is yours, the rest of your chart is a minute away.'}</p>
         </div>
         <div class="syn-return__actions">
           {!invalid && <a class="btn btn--primary" href="/birth-chart/">Get your free birth chart</a>}

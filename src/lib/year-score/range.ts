@@ -87,8 +87,8 @@ export function rangeWorthShowing(range: ScoreRange | null): range is ScoreRange
 }
 
 /** The untimed note for a person's own birth. It points to the range only when the range is shown, so the two stay in step. */
-export const UNTIMED_NOTE_WITH_RANGE = 'No birth time was given, so the chart is cast for midday and the Moon is left out. The score can move with the birth time; the range shows by how much.';
-export const UNTIMED_NOTE = 'No birth time was given, so the chart is cast for midday and the Moon is left out. The score can move with the birth time.';
+export const UNTIMED_NOTE_WITH_RANGE = 'No birth time was given, so the chart is cast for midday and the Moon is left out. The sample range reflects untimed checks across the day without the Moon; adding a birth time includes the Moon and can place your score outside that range.';
+export const UNTIMED_NOTE = 'No birth time was given, so the chart is cast for midday and the Moon is left out. Adding a birth time includes the Moon and can change the score.';
 
 export function untimedScoreNote(range: ScoreRange | null): string {
   return rangeWorthShowing(range) ? UNTIMED_NOTE_WITH_RANGE : UNTIMED_NOTE;

@@ -217,8 +217,8 @@ function retrogradeFacts(): EventFacts[] {
       signForLongitude(startLon).slug,
       ...(endLon === null ? [] : [signForLongitude(endLon).slug]),
     ])];
-    // The retrograde runs high-degree → low-degree; list signs in that order.
-    signs.reverse();
+    // Retrograde motion moves backward from startLon (higher degree) to endLon (lower degree),
+    // so [startSign, endSign] is already in chronological order ("Crosses back from Virgo into Leo").
     const committedBase = {
       family: 'retrograde' as const,
       subtype: 'cycle',

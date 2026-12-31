@@ -9,7 +9,7 @@ const jsonLd = [
     headline: 'How zodiacs.org computes your chart',
     url: 'https://zodiacs.org/methodology/',
     datePublished: '2026-07-05T10:36:57Z',
-    dateModified: '2026-12-24T00:00:00Z',
+    dateModified: '2026-12-31T00:00:00Z',
     author: EDITOR_AUTHOR,
     publisher: { '@id': 'https://zodiacs.org/#org' },
     mainEntityOfPage: { '@type': 'WebPage', '@id': 'https://zodiacs.org/methodology/' },
@@ -318,9 +318,10 @@ const jsonLd = [
         The entire chart calculation happens in your browser. Your birth date,
         time, and place are not sent to a chart API, and there is no account
         requirement or analytics attached to birth data. Charts you save live
-        in your browser's local storage first, deletable by you at any time. If
-        you sign in to an account, your saved charts and their birth details
-        upload to your Supabase account and are protected by row-level security.
+        in your browser's local storage first, deletable by you at any time. Signing in alone sends no saved chart. Adults who opt into encrypted
+        account sync can review and choose one chart of their own to sync across
+        devices, protected by row-level security; saved moments have a separate
+        opt-in choice.
         Guide sends each question to Anthropic; if you press “Attach my chart”,
         which is offered only in the encrypted sync preview, a placements-only
         summary goes with each message while “Using my chart” remains on. The
