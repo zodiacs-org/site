@@ -105,6 +105,7 @@ export function saveChart(
     relationship?: SavedChartRelationship;
     replaceChartId?: string;
     replaceAutoName?: boolean;
+    skipSelfMatch?: boolean;
   } = {},
 ): 'saved' | 'updated' | 'full' | 'error' {
   const profile = loadProfile();
@@ -116,7 +117,10 @@ export function saveChart(
     existing = profile.charts.findIndex((c) => c.id === chart.id);
   }
   if (existing < 0) {
-    existing = profile.charts.findIndex((candidate) => sameStoredInput(candidate, chart));
+    existing = profile.charts.findIndex((candidate) => (
+      !(options.skipSelfMatch && candidate.relationship === 'self')
+      && sameStoredInput(candidate, chart)
+    ));
   }
   if (existing >= 0) {
     const saved = profile.charts[existing];

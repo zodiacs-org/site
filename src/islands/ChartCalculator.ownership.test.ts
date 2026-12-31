@@ -22,7 +22,7 @@ const names = [
   'clearReceiptExport', 'advanceInputRevision', 'resultIsCurrent', 'currentResultOwner',
   'clearResult', 'invalidateProfileHandoff', 'practising', 'runChart', 'openShareOptions',
   'shareChartFromAction', 'closeShareDialog', 'closeSavePrompt', 'chartIdentity', 'commitSave',
-  'startTour', 'selectLens', 'toggleDepth', 'resetLens', 'exitTour', 'requestChartControls', 'openSavePrompt',
+  'startTour', 'selectLens', 'toggleDepth', 'resetLens', 'exitTour', 'requestChartControls', 'openSavePrompt', 'openSaveAsOther',
   'sayNoChart', 'sayWhenLocked', 'compute', 'confirmBirthTime', 'runEditedChart', 'automaticNames', 'matchesVisit',
 ];
 const declarations = new Map<string, string>();
@@ -121,7 +121,7 @@ function harness() {
     localizePath: (_locale: string, path: string) => path,
   };
   for (const name of ['inputRevision', 'runChartId', 'chartContextId', 'profileAccessGeneration', 'profileHandoffId', 'savePromptGeneration', 'shareIntent']) context[name + (name === 'profileAccessGeneration' ? '' : 'Ref')] = { current: 0 };
-  for (const name of ['primaryProfileOrigin', 'mineProfileOrigin', 'focusAfterCompute', 'practiceArrival', 'arrivalSaid', 'savedArrival']) context[name + 'Ref'] = { current: false };
+  for (const name of ['primaryProfileOrigin', 'mineProfileOrigin', 'focusAfterCompute', 'practiceArrival', 'arrivalSaid', 'savedArrival', 'saveAsOther']) context[name + 'Ref'] = { current: false };
   for (const name of ['resultOwner', 'receiptExport', 'primaryProfileChartId', 'selfChartId', 'result', 'shareReturn', 'saveReturn', 'wheelbox']) context[name + 'Ref'] = { current: null };
   context.shareRuntimeRef = { current: {} }; context.saveOriginRef = { current: 'free' };
   const setterNames = [...source.matchAll(/\b(set(?!Timeout\b)[A-Z]\w*)\b/g)].map((match) => match[1]);
@@ -1215,5 +1215,58 @@ describe('ChartCalculator result ownership', () => {
     } finally {
       vi.unstubAllGlobals();
     }
+  });
+
+  it('keeps self mode and updates self after cancelling Save as another person', async () => {
+    const h = harness();
+    const writes: Array<{ chart: any; options: any }> = [];
+    h.modules.set('../lib/profile/store', {
+      saveChart: (chart: any, options: any) => { writes.push({ chart, options }); return 'updated'; },
+      findMatchingChart: () => null,
+    });
+    await h.context.runChart(input(), false); await flush();
+    h.context.primaryProfileOriginRef.current = true;
+    h.context.primaryProfileChartIdRef.current = null;
+    h.context.selfChartIdRef.current = 'self-1';
+    h.context.subjectMode = 'self';
+
+    h.context.openSaveAsOther();
+    expect(h.context.savePromptOpen).toBe(true);
+    expect(h.context.subjectMode).toBe('self');
+    expect(h.context.saveAsOtherRef.current).toBe(true);
+
+    h.context.closeSavePrompt();
+    expect(h.context.savePromptOpen).toBe(false);
+    expect(h.context.subjectMode).toBe('self');
+    expect(h.context.saveAsOtherRef.current).toBe(false);
+
+    await h.context.commitSave(undefined, 'skip'); await flush();
+    expect(writes).toHaveLength(1);
+    expect(writes[0].chart.relationship).toBe('self');
+    expect(writes[0].options).toEqual({ replaceChartId: 'self-1', replaceAutoName: true });
+  });
+
+  it('saves as another person with skipSelfMatch without overwriting self', async () => {
+    const h = harness();
+    const writes: Array<{ chart: any; options: any }> = [];
+    h.modules.set('../lib/profile/store', {
+      saveChart: (chart: any, options: any) => { writes.push({ chart, options }); return 'saved'; },
+      findMatchingChart: () => null,
+    });
+    await h.context.runChart(input(), false); await flush();
+    h.context.primaryProfileOriginRef.current = true;
+    h.context.primaryProfileChartIdRef.current = null;
+    h.context.selfChartIdRef.current = 'self-1';
+    h.context.subjectMode = 'self';
+    h.context.visit = { synthetic: true };
+
+    h.context.openSaveAsOther();
+    await h.context.commitSave('River', 'prompt'); await flush();
+    expect(writes).toHaveLength(1);
+    expect(writes[0].chart.relationship).toBe('other');
+    expect(writes[0].options).toEqual({ explicitName: 'River', skipSelfMatch: true });
+    expect(h.context.subjectMode).toBe('other');
+    expect(h.context.saveAsOtherRef.current).toBe(false);
+    expect(h.context.visit).toEqual({ synthetic: true });
   });
 });

@@ -508,6 +508,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const saveNameRef = useRef<HTMLInputElement>(null);
   const saveReturnRef = useRef<HTMLElement | null>(null);
   const saveOriginRef = useRef<'tour' | 'free'>('free');
+  const saveAsOtherRef = useRef(false);
   const shareReturnRef = useRef<HTMLElement | null>(null);
   const shareIntentRef = useRef(0);
   const focusAfterComputeRef = useRef(false);
@@ -538,6 +539,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   }
   function clearResult(): void {
     savePromptGenerationRef.current += 1;
+    saveAsOtherRef.current = false;
     resultOwnerRef.current = null;
     clearReceiptExport();
     chartContextIdRef.current += 1;
@@ -560,6 +562,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     setCard('idle');
     setSaved('idle');
     setMatchedName(null);
+    saveAsOtherRef.current = false;
     setSavePromptOpen(false);
     setShareDialogOpen(false);
     setA2hsHint(null);
@@ -694,6 +697,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     // A chart on its way from the saved charts will not come now. An unsaved one from another tool still does.
     if (chartIsOpening() && savedArrivalRef.current) sayNoChart();
     savePromptGenerationRef.current += 1;
+    saveAsOtherRef.current = false;
     setMatchedName(null);
     setSaved('idle');
     setSavePromptOpen(false);
@@ -1819,6 +1823,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     setError('');
     setSaved('idle');
     setMatchedName(null);
+    saveAsOtherRef.current = false;
     setSavePromptOpen(false);
     setA2hsHint(null);
     setCard('busy');
@@ -2654,6 +2659,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     return candidate instanceof HTMLElement
       && candidate.isConnected
       && (candidate.hasAttribute('data-save-chart')
+        || candidate.hasAttribute('data-save-as-other')
         || (candidate.hasAttribute('data-chart-reveal-save') && candidate.getClientRects().length > 0));
   }
 
@@ -2667,6 +2673,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   }
 
   function closeSavePrompt() {
+    saveAsOtherRef.current = false;
     const owner = currentResultOwner();
     if (!owner) return;
     const accessGeneration = profileAccessGeneration.current;
@@ -2697,6 +2704,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     trigger?: EventTarget | null,
   ) {
     if (saved === 'saved') return;
+    saveAsOtherRef.current = false;
     saveOriginRef.current = origin;
     if (subjectMode === 'self') {
       saveReturnRef.current = isConnectedSaveControl(trigger) ? trigger : null;
@@ -2719,6 +2727,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     const owner = currentResultOwner();
     const identity = chartIdentity();
     if (!owner || !chart || !computedInput || !identity) return;
+    const savingAsOther = saveAsOtherRef.current;
+    const targetSubject: 'self' | 'other' = savingAsOther ? 'other' : subjectMode;
     track('chart_save', { source: saveOriginRef.current });
     const saveGeneration = savePromptGenerationRef.current;
     if (!profileAccessAllowed()) {
@@ -2748,22 +2758,23 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     try {
       const { findMatchingChart, saveChart } = await import('../lib/profile/store');
       if (accessGeneration !== profileAccessGeneration.current) throw new Error();
-      const replaceSelfId = subjectMode === 'self'
+      const replaceSelfId = targetSubject === 'self'
         && primaryProfileOriginRef.current
         && !primaryProfileChartIdRef.current
         && selfChartIdRef.current
         ? selfChartIdRef.current
         : undefined;
-      const saveOptions = explicitName || replaceSelfId
+      const saveOptions = explicitName || replaceSelfId || savingAsOther
         ? {
             ...(explicitName ? { explicitName } : {}),
             ...(replaceSelfId ? { replaceChartId: replaceSelfId, replaceAutoName: true } : {}),
+            ...(savingAsOther ? { skipSelfMatch: true } : {}),
           }
         : undefined;
       const status = saveChart({
         id: crypto.randomUUID(),
         name: explicitName ?? autoName,
-        relationship: subjectMode === 'self' ? 'self' : 'other',
+        relationship: targetSubject,
         createdAt: now,
         updatedAt: now,
         birth: identity.birth,
@@ -2784,7 +2795,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       if (!saveUiIsCurrent()) return;
       setSaved(status === 'updated' ? 'saved' : status);
       if (status === 'saved' || status === 'updated') {
-        if (subjectMode === 'self') forgetVisit();
+        if (targetSubject === 'self') forgetVisit();
+        else if (savingAsOther) setSubjectMode('other');
         track('chart_saved', { source: saveOriginRef.current });
         track('chart_name_set', { via });
         const match = findMatchingChart(identity);
@@ -2910,7 +2922,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
 
   function openSaveAsOther(trigger?: EventTarget | null) {
     if (saved === 'saved' || !chartIdentity()) return;
-    setSubjectMode('other');
+    saveAsOtherRef.current = true;
     saveOriginRef.current = 'free';
     savePromptGenerationRef.current += 1;
     const prefill = (linkName ?? matchedName ?? autoName).slice(0, NAME_MAX);

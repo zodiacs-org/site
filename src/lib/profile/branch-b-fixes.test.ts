@@ -79,6 +79,20 @@ describe('Branch B profile continuity and disambiguation', () => {
     expect(profile.charts[0].createdAt).toBe(initial.createdAt);
   });
 
+  it('never demotes or overwrites the self chart when skipSelfMatch is set for identical birth details', () => {
+    const selfChart = makeChart({ id: '11111111-1111-4111-8111-111111111111', relationship: 'self', name: 'My chart' });
+    expect(saveChart(selfChart)).toBe('saved');
+
+    const twinOther = makeChart({ id: '33333333-3333-4333-8333-333333333333', relationship: 'other', name: 'River' });
+    expect(saveChart(twinOther, { explicitName: 'River', skipSelfMatch: true })).toBe('saved');
+
+    const profile = loadProfile();
+    expect(profile.charts).toHaveLength(2);
+    expect(profile.charts.find((c) => c.id === selfChart.id)?.relationship).toBe('self');
+    expect(profile.charts.find((c) => c.id === twinOther.id)?.relationship).toBe('other');
+    expect(profile.charts.find((c) => c.id === twinOther.id)?.name).toBe('River');
+  });
+
   it('preserves writtenJulianDate when reopening a saved pre-1924 Old Style chart', () => {
     const julian = makeChart({
       birth: {

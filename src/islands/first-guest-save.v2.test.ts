@@ -168,7 +168,7 @@ async function chartContext(overrides: Record<string, unknown> = {}) {
     savePromptOpen: false, locale: 'en', ENGINE_VERSION: 'synthetic', sunSign: { slug: 'capricorn' },
     resultOwnerRef: { current: owner }, runChartIdRef: { current: 0 }, inputRevisionRef: { current: 0 },
     primaryProfileOriginRef: { current: false }, primaryProfileChartIdRef: { current: null }, selfChartIdRef: { current: null },
-    savePromptGenerationRef: { current: 0 }, saveOriginRef: { current: 'free' },
+    savePromptGenerationRef: { current: 0 }, saveOriginRef: { current: 'free' }, saveAsOtherRef: { current: false },
     saveReturnRef: { current: null }, saveButtonRef: { current: null }, resultRef: { current: null },
     chartContextIdRef: { current: 0 }, HTMLElement: class {}, document: { activeElement: null },
     crypto: { randomUUID: () => '44444444-4444-4444-8444-444444444444' },
