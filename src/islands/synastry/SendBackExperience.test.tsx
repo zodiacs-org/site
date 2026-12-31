@@ -95,6 +95,14 @@ describe('Phase 4 send-back share surfaces', () => {
     expect(markup).not.toContain('data-share-card-action="big-three"');
     expect(markup).not.toContain('Share the big three');
   });
+
+  it('discloses on the opened return band that anyone with the link can read both charts and infer birth timing', async () => {
+    const { ReturnBand } = await import('./SendBackExperience');
+    const markup = render(h(ReturnBand, { onDismiss: () => {} }));
+    expect(markup).toContain('Anyone with this link can read both charts');
+    expect(markup).not.toContain('with no birth details');
+    expect(markup).not.toMatch(/[–—]/u);
+  });
 });
 
 describe('the send-back link', () => {

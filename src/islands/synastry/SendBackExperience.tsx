@@ -328,7 +328,7 @@ export function ReturnBand({
           <h2 id="syn-return-title">{invalid ? "This result link isn't right." : 'A reading, sent back.'}</h2>
           <p>{invalid
             ? 'It may have been copied incompletely.'
-            : 'Two sides, compared, carried here as chart positions and labels, with no birth details. If one of them is yours, the rest of your chart is a minute away.'}</p>
+            : 'Two sides, compared, carried here as chart positions and labels. Anyone with this link can read both charts, and those positions can reveal when and roughly where each person was born. If one of them is yours, the rest of your chart is a minute away.'}</p>
         </div>
         <div class="syn-return__actions">
           {!invalid && <a class="btn btn--primary" href="/birth-chart/">Get your free birth chart</a>}
