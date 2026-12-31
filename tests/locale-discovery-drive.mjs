@@ -294,6 +294,25 @@ export async function driveLocaleDiscovery({ browser, baseURL, check, outDir }) 
       };
 
       await page.evaluate(() => scrollTo(0, 0));
+      // When the launcher sits over an interactive control at the top of Today
+      // (the Sun-sign picker on the English phone edition), it steps aside via
+      // data-guide-avoid so the reader can tap that card. Scroll to a clear
+      // reading corner and nudge up slightly so the sticky nav stays visible
+      // while exercising the launcher and menu together.
+      await page.waitForSelector('[data-guide-launcher]', { state: 'attached', timeout: TIMEOUT });
+      if (await guide.evaluate((node) => node.hasAttribute('data-guide-avoid'))) {
+        await page.evaluate(async () => {
+          const node = document.querySelector('[data-guide-launcher]');
+          const maxY = Math.max(0, document.documentElement.scrollHeight - innerHeight);
+          for (let y = 260; y <= Math.min(maxY, 2600); y += 160) {
+            scrollTo(0, y);
+            await new Promise((resolve) => setTimeout(resolve, 160));
+            scrollTo(0, Math.max(0, y - 24));
+            await new Promise((resolve) => setTimeout(resolve, 160));
+            if (node && !node.hasAttribute('data-guide-avoid')) break;
+          }
+        });
+      }
       await waitForGuide();
       await burger.click();
       await settleMenu();

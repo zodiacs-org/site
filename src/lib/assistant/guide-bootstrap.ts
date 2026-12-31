@@ -250,12 +250,22 @@ export function launcherCoversAction(target: HTMLElement, at: Pick<Document, 'el
   if (typeof at.elementsFromPoint !== 'function') return false;
   const rect = target.getBoundingClientRect();
   if (rect.width <= AVOID_INSET_PX * 2 || rect.height <= AVOID_INSET_PX * 2) return false;
+  // Measure against the launcher's unscaled box so scale(0.88) while hidden
+  // cannot clear an edge sample and oscillate back into view.
+  const width = Math.max(rect.width, target.offsetWidth || 0);
+  const height = Math.max(rect.height, target.offsetHeight || 0);
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const left = cx - width / 2;
+  const right = cx + width / 2;
+  const top = cy - height / 2;
+  const bottom = cy + height / 2;
   const samples: Array<[number, number]> = [
-    [rect.left + rect.width / 2, rect.top + rect.height / 2],
-    [rect.left + AVOID_INSET_PX, rect.top + AVOID_INSET_PX],
-    [rect.right - AVOID_INSET_PX, rect.top + AVOID_INSET_PX],
-    [rect.left + AVOID_INSET_PX, rect.bottom - AVOID_INSET_PX],
-    [rect.right - AVOID_INSET_PX, rect.bottom - AVOID_INSET_PX],
+    [cx, cy],
+    [left + AVOID_INSET_PX, top + AVOID_INSET_PX],
+    [right - AVOID_INSET_PX, top + AVOID_INSET_PX],
+    [left + AVOID_INSET_PX, bottom - AVOID_INSET_PX],
+    [right - AVOID_INSET_PX, bottom - AVOID_INSET_PX],
   ];
   return samples.some(([x, y]) => {
     const beneath = at.elementsFromPoint(x, y).find((element) => element !== target && !target.contains(element));
@@ -265,16 +275,17 @@ export function launcherCoversAction(target: HTMLElement, at: Pick<Document, 'el
 
 /**
  * Beside syncLauncherWithFooterGuide: once a scroll stops, and after a
- * resize, the launcher steps aside (`data-guide-avoid`) while it covers a link
- * or control, and comes back when it does not. Five hit tests per stop, never
- * per frame. A focused launcher stays, so keyboard users never lose it.
+ * resize or click-driven layout change, the launcher steps aside
+ * (`data-guide-avoid`) while it covers a link or control, and comes back when
+ * it does not. Five hit tests per stop, never per frame. A focused launcher
+ * stays, so keyboard users never lose it.
  */
 function syncLauncherWithProtectedActions(): void {
   if (!launcher || protectedActionsWired) return;
   protectedActionsWired = true;
   let settleTimer: ReturnType<typeof setTimeout> | null = null;
   const updateLauncher = (): void => {
-    settleTimer = null;
+    if (settleTimer !== null) { clearTimeout(settleTimer); settleTimer = null; }
     if (!launcher) return;
     const keepForFocus = document.activeElement === launcher;
     launcher.toggleAttribute('data-guide-avoid', !keepForFocus && launcherCoversAction(launcher));
@@ -283,11 +294,14 @@ function syncLauncherWithProtectedActions(): void {
     if (settleTimer !== null) clearTimeout(settleTimer);
     settleTimer = setTimeout(updateLauncher, SCROLL_SETTLE_MS);
   };
-  // A browser with scrollend has the handler property (null until set).
+  // A browser with scrollend has the handler property (null until set). Keep
+  // the settled scroll fallback wired too so instant programmatic scrolls
+  // that omit scrollend still update cleanly without per-frame work.
   const scrollEnds = typeof (window as { onscrollend?: unknown }).onscrollend !== 'undefined';
   if (scrollEnds) window.addEventListener('scrollend', updateLauncher, { passive: true });
-  else window.addEventListener('scroll', settle, { passive: true });
+  window.addEventListener('scroll', settle, { passive: true });
   window.addEventListener('resize', settle, { passive: true });
+  document.addEventListener('click', settle, { passive: true });
   launcher.addEventListener('focus', updateLauncher);
   launcher.addEventListener('blur', updateLauncher);
   updateLauncher();
