@@ -72,6 +72,10 @@
   -webkit-appearance: none;
   appearance: none;
 }
+/* Native date and time segments must not reflow as the body font arrives. */
+@media (width < 920px) {
+  .calc__form .field__input:is([type='date'], [type='time']) { font-family: system-ui, sans-serif; }
+}
 .field__input:hover { border-color: var(--hair-3); }
 .field__input:focus {
   border-color: color-mix(in oklab, var(--accent) 60%, transparent);

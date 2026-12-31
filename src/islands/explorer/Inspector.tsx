@@ -5,6 +5,7 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
+import { DETENT_LABELS } from './sheet-labels';
 import PlanetGlyph from '../../components/PlanetGlyph';
 import AspectGlyph from '../../components/AspectGlyph';
 import AstroTerm from '../AstroTerm';
@@ -62,15 +63,6 @@ const ANGLE_CONTEXT = {
     why: 'Astrologers connect it with home, roots, private life, and the conditions that help you feel grounded.',
   },
 } as const;
-
-const DETENT_LABELS = {
-  en: { expand: 'Expand chart explanation', collapse: 'Collapse chart explanation' },
-  es: { expand: 'Ampliar la explicación de la carta', collapse: 'Contraer la explicación de la carta' },
-  pt: { expand: 'Expandir a explicação do mapa', collapse: 'Recolher a explicação do mapa' },
-  fr: { expand: 'Développer l’explication du thème', collapse: 'Réduire l’explication du thème' },
-  it: { expand: 'Espandi la spiegazione del tema', collapse: 'Riduci la spiegazione del tema' },
-  ru: { expand: 'Развернуть объяснение карты', collapse: 'Свернуть объяснение карты' },
-} as const satisfies Record<Locale, { expand: string; collapse: string }>;
 
 const REFERENCE_DATA_LABELS = {
   en: 'Noon reference data',

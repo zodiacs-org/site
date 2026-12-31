@@ -26,7 +26,8 @@ const harness = vi.hoisted(() => ({
 vi.mock('../lib/geo/search', () => ({ preloadIndex: vi.fn().mockResolvedValue({}) }));
 vi.mock('../lib/hooks/useEngine', () => ({ useEngine: () => harness.loadEngine }));
 vi.mock('../lib/share-card', () => ({ prepareBigThreeCard: harness.prepare, savePreparedChartCard: harness.save }));
-vi.mock('../lib/profile/profile-chart-handoff', () => ({
+vi.mock('../lib/profile/profile-chart-handoff', async (original) => ({
+  ...(await original<typeof import('../lib/profile/profile-chart-handoff')>()),
   loadProfileChartRunInput: harness.loadProfileChartRunInput,
   loadProfileChart: harness.loadProfileChart,
 }));
@@ -334,6 +335,62 @@ describe('Big Three optional card recovery', () => {
 
 const PROFILE_CHART_ID = '11111111-1111-4111-8111-111111111111';
 
+describe('Big Three visit handoff', () => {
+  function visitPage() {
+    vi.stubGlobal('location', { hash: '#from-chart', pathname: '/big-three/', search: '' });
+    Object.assign(window, {
+      zodiacsVisitLoad: vi.fn().mockResolvedValue(undefined),
+      zodiacsVisit: { read: () => ({ chart: {
+        id: 'visit', relationship: 'self', name: '',
+        birth: { date: '1989-12-20', timeKnown: true, time: '11:30', place: paris },
+        summary: { houseSystem: 'whole', flags: [] },
+      } }) },
+    });
+    render();
+  }
+
+  it('uses only this visit, removes the source marker, and leaves no saved or session copy', async () => {
+    visitPage();
+    await settle();
+    expect(history.replaceState).toHaveBeenCalledWith(null, '', '/big-three/');
+    expect(harness.loadProfileChartRunInput).not.toHaveBeenCalled();
+    expect(harness.loadProfileChart).not.toHaveBeenCalled();
+    expect(find('data-big-three-result')).toBeDefined();
+    const event = { defaultPrevented: false, button: 0, preventDefault: vi.fn() };
+    const link = find('data-big-three-full');
+    expect(link.props.href).toBe('/birth-chart/');
+    link.props.onClick(event);
+    expect(event.preventDefault).not.toHaveBeenCalled();
+    expect(sessionStorage.length).toBe(0);
+  });
+
+  it('keeps user edits made before the handoff resolves', async () => {
+    visitPage();
+    fill('1995-01-01');
+    await settle();
+    const fields = nodes(render()).find((node) => node.type === BirthFields)!;
+    expect(fields.props.date).toBe('1995-01-01');
+    expect(harness.computeChart).not.toHaveBeenCalled();
+  });
+
+  it('does not read the visit without access', async () => {
+    harness.profileAccessAllowed.mockReturnValue(false);
+    visitPage();
+    await settle();
+    expect(window.zodiacsVisitLoad).not.toHaveBeenCalled();
+    expect(harness.computeChart).not.toHaveBeenCalled();
+  });
+
+  it('explains an expired visit instead of choosing a saved person', async () => {
+    vi.stubGlobal('location', { hash: '#from-chart', pathname: '/big-three/', search: '' });
+    render();
+    await settle();
+    expect(alerts()).toContain('This visit has ended');
+    expect(harness.loadProfileChart).not.toHaveBeenCalled();
+    expect(harness.computeChart).not.toHaveBeenCalled();
+  });
+});
+
 describe('Big Three saved-chart provenance', () => {
   async function openSavedChart() {
     harness.loadProfileChartRunInput.mockReturnValue({
@@ -380,7 +437,7 @@ describe('Big Three saved-chart provenance', () => {
 
   it('retries a profile handoff invalidated during its import', () => {
     const source = readFileSync(new URL('./BigThreeQuick.tsx', import.meta.url), 'utf8');
-    const open = source.indexOf("if (!new URLSearchParams(hash.slice(1)).has('profileChartId')) return;");
+    const open = source.indexOf("if (!visit && !new URLSearchParams(hash.slice(1)).has('profileChartId')) return;");
     const end = source.indexOf('function edit', open);
     const branch = source.slice(open, end);
     expect(branch).toContain('queueMicrotask(open)');

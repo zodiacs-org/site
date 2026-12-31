@@ -197,6 +197,7 @@ export default function LivingMomentCapture({
               <button class="living-chart__text-action" type="button" onClick={() => setSyncDismissed(true)}>
                 Keep on this device only
               </button>
+              <p>Sign in, then choose Living Chart sync. This moment stays here until you choose to bring it in.</p>
             </div>
           )}
           {choiceMode === 'checking' && (

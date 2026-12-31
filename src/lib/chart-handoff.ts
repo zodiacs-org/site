@@ -217,7 +217,9 @@ export function stashChartHandoff(
 ): string | null {
   const entry: StoredHandoff = { k: 'chart', c: encodeChartLink(input) };
   if (options.mine?.kind === 'input') entry.m = encodeChartLink(options.mine.input);
-  if (options.profileOrigin) entry.p = true;
+  // An edited “mine” value shares the same session entry. Gate both
+  // charts on profile access and clear both if that access ends.
+  if (options.profileOrigin || (options.mine?.kind === 'input' && options.mineProfileOrigin)) entry.p = true;
   if (options.oldStyle) entry.j = true;
   if (options.fromSavedChart) {
     entry.f = true;

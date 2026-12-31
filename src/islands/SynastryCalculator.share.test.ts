@@ -42,6 +42,24 @@ function saved(timeKnown: boolean): SavedChart {
 }
 
 describe('synastry sides and the send-back link', () => {
+  it('matches each comparison side to the occurrence selected on the birth chart', async () => {
+    const place = { ...kathmandu, name: 'New York', country: 'US', lat: 40.7128, lon: -74.006, tz: 'America/New_York' };
+    const input = { date: '1990-10-28', time: '01:30', timeKnown: true, lat: place.lat, lon: place.lon, tz: place.tz, houseSystem: 'whole' as const };
+    for (const fold of ['earlier', 'later'] as const) {
+      const side = await resolveLink({ input: { ...input, fold }, label: 'Me' }, loadEngine);
+      const instant = fold === 'later' ? '1990-10-28T06:30:00.000Z' : '1990-10-28T05:30:00.000Z';
+      expect(new Date(side.utc!).toISOString()).toBe(instant);
+      expect(Math.floor(side.asc! / 30)).toBe(fold === 'later' ? 5 : 4);
+      const record = saved(true);
+      record.birth = { date: input.date, time: input.time, timeKnown: true, place };
+      record.summary.utcISO = instant;
+      record.summary.flags = ['dst-fold'];
+      const reopened = await resolveSaved(record, loadEngine);
+      expect(reopened.fold ?? 'earlier').toBe(fold);
+      expect(reopened.utc).toBe(instant);
+    }
+  });
+
   it('gives each side computed without a birth time its civil date, and no other side one', async () => {
     const [formUntimed, formTimed, linkUntimed, linkTimed, savedUntimed, savedTimed] = await Promise.all([
       resolveForm(slot(false), 'Person A', loadEngine),

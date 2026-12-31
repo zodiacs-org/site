@@ -7,6 +7,9 @@ import { withPreview } from './visual/preview-server.mjs';
 
 // Built-site regression. All input is synthetic. Never run this on a real visitor profile.
 const browser = await chromium.launch({ executablePath: await findChromium(), args: STABLE_CHROMIUM_ARGS });
+// A beginner's phone opens the plain wheel first. The full wheel can
+// remain unmounted until it is requested. Neither can be the sample.
+const resultWheel = '.calc__result .chart-plain .cw-symbol, .calc__result .wheel--interactive';
 const pictures = process.env.OUT_DIR;
 if (pictures) await mkdir(pictures, { recursive: true });
 
@@ -32,6 +35,15 @@ async function drive(base, width, height, reducedMotion) {
       ? route.continue() : route.abort();
   });
   await page.addInitScript(() => {
+    if (location.pathname === '/birth-chart/') {
+      const firstView = () => {
+        if (document.querySelector('.calc__result')) window.firstChartView = 'result';
+        else if (document.querySelector('.calc__form')?.getClientRects().length) window.firstChartView = 'form';
+        else if (document.querySelector('.chart-opening')?.getClientRects().length) window.firstChartView = 'opening';
+        else requestAnimationFrame(firstView);
+      };
+      requestAnimationFrame(firstView);
+    }
     window.shiftTotal = 0;
     window.moved = [];
     new PerformanceObserver(entries => {
@@ -52,6 +64,15 @@ async function drive(base, width, height, reducedMotion) {
     }));
     assert.ok(state.clearAddress && state.clean && state.fits, name + ' navigation, transfer and width');
     assert.equal(state.saved, saved, name + ' persistence');
+    if (name === 'computed' || name === 'clear') {
+      assert.equal(await page.evaluate(() => window.firstChartView), 'form', name + ' should open directly on the form');
+    }
+    if (['chart', 'untimed', 'saved-chart'].includes(name)) {
+      // A flashed form moves Calculate when the missing-time note arrives.
+      const first = await page.evaluate(() => window.firstChartView);
+      assert.ok(first === 'opening' || first === 'result', name + ' flashed the empty form');
+      assert.ok(!state.moved.flat().some(node => node.includes('calc__submit')), name + ' moved Calculate');
+    }
     if (pictures) await page.screenshot({ path: resolve(pictures, width + '-' + name + '.png') });
     console.log(width, name, 'CLS', state.shift, state.moved);
   };
@@ -65,7 +86,7 @@ async function drive(base, width, height, reducedMotion) {
     await page.waitForURL(base + '/' + section + '/', {waitUntil:'domcontentloaded'});
   };
   const wheel = async () => {
-    await page.locator('.wheel--interactive').first().waitFor({state:'attached'});
+    await page.locator(resultWheel).first().waitFor({state:'attached'});
     assert.equal(await page.inputValue('#birth-date'), '1990-01-01');
     // The site must bring the reopened result into view without the test scrolling it.
     await page.waitForFunction(() => {
@@ -152,7 +173,7 @@ async function drive(base, width, height, reducedMotion) {
     await page.locator('.calc').first().waitFor();
     await check('clear');
     assert.equal(await page.inputValue('#birth-date'), '');
-    assert.equal(await page.locator('.wheel--interactive').count(), 0);
+    assert.equal(await page.locator(resultWheel).count(), 0);
     await calculate(false);
     await dock('today');
     await page.locator('[data-today-state="chart"] [data-visit-open]').waitFor();
@@ -243,13 +264,32 @@ async function backButton(base, width, height, reducedMotion) {
     return { context, page };
   };
   try {
+    // A cached return can be shown before the card writes its return
+    // envelope. A visible wheel alone cannot prove the next link works.
+    const visit = await open();
+    await enter(visit.page, '1990-07-15', '14:30');
+    await visit.page.locator('[data-chart-card-link][href="/big-three/#from-chart"]').tap();
+    await visit.page.locator('[data-big-three-result]').waitFor();
+    await back(visit.page, 'birth-chart');
+    assert.ok(await visit.page.evaluate(() => !Object.keys(sessionStorage).some(k => k.startsWith('zodiacs.visit-chart.'))),
+      'the cached chart consumed its return');
+    await visit.page.locator('.bc-nextgrid a[href="/profile/"]').tap();
+    await visit.page.waitForURL(base + '/profile/');
+    const tiles = visit.page.locator('[data-pf-body="chart"] .pf-home__tile-sign');
+    // The three placeholders can be visible while Profile opens the visit.
+    await tiles.filter({ hasText: /\S/ }).nth(2).waitFor();
+    assert.deepEqual(await tiles.allInnerTexts(), ['Cancer', 'Aries', 'Scorpio']);
+    assert.equal((await carried(visit.page)).time, '14:30');
+    assert.equal(await visit.page.evaluate(() => localStorage.getItem('zodiacs.profile.v1')), null);
+    await visit.context.close();
+
     // A remembered sign, so Today has its cards to show again after Back.
     const corrected = await open('leo');
     await enter(corrected.page, '1990-01-01', '12:30');
     await dock(corrected.page, 'today');
     assert.deepEqual(await carried(corrected.page), { time: '12:30', today: true });
     await dock(corrected.page, 'birth-chart');
-    await corrected.page.locator('.wheel--interactive').first().waitFor({ state: 'attached' });
+    await corrected.page.locator(resultWheel).first().waitFor({ state: 'attached' });
     await enter(corrected.page, '1990-01-01', '18:45');
     await back(corrected.page, 'today');
     assert.deepEqual(await carried(corrected.page), { time: null, today: false }, 'Back does not bring an older chart back');

@@ -9,6 +9,7 @@ export interface CalculatorWallTime {
   time: string;
   timeZone: string;
   offsetMinutes: number;
+  fold?: 'earlier' | 'later';
   /** The calculator explicitly selects local noon only for unknown time. */
   reference: Extract<NatalReference, 'supplied-instant' | 'local-noon'>;
   /** Present when the entered date was Old Style (Julian) and converted to `date`. */
@@ -46,7 +47,7 @@ export function computeCalculatorReceipt(input: BirthInput, local: CalculatorWal
         timeZone: local.timeZone,
         offsetMinutes: local.offsetMinutes,
         gapShiftMinutes,
-        policy: { fold: 'earlier', gap: 'shift-forward' },
+        policy: { fold: local.fold ?? 'earlier', gap: 'shift-forward' },
         ...(local.calendar ? { calendar: local.calendar } : {}),
         ...(local.writtenDate ? { writtenDate: local.writtenDate } : {}),
       },

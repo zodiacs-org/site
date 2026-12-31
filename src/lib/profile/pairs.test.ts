@@ -6,6 +6,7 @@ import {
   PAIRS_KEY,
   deletePair,
   loadPairs,
+  pairBirthKey,
   pairSideLabels,
   positionsPairSide,
   prunePairs,
@@ -94,6 +95,17 @@ describe('savePair', () => {
     expect(savePair(pair('ab', chartSide('frida'), chartSide('diego')))).toBe('saved');
     expect(savePair(pair('ba', chartSide('diego'), chartSide('frida')))).toBe('exists');
     expect(loadPairs()).toHaveLength(1);
+  });
+
+  it('keeps separate comparisons for the two occurrences while still matching a saved chart by value', () => {
+    const clock = { date: '1990-10-28', time: '01:30', lat: 40.7128, lon: -74.006, tz: 'America/New_York' };
+    const other = chartSide('other');
+    expect(savePair(pair('old', other, inputSide(clock)))).toBe('saved');
+    expect(savePair(pair('first', other, inputSide({ ...clock, fold: 'earlier' })))).toBe('exists');
+    expect(savePair(pair('second', other, inputSide({ ...clock, fold: 'later' })))).toBe('saved');
+    const birthKey = pairBirthKey(clock.date, clock.time, clock.lat, clock.lon, 'later');
+    expect(savePair(pair('saved', { kind: 'chart', chartId: 'self', label: 'Me', birthKey }, other))).toBe('exists');
+    expect(loadPairs()).toHaveLength(2);
   });
 
   it('dedupes inline sides by birth input, not by label', () => {

@@ -88,24 +88,45 @@ export async function savedChartFromRemote(input: unknown): Promise<{
       import('../engine/full'),
       import('../time/localToUtc'),
     ]);
-    await prepareLocalTime(parsed.birth.date, parsed.birth.place.tz);
-    const resolved = resolveLocalToUtc(
+    const place = parsed.birth.place;
+    await prepareLocalTime(parsed.birth.date, place.tz);
+    let resolved = resolveLocalToUtc(
       parsed.birth.date,
       parsed.birth.timeKnown && parsed.birth.time ? parsed.birth.time : '12:00',
-      parsed.birth.place.tz,
+      place.tz,
       {
-        longitude: parsed.birth.place.lon,
+        longitude: place.lon,
         reconstructedCalendar: true,
       },
     );
-    const computed = computeChart({
-      utc: resolved.utc,
-      latitude: parsed.birth.place.lat,
-      longitude: parsed.birth.place.lon,
+    const at = (resolution: typeof resolved) => computeChart({
+      utc: resolution.utc,
+      latitude: place.lat,
+      longitude: place.lon,
       houseSystem: parsed.positions.houseSystem,
       timeKnown: parsed.birth.timeKnown,
-      flags: resolved.flags,
+      flags: resolution.flags,
     });
+    let computed = at(resolved);
+    const saved = parsed.positions.angles;
+    if (resolved.flags.includes('dst-fold') && saved && parsed.birth.timeKnown && parsed.birth.time) {
+      // The existing wire format has no fold, but keeps both angles to
+      // 0.001 degree. Accept only a matching pair, including across zero.
+      const matches = ({ angles }: typeof computed) => angles
+        && Math.abs((angles.asc - saved[0] + 540) % 360 - 180) <= 0.001
+        && Math.abs((angles.mc - saved[1] + 540) % 360 - 180) <= 0.001;
+      if (!matches(computed)) {
+        const later = resolveLocalToUtc(parsed.birth.date, parsed.birth.time, place.tz, {
+          longitude: place.lon, reconstructedCalendar: true, fold: 'later',
+        });
+        const second = at(later);
+        // If neither matches, retain the stored positions. Reopening will
+        // ask for a choice instead of silently substituting a new instant.
+        if (!matches(second)) return { chart: fallback(), revision: parsed.revision };
+        resolved = later;
+        computed = second;
+      }
+    }
     return {
       revision: parsed.revision,
       chart: {

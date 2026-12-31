@@ -1,9 +1,33 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { offsetAt, prepareLocalTime, resolveLocalToUtc } from './localToUtc';
 
 describe('resolveLocalToUtc', () => {
   // The resolver is the engine's, which the site loads on first use.
   beforeAll(() => prepareLocalTime('2000-01-01', 'UTC'));
+
+  it('warming the shared clock code alone does not prepare a birthplace or a time', async () => {
+    const fresh = await import('./localToUtc?warm' as string) as typeof import('./localToUtc');
+    fresh.warmTimeResolver();
+    fresh.warmTimeResolver();
+    await vi.dynamicImportSettled();
+    const resolve = () => fresh.resolveLocalToUtc('2024-11-03', '01:30', 'America/New_York', { fold: 'later' });
+    expect(resolve).toThrow(/await prepareLocalTime/);
+    await fresh.prepareLocalTime('2024-11-03', 'America/New_York');
+    expect(resolve().utc.toISOString()).toBe('2024-11-03T06:30:00.000Z');
+  });
+
+  it('matches the later half-hour in Lord Howe only when the saved instant still belongs to the fold', async () => {
+    const date = '2024-04-07', zone = 'Australia/Lord_Howe';
+    await prepareLocalTime(date, zone);
+    const first = resolveLocalToUtc(date, '01:45', zone);
+    const second = resolveLocalToUtc(date, '01:45', zone, { fold: 'later' });
+    expect(second.utc.getTime() - first.utc.getTime()).toBe(30 * 60_000);
+    const savedUtc = second.utc.toISOString();
+    expect(resolveLocalToUtc(date, '01:45', zone, { savedUtc })).toEqual(second);
+    expect(resolveLocalToUtc(date, '01:45', zone, { savedUtc, fold: 'earlier' })).toEqual(first);
+    expect(resolveLocalToUtc(date, '01:46', zone, { savedUtc })).toEqual(resolveLocalToUtc(date, '01:46', zone));
+    expect(resolveLocalToUtc(date, '02:05', zone, { savedUtc })).toEqual(resolveLocalToUtc(date, '02:05', zone));
+  });
 
   it('resolves a plain modern time', () => {
     const r = resolveLocalToUtc('2024-06-15', '14:30', 'America/New_York');

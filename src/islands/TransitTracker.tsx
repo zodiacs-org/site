@@ -165,6 +165,7 @@ function natalFromSaved(chart: SavedChart, engine: Engine): NatalWheel {
       chart.birth.place.tz,
       {
         longitude: chart.birth.place.lon,
+        savedUtc: timeKnown ? chart.summary.utcISO : undefined,
         reconstructedCalendar: !hasVerifiedSavedCalendarFlags(chart.summary),
       },
     );

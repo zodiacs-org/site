@@ -367,6 +367,28 @@ describe('Today saved-chart transit loading', () => {
     expect(JSON.stringify(saved)).toBe(before);
   });
 
+  it('can save a reading with both lunar nodes without changing their display names', async () => {
+    const saved = chart('A');
+    saved.id = '10000000-0000-4000-8000-000000000001';
+    saved.relationship = 'self';
+    saved.summary.bodies = [
+      { body: 'North Node', lon: 168.5, retrograde: true },
+      { body: 'South Node', lon: 348.5, retrograde: true },
+    ];
+    profile([saved]);
+    render({ livingChartEnabled: true });
+    await vi.dynamicImportSettled();
+    const view = render({ livingChartEnabled: true });
+    const forecast = nodes(view).find(node => node.props.forecast)?.props.forecast;
+    expect(forecast).toBeTruthy();
+    const { createLivingForecastSnapshot } = await vi.importActual<typeof import('../../lib/living-chart/forecast-snapshot')>('../../lib/living-chart/forecast-snapshot');
+    const accepted = createLivingForecastSnapshot(forecast);
+    expect(accepted?.lines.map(line => line.id)).toEqual(expect.arrayContaining([
+      expect.stringMatching(/:north-node$/), expect.stringMatching(/:south-node$/),
+    ]));
+    expect(saved.summary.bodies.map(item => item.body)).toEqual(['North Node', 'South Node']);
+  });
+
   it('uses reference wording when an unknown-time saved comparison cannot load', async () => {
     const saved = chart('A');
     saved.birth.timeKnown = false;

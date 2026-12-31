@@ -1292,10 +1292,15 @@ async function reviewPeopleCards() {
 
 await withPreview({ port: 4399 }, async (baseURL) => {
   if (OUT) await mkdir(OUT, { recursive: true });
-  const browser = withFullLevel(await chromium.launch({
-    executablePath: CHROMIUM,
-    args: STABLE_CHROMIUM_ARGS,
-  }));
+  const browser = await chromium.launch({ executablePath: CHROMIUM, args: STABLE_CHROMIUM_ARGS });
+  // These first-visit actions need the default phone view, before the
+  // explorer sessions below opt in to the advanced wheel.
+  await section('mobile-chart-entry', async () => {
+    const { checkMobileChartUpdates } = await import('./mobile-birth-journey.mjs');
+    await checkMobileChartUpdates(browser, baseURL);
+    check('Early placement taps, repeated-hour edits and Big three returns', true);
+  });
+  withFullLevel(browser);
   const folder = (name) => (OUT ? `${OUT}/${name}` : null);
   for (const [name, run, outDir] of [
     ['recovery', runRecoveryBrowserChecks, OUT],

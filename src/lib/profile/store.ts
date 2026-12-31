@@ -23,7 +23,7 @@ interface PersistOptions {
 }
 
 export type StoredChartIdentity = Pick<SavedChart, 'birth'> & {
-  summary: Pick<SavedChart['summary'], 'houseSystem'>;
+  summary: Pick<SavedChart['summary'], 'houseSystem'> & Partial<Pick<SavedChart['summary'], 'utcISO' | 'flags'>>;
 };
 
 function isSunSign(value: string | null): value is string {
@@ -81,6 +81,10 @@ export function replaceProfile(profile: Profile): boolean {
 function sameStoredInput(a: StoredChartIdentity, b: StoredChartIdentity): boolean {
   const aPlace = a.birth.place;
   const bPlace = b.birth.place;
+  // Two recorded births can share the same wall clock and location.
+  // Avoid replacing the other pass or borrowing its saved name.
+  if ((a.summary.flags?.includes('dst-fold') || b.summary.flags?.includes('dst-fold'))
+    && a.summary.utcISO && b.summary.utcISO && a.summary.utcISO !== b.summary.utcISO) return false;
   return a.birth.date === b.birth.date &&
     a.birth.time === b.birth.time &&
     aPlace !== null &&

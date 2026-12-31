@@ -36,7 +36,8 @@ export const CHART_OPENING_LIMIT_MS = 30_000;
 export function markChartOpening(limit: number): void {
   const root = document.documentElement;
   const hash = window.location.hash;
-  let opening = /^#profileChartId=[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?:&practice=1)?$/i.test(hash);
+  let opening = root.hasAttribute('data-chart-opening')
+    || /^#profileChartId=[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}(?:&practice=1)?$/i.test(hash);
   const key = /^#h=([0-9a-f]{32})(?:&|$)/.exec(hash);
   if (key) {
     try {

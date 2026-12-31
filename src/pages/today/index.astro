@@ -2519,7 +2519,8 @@ const monthDay = (iso: string) => ({
     color: var(--muted);
     overflow-wrap: anywhere;
   }
-  .living-moment-composer__saved a { color: var(--text); width: fit-content; }
+  .living-moment-composer__saved a { width: fit-content; }
+  .living-moment-composer__saved a:not(.btn) { color: var(--text); }
   .living-chart__text-action {
     min-height: 44px;
     padding: 8px 4px;

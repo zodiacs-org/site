@@ -305,7 +305,7 @@ const pt = {
   contextHelpCue: 'Toque nos termos sublinhados com pontos para ver uma explicação simples.',
   editorialHow: 'princípios editoriais',
   dstGapNotice: 'Esse horário foi pulado quando os relógios foram adiantados e, por isso, nunca existiu. Avançamos para depois desse intervalo, como manda a convenção padrão.',
-  dstFoldNotice: 'Os relógios repetiram essa hora no seu local de nascimento; usamos a primeira ocorrência. Se você sabe que foi a segunda, seu mapa quase não muda. A Lua avança cerca de meio grau por hora.',
+  dstFoldNotice: 'Os relógios voltaram no seu local de nascimento. Este horário ocorreu duas vezes. Seu ascendente e suas casas podem mudar de uma vez para a outra.',
   lmtNotice: 'Você nasceu antes da padronização dos fusos horários. Usamos a hora média local daquela época, a mesma convenção dos programas profissionais.',
   polarNotice: 'As casas de Placidus não são definidas tão perto do polo, então este mapa usa casas de signos inteiros.',
   referenceChartName: "Referência",

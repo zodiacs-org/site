@@ -18,6 +18,7 @@ interface Props {
   locale?: Locale;
   validationError?: string;
   selectionHint?: string;
+  fitList?: (field: HTMLInputElement, list: HTMLUListElement) => void | (() => void);
   required?: boolean;
   /** Load the whole index on focus and search it, so no request depends on what is typed (src/lib/geo/search.ts). */
   wholeIndex?: boolean;
@@ -35,6 +36,7 @@ export default function PlaceSearch({
   locale = 'en',
   validationError,
   selectionHint,
+  fitList,
   required = false,
   wholeIndex = false,
   distinctLabels = false,
@@ -58,6 +60,12 @@ export default function PlaceSearch({
   // WebKit can send a mousemove when keyboard scrolling moves a row
   // under a stationary pointer. Its movementX/Y can also be zero on real moves.
   const lastPointer = useRef<{ x: number; y: number } | null>(null);
+
+  // Fit the list before revealing its active row. The keyboard can resize
+  // the visual viewport without changing the page's layout viewport.
+  useLayoutEffect(() => {
+    if (open && inputRef.current && listRef.current) return fitList?.(inputRef.current, listRef.current);
+  }, [open, fitList]);
 
   // Only on opening. A background lookup must not scroll an unfocused form,
   // and later navigation or a manual scroll belongs to the visitor.
