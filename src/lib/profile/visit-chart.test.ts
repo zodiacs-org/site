@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { visitComparisonInput, type Visit } from './visit-chart';
 import type { SavedChart } from './schema';
 
 const origin = 'https://zodiacs.org';
@@ -125,6 +126,42 @@ describe('one reading through same-tab navigation', () => {
     Object.assign(document, { querySelector: (selector: string) =>
       selector === '[data-chart-card-link]' ? { hash } : selector === '[data-saved-today]' ? saved : true });
   }
+  it.each(['clear', 'revoke', 'owner'])('keeps the selected hour in a single guarded comparison until %s', async reason => {
+    sync = true;
+    await showChart();
+    const edited: Visit = {
+      chart: {
+        ...personal,
+        birth: {
+          date: '1990-10-28', time: '01:30', timeKnown: true,
+          place: { name: 'New York', admin1: 'NY', country: 'US', lat: 40.71, lon: -74, tz: 'America/New_York' },
+        },
+        summary: { ...personal.summary, utcISO: '1990-10-28T06:30:00.000Z', flags: ['dst-fold'] },
+      },
+      fold: 'later',
+    };
+    window.zodiacsVisit!.remember(edited);
+    click('/birth-chart/someone-else/#from-chart');
+    expect(envelopes()).toHaveLength(0);
+    leave();
+    expect(envelopes()).toHaveLength(1);
+    const other = await page('/birth-chart/someone-else/#from-chart', 'linked');
+    expect(envelopes()).toHaveLength(0);
+    const received = other.visitReading();
+    expect(received).toEqual(edited);
+    expect(visitComparisonInput(received!)).toMatchObject({ fold: 'later', time: '01:30', tz: 'America/New_York' });
+    expect(visitComparisonInput({ chart: edited.chart })).toBeNull();
+    expect(visitComparisonInput({ chart: personal })).toMatchObject({ timeKnown: false, time: null });
+    if (reason === 'clear') window.zodiacsVisit!.clear();
+    if (reason === 'revoke') allowed = false;
+    if (reason === 'owner') device.setItem('zodiacs.account-sync-v2.local-owner.v1', 'other');
+    window.dispatchEvent(new Event('zodiacs:profile-access'));
+    expect(other.visitReading()).toBeNull();
+    allowed = true;
+    window.dispatchEvent(new Event('zodiacs:profile-access'));
+    expect(other.visitReading()).toBeNull();
+  });
+
   async function linkedPage(saved = false) {
     await showChart(saved);
     click('/today/'); leave();

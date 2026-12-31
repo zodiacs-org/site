@@ -118,6 +118,16 @@ describe('the session handoff', () => {
     });
   });
 
+  it('keeps an unsaved profile edit guarded when opening the other chart', () => {
+    const mine = { ...MINE, date: '1990-10-28', time: '01:30', fold: 'later' as const };
+    const fragment = stashChartHandoff(PERSON, {
+      subjectMode: 'other', mine: { kind: 'input', input: mine }, mineProfileOrigin: true,
+    })!;
+    expect([...new URLSearchParams(fragment).keys()]).toEqual(['h', 'subject']);
+    expect(takeChartHandoff('#' + fragment)).toEqual({ kind: 'chart', input: PERSON, mine, profileOrigin: true });
+    expect(takeChartHandoff('#' + fragment)).toBeNull();
+  });
+
   it('keeps an opaque saved "mine" id and its profile provenance', () => {
     const profileMine = stashChartHandoff(PERSON, {
       mine: { kind: 'saved', id: PROFILE_CHART_ID },

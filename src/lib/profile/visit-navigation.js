@@ -39,6 +39,8 @@ function validVisit(value) {
     && Array.isArray(summary.bodies) && summary.bodies.length > 0
     && summary.bodies.every(b => typeof b?.body === 'string' && Number.isFinite(b.lon) && b.lon >= 0 && b.lon < 360)
     && Array.isArray(summary.flags)
+    && (value.fold === undefined || (birth.timeKnown && summary.flags.includes('dst-fold')
+      && (value.fold === 'earlier' || value.fold === 'later')))
     && (summary.angles === null || (birth.timeKnown && Number.isFinite(summary.angles?.asc) && Number.isFinite(summary.angles.mc)))
     && (value.oldStyle === undefined || typeof value.oldStyle === 'string')
     && (value.writtenJulianDate === undefined || typeof value.writtenJulianDate === 'string');

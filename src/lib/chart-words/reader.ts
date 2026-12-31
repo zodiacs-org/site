@@ -1154,7 +1154,18 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       paintings();
       // A direct choice lays out the selected card in look(). Measuring
       // the whole view first would lay out the dialog twice in one tap.
-      if (n !== undefined) { look(true, n, show); return; }
+      if (n !== undefined) {
+        clearTimeout(timers.wait);
+        if (!begun) {
+          // A choice made while the reader was downloading can arrive
+          // before inPage(). Give it the same controls and plain words.
+          begin();
+          setMode('simple');
+          root.classList.remove('is-waving');
+        }
+        look(true, n, show);
+        return;
+      }
       show();
       measure();
       facts();

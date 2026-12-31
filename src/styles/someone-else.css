@@ -312,6 +312,22 @@
 .other-chart__link-result p { margin: 3px 0 0; color: var(--muted); font-size: 0.82rem; line-height: 1.45; }
 .other-chart__actions { display: flex; flex-wrap: wrap; gap: 9px; }
 
+/* A direct comparison can ask which occurrence of the time they meant. */
+.other-chart .clock-choice { display: grid; min-width: 0; gap: 10px; scroll-margin-block: 72px; }
+.other-chart .clock-choice p { margin: 0; font-size: var(--text-sm); line-height: 1.4; }
+.other-chart .clock-choice time, .other-chart .clock-choice__offset { white-space: nowrap; }
+.other-chart .clock-choice .btn {
+  display: grid;
+  gap: 4px;
+  min-height: 46px;
+  padding: 10px 12px;
+  white-space: normal;
+  text-wrap: balance;
+  text-align: center;
+  font-size: var(--text-sm);
+  line-height: 1.4;
+}
+
 .other-chart__manual-profile {
   display: grid;
   padding: clamp(18px, 3vw, 28px);

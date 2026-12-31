@@ -25,6 +25,7 @@ interface Props {
   locale: Locale;
   time: string;
   selected?: Pass;
+  otherPerson?: boolean;
   times: Record<Pass, LocalTimeResolution>;
   engine: EngineModule;
   latitude: number;
@@ -37,10 +38,11 @@ export type RepeatedChoice = { View: typeof RepeatedTime; props: Props };
 
 /** Only the selected pass can own a result, a saved chart or a receipt.
  * The comparison stays in this form and uses the same engine as the chart. */
-export default function RepeatedTime({ locale, time, selected, times, engine, latitude, longitude, onChoose, onUnknown }: Props) {
+export default function RepeatedTime({ locale, time, selected, otherPerson, times, engine, latitude, longitude, onChoose, onUnknown }: Props) {
   const [compare, setCompare] = useState(false);
   const root = useRef<HTMLDivElement>(null);
   const [first, second, unsure, compareLabel, hint] = copy[locale];
+  const theirs = otherPerson && locale === 'en';
   useLayoutEffect(() => {
     if ((selected && !compare) || !root.current) return;
     // The disclosure button goes away after opening. Keep focus on its
@@ -52,7 +54,7 @@ export default function RepeatedTime({ locale, time, selected, times, engine, la
   function describe(pass: Pass) {
     const { utc, offsetMinutes } = times[pass];
     const iso = utc.toISOString();
-    return <>{pass === 'earlier' ? first : second} {time} ({offset(offsetMinutes)}) · <time dateTime={iso}>{iso.slice(11, utc.getUTCSeconds() ? 19 : 16)} UTC</time></>;
+    return <>{pass === 'earlier' ? first : second} {time} <span class="clock-choice__offset">({offset(offsetMinutes)})</span> · <time dateTime={iso}>{iso.slice(11, utc.getUTCSeconds() ? 19 : 16)} UTC</time></>;
   }
   const readings = useMemo(() => {
     if (!compare) return null;
@@ -69,19 +71,24 @@ export default function RepeatedTime({ locale, time, selected, times, engine, la
   }
   return (
     <div class="notice clock-choice" role="group" aria-label={t(locale, 'birthTime')} tabIndex={-1} ref={root} data-clock-choice>
-      <p>{t(locale, 'dstFoldNotice')}</p>
+      <p>{theirs ? 'The clocks went back at their birthplace. This time occurred twice.' : t(locale, 'dstFoldNotice')}</p>
       {selected && <strong data-clock-selected={selected}>{describe(selected)}</strong>}
       {!compare && <button class="btn btn--ghost" type="button" onClick={() => setCompare(true)}>
         {selected ? compareLabel : unsure}
       </button>}
-      {compare && onUnknown && <p role="status">{hint}</p>}
+      {compare && onUnknown && <p role="status">{theirs ? 'If they’re unsure, use the chart without a birth time.' : hint}</p>}
       {(!selected || compare) && (['earlier', 'later'] as const).map((pass) => (
         <button class="btn btn--glass" type="button" key={pass} data-clock-pass={pass}
-          aria-pressed={selected === pass} onClick={() => onChoose(pass)}>
+          aria-pressed={selected === pass} onClick={() => {
+            if (pass !== selected) return onChoose(pass);
+            // Keeping the same instant must not clear an existing save.
+            setCompare(false);
+            requestAnimationFrame(() => root.current?.querySelector('button')?.focus({ preventScroll: true }));
+          }}>
           {compare && angles(pass)}<span>{describe(pass)}</span>
         </button>
       ))}
-      {compare && onUnknown && <button class="btn btn--ghost" type="button" onClick={onUnknown}>{t(locale, 'noBirthTime')}</button>}
+      {compare && onUnknown && <button class="btn btn--ghost" type="button" onClick={onUnknown}>{theirs ? 'Use without a birth time' : t(locale, 'noBirthTime')}</button>}
     </div>
   );
 }

@@ -116,6 +116,7 @@ function useBeginner() {
 /** The chart reader for this chart: opened by its button, kept while the chart is, gone with it. */
 function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: ChartRevealProps) {
   const button = useRef<HTMLButtonElement | null>(null);
+  const requestedPlacement = useRef<string | undefined>(undefined);
   const words = useRef<ChartWords | null>(null);
   const [progress, setProgress] = useState<ReaderProgress | null>(null);
   const [state, setState] = useState<'ready' | 'loading' | 'failed'>('ready');
@@ -159,6 +160,7 @@ function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: Chart
   };
   const open = async (from: HTMLButtonElement, placement?: string) => {
     button.current = from;
+    requestedPlacement.current = placement;
     if (state === 'loading') return;
     if (!words.current) {
       setState('loading');
@@ -170,7 +172,8 @@ function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: Chart
       }
       setState('ready');
     }
-    words.current?.open(button.current, placement);
+    // While the module loads, the last choice and its focus target win together.
+    words.current?.open(button.current, requestedPlacement.current);
   };
   /** Puts the whole chart into the page; false when its code could not be loaded. */
   const settle = async (place: HTMLElement) => {

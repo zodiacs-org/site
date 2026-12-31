@@ -67,6 +67,8 @@ export function visitRunInput(visit: Visit) {
     date: birth.date, time: birth.time ?? '', timeKnown: birth.timeKnown,
     city: { ...birth.place, pop: 0 }, subjectMode: 'self' as const,
     houseSystem: summary.houseSystem,
+    // A profile edit can become a visit without certifying an old calendar.
+    ...(!hasVerifiedSavedCalendarFlags(summary) ? { fromSavedChart: true as const } : {}),
     ...(birth.timeKnown && summary.flags?.includes('dst-fold') ? { savedUtc: summary.utcISO } : {}),
     oldStyle: visit.oldStyle, writtenJulianDate: visit.writtenJulianDate,
   };

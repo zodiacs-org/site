@@ -86,8 +86,9 @@ export function createChartWords({ chart, subject, young, onProgress, onAddTime,
     } : {}),
   });
   function show(n?: number) {
-    if (place) {
-      dialog.append(stage);
+    // A placement can be tapped before page() has attached the wheel.
+    if (place || n !== undefined) {
+      if (place) dialog.append(stage);
       reader.enter(n, reveal);
     } else {
       reveal();

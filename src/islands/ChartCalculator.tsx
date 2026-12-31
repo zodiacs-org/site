@@ -1413,7 +1413,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       setPositionsOnly(null);
       primaryProfileOriginRef.current = profileOrigin;
       primaryProfileChartIdRef.current = null;
-      mineProfileOriginRef.current = handoffOrigins.mine && mine !== null;
+      mineProfileOriginRef.current = (handoffOrigins.mine || profileOrigin) && mine !== null;
       clearFragment();
       const baseRun: RunInput = {
         date: decoded.date, time: decoded.time ?? '', timeKnown: decoded.timeKnown,
@@ -1631,12 +1631,13 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             setCalendar('gregorian');
           }
           if (!visit) setStoredDate(input.date);
-          setSavedCalendarContext(visit ? null : {
+          setSavedCalendarContext(visit && !input.fromSavedChart ? null : {
             date: input.date,
             tz: linkCity.tz,
             calendar: 'gregorian',
             fromSavedChart: true,
             savedCalendarUnknown: input.savedCalendarUnknown,
+            ...(input.calendarUnverified ? { calendarUnverified: true } : {}),
           });
           setTime(input.time);
           setTimeKnown(input.timeKnown);
@@ -1929,16 +1930,29 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         });
         const times = resolved.fold === 'later'
           ? { earlier: other, later: resolved } : { earlier: resolved, later: other };
+        const chooseTime = (fold?: RunInput['fold']) => {
+          if (!runIsCurrent() || (fold && fold === selected)) return;
+          // The other occurrence and an unknown time are new inputs. Drop
+          // the old saved ID, but keep the access guard for the whole page.
+          const ownEdit = source === 'fresh' && input.subjectMode === 'self'
+            && primaryProfileChartIdRef.current !== null;
+          if (selected || primaryProfileChartIdRef.current) invalidateProfileHandoff();
+          if (ownEdit) {
+            setFromLink(false);
+            setLinkName(null);
+          }
+          if (!fold) setTimeKnown(false);
+          void runChart({
+            ...input, fold, savedUtc: undefined,
+            ...(ownEdit ? { name: undefined } : {}),
+            ...(!fold ? { timeKnown: false, time: '' } : {}),
+          }, true, source, fold ? comparison : null);
+        };
         setRepeated({ View, props: {
           locale, selected, times, engine, time: input.time, latitude: input.city.lat, longitude: input.city.lon,
-          onChoose: (fold) => {
-            if (runIsCurrent()) void runChart({ ...input, fold }, true, source, comparison, resuming);
-          },
-          onUnknown: mode === 'rising' ? undefined : () => {
-            if (!runIsCurrent()) return;
-            setTimeKnown(false);
-            void runChart({ ...input, timeKnown: false, time: '', fold: undefined, savedUtc: undefined }, true, source);
-          },
+          otherPerson: input.subjectMode === 'other',
+          onChoose: chooseTime,
+          onUnknown: mode === 'rising' ? undefined : () => chooseTime(),
         } });
         if (!selected) {
           endChartOpening();
@@ -2052,13 +2066,18 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       // Only a successful, deliberate full calculation for oneself becomes
       // the visit reading. Shared receivers, imports and saved people cannot
       // replace it. Returning through the dock is not another calculation.
+      const calendarChecked = !input.fromSavedChart
+        || (input.savedCalendarUnknown !== undefined && !input.calendarUnverified);
+      // A corrected profile chart can be a visit even if sync did not
+      // preserve the original calendar check. Never promote that check.
+      const profileEdit = requiresProfileAccess && input.fromSavedChart && !primaryProfileChartIdRef.current;
       if (mode === 'full' && focusAfterCompute && source === 'fresh'
-        && input.subjectMode === 'self' && !input.name
-        && (!input.fromSavedChart || (input.savedCalendarUnknown !== undefined && !input.calendarUnverified))) {
+        && input.subjectMode === 'self' && !input.name && (calendarChecked || profileEdit)) {
         const { name, admin1, country, lat, lon, tz } = input.city;
         const now = new Date().toISOString();
         rememberVisit({
           oldStyle: input.oldStyle, writtenJulianDate: input.writtenJulianDate,
+          ...(input.timeKnown && resolved.flags.includes('dst-fold') ? { fold: resolved.fold ?? 'earlier' } : {}),
           chart: {
             id: 'visit', name: '', relationship: 'self', createdAt: now, updatedAt: now,
             birth: {
@@ -2070,7 +2089,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
               houseSystem: input.houseSystem,
               bodies: result.bodies.map(({ body, lon, retrograde }) => ({ body, lon, retrograde })),
               angles: result.angles && input.timeKnown ? { asc: result.angles.asc, mc: result.angles.mc } : null,
-              flags: result.flags, calendarChecked: true,
+              flags: result.flags, ...(calendarChecked ? { calendarChecked: true as const } : {}),
             },
           },
         });
@@ -2494,18 +2513,32 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       : '/compatibility/'
     : undefined;
   const onCompareWithMineClick = compareWithMineHref && shareInput
-    ? (event: MouseEvent) => followWithHandoff(event, () => compatibilityHandoffPath(shareInput, mineHandoff))
+    ? (event: MouseEvent) => followWithHandoff(event, () =>
+        currentResultOwner() ? compatibilityHandoffPath(shareInput, mineHandoff) : null)
     : undefined;
-  const anotherChartHref = subjectMode === 'self' && shareInput
-    ? primaryProfileOriginRef.current
-      ? primaryProfileChartIdRef.current
-        ? someoneElseProfileHandoffPath(primaryProfileChartIdRef.current) ?? '/birth-chart/someone-else/'
-        : '/birth-chart/someone-else/'
-      : '/birth-chart/someone-else/'
-    : '/birth-chart/someone-else/';
-  const onAnotherChartClick = subjectMode === 'self' && shareInput
-    && (!primaryProfileOriginRef.current || (resumed && !primaryProfileChartIdRef.current))
-    ? (event: MouseEvent) => followWithHandoff(event, () => someoneElseHandoffPath(shareInput))
+  function matchesVisit() {
+    const visit = visitReading()?.chart;
+    return Boolean(visit && chart && computedInput?.subjectMode === 'self'
+      && visit.summary.utcISO === chart.input.utc.toISOString()
+      && visit.summary.houseSystem === computedInput.houseSystem
+      && visit.birth.date === computedInput.date
+      && visit.birth.timeKnown === computedInput.timeKnown
+      && (!computedInput.timeKnown || visit.birth.time === computedInput.time)
+      && visit.birth.place?.tz === computedInput.city.tz
+      && visit.birth.place.lat === computedInput.city.lat
+      && visit.birth.place.lon === computedInput.city.lon);
+  }
+  // A profile-derived edit stays in the guarded visit. The ordinary
+  // link transfers it once and the receiver checks the same owner.
+  const otherPage = '/birth-chart/someone-else/';
+  const savedOrigin = primaryProfileOriginRef.current && subjectMode === 'self' && shareInput;
+  const anotherChartHref = savedOrigin && primaryProfileChartIdRef.current
+    ? someoneElseProfileHandoffPath(primaryProfileChartIdRef.current) ?? otherPage
+    : savedOrigin && (matchesVisit() || (saved !== 'saved' && !visitReading()))
+      ? otherPage + '#from-chart' : otherPage;
+  const onAnotherChartClick = subjectMode === 'self' && shareInput && !primaryProfileOriginRef.current
+    ? (event: MouseEvent) => followWithHandoff(event, () =>
+        currentResultOwner() ? someoneElseHandoffPath(shareInput) : null)
     : undefined;
 
   useEffect(() => {
@@ -2544,16 +2577,9 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       // Only the chart on screen may fill this link. A visit can still exist
       // in this tab while a different chart (e.g. an import) is being read.
       if (card) {
-        const visit = visitReading()?.chart;
-        const currentVisit = visit && computedInput.subjectMode === 'self'
-          && visit.summary.utcISO === chart.input.utc.toISOString()
-          && visit.birth.date === computedInput.date
-          && visit.birth.timeKnown === computedInput.timeKnown
-          && (!computedInput.timeKnown || visit.birth.time === computedInput.time)
-          && visit.birth.place?.tz === computedInput.city.tz
-          && visit.birth.place.lat === computedInput.city.lat
-          && visit.birth.place.lon === computedInput.city.lon;
-        const fragment = match ? profileChartHandoffFragment(match.id) : currentVisit ? 'from-chart' : null;
+        // A recalculation may also match a saved chart. Back restores
+        // the active visit, so this link must use the same source.
+        const fragment = matchesVisit() ? 'from-chart' : match ? profileChartHandoffFragment(match.id) : null;
         card.setAttribute('href', fragment ? `/big-three/#${fragment}` : '/big-three/');
       }
       publishPostChartContext({
