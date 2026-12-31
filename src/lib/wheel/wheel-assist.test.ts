@@ -10,11 +10,14 @@ import Wheel from './Wheel';
 import {
   TOUCH_CHORD_PX,
   applyAspectPartners,
+  applyMidpointHouseNumerals,
+  wheelTouchModel,
   attachWheelTouch,
   midpointHouseNumeralLon,
   norm360,
   resolveWheelTouch,
   wheelPoint,
+  wheelPolar as wheelPolarOf,
   wheelRadii,
   type WheelTouchModel,
 } from './wheel-assist';
@@ -299,3 +302,63 @@ describe('house numbers at the middle of unequal wedges', () => {
     }
   });
 });
+
+describe('house numbers moved on a drawn static wheel', () => {
+  const placidus = computeChart({
+    utc: new Date('1990-06-21T08:00:00.000Z'),
+    latitude: 64.14,
+    longitude: -21.94,
+    houseSystem: 'placidus',
+    timeKnown: true,
+    flags: [],
+  });
+  const cusps = placidus.houses!.cusps;
+  const asc = placidus.angles!.asc;
+  const markup = render(h(Wheel, { bodies: placidus.bodies, asc, mc: placidus.angles!.mc, cusps, aspects: [] }));
+
+  /** The drawn <text> elements, as a tiny stand-in for the DOM. */
+  function drawnTexts() {
+    return [...markup.matchAll(/<text ([^>]*)>([^<]*)<\/text>/gu)].map(([, attributes, content]) => {
+      const values = new Map([...attributes.matchAll(/([\w-]+)="([^"]*)"/gu)].map(([, name, value]) => [name, value]));
+      return {
+        textContent: content,
+        getAttribute: (name: string) => values.get(name) ?? null,
+        setAttribute: (name: string, value: string) => { values.set(name, value); },
+      };
+    });
+  }
+
+  it('moves exactly the twelve numbers, each into its own wedge, and nothing else', () => {
+    const texts = drawnTexts();
+    const before = texts.map((text) => [text.getAttribute('x'), text.getAttribute('y')]);
+    const frame = { size: 420, anchor: asc };
+    expect(applyMidpointHouseNumerals({ querySelectorAll: () => texts } as unknown as ParentNode, frame, cusps)).toBe(12);
+    let moved = 0;
+    texts.forEach((text, i) => {
+      const house = Number(text.textContent);
+      if (text.getAttribute('x') !== before[i][0]) moved += 1;
+      if (!Number.isInteger(house) || house < 1 || house > 12 || text.getAttribute('x') === before[i][0]) return;
+      const { lon } = wheelPolarOf(frame, Number(text.getAttribute('x')), Number(text.getAttribute('y')));
+      const span = norm360(cusps[house % 12] - cusps[house - 1]);
+      expect(norm360(lon - cusps[house - 1]), `house ${house}`).toBeLessThan(span);
+      expect(norm360(lon - cusps[house - 1]), `house ${house}`).toBeCloseTo(span / 2, 6);
+    });
+    expect(moved).toBeGreaterThan(0);
+    // ASC, MC and any other label keep their places.
+    texts.forEach((text, i) => {
+      if (!/^\d+$/u.test(text.textContent)) expect([text.getAttribute('x'), text.getAttribute('y')]).toEqual(before[i]);
+    });
+  });
+
+  it('leaves a wheel without houses alone', () => {
+    const texts = drawnTexts();
+    expect(applyMidpointHouseNumerals({ querySelectorAll: () => texts } as unknown as ParentNode, { size: 420, anchor: asc }, null)).toBe(0);
+  });
+
+  it('builds the touch model from the scene the interactive wheel draws, with houses only when they are shown', () => {
+    const built = wheelTouchModel(scene, aspects, { housesShown: true });
+    expect(built).toEqual(model);
+    expect(wheelTouchModel(scene, aspects, { housesShown: false }).houses).toBeNull();
+  });
+});
+

@@ -39,6 +39,10 @@ export const CHART_REVEAL_CSS = `
 .calc__result:has([data-chart-shows]) .calc__wheel { scroll-margin-top: calc(84px + env(safe-area-inset-top)); }
 }
 .chart-plain__wheel { position: relative; width: 100%; margin-inline: auto; aspect-ratio: 1; }
+/* The plain words wheel whose code did not arrive: the square keeps its size and says so in its middle. */
+.chart-plain__retry { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: 12px; padding: 24px; text-align: center; }
+.chart-plain__retry p { max-width: 30ch; margin: 0; color: var(--ink-1); font-size: .9375rem; line-height: 1.4; }
+.chart-plain__retry .btn { min-height: 44px; }
 .chart-plain__picker { margin-top: 6px; min-height: 44px; }
 @media screen and (width < 920px) {
 .chart-views { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 40px; padding: 3px; border-radius: 20px; background: var(--void-2); box-shadow: inset 0 0 0 1px var(--hair-2); }

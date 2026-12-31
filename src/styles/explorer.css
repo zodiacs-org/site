@@ -750,7 +750,6 @@ tr[data-selected='true'] td:last-child {
 .insp__return:hover { color: var(--text); }
 
 @media (max-width: 959.5px) {
-  .tour__share { display: inline-flex; }
   /* Size the sheet to its visible area. The previous translated panel
      pinned navigation to an edge below the phone's viewport. */
   .calc__wheel--tour { --tour-height: min(56dvh, 510px); }
@@ -759,40 +758,106 @@ tr[data-selected='true'] td:last-child {
   .calc__result .calc__wheel--tour .xplr .xplr__stage .xplr__wheelbox {
     max-width: max(120px, 100dvh - var(--tour-height) - 78px - env(safe-area-inset-top));
     margin-inline: auto;
+    scroll-margin-top: 8px;
   }
+  /* The wheel is the lesson's evidence: above the sheet's veil, at full
+     contrast, while the sheet leaves it room (the half detent). */
+  .calc__wheel--tour:has(.tour.insp--half) .xplr__wheelbox {
+    position: relative;
+    z-index: calc(var(--z-overlay, 50) + 1);
+  }
+  /* Four rows: handle, head, the lesson (the only part that scrolls) and the
+     navigation. The sheet's height is its visible height, so Back, the dots
+     and Next stand at the same place in every chapter. */
   .tour.insp--card {
-    display: flex;
-    flex-direction: column;
+    --tour-h: var(--tour-height, min(56dvh, 510px));
+    display: grid;
+    grid-template-rows: auto auto minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr);
     transform: none;
-    height: var(--tour-height, min(56dvh, 510px));
+    transition: none;
+    height: var(--tour-h);
     overflow: hidden;
   }
-  .tour.insp--full { height: min(82dvh, 760px); }
-  .tour > .insp__handle, .tour > .insp__head, .tour__nav {
-    flex: none;
-    position: static;
-  }
+  .tour.insp--full { --tour-h: min(82dvh, 760px); }
+  .tour > .insp__handle, .tour > .insp__head, .tour__nav { position: static; }
   .tour > .insp__handle { min-height: 28px; }
   .tour > .insp__head { max-height: 32dvh; overflow-y: auto; }
   .tour > .insp__body {
-    flex: 1 1 auto;
     min-height: 0;
     overflow-y: auto;
     overscroll-behavior: contain;
     align-content: start;
   }
-  .tour__nav { background: rgba(13, 16, 23, 0.98); }
+  .tour__nav {
+    background: rgba(13, 16, 23, 0.98);
+    padding-bottom: max(12px, env(safe-area-inset-bottom));
+  }
+  /* The dots stay on their own row above Next, so no dot is ever where Next
+     was tapped. Every target is at least 44 by 44. */
+  .tour__btn, .tour__dot { touch-action: manipulation; }
+  .tour__btn { min-height: 44px; min-width: 44px; }
+  .tour__dot { height: 44px; }
 }
 @media (max-width: 959.5px) and (max-height: 650px) {
   .calc__wheel--tour { --tour-height: min(64dvh, 390px); }
   .tour.insp--card .insp__title { font-size: 1.125rem; }
   .tour > .insp__body { padding-block: 8px; }
   .tour > .tour__nav { padding-block: 6px 10px; row-gap: 4px; }
+  .tour__dot { height: 32px; }
 }
 @media (max-width: 959.5px) and (max-height: 460px) {
-  .tour.insp--card { height: calc(100dvh - env(safe-area-inset-top)); }
+  .tour.insp--card { --tour-h: calc(100dvh - env(safe-area-inset-top)); }
   .tour__nav { padding-block: 4px; row-gap: 2px; }
 }
+/* A phone on its side (568 by 320 and the like): the sheet stands at the
+   inline end, full height, with the wheel whole on the other half. No
+   detents, so no handle; the close button ends the tour. */
+@media (max-width: 959.5px) and (max-height: 480px) and (orientation: landscape) {
+  .tour.insp--card,
+  .tour.insp--full {
+    --tour-h: 100dvh;
+    inset-block: 0;
+    inset-inline: auto 0;
+    width: min(50vw, 420px);
+    max-width: min(50vw, 420px);
+    border-radius: var(--r-lg) 0 0 var(--r-lg);
+    border-bottom: 1px solid var(--hair-2);
+    grid-template-rows: 0 auto minmax(0, 1fr) auto;
+  }
+  .tour > .insp__handle { display: none; }
+  .calc__result .calc__wheel--tour .xplr .xplr__stage .xplr__wheelbox {
+    position: relative;
+    z-index: calc(var(--z-overlay, 50) + 1);
+    width: min(50vw, 100dvh - 16px);
+    max-width: none;
+    margin-inline: 0 auto;
+  }
+  .tour__dot { height: 28px; }
+}
+
+/* The last chapter's next steps: three calm, equal actions, one per line. */
+.tour__finale { display: grid; gap: 10px; }
+.tour__next-steps { display: grid; gap: 8px; }
+.tour__step {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 44px;
+  text-align: center;
+  touch-action: manipulation;
+}
+.tour__step-saved {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+  margin: 0;
+  color: var(--text-2);
+  font-size: 14px;
+}
+.tour__finale .tour__share { display: inline-flex; justify-self: center; }
 
 @media (min-width: 960px) {
   .tour {

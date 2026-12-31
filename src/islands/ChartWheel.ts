@@ -7,3 +7,6 @@ export { BirthTimeWindowEntry } from './BirthTimeWindowEntry';
 export { default as SignChip } from './SignChip';
 export { default as AspectGlyph } from '../components/AspectGlyph';
 export { default as LayerChips } from './explorer/LayerChips';
+// Opt-in help for the interactive wheel, applied after it renders, so the
+// shared Wheel (share cards, Chart Studio) keeps its own markup.
+export { applyAspectPartners, attachWheelTouch, wheelTouchModel } from '../lib/wheel/wheel-assist';

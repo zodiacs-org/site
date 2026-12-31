@@ -357,14 +357,16 @@ const REVIEWED_OPAQUE_LOADS = new Map([
   }],
   ["src/app.jsx", {
     exprs: [
+      "import(SEARCH_UI_HREF)",
       "import('/assets/registry-token-chart.js')",
       "document.createElement('script')",
       "import('/assets/zodiac-cup.js')",
     ],
     bindings: [
       { name: 'script', exact: ["const script = document.createElement('script')", "member:script.src = '/assets/gallery.js'"] },
+      { name: 'SEARCH_UI_HREF', exact: ["const SEARCH_UI_HREF = '/assets/search-ui.js?v=search-ranking-2'"] },
     ],
-    reason: 'lazy-loads /assets/registry-token-chart.js, /assets/gallery.js and /assets/zodiac-cup.js (bundled from src/zodiac-cup/ by scripts/build-zodiac-cup.mjs, which imports only scripts/zodiac-cup-lib.mjs) on demand, renders static sign-rail placeholder HTML, and spreads the static REGISTRY_AURA_PATH (/registry/collection/) onto the cabinet link',
+    reason: 'lazy-loads /assets/registry-token-chart.js, /assets/gallery.js, /assets/zodiac-cup.js (bundled from src/zodiac-cup/ by scripts/build-zodiac-cup.mjs, which imports only scripts/zodiac-cup-lib.mjs) and the site Search /assets/search-ui.js (from scripts/build-search-ui.mjs, the same file the site header loads) on demand, renders static sign-rail placeholder HTML, and spreads the static REGISTRY_AURA_PATH (/registry/collection/) onto the cabinet link',
   }],
   ["src/components/VisitNavigation.astro", {
     exprs: ["import(visitUrl)"],

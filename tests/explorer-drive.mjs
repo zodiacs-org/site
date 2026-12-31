@@ -1170,23 +1170,11 @@ async function checkMobileExplorer({ browser, baseURL }) {
     await mob.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   }
   await mob.waitForSelector('[data-tour-card]', { timeout: 10000 });
-  check('mobile: external dock hides during tour while sticky Share remains visible', await mob.evaluate(() => {
+  check('mobile: external dock hides during tour and the chapter header carries no Share', await mob.evaluate(() => {
     const dock = document.querySelector('[data-chart-action-dock]');
-    const share = document.querySelector('[data-tour-share]');
-    if (!dock || !share) return false;
-    const shareBox = share.getBoundingClientRect();
-    return getComputedStyle(dock).display === 'none'
-      && getComputedStyle(share).display !== 'none'
-      && shareBox.width >= 44
-      && shareBox.height >= 44;
+    return Boolean(dock) && getComputedStyle(dock).display === 'none'
+      && !document.querySelector('[data-tour-card] .insp__head [data-tour-share]');
   }));
-  const tourShareDownloadPromise = mob.waitForEvent('download', { timeout: 10000 });
-  await mob.locator('[data-tour-share]').click();
-  const tourShareDownload = await tourShareDownloadPromise;
-  check('mobile: tour Share exports the prepared chart without ending the tour',
-    tourShareDownload.suggestedFilename() === 'zodiacs-chart-sheet.png'
-    && (await mob.locator('[data-share-dialog]').count()) === 0
-    && (await mob.locator('[data-tour-card]').count()) === 1);
   await shot(mob, 'mobile-tour-sheet.png');
   const mobHandle = await mob.locator('[data-tour-card] .insp__handle').boundingBox();
   if (mobHandle) {
@@ -1200,6 +1188,27 @@ async function checkMobileExplorer({ browser, baseURL }) {
   } else {
     check('mobile: swipe left turns the tour page', false, 'no handle box');
   }
+  // The last chapter: Share sits in the finale with the three next steps.
+  await mob.locator('[data-tour-dot]').last().click();
+  await mob.waitForSelector('[data-tour-finale] [data-tour-share]', { timeout: 5000 });
+  check('mobile: finale Share is visible with a 44px target', await mob.evaluate(() => {
+    const share = document.querySelector('[data-tour-finale] [data-tour-share]');
+    if (!share || getComputedStyle(share).display === 'none') return false;
+    const box = share.getBoundingClientRect();
+    return box.width >= 44 && box.height >= 44;
+  }));
+  check('mobile: finale steps link to /today/ and /compatibility/ with nothing in the address', await mob.evaluate(() => {
+    const today = document.querySelector('[data-tour-finale-today]');
+    const compare = document.querySelector('[data-tour-finale-compare]');
+    return today?.getAttribute('href') === '/today/' && compare?.getAttribute('href') === '/compatibility/';
+  }));
+  const tourShareDownloadPromise = mob.waitForEvent('download', { timeout: 10000 });
+  await mob.locator('[data-tour-finale] [data-tour-share]').click();
+  const tourShareDownload = await tourShareDownloadPromise;
+  check('mobile: tour Share exports the prepared chart without ending the tour',
+    tourShareDownload.suggestedFilename() === 'zodiacs-chart-sheet.png'
+    && (await mob.locator('[data-share-dialog]').count()) === 0
+    && (await mob.locator('[data-tour-card]').count()) === 1);
   await mob.locator('[data-tour-exit]').click();
   check('mobile: tour exit closes the sheet and restores wheel actions',
     (await mob.locator('[data-tour-card]').count()) === 0
