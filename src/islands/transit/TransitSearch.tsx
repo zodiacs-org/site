@@ -194,11 +194,16 @@ export function TransitSearch({
 
   function downloadCalendar(): void {
     if (!contacts?.length) return;
+    const notes = [
+      ...(!timeKnown ? [SEARCH_COPY.calendarNoteNoTime] : []),
+      ...(calendarNotes ?? []),
+    ];
     const calendar = serializeTransitContacts(contacts, {
       generatedAt: new Date(),
       calendarName: 'Zodiacs.org transit search',
+      ...(!timeKnown ? { untimed: true } : {}),
       ...(hostZoneDiffers ? { hostZoneDiffers: true } : {}),
-      ...(calendarNotes?.length ? { notes: calendarNotes } : {}),
+      ...(notes.length ? { notes } : {}),
     });
     downloadCalendarFile(calendar, 'zodiacs-transit-search.ics');
   }
@@ -297,7 +302,7 @@ export function TransitSearch({
       {grouped && grouped.total > 0 && (
         <div class="tsearch__results" data-search-results>
           <div class="tsearch__result-head">
-            <p>{grouped.total}{!hostZoneDiffers && !calendarNotes?.length ? ' exact' : ''} {grouped.total === 1 ? 'contact' : 'contacts'}</p>
+            <p>{grouped.total}{timeKnown && !hostZoneDiffers && !calendarNotes?.length ? ' exact' : ''} {grouped.total === 1 ? 'contact' : 'contacts'}</p>
             <button class="btn btn--glass" type="button" onClick={downloadCalendar} data-search-calendar>
               <span>{SEARCH_COPY.calendar}</span>
             </button>

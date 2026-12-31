@@ -91,6 +91,11 @@ describe('the Your day form', () => {
     expect(read).toMatch(/cause instanceof SkippedBirthTimeError \? SKIPPED_BIRTH_TIME : cause instanceof SkippedBirthDateError \? SKIPPED_BIRTH_DATE/u);
   });
 
+  it('labels non-today groups as Active that day and places reading confidence beside the timing basis', () => {
+    expect(SOURCE).toContain("group === 'today' ? (isToday ? 'Today' : 'Active that day') : 'In the background'");
+    expect(SOURCE.indexOf('<p class="yd__confidence">')).toBeLessThan(SOURCE.indexOf('<p class="yd__line">'));
+  });
+
   it('logs nothing: no exception, which can carry birth details, reaches the console', () => {
     expect(SOURCE).not.toMatch(/console\./u);
   });

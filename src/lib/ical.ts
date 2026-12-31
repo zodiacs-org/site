@@ -16,6 +16,11 @@ export interface TransitCalendarOptions {
    */
   natalAngles?: 'exact' | 'whole-degree';
   /**
+   * When true, the chart has no birth time (cast for local noon), so events
+   * omit "(exact)" and carry a noon-reference qualification.
+   */
+  untimed?: boolean;
+  /**
    * When true, the chart used a device time-zone offset that disagrees with our
    * historical table near the birth date; events omit "(exact)" and carry a note.
    */
@@ -94,12 +99,13 @@ export function transitContactUid(contact: TransitContact): string {
 function contactDescription(
   contact: TransitContact,
   wholeDegreeAngle: boolean,
+  untimed: boolean,
   hostZoneDiffers: boolean,
   notes: readonly string[],
 ): string {
   const iso = new Date(contact.exactUtc).toISOString();
   const utcMinute = `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
-  const hasCaveats = hostZoneDiffers || notes.length > 0;
+  const hasCaveats = untimed || hostZoneDiffers || notes.length > 0;
   const parts: string[] = [
     wholeDegreeAngle
       ? `Tropical transit contact. Natal angle to the whole degree. Time: ${utcMinute}.`
@@ -111,6 +117,7 @@ function contactDescription(
   // deliberately not asserted: dual-target aspects can produce a second
   // pass for a fast body with no retrograde loop involved.
   if (contact.passCount > 1) parts.push(`Pass ${contact.pass} of ${contact.passCount}.`);
+  if (untimed && notes.length === 0) parts.push('No birth time was given; this chart uses local noon as a reference, so contact timing can shift.');
   if (hostZoneDiffers) parts.push(HOST_ZONE_DIFFERS_NOTE);
   for (const note of notes) parts.push(note);
   return parts.join(' ');
@@ -120,13 +127,14 @@ function eventLines(
   contact: TransitContact,
   dtstamp: string,
   wholeDegreeAngle: boolean,
+  untimed: boolean,
   hostZoneDiffers: boolean,
   notes: readonly string[],
 ): string[] {
   // Calling formatIcalUtc first keeps invalid input from reaching description.
   const dtstart = formatIcalUtc(contact.exactUtc);
   const summary = `Transiting ${contact.transitBody} ${contact.aspect} natal ${contact.natalPoint}`;
-  const exact = !wholeDegreeAngle && !hostZoneDiffers && notes.length === 0;
+  const exact = !wholeDegreeAngle && !untimed && !hostZoneDiffers && notes.length === 0;
   return [
     'BEGIN:VEVENT',
     `UID:${transitContactUid(contact)}`,
@@ -135,7 +143,7 @@ function eventLines(
     'DURATION:PT1M',
     'TRANSP:TRANSPARENT',
     `SUMMARY:${escapeIcalText(exact ? `${summary} (exact)` : summary)}`,
-    `DESCRIPTION:${escapeIcalText(contactDescription(contact, wholeDegreeAngle, hostZoneDiffers, notes))}`,
+    `DESCRIPTION:${escapeIcalText(contactDescription(contact, wholeDegreeAngle, untimed, hostZoneDiffers, notes))}`,
     'END:VEVENT',
   ];
 }
@@ -158,6 +166,7 @@ export function serializeTransitContacts(
 ): string {
   if (contacts.length === 0) throw new RangeError('A transit calendar requires at least one contact.');
   const dtstamp = formatIcalUtc(options.generatedAt);
+  const untimed = options.untimed === true;
   const hostZoneDiffers = options.hostZoneDiffers === true;
   const notes = (options.notes ?? []).map((note) => note.trim()).filter(Boolean);
   const seen = new Set<string>();
@@ -185,7 +194,7 @@ export function serializeTransitContacts(
     'PRODID:-//Zodiacs.org//Transit Contacts 1.0//EN',
     'CALSCALE:GREGORIAN',
     `X-WR-CALNAME:${escapeIcalText(options.calendarName ?? 'Zodiacs.org transit contacts')}`,
-    ...prepared.flatMap(({ contact, wholeDegreeAngle }) => eventLines(contact, dtstamp, wholeDegreeAngle, hostZoneDiffers, notes)),
+    ...prepared.flatMap(({ contact, wholeDegreeAngle }) => eventLines(contact, dtstamp, wholeDegreeAngle, untimed, hostZoneDiffers, notes)),
     'END:VCALENDAR',
   ];
 

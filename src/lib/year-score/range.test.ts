@@ -120,8 +120,8 @@ describe('the date-only copy', () => {
 });
 
 describe('the untimed note', () => {
-  const LONG = 'No birth time was given, so the chart is cast for midday and the Moon is left out. The score can move with the birth time; the range shows by how much.';
-  const SHORT = 'No birth time was given, so the chart is cast for midday and the Moon is left out. The score can move with the birth time.';
+  const LONG = 'No birth time was given, so the chart is cast for midday and the Moon is left out. The sample range reflects untimed checks across the day without the Moon; adding a birth time includes the Moon and can place your score outside that range.';
+  const SHORT = 'No birth time was given, so the chart is cast for midday and the Moon is left out. Adding a birth time includes the Moon and can change the score.';
 
   it('points to the range only when the range is shown', () => {
     expect(untimedScoreNote({ low: 5, high: 5.3 })).toBe(LONG);

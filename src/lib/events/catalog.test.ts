@@ -71,6 +71,17 @@ describe('events catalog — construction', () => {
     }
   });
 
+  it('orders two-sign retrograde cycles chronologically from start sign into end sign', () => {
+    const mars2027 = byId.get('mars-retrograde-2027-01-10');
+    expect(mars2027?.facts.signs).toEqual(['virgo', 'leo']);
+    for (const event of catalog.events) {
+      if (event.facts.family !== 'retrograde' || event.facts.signs.length < 2 || !event.facts.end) continue;
+      const startSign = signForLongitude(bodyLongitude(event.facts.bodies[0] as never, new Date(event.facts.start!))).slug;
+      const endSign = signForLongitude(bodyLongitude(event.facts.bodies[0] as never, new Date(event.facts.end))).slug;
+      expect(event.facts.signs, event.facts.id).toEqual([startSign, endSign]);
+    }
+  });
+
   it('gives every event a unique id and every page a unique trailing-slash path', () => {
     const ids = new Set<string>();
     const paths = new Set<string>();

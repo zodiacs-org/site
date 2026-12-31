@@ -58,7 +58,8 @@ describe('Phase 4 send-back share surfaces', () => {
 
     expect(markup).toContain('Send this to Sam.');
     expect(markup).not.toContain('Send the result back.');
-    expect(markup).toContain('Copy the private link');
+    expect(markup).toContain('Copy the link');
+    expect(markup).toContain('Anyone with the link can read both charts');
     expect(markup).toContain('data-share-card-action="big-three"');
     expect(markup).not.toMatch(/birth date|birth time|birth place|latitude|longitude/i);
   });
@@ -78,7 +79,8 @@ describe('Phase 4 send-back share surfaces', () => {
     expect(markup).not.toContain('Taurus Sun');
     expect(markup).not.toContain('Shared chart');
     expect(markup).not.toContain('Send this to');
-    expect(markup).toContain('Copy the private link');
+    expect(markup).toContain('Copy the link');
+    expect(markup).toContain('Anyone with the link can read both charts');
     expect(markup).not.toMatch(/birth date|birth time|birth place|latitude|longitude|[–—]/i);
   });
 

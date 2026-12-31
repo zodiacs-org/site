@@ -56,6 +56,26 @@ describe('Living Forecast snapshots', () => {
     })).toBeNull();
   });
 
+  it('normalizes whitespace in lunar-node contact ids while keeping strict parser validation', () => {
+    const snapshot = createLivingForecastSnapshot({
+      ...input(),
+      lines: [
+        {
+          id: 'contact:venus:square:north node',
+          text: 'A lunar-node transit stays saveable.',
+          receipt: 'Venus 14.0° Taurus · square natal North Node 14.2° Leo · 0.2° from exact',
+        },
+      ],
+    });
+    expect(snapshot?.lines[0].id).toBe('contact:venus:square:north-node');
+    expect(parseLivingForecastSnapshot(JSON.parse(JSON.stringify(snapshot)))).toEqual(snapshot);
+    expect(parseLivingForecastSnapshot({
+      schema: 'zodiacs.living-chart.today-forecast.v1',
+      ...input(),
+      lines: [{ id: 'contact:venus:square:north node', text: 'Raw space rejected.', receipt: 'Receipt' }],
+    })).toBeNull();
+  });
+
   it('rejects invalid dates, chart ids, and non-canonical capture instants', () => {
     expect(createLivingForecastSnapshot({ ...input(), editionDate: '2026-02-30' })).toBeNull();
     expect(createLivingForecastSnapshot({ ...input(), chartId: 'chart' })).toBeNull();

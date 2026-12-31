@@ -49,11 +49,11 @@ export function deviceClock(at: Date = new Date()): { zone: string; today: strin
 /** The share link names only the sky date and the person's settled Sun sign (src/lib/personal-day/share.ts). */
 interface Shown { reading: PersonalDayReading; shareUrl: string | null; timed: boolean }
 
-function ContactGroup({ group, contacts, timed }: { group: DayContact['group']; contacts: DayContact[]; timed: boolean }) {
+function ContactGroup({ group, contacts, timed, isToday }: { group: DayContact['group']; contacts: DayContact[]; timed: boolean; isToday: boolean }) {
   const headingId = `yd-${group}-heading`;
   return (
     <section class="yd__group" aria-hidden={contacts.length === 0 || undefined}>
-      <h2 class="yd__group-title" id={headingId}>{group === 'today' ? 'Today' : 'In the background'}</h2>
+      <h2 class="yd__group-title" id={headingId}>{group === 'today' ? (isToday ? 'Today' : 'Active that day') : 'In the background'}</h2>
       {contacts.length > 0 && (
         <ol class="yd__contacts" aria-labelledby={headingId}>
           {contacts.map((contact) => (
@@ -66,8 +66,8 @@ function ContactGroup({ group, contacts, timed }: { group: DayContact['group']; 
                 {contact.exactLocal ? `Exact at ${contact.exactLocal}` : contact.applying ? 'Applying' : 'Separating'}
                 <span>{!timed ? `about ${contact.orb.toFixed(1)}° orb at midday` : `${contact.orb.toFixed(2)}° orb at midday`}</span>
               </p>
-              <p class="yd__line">{contact.line.slice(0, contact.line.length - contact.confidenceLabel.length - 1).trim()}</p>
               <p class="yd__confidence">{contact.confidenceLabel}</p>
+              <p class="yd__line">{contact.line.slice(0, contact.line.length - contact.confidenceLabel.length - 1).trim()}</p>
             </li>
           ))}
         </ol>
@@ -230,7 +230,13 @@ export default function YourDay() {
           )}
           {busy && !reading && <p class="yd__pending">Reading {day ? dayLabel(`${day}T12:00:00Z`, 'UTC') : 'the day'}…</p>}
           {(['today', 'background'] as const).map((group) => (
-            <ContactGroup key={group} group={group} contacts={reading?.contacts.filter((contact) => contact.group === group) ?? []} timed={shown?.timed === true} />
+            <ContactGroup
+              key={group}
+              group={group}
+              contacts={reading?.contacts.filter((contact) => contact.group === group) ?? []}
+              timed={shown?.timed === true}
+              isToday={!reading || reading.date === clock?.today}
+            />
           ))}
           {reading && (
             <>
