@@ -1220,10 +1220,10 @@ describe('ChartCalculator result ownership', () => {
   it('keeps self mode and updates self after cancelling Save as another person', async () => {
     const h = harness();
     const writes: Array<{ chart: any; options: any }> = [];
-    h.modules.set('../lib/profile/store', {
+    h.modules.set('../lib/profile/store', Promise.resolve({
       saveChart: (chart: any, options: any) => { writes.push({ chart, options }); return 'updated'; },
       findMatchingChart: () => null,
-    });
+    }));
     await h.context.runChart(input(), false); await flush();
     h.context.primaryProfileOriginRef.current = true;
     h.context.primaryProfileChartIdRef.current = null;
@@ -1249,10 +1249,10 @@ describe('ChartCalculator result ownership', () => {
   it('saves as another person with skipSelfMatch without overwriting self', async () => {
     const h = harness();
     const writes: Array<{ chart: any; options: any }> = [];
-    h.modules.set('../lib/profile/store', {
+    h.modules.set('../lib/profile/store', Promise.resolve({
       saveChart: (chart: any, options: any) => { writes.push({ chart, options }); return 'saved'; },
       findMatchingChart: () => null,
-    });
+    }));
     await h.context.runChart(input(), false); await flush();
     h.context.primaryProfileOriginRef.current = true;
     h.context.primaryProfileChartIdRef.current = null;
