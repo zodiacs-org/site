@@ -15,6 +15,7 @@ import {
   isAccountV2Id,
 } from '../account-v2/storage-identity';
 import { degreeInSign, signForLongitude, signName } from '../signs';
+import { popLayer, pushLayer } from '../overlay-stack';
 import type { BodyPosition } from '../engine/types';
 import {
   MY_SIGN_COPY, asksAboutMySign, followUpsFor, pageStarters, skyGreeting, waitLinks, withMySign,
@@ -347,7 +348,6 @@ let menuClearButton: HTMLButtonElement | null = null;
 let launcher: HTMLButtonElement | null = null;
 let opener: HTMLElement | null = null;
 let activeRequest: AbortController | null = null;
-let previousOverflow = '';
 let locale: AssistantLocale = 'en';
 let session: GuideSession | null = null;
 let currentPage: PageInfo | null = null;
@@ -1746,7 +1746,7 @@ function suspendGuideForPageCache(): void {
   if (intro) intro.hidden = false;
   if (textarea) { textarea.value = ''; syncTextareaHeight(); }
   if (root) root.hidden = true;
-  document.documentElement.style.overflow = previousOverflow;
+  popLayer('guide', { focus: false });
   launcher?.removeAttribute('aria-expanded');
   opener = null;
   setStatus();
@@ -2126,13 +2126,23 @@ function closeAssistant(): void {
   dismissPendingConsent?.();
   dismissPendingCloudConsent?.();
   root.hidden = true;
-  document.documentElement.style.overflow = previousOverflow;
   launcher?.removeAttribute('aria-expanded');
   // A hidden opener (a search question, or a question carried across the
-  // private reload) cannot take focus; the launcher does instead.
+  // private reload) cannot take focus; the launcher does instead. The overlay
+  // stack restores the page's scroll and returns focus without scrolling,
+  // bringing the control into view only if it is off screen.
   const back = opener && opener.isConnected && !opener.hidden && opener.getClientRects().length > 0 ? opener : launcher;
-  back?.focus();
+  if (!popLayer('guide', { focus: back ?? false })) back?.focus({ preventScroll: true });
   opener = null;
+}
+
+/**
+ * Escape, from the page's one overlay listener: an open more-menu closes
+ * first, then Guide itself.
+ */
+function onGuideEscape(): void {
+  if (moreMenu && !moreMenu.hidden) { toggleMoreMenu(false); moreButton?.focus(); return; }
+  closeAssistant();
 }
 
 const PANEL_COPY = {
@@ -2414,13 +2424,6 @@ function build(): void {
     launcher.addEventListener('click', () => void openAssistant(undefined, launcher));
     document.body.append(launcher);
   }
-  document.addEventListener('keydown', (event) => {
-    if (event.key === 'Escape' && root && !root.hidden) {
-      event.preventDefault(); event.stopPropagation();
-      if (moreMenu && !moreMenu.hidden) { toggleMoreMenu(false); moreButton?.focus(); return; }
-      closeAssistant();
-    }
-  }, true);
   window.addEventListener('zodiacs:profile', onProfileDataChange);
   window.addEventListener('zodiacs:profile-access', onProfileAccessChange);
   window.addEventListener('storage', onGuideStorageChange);
@@ -2450,16 +2453,16 @@ export async function openAssistant(requestedLocale?: string, from?: HTMLElement
   applyCopy();
   refreshSavedChart();
   renderTranscript();
-  if (root!.hidden) {
-    opener = from ?? (document.activeElement as HTMLElement | null);
-    previousOverflow = document.documentElement.style.overflow;
-  }
+  const opening = root!.hidden;
+  if (opening) opener = from ?? (document.activeElement as HTMLElement | null);
   root!.hidden = false;
+  // One modal at a time, one counted scroll lock and one Escape listener for
+  // the page (../overlay-stack); Guide no longer writes the page's overflow.
+  if (opening) pushLayer({ id: 'guide', modal: true, opener, onEscape: onGuideEscape });
   const keyboardOpen = from?.matches(':focus-visible') ?? false;
   root!.toggleAttribute('data-keyboard-open', keyboardOpen);
   syncGuideViewport();
   launcher?.setAttribute('aria-expanded', 'true');
-  document.documentElement.style.overflow = 'hidden';
   setStatus();
   prefillFromOpener(from);
   // A touch open shows the conversation first, without summoning the phone

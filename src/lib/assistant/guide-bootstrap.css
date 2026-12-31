@@ -44,6 +44,14 @@
   pointer-events: none;
   transform: scale(0.88);
 }
+/* An open overlay (Search, Guide, a menu, the tour) owns the screen: the
+   launcher steps aside at once, as it does for the site menu. */
+html[data-overlay] .zguide-launcher { visibility: hidden; pointer-events: none; }
+/* Resting over a link or control of the page, the launcher fades out so it
+   never takes the tap meant for it (guide-bootstrap.ts). */
+.zguide-launcher[data-guide-avoid] { opacity: 0; pointer-events: none; transform: scale(0.88); }
+/* Today never moves: there the launcher shows and hides at once. */
+:root:has([data-daily-date]) .zguide-launcher { transition: none; }
 .zguide-launcher__avatar { width: 32px; height: 32px; }
 @media (max-width: 560px) {
   .zguide-launcher {

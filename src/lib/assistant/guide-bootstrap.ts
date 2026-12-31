@@ -50,6 +50,14 @@ let openersWired = false;
 let portraitPromise: Promise<HTMLImageElement> | null = null;
 let footerGuideObserver: IntersectionObserver | null = null;
 let footerGuideVisible = false;
+let protectedActionsWired = false;
+
+/** What a tap on the page is meant for: the launcher must not sit over one. */
+const PROTECTED_ACTION = 'a, button, input, select, textarea, label, summary, [role=button], [role=link], [tabindex]:not([tabindex="-1"])';
+/** How far in from the launcher's edge its four corner samples sit. */
+const AVOID_INSET_PX = 4;
+/** The scroll fallback where `scrollend` is missing. */
+const SCROLL_SETTLE_MS = 120;
 
 function safeSessionGet(key: string): string | null {
   try { return sessionStorage.getItem(key); } catch { return null; }
@@ -233,6 +241,58 @@ function syncLauncherWithFooterGuide(): void {
   launcher.addEventListener('blur', updateLauncher);
 }
 
+/**
+ * True when the launcher rests over something on the page that takes a tap.
+ * Five samples (the centre and each corner, 4px in) read the topmost element
+ * beneath the launcher there; the launcher itself is skipped.
+ */
+export function launcherCoversAction(target: HTMLElement, at: Pick<Document, 'elementsFromPoint'> = document): boolean {
+  if (typeof at.elementsFromPoint !== 'function') return false;
+  const rect = target.getBoundingClientRect();
+  if (rect.width <= AVOID_INSET_PX * 2 || rect.height <= AVOID_INSET_PX * 2) return false;
+  const samples: Array<[number, number]> = [
+    [rect.left + rect.width / 2, rect.top + rect.height / 2],
+    [rect.left + AVOID_INSET_PX, rect.top + AVOID_INSET_PX],
+    [rect.right - AVOID_INSET_PX, rect.top + AVOID_INSET_PX],
+    [rect.left + AVOID_INSET_PX, rect.bottom - AVOID_INSET_PX],
+    [rect.right - AVOID_INSET_PX, rect.bottom - AVOID_INSET_PX],
+  ];
+  return samples.some(([x, y]) => {
+    const beneath = at.elementsFromPoint(x, y).find((element) => element !== target && !target.contains(element));
+    return Boolean(beneath?.closest(PROTECTED_ACTION));
+  });
+}
+
+/**
+ * Beside syncLauncherWithFooterGuide: once a scroll stops, and after a
+ * resize, the launcher steps aside (`data-guide-avoid`) while it covers a link
+ * or control, and comes back when it does not. Five hit tests per stop, never
+ * per frame. A focused launcher stays, so keyboard users never lose it.
+ */
+function syncLauncherWithProtectedActions(): void {
+  if (!launcher || protectedActionsWired) return;
+  protectedActionsWired = true;
+  let settleTimer: ReturnType<typeof setTimeout> | null = null;
+  const updateLauncher = (): void => {
+    settleTimer = null;
+    if (!launcher) return;
+    const keepForFocus = document.activeElement === launcher;
+    launcher.toggleAttribute('data-guide-avoid', !keepForFocus && launcherCoversAction(launcher));
+  };
+  const settle = (): void => {
+    if (settleTimer !== null) clearTimeout(settleTimer);
+    settleTimer = setTimeout(updateLauncher, SCROLL_SETTLE_MS);
+  };
+  // A browser with scrollend has the handler property (null until set).
+  const scrollEnds = typeof (window as { onscrollend?: unknown }).onscrollend !== 'undefined';
+  if (scrollEnds) window.addEventListener('scrollend', updateLauncher, { passive: true });
+  else window.addEventListener('scroll', settle, { passive: true });
+  window.addEventListener('resize', settle, { passive: true });
+  launcher.addEventListener('focus', updateLauncher);
+  launcher.addEventListener('blur', updateLauncher);
+  updateLauncher();
+}
+
 function wireOpeners(): void {
   if (openersWired) return;
   openersWired = true;
@@ -258,5 +318,6 @@ export async function bootstrapGuide(requestedLocale?: string): Promise<void> {
   buildLauncher();
   launcher?.setAttribute('aria-label', currentCopy().open);
   syncLauncherWithFooterGuide();
+  syncLauncherWithProtectedActions();
   wireOpeners();
 }
