@@ -3660,17 +3660,15 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                             onShare={shareChartFromAction}
                             shareDisabled={shareActionDisabled}
                           />
-                          {editingOwnSavedSelf && !savePromptOpen && locale === 'en' && (
-                            <div class="calc__actions">
-                              <button
-                                class="btn btn--ghost"
-                                type="button"
-                                data-save-as-other
-                                onClick={(event) => openSaveAsOther(event.currentTarget)}
-                              >
-                                Save as another person
-                              </button>
-                            </div>
+                          {editingOwnSavedSelf && !savePromptOpen && !tourOpen && locale === 'en' && (
+                            <button
+                              class="btn btn--ghost"
+                              type="button"
+                              data-save-as-other
+                              onClick={(event) => openSaveAsOther(event.currentTarget)}
+                            >
+                              Save as another person
+                            </button>
                           )}
                           {savePromptOpen && (
                             <div class="chart-action-dock calc__actions">
