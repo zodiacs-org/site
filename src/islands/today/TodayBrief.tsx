@@ -517,7 +517,17 @@ export default function TodayBrief({
             {!visit && YOUR_DAY_ENABLED && (
               <p class="today-your-day-cue" data-your-chart-today>
                 <span>For your chart:</span>{' '}
-                <a href="/your-day/">See every contact ranked for {activeDateLabel} →</a>
+                <a
+                  href="/your-day/"
+                  onClick={() => {
+                    try {
+                      if (activeDate === editionDate) sessionStorage.removeItem('zodiacs.your-day.selected.v1');
+                      else sessionStorage.setItem('zodiacs.your-day.selected.v1', activeDate);
+                    } catch { /* in-tab handoff is best effort */ }
+                  }}
+                >
+                  See every contact ranked for {activeDateLabel} →
+                </a>
               </p>
             )}
             <p class="today-private">
