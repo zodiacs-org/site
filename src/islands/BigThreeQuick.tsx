@@ -360,37 +360,25 @@ export default function BigThreeQuick({ locale = 'en', copy }: { locale?: Catalo
       if (profileOriginRef.current && accessGeneration !== profileAccessGeneration.current) return;
       if (resolution.flags.includes('dst-fold')) {
         const selectedPass = chosenFold ?? (savedUtc ? resolution.fold : undefined);
-        const { default: View } = await loadRepeatedTime();
+        const { createRepeatedChoice } = await loadRepeatedTime();
         if (run !== generation.current) return;
-        const other = resolveLocalToUtc(day, time, city.tz, {
+        setRepeated(createRepeatedChoice({
+          locale,
+          day,
+          time,
+          tz: city.tz,
+          latitude: city.lat,
           longitude: city.lon,
-          fold: resolution.fold === 'later' ? 'earlier' : 'later',
+          resolution,
+          selected: selectedPass,
+          engine,
           writtenJulianDate,
           reconstructedCalendar: keepSavedCalendar && preservedSavedUnknown === undefined,
-        });
-        const times = resolution.fold === 'later'
-          ? { earlier: other, later: resolution }
-          : { earlier: resolution, later: other };
-        setRepeated({
-          View,
-          props: {
-            locale,
-            time,
-            selected: selectedPass,
-            times,
-            engine,
-            latitude: city.lat,
-            longitude: city.lon,
-            onChoose: (pass) => {
-              if (pass === selectedPass) return;
-              void compute(null, from, pass);
-            },
-          },
-        });
+          resolveLocalToUtc,
+          onChoose: (pass) => { if (pass !== selectedPass) void compute(null, from, pass); },
+        }));
         if (!selectedPass) {
-          setPlacements(null);
-          setResultNotices([]);
-          setHandoff(null);
+          setPlacements(null); setResultNotices([]); setHandoff(null);
           return;
         }
       }

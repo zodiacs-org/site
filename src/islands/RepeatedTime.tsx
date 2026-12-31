@@ -36,6 +36,59 @@ interface Props {
 
 export type RepeatedChoice = { View: typeof RepeatedTime; props: Props };
 
+export function createRepeatedChoice(args: {
+  locale: Locale;
+  day: string;
+  time: string;
+  tz: string;
+  latitude: number;
+  longitude: number;
+  resolution: LocalTimeResolution;
+  selected?: Pass;
+  otherPerson?: boolean;
+  engine: EngineModule;
+  writtenJulianDate?: string;
+  reconstructedCalendar?: boolean;
+  resolveLocalToUtc: (
+    date: string,
+    time: string,
+    tz: string,
+    options?: {
+      longitude?: number;
+      fold?: Pass;
+      writtenJulianDate?: string;
+      reconstructedCalendar?: boolean;
+    },
+  ) => LocalTimeResolution;
+  onChoose: (pass: Pass) => void;
+  onUnknown?: () => void;
+}): RepeatedChoice {
+  const other = args.resolveLocalToUtc(args.day, args.time, args.tz, {
+    longitude: args.longitude,
+    fold: args.resolution.fold === 'later' ? 'earlier' : 'later',
+    writtenJulianDate: args.writtenJulianDate,
+    reconstructedCalendar: args.reconstructedCalendar,
+  });
+  const times = args.resolution.fold === 'later'
+    ? { earlier: other, later: args.resolution }
+    : { earlier: args.resolution, later: other };
+  return {
+    View: RepeatedTime,
+    props: {
+      locale: args.locale,
+      time: args.time,
+      selected: args.selected,
+      otherPerson: args.otherPerson,
+      times,
+      engine: args.engine,
+      latitude: args.latitude,
+      longitude: args.longitude,
+      onChoose: args.onChoose,
+      onUnknown: args.onUnknown,
+    },
+  };
+}
+
 /** Only the selected pass can own a result, a saved chart or a receipt.
  * The comparison stays in this form and uses the same engine as the chart. */
 export default function RepeatedTime({ locale, time, selected, otherPerson, times, engine, latitude, longitude, onChoose, onUnknown }: Props) {

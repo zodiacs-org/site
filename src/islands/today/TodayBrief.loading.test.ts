@@ -166,11 +166,15 @@ beforeEach(async () => {
     return importOriginal();
   });
   vi.doMock('../../lib/living-chart/forecast-snapshot', () => ({ createLivingForecastSnapshot: (value: unknown) => value }));
-  vi.doMock('../living-chart/LivingMomentCapture', () => ({
-    default: () => null,
-    possibleContactLine: () => 'Possible fixture contact.',
-    reflectionForContact: () => null,
-  }));
+  vi.doMock('../living-chart/LivingMomentCapture', async (importOriginal) => {
+    const actual = await importOriginal<typeof import('../living-chart/LivingMomentCapture')>();
+    return {
+      ...actual,
+      default: () => null,
+      possibleContactLine: () => 'Possible fixture contact.',
+      reflectionForContact: () => null,
+    };
+  });
   TodayBrief = (await import('./TodayBrief')).default;
 });
 
