@@ -938,14 +938,22 @@ describe('Guide in the page overlay stack', () => {
     });
 
     expect(launcherCoversAction(launcher as unknown as HTMLElement, page(() => body) as unknown as Document)).toBe(false);
-    expect(sampled).toEqual([[322, 722], [304, 704], [340, 704], [304, 740], [340, 740]]);
+    const d = (22 - 4) * Math.SQRT1_2;
+    expect(sampled).toEqual([[322, 722], [322 - d, 722 - d], [322 + d, 722 - d], [322 - d, 722 + d], [322 + d, 722 + d]]);
+    // Every sample stays strictly inside the circular rim (radius 22, inset 4).
+    for (const [x, y] of sampled) expect(Math.hypot(x - 322, y - 722)).toBeLessThanOrEqual(18 + 1e-9);
     // Text inside a link counts as the link.
     expect(launcherCoversAction(launcher as unknown as HTMLElement, page(() => linkText) as unknown as Document)).toBe(true);
-    // One corner over a control is enough.
+    // One rim point inside the circle over a control is enough.
     expect(launcherCoversAction(
       launcher as unknown as HTMLElement,
-      page((x, y) => (x === 340 && y === 740 ? link : body)) as unknown as Document,
+      page((x, y) => (Math.abs(x - (322 + d)) < 1e-6 && Math.abs(y - (722 + d)) < 1e-6 ? link : body)) as unknown as Document,
     )).toBe(true);
+    // A neighbour link entering only the empty square corner outside the circle does not hide Guide.
+    expect(launcherCoversAction(
+      launcher as unknown as HTMLElement,
+      page((x, y) => (x < 309 && y < 709 ? link : body)) as unknown as Document,
+    )).toBe(false);
     // Only the topmost element beneath counts: a link under an opaque panel is not tappable there.
     const panel = element('div', false);
     expect(launcherCoversAction(launcher as unknown as HTMLElement, {

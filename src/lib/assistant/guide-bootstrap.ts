@@ -242,9 +242,12 @@ function syncLauncherWithFooterGuide(): void {
 }
 
 /**
- * True when the launcher rests over something on the page that takes a tap.
- * Five samples (the centre and each corner, 4px in) read the topmost element
- * beneath the launcher there; the launcher itself is skipped.
+ * True when the round launcher rests over something on the page that takes a
+ * tap. Five samples (the centre and four diagonal rim points inset 4px inside
+ * the circle's radius) read the topmost element beneath the launcher; the
+ * launcher itself is skipped. Staying inside the circular rim prevents false
+ * hides when a neighbour link only enters the empty outer corner of the
+ * bounding square.
  */
 export function launcherCoversAction(target: HTMLElement, at: Pick<Document, 'elementsFromPoint'> = document): boolean {
   if (typeof at.elementsFromPoint !== 'function') return false;
@@ -256,16 +259,14 @@ export function launcherCoversAction(target: HTMLElement, at: Pick<Document, 'el
   const height = Math.max(rect.height, target.offsetHeight || 0);
   const cx = rect.left + rect.width / 2;
   const cy = rect.top + rect.height / 2;
-  const left = cx - width / 2;
-  const right = cx + width / 2;
-  const top = cy - height / 2;
-  const bottom = cy + height / 2;
+  const dx = (width / 2 - AVOID_INSET_PX) * Math.SQRT1_2;
+  const dy = (height / 2 - AVOID_INSET_PX) * Math.SQRT1_2;
   const samples: Array<[number, number]> = [
     [cx, cy],
-    [left + AVOID_INSET_PX, top + AVOID_INSET_PX],
-    [right - AVOID_INSET_PX, top + AVOID_INSET_PX],
-    [left + AVOID_INSET_PX, bottom - AVOID_INSET_PX],
-    [right - AVOID_INSET_PX, bottom - AVOID_INSET_PX],
+    [cx - dx, cy - dy],
+    [cx + dx, cy - dy],
+    [cx - dx, cy + dy],
+    [cx + dx, cy + dy],
   ];
   return samples.some(([x, y]) => {
     const beneath = at.elementsFromPoint(x, y).find((element) => element !== target && !target.contains(element));
