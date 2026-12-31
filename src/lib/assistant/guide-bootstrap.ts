@@ -50,6 +50,14 @@ let openersWired = false;
 let portraitPromise: Promise<HTMLImageElement> | null = null;
 let footerGuideObserver: IntersectionObserver | null = null;
 let footerGuideVisible = false;
+let protectedActionsWired = false;
+
+/** What a tap on the page is meant for: the launcher must not sit over one. */
+const PROTECTED_ACTION = 'a, button, input, select, textarea, label, summary, [role=button], [role=link], [tabindex]:not([tabindex="-1"])';
+/** How far in from the launcher's edge its four corner samples sit. */
+const AVOID_INSET_PX = 4;
+/** The scroll fallback where `scrollend` is missing. */
+const SCROLL_SETTLE_MS = 120;
 
 function safeSessionGet(key: string): string | null {
   try { return sessionStorage.getItem(key); } catch { return null; }
@@ -233,6 +241,78 @@ function syncLauncherWithFooterGuide(): void {
   launcher.addEventListener('blur', updateLauncher);
 }
 
+/**
+ * True when the round launcher rests over something on the page that takes a
+ * tap. Five samples (the centre and four diagonal rim points inset 4px inside
+ * the circle's radius) read the topmost element beneath the launcher; the
+ * launcher itself is skipped. Staying inside the circular rim prevents false
+ * hides when a neighbour link only enters the empty outer corner of the
+ * bounding square.
+ */
+export function launcherCoversAction(target: HTMLElement, at: Pick<Document, 'elementsFromPoint'> = document): boolean {
+  if (typeof at.elementsFromPoint !== 'function') return false;
+  const rect = target.getBoundingClientRect();
+  if (rect.width <= AVOID_INSET_PX * 2 || rect.height <= AVOID_INSET_PX * 2) return false;
+  // Measure against the launcher's unscaled box so scale(0.88) while hidden
+  // cannot clear an edge sample and oscillate back into view.
+  const width = Math.max(rect.width, target.offsetWidth || 0);
+  const height = Math.max(rect.height, target.offsetHeight || 0);
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const dx = (width / 2 - AVOID_INSET_PX) * Math.SQRT1_2;
+  const dy = (height / 2 - AVOID_INSET_PX) * Math.SQRT1_2;
+  const samples: Array<[number, number]> = [
+    [cx, cy],
+    [cx - dx, cy - dy],
+    [cx + dx, cy - dy],
+    [cx - dx, cy + dy],
+    [cx + dx, cy + dy],
+  ];
+  return samples.some(([x, y]) => {
+    const beneath = at.elementsFromPoint(x, y).find((element) => element !== target && !target.contains(element));
+    return Boolean(beneath?.closest(PROTECTED_ACTION));
+  });
+}
+
+/**
+ * Beside syncLauncherWithFooterGuide: once a scroll stops, and after a
+ * resize or click-driven layout change, the launcher steps aside
+ * (`data-guide-avoid`) while it covers a link or control, and comes back when
+ * it does not. Five hit tests per stop, never per frame. A focused launcher
+ * stays, so keyboard users never lose it.
+ */
+function syncLauncherWithProtectedActions(): void {
+  if (!launcher || protectedActionsWired) return;
+  protectedActionsWired = true;
+  let settleTimer: ReturnType<typeof setTimeout> | null = null;
+  const updateLauncher = (): void => {
+    if (settleTimer !== null) { clearTimeout(settleTimer); settleTimer = null; }
+    if (!launcher) return;
+    // When the site menu or an overlay owns the screen, CSS hides the launcher
+    // already; do not sample controls inside that overlay and leave
+    // data-guide-avoid stuck after Escape closes it.
+    const root = document.documentElement;
+    if (root.classList.contains('nav-menu-open') || root.hasAttribute('data-overlay')) return;
+    const keepForFocus = document.activeElement === launcher;
+    launcher.toggleAttribute('data-guide-avoid', !keepForFocus && launcherCoversAction(launcher));
+  };
+  const settle = (): void => {
+    if (settleTimer !== null) clearTimeout(settleTimer);
+    settleTimer = setTimeout(updateLauncher, SCROLL_SETTLE_MS);
+  };
+  // A browser with scrollend has the handler property (null until set). Keep
+  // the settled scroll fallback wired too so instant programmatic scrolls
+  // that omit scrollend still update cleanly without per-frame work.
+  const scrollEnds = typeof (window as { onscrollend?: unknown }).onscrollend !== 'undefined';
+  if (scrollEnds) window.addEventListener('scrollend', updateLauncher, { passive: true });
+  window.addEventListener('scroll', settle, { passive: true });
+  window.addEventListener('resize', settle, { passive: true });
+  document.addEventListener('click', settle, { passive: true });
+  launcher.addEventListener('focus', updateLauncher);
+  launcher.addEventListener('blur', updateLauncher);
+  updateLauncher();
+}
+
 function wireOpeners(): void {
   if (openersWired) return;
   openersWired = true;
@@ -258,5 +338,6 @@ export async function bootstrapGuide(requestedLocale?: string): Promise<void> {
   buildLauncher();
   launcher?.setAttribute('aria-label', currentCopy().open);
   syncLauncherWithFooterGuide();
+  syncLauncherWithProtectedActions();
   wireOpeners();
 }
