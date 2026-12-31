@@ -194,16 +194,12 @@ export function TransitSearch({
 
   function downloadCalendar(): void {
     if (!contacts?.length) return;
-    const notes = [
-      ...(!timeKnown ? [SEARCH_COPY.calendarNoteNoTime] : []),
-      ...(calendarNotes ?? []),
-    ];
     const calendar = serializeTransitContacts(contacts, {
       generatedAt: new Date(),
       calendarName: 'Zodiacs.org transit search',
       ...(!timeKnown ? { untimed: true } : {}),
       ...(hostZoneDiffers ? { hostZoneDiffers: true } : {}),
-      ...(notes.length ? { notes } : {}),
+      ...(calendarNotes?.length ? { notes: calendarNotes } : {}),
     });
     downloadCalendarFile(calendar, 'zodiacs-transit-search.ics');
   }

@@ -117,7 +117,9 @@ function contactDescription(
   // deliberately not asserted: dual-target aspects can produce a second
   // pass for a fast body with no retrograde loop involved.
   if (contact.passCount > 1) parts.push(`Pass ${contact.pass} of ${contact.passCount}.`);
-  if (untimed && notes.length === 0) parts.push('No birth time was given; this chart uses local noon as a reference, so contact timing can shift.');
+  if (untimed && !notes.some((note) => /birth time/iu.test(note))) {
+    parts.push('No birth time was given; this chart uses local noon as a reference, so contact timing can shift.');
+  }
   if (hostZoneDiffers) parts.push(HOST_ZONE_DIFFERS_NOTE);
   for (const note of notes) parts.push(note);
   return parts.join(' ');

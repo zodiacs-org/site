@@ -27,6 +27,8 @@ import {
   LOCALIZED_JANUARY_MOON_PAGES,
   LOCALIZED_MOON_RELEASE_LASTMOD,
   PEOPLE_TEMPLATE_MODIFIED_AT,
+  RETROGRADE_SIGN_ORDER_PATHS,
+  RETROGRADE_SIGN_ORDER_UPDATED,
   de440UpdatedDate,
   lastmodDate,
   latestModifiedAt,
@@ -1780,6 +1782,9 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   // profiles are unchanged and keep their dates.
   for (const url of urls) {
     if (url.loc === '/profile/') url.lastmod = laterDate(url.lastmod, '2026-12-28');
+    if (url.loc === '/methodology/' || RETROGRADE_SIGN_ORDER_PATHS.has(url.loc)) {
+      url.lastmod = laterDate(url.lastmod, RETROGRADE_SIGN_ORDER_UPDATED);
+    }
   }
   for (const url of [...urls, ...localizedUrls]) {
     const engineUpdated = de440UpdatedDate(url.loc);

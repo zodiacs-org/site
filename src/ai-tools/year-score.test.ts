@@ -5,7 +5,7 @@ import { createAiNodeHandler } from './http';
 import { EVERY_AI_TOOL_NAME, UNDER_13_REFUSAL, YEAR_SCORE_SWITCH_ENV } from './contracts';
 import { createLocalTimeModule } from '../../api/_compute/local-time.mjs';
 import { getYearScore } from './features/year-score';
-import { rangeWorthShowing } from '../lib/year-score/range';
+import { rangeWorthShowing, UNTIMED_NOTE, UNTIMED_NOTE_WITH_RANGE } from '../lib/year-score/range';
 import { FIGURE_NOTE } from '../lib/year-score/people';
 import { figureTierSummary, scoreTier } from '../lib/year-score/tier';
 import { MINOR_NOTE } from './features/reading-guards';
@@ -23,8 +23,8 @@ import { expectedCapabilityReply } from '../../tests/helpers/de440-capabilities'
  * On, it adds get_year_score last in tools/list and changes no other entry.
  */
 const FIXTURE = JSON.parse(readFileSync(new URL('./accounts/flag-off.fixture.json', import.meta.url), 'utf8')) as Record<string, Record<string, { text: string }>>;
-const LONG_NOTE = 'No birth time was given, so the chart is cast for midday and the Moon is left out. The score can move with the birth time; the range shows by how much.';
-const SHORT_NOTE = 'No birth time was given, so the chart is cast for midday and the Moon is left out. The score can move with the birth time.';
+const LONG_NOTE = UNTIMED_NOTE_WITH_RANGE;
+const SHORT_NOTE = UNTIMED_NOTE;
 const servers: Server[] = [];
 afterAll(async () => { await Promise.all(servers.map((server) => new Promise<void>((resolve) => server.close(() => resolve())))); });
 const NOW = new Date('2026-11-09T08:00:00Z');
