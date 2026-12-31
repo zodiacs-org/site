@@ -4,6 +4,7 @@ import { encodeChartLink } from '../lib/share';
 import { encodePositionsLink, POSITION_BODY_ORDER } from '../lib/share-positions';
 import {
   bigThreeFromPositions,
+  comparisonAction,
   comparisonPath,
   manualBigThreeReadings,
   parseSharedChartUrl,
@@ -73,6 +74,18 @@ describe('someone-else comparison path', () => {
   it('falls back to the full calculator without inventing the visitor sign', () => {
     expect(comparisonPath(null, 'aries')).toBe('/compatibility/#calculator');
     expect(comparisonPath('pisces', '')).toBe('/compatibility/#calculator');
+  });
+});
+
+describe('comparison actions', () => {
+  it('offers a full comparison only for details and names the next step before a link is checked', () => {
+    expect(comparisonAction('details', true, null).label).toBe('Compare with mine');
+    expect(comparisonAction('details', false, null).label).toBe('Add my chart to compare');
+    expect(comparisonAction('link', true, 'cancer').label).toBe('Check link');
+    expect(comparisonAction('link', true, null, 'details').label).toBe('Compare with mine');
+    expect(comparisonAction('link', true, 'cancer', 'positions').label).toBe('Read your Sun-sign pairing');
+    expect(comparisonAction('big-three', true, null).label).toBe('Open compatibility');
+    expect(comparisonAction('big-three', true, 'cancer').label).toBe('Compare your Sun signs');
   });
 });
 

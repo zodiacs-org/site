@@ -7,6 +7,7 @@ import TourCard from './TourCard';
 function markup(shareDisabled: boolean, shareStatusLabel: string): string {
   return render(h(TourCard, {
     locale: 'en',
+    stop: 0,
     variant: 'quick',
     kicker: 'Step 1 of 4',
     title: 'Start with the Sun',
@@ -39,6 +40,12 @@ function shareButton(markupValue: string): string {
 }
 
 describe('TourCard share readiness', () => {
+  it('offers the expanded quick reading a keyboard and touch control', () => {
+    expect(markup(false, 'Share this chart')).toMatch(
+      /<button[^>]*class="insp__handle"[^>]*aria-label="Collapse chart explanation"[^>]*aria-expanded="true"/,
+    );
+  });
+
   it('keeps the tour action disabled while its prepared artifact is unavailable', () => {
     const output = markup(true, 'Rendering…');
 

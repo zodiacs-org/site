@@ -14,6 +14,7 @@ import {
   deletePair,
   hasPair,
   loadPairs,
+  pairBirthKey,
   pairSideLabels,
   positionsPairSide,
   prunePairs,
@@ -61,6 +62,7 @@ export interface SlotState {
 
 interface Person {
   computedUtc?: Date | string;
+  fold?: 'later';
   label: string;
   bodies: MinimalBody[];
   asc: number | null;
@@ -252,6 +254,7 @@ export async function resolveSaved(chart: SavedChart, loadEngine: EngineLoader):
       engineVersion: summary.engineVersion,
     },
     computedUtc: summary.utcISO,
+    ...(resolved.fold ? { fold: resolved.fold } : {}),
     ...(resolved.timeKnown ? { utc: summary.utcISO } : { untimedDate: chart.birth.date }),
   };
 }
@@ -267,7 +270,7 @@ export async function resolveLink(link: { input: ShareChartInput; label: string 
     input.date,
     input.timeKnown && input.time ? input.time : '12:00',
     input.tz,
-    { longitude: input.lon },
+    { longitude: input.lon, fold: input.timeKnown && input.time ? input.fold : undefined },
   );
   const result = engine.computeChart({
     utc: resolved.utc,
@@ -1113,7 +1116,7 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
 
   /** Snapshot one slot as a storable pair side — a saved chart by
    *  reference (renames flow through), everything else by value. */
-  function sideFromSlot(slot: SlotState, label: string): SavedPairSide | null {
+  function sideFromSlot(slot: SlotState, { label, fold }: Person): SavedPairSide | null {
     if (slot.source === 'positions') {
       return slot.positions ? positionsPairSide(slot.positions.chart, label) : null;
     }
@@ -1123,7 +1126,7 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
       // The birth key lets this person dedupe against a by-value save of
       // the same birth data (e.g. they first arrived in an invite link).
       const birthKey = c.birth.place
-        ? `${c.birth.date}|${c.birth.time ?? ''}|${c.birth.place.lat}|${c.birth.place.lon}`
+        ? pairBirthKey(c.birth.date, c.birth.time, c.birth.place.lat, c.birth.place.lon, fold)
         : undefined;
       return { kind: 'chart', chartId: c.id, label, ...(birthKey ? { birthKey } : {}) };
     }
@@ -1459,7 +1462,7 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
       setMeetingSettled(resultSource === 'invite-restored');
       setResult({
         a, b, summary, at: Date.now(),
-        sides: [sideFromSlot(sideA, a.label), sideFromSlot(sideB, b.label)],
+        sides: [sideFromSlot(sideA, a), sideFromSlot(sideB, b)],
         source: resultSource,
         fromPrivateInvite: sideA.source === 'positions' && sideA.positions?.privateInvite === true,
         minor,

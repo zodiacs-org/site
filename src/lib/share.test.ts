@@ -75,6 +75,13 @@ describe('decodeChartLink rejects', () => {
     `1.${Buffer.from(JSON.stringify(wire)).toString('base64url')}`;
   const BASE = { d: '1990-06-15', t: '08:30', z: 'America/New_York', la: 40.7, lo: -74 };
 
+  it('rejects malformed time choices and never carries one with unknown time', () => {
+    expect(decodeChartLink(encode({ ...BASE, f: 'other' }))).toBeNull();
+    expect(decodeChartLink(encode({ ...BASE, t: undefined, f: 'later' }))).toBeNull();
+    const unknown = { ...FULL, time: null, timeKnown: false };
+    expect(decodeChartLink(encodeChartLink({ ...unknown, fold: 'later' }))).toEqual(unknown);
+  });
+
   it('garbage, empty, and non-token strings', () => {
     expect(decodeChartLink('')).toBeNull();
     expect(decodeChartLink('not a token')).toBeNull();

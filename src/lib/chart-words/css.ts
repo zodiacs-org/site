@@ -55,7 +55,8 @@ export const CHART_WORDS_CSS = `
 .cw-word { width:152px; height:56px; max-width:none; margin:-28px -76px; overflow:visible; transform:rotate(var(--t)) translateY(var(--r)); }
 .cw-word, .cw-number, .cw-disc { pointer-events:none; }
 .cw-word, .cw-number { opacity:0; transition:opacity .32s var(--cw-ease); }
-.cw-word text { text-anchor:middle; font-family:var(--font-serif); font-size:var(--size); font-weight:500; letter-spacing:.005em; fill:var(--c); }
+/* Fractional advances keep SVG text on its arc even during the first scaled paint. */
+.cw-word text { text-rendering:geometricPrecision; text-anchor:middle; font-family:var(--font-serif); font-size:var(--size); font-weight:500; letter-spacing:.005em; fill:var(--c); }
 .cw-place text { font-style:italic; font-weight:400; }
 .cw-word.is-empty { --o:.5; }
 .cw[data-mode=simple] .cw-plain.is-any,
@@ -101,6 +102,8 @@ export const CHART_WORDS_CSS = `
 .cw-head h2 { font:500 min(42px,10.6cqw)/1 var(--font-serif); letter-spacing:-.02em; color:var(--ink-0); white-space:nowrap; }
 .cw-head .is-long { font-size:min(38px,9.2cqw); line-height:min(42px,10.6cqw); }
 .cw-foot { position:absolute; left:20px; right:20px; bottom:calc(18px + env(safe-area-inset-bottom,0px)); display:grid; justify-items:center; gap:14px; text-align:center; }
+.cw-picker { box-sizing:border-box; display:block; margin-inline:auto; min-height:44px; max-width:100%; padding:6px 12px; color:var(--ink-1); background-color:var(--void-1); border:1px solid var(--hair-2); border-radius:var(--r-full); font:500 16px/1.3 var(--font-sans); cursor:pointer; }
+.cw-picker:focus-visible { outline:2px solid var(--ink-0); outline-offset:2px; }
 .cw-foot p { display:grid; align-content:end; max-width:330px; min-height:2.9em; text-wrap:balance; }
 .cw-acts { display:flex; flex-wrap:wrap; justify-content:center; gap:8px; }
 .cw .cw-btn { display:inline-flex; align-items:center; justify-content:center; min-height:48px; padding:0 22px; border:1px solid transparent; border-radius:999px; background:var(--ink-0); color:var(--void-0); font:600 15px/1 var(--font-sans); transition:transform .1s var(--cw-ease); }
@@ -122,7 +125,7 @@ export const CHART_WORDS_CSS = `
 .cw.is-keys.is-wide .cw-rounds:focus-visible { outline:none; }
 .cw.is-keys.is-wide .cw-rounds:focus-visible .cw-round:not([inert]) .cw-pane { border-radius:20px; outline:2px solid var(--ink-0); outline-offset:4px; }
 .cw-rounds::-webkit-scrollbar { display:none; }
-.cw-round { flex:none; width:100%; height:100%; padding:calc(var(--ct) * 1px) 20px calc(var(--cb) * 1px); scroll-snap-align:center; scroll-snap-stop:always; }
+.cw-round { content-visibility:auto; flex:none; width:100%; height:100%; padding:calc(var(--ct) * 1px) 20px calc(var(--cb) * 1px); scroll-snap-align:center; scroll-snap-stop:always; }
 .cw-pane { position:relative; height:100%; }
 .cw-ask { position:absolute; inset:0; display:grid; grid-template-rows:auto minmax(0,1fr); gap:9px; }
 .cw-ask > p { font-size:15px; line-height:22px; text-align:center; }
@@ -148,7 +151,7 @@ export const CHART_WORDS_CSS = `
 .cw-answer::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px var(--hair-2); pointer-events:none; }
 .is-front .cw-answer, .is-turning .cw-answer, .is-turning .cw-ask { visibility:visible; }
 .is-front:not(.is-turning) .cw-ask { visibility:hidden; }
-.cw-picture { position:relative; flex:1; min-height:0; }
+.cw-picture { position:relative; flex:1; min-height:0; background:no-repeat center / 82px 82px; }
 .cw-picture img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 42%; -webkit-user-drag:none; }
 .cw .cw-term { position:absolute; z-index:1; left:18px; right:56px; top:14px; font:500 14px/1.3 var(--font-sans); color:var(--ink-0); }
 .cw-term b, .cw-say b { font-weight:inherit; color:var(--c); }
@@ -211,6 +214,7 @@ export const CHART_WORDS_CSS = `
 .is-wide .cw-head { top:auto; bottom:calc(100% - var(--y) * 1px + 8px); }
 .is-wide .cw-head h2, .is-wide .cw-head .is-long { font-size:clamp(40px,4.4cqw,64px); line-height:1.02; white-space:normal; text-wrap:balance; }
 .is-wide .cw-foot { top:calc(var(--y) * 1px + 10px); bottom:auto; justify-items:start; gap:26px; text-align:left; }
+.is-wide .cw-picker { margin-inline:0; }
 .is-wide .cw-foot p { max-width:400px; min-height:0; font-size:18px; line-height:1.5; }
 .is-wide .cw-acts { justify-content:flex-start; }
 .is-wide .cw-rounds { left:calc(var(--cl) * 1px - 40px); right:auto; width:calc(var(--cw) * 1px + 80px); -webkit-mask-image:linear-gradient(90deg,transparent,#000 36px calc(100% - 36px),transparent); mask-image:linear-gradient(90deg,transparent,#000 36px calc(100% - 36px),transparent); }
@@ -239,7 +243,8 @@ export const CHART_WORDS_CSS = `
 /* On a page: the whole chart in plain words, without its bars and cards. A tap on it opens the reader. */
 .cw.is-in-page { max-width:none; min-height:0; }
 .is-in-page > :not(.cw-dial,.sr-only) { display:none; }
-.is-in-page .cw-symbol { cursor:pointer; }
+.is-in-page .cw-symbol { cursor:pointer; transition:none; }
+.is-in-page :is(.cw-dial, .cw-symbol, .cw-disc img, .cw-number i, .cw-symbol i) { will-change:auto; }
 @container (width < 350px) {
   .cw .cw-seg button { padding:0 8px; }
 }

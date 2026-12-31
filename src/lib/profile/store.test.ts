@@ -132,6 +132,20 @@ afterEach(() => {
 });
 
 describe('saveChart', () => {
+  it('keeps the two passes of a repeated hour distinct and updates only the matching one', () => {
+    const makePass = (id: string, utc: string) => {
+      const chart = makeChart(id, { date: '1990-10-28', time: '01:30' });
+      chart.summary.flags = ['dst-fold'];
+      chart.summary.utcISO = '1990-10-28T' + utc + ':00.000Z';
+      return chart;
+    };
+    expect(saveChart(makePass('first', '05:30'))).toBe('saved');
+    expect(saveChart(makePass('second', '06:30'))).toBe('saved');
+    expect(saveChart(makePass('same', '06:30'))).toBe('updated');
+    expect(loadProfile().charts.map(chart => chart.summary.utcISO).sort()).toEqual([
+      '1990-10-28T05:30:00.000Z', '1990-10-28T06:30:00.000Z',
+    ]);
+  });
   it('preserves a rename when an opened chart is saved again without an explicit name', () => {
     const existing = makeChart('kept-id', {
       name: 'Mom',

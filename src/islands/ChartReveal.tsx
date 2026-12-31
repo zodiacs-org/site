@@ -36,6 +36,11 @@ import type { Chart } from '../lib/engine/types';
 import { CHART_REVEAL_CSS } from './chart-reveal-sheet';
 
 const loadChartWords = createModuleLoader(() => import('../lib/chart-words/sheet'));
+export function warmPlainWheel() {
+  if (document.documentElement.dataset.level === 'beginner') {
+    void loadChartWords().then((module) => module.installChartWordsStyle()).catch(() => {});
+  }
+}
 
 // This part of the result brings its own sheet (chart-reveal-sheet.ts): added
 // when the module first runs, which is before the result that holds it is drawn.
@@ -62,6 +67,10 @@ export interface ChartRevealProps {
   onShare: () => void;
   wheelSelection?: { label: string; placement:number };
   onPlacement?: (index: number) => void;
+  /** Give the chart its first paint before mounting the lower readings. */
+  onRequestStage?: () => void;
+  onRequestReading?: () => void;
+  onWheelReady?: () => void;
   onAddTime: (event: Pick<MouseEvent, 'currentTarget'>) => void;
   onReader?: (step: 'opened' | 'finished') => void;
   /** What is in use on the page's full wheel (a selection, the guide, a lens), if anything. A phone shows that wheel whenever it changes. */
@@ -107,6 +116,7 @@ function useBeginner() {
 /** The chart reader for this chart: opened by its button, kept while the chart is, gone with it. */
 function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: ChartRevealProps) {
   const button = useRef<HTMLButtonElement | null>(null);
+  const requestedPlacement = useRef<string | undefined>(undefined);
   const words = useRef<ChartWords | null>(null);
   const [progress, setProgress] = useState<ReaderProgress | null>(null);
   const [state, setState] = useState<'ready' | 'loading' | 'failed'>('ready');
@@ -148,8 +158,9 @@ function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: Chart
       },
     });
   };
-  const open = async (from: HTMLButtonElement) => {
+  const open = async (from: HTMLButtonElement, placement?: string) => {
     button.current = from;
+    requestedPlacement.current = placement;
     if (state === 'loading') return;
     if (!words.current) {
       setState('loading');
@@ -161,12 +172,23 @@ function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: Chart
       }
       setState('ready');
     }
-    words.current?.open(button.current);
+    // While the module loads, the last choice and its focus target win together.
+    words.current?.open(button.current, requestedPlacement.current);
   };
   /** Puts the whole chart into the page; false when its code could not be loaded. */
   const settle = async (place: HTMLElement) => {
     try {
-      (await make())?.page(place);
+      // Let the page lay out its result and scroll to it before building
+      // the illustrated wheel. A second calculation can supersede this one.
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      if (shown.current !== chart || !place.isConnected) return false;
+      const reader = await make();
+      if (!reader) return false;
+      // Give slower phones an input turn between constructing the cards
+      // and measuring the live page for its wheel.
+      await new Promise<void>((resolve) => setTimeout(resolve, 0));
+      if (shown.current !== chart || !place.isConnected || words.current !== reader) return false;
+      reader.page(place);
       return true;
     } catch {
       return false;
@@ -221,13 +243,26 @@ export default function ChartReveal(props: ChartRevealProps) {
   const onWheel = wheel || Boolean(inUse && inUse !== wasInUse.current);
   useEffect(() => {
     wasInUse.current = inUse;
-    if (inUse) showWheel(true);
+    if (inUse) { props.onRequestStage?.(); showWheel(true); }
   }, [inUse]);
   const place = useRef<HTMLDivElement | null>(null);
   useEffect(() => {
     const at = place.current;
-    if (plain && at) void settle(at).then((ready) => { if (!ready) setLost(true); });
+    if (!plain || !at) { props.onRequestStage?.(); props.onWheelReady?.(); return; }
+    let live = true;
+    void settle(at).then((ready) => {
+      if (!live) return;
+      if (!ready) setLost(true);
+      props.onWheelReady?.();
+    });
+    return () => { live = false; };
   }, [chart, subject, plain]);
+  const heading = (
+    <div class="chart-glance__head">
+      <h3>{subject === 'other' ? 'Their birth chart' : 'Your birth chart'}</h3>
+      <button type="button" onClick={onShare} disabled={shareDisabled} aria-label={shareLabel}><ShareIcon /></button>
+    </div>
+  );
   const failed = state === 'failed'
     && <span role="alert" class="calc__error">The cards could not be loaded. Check your connection and try again.</span>;
 
@@ -237,12 +272,15 @@ export default function ChartReveal(props: ChartRevealProps) {
       {plain && <>
         <div class="chart-views" role="group" aria-label="How to show the chart">
           <button type="button" aria-pressed={!onWheel} onClick={() => showWheel(false)} data-chart-view="plain">Plain words</button>
-          <button type="button" aria-pressed={onWheel} onClick={() => showWheel(true)} data-chart-view="wheel">Full wheel</button>
+          <button type="button" aria-pressed={onWheel} onClick={() => { props.onRequestStage?.(); showWheel(true); props.onWheelReady?.(); }} data-chart-view="wheel">Full wheel</button>
         </div>
         <div class="chart-plain">
           <div class="chart-plain__wheel" ref={place} role="group" data-chart-plain
             aria-label={`${subject === 'other' ? 'The chart' : 'Your chart'} in plain words. Each symbol opens its card.`} />
-          <p>Pick any symbol to read what it means.</p>
+          <div class="chart-plain__bar">
+            <div class="chart-plain__picker" data-symbol-picker />
+            {!onWheel && heading}
+          </div>
         </div>
       </>}
       <div class="chart-invite">
@@ -260,10 +298,7 @@ export default function ChartReveal(props: ChartRevealProps) {
         {!plain && <Preview />}
       </div>
       <div class="chart-glance">
-        <div class="chart-glance__head">
-          <h3>{subject === 'other' ? 'Their birth chart' : 'Your birth chart'}</h3>
-          <button type="button" onClick={onShare} disabled={shareDisabled} aria-label={shareLabel}><ShareIcon /></button>
-        </div>
+        {(!plain || onWheel) && heading}
         {/* The dock hides its own save button when this row has one. */}
         <div class={`chart-glance__acts${subject === 'other' ? '' : ' chart-glance__save'}`}>
           <button type="button" class="chart-glance__read" aria-haspopup="dialog" aria-busy={state === 'loading'}
@@ -282,8 +317,17 @@ export default function ChartReveal(props: ChartRevealProps) {
         </div>
         <div class="chart-glance__choices" role="group" aria-label="Choose a placement">
           {placements.map((card, index) => (
-            <button key={card.kind} type="button" aria-pressed={index === selected}
-              style={{ '--sign': hueOf(card) ?? 'var(--ink-1)' }} onClick={() => { select(index); onPlacement?.(index); }}>
+            <button key={card.kind} type="button" aria-pressed={plain && !onWheel ? undefined : index === selected}
+              aria-haspopup={plain && !onWheel ? 'dialog' : undefined}
+              style={{ '--sign': hueOf(card) ?? 'var(--ink-1)' }} onClick={(event) => {
+                if (plain && !onWheel) {
+                  if (card.state !== 'sign') onAddTime(event);
+                  else void open(event.currentTarget, KIND_LABEL[card.kind]);
+                  return;
+                }
+                select(index);
+                onPlacement?.(index);
+              }}>
               <span>{KIND_LABEL[card.kind]}</span>
               <strong>{card.state === 'sign' ? signName(card.slug) : card.state === 'either'
                 ? card.candidates.map((slug) => signName(slug)).join(' or ') : NEEDS_TIME}</strong>
@@ -296,7 +340,7 @@ export default function ChartReveal(props: ChartRevealProps) {
         </div>
       </div>
       <div class="chart-glance__tools">
-        <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}>{expanded ? 'Less detail' : 'Full reading'}</button>
+        <button type="button" aria-expanded={expanded} onClick={() => { props.onRequestReading?.(); setExpanded(!expanded); }}>{expanded ? 'Less detail' : 'Full reading'}</button>
       </div>
     </section>
   );

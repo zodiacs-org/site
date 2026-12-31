@@ -111,6 +111,7 @@ interface BirthFieldsProps {
   toggleBelowTime?: boolean;
   timeHelp?: ComponentChildren;
   placeHelp?: ComponentChildren;
+  fitPlaceList?: typeof import('../lib/geo/fit-place-list').fitPlaceList;
   dateError?: string;
   timeError?: string;
   placeError?: string;
@@ -139,6 +140,7 @@ export function BirthFields({
   toggleBelowTime = false,
   timeHelp,
   placeHelp,
+  fitPlaceList,
   dateError,
   timeError,
   placeError,
@@ -188,6 +190,7 @@ export function BirthFields({
         locale={locale}
         validationError={placeError}
         selectionHint={t(locale, 'placePickHint')}
+        fitList={fitPlaceList}
         required
       />
       {placeHelp !== undefined && <p class="field__help">{placeHelp}</p>}

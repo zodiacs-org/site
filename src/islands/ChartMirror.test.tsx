@@ -134,7 +134,11 @@ describe('ChartMirror on the page', () => {
     expect(island).toContain("const mirrorReady = mode === 'full' && showsEnglishInterpretation\n        ? loadChartMirror().catch(() => null)");
     expect(island.indexOf('await mirrorReady')).toBeGreaterThan(-1);
     expect(island.indexOf('await mirrorReady')).toBeLessThan(island.indexOf('setChart(result)'));
-    expect(island).toContain("{mode === 'full' && locale === 'en' && mirror && <mirror.default chart={chart} subject={resultSubject} />}");
+    // The mobile reader already hides the duplicate emblem. It must not
+    // construct it off screen, but all layouts without the reader keep it.
+    const sheet = readFileSync(new URL('./chart-reveal-sheet.ts', import.meta.url), 'utf8');
+    expect(sheet).toContain('.calc__result:has(.chart-reveal) > .bc-mirror-head { display: none; }');
+    expect(island).toContain("{(!phoneWidth || !readerOffered) && mode === 'full' && locale === 'en' && mirror && <mirror.default chart={chart} subject={resultSubject} />}");
     // It reads the chart as the result's other lines do.
     expect(island).toContain("const resultSubject = subjectMode === 'other' || personName ? 'other' : 'self';");
     expect(island).toContain('<ResultOpening locale={locale} kind={resultSubject} />');

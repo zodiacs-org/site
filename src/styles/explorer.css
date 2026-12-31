@@ -376,14 +376,9 @@
 @media (max-width: 959.5px) {
   .insp--hint { display: none; } /* the wheel itself is the invitation */
   body:has(.insp--card) { overflow: hidden; }
-  body:has(.insp--card)::after {
-    content: '';
-    position: fixed;
-    z-index: calc(var(--z-overlay, 50) - 1);
-    inset: 0;
-    background: rgba(3, 4, 7, 0.42);
-    pointer-events: none;
-  }
+  /* Keep the veil behind the panel, even inside the chart grid's stacking
+     context. A body overlay could paint over the words and controls too. */
+  .insp--card { --inspector-backdrop: 0 0 0 150vmax rgba(3, 4, 7, 0.42); }
   .insp--card {
     position: fixed;
     inset-inline: 0;
@@ -400,7 +395,7 @@
       rgba(13, 16, 23, 0.82);
     backdrop-filter: blur(18px) saturate(140%);
     -webkit-backdrop-filter: blur(18px) saturate(140%);
-    box-shadow: 0 -18px 48px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(238, 241, 247, 0.1);
+    box-shadow: 0 -18px 48px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(238, 241, 247, 0.1), var(--inspector-backdrop);
     height: min(82dvh, 760px);
     max-height: none;
     overflow-y: auto;
@@ -440,9 +435,6 @@
     align-items: flex-start;
     background: rgba(13, 16, 23, 0.96);
     border-bottom: 1px solid var(--hair-1);
-  }
-  .tour--quick {
-    height: min(74dvh, 680px);
   }
 }
 @media (max-width: 959.5px) and (prefers-reduced-transparency: reduce) {
@@ -523,7 +515,8 @@ tr[data-selected='true'] td:last-child {
     linear-gradient(180deg, var(--void-2) 0%, var(--void-1) 100%);
   box-shadow:
     inset 0 1px 0 rgba(238, 241, 247, 0.08),
-    0 22px 55px -38px color-mix(in oklab, var(--accent) 40%, transparent);
+    0 22px 55px -38px color-mix(in oklab, var(--accent) 40%, transparent),
+    var(--inspector-backdrop, 0 0 transparent);
 }
 .tour__heading { min-width: 0; padding-block: 2px; }
 .tour__head-actions {
@@ -545,6 +538,7 @@ tr[data-selected='true'] td:last-child {
   font-weight: 600;
   transition: transform 140ms cubic-bezier(0.23, 1, 0.32, 1), border-color 160ms ease, color 160ms ease;
 }
+.tour__share svg { flex: none; width: 17px; height: 17px; }
 .tour__share:active { transform: scale(0.97); }
 .tour__share:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .tour__kicker {
@@ -757,12 +751,47 @@ tr[data-selected='true'] td:last-child {
 
 @media (max-width: 959.5px) {
   .tour__share { display: inline-flex; }
-  .tour__nav {
-    position: sticky;
-    z-index: 2;
-    bottom: 0;
-    background: rgba(13, 16, 23, 0.98);
+  /* Size the sheet to its visible area. The previous translated panel
+     pinned navigation to an edge below the phone's viewport. */
+  .calc__wheel--tour { --tour-height: min(56dvh, 510px); }
+  /* Keep the lesson's illustration between the header and the half sheet.
+     A reader explicitly expanding the sheet gets the extra reading room. */
+  .calc__result .calc__wheel--tour .xplr .xplr__stage .xplr__wheelbox {
+    max-width: max(120px, 100dvh - var(--tour-height) - 78px - env(safe-area-inset-top));
+    margin-inline: auto;
   }
+  .tour.insp--card {
+    display: flex;
+    flex-direction: column;
+    transform: none;
+    height: var(--tour-height, min(56dvh, 510px));
+    overflow: hidden;
+  }
+  .tour.insp--full { height: min(82dvh, 760px); }
+  .tour > .insp__handle, .tour > .insp__head, .tour__nav {
+    flex: none;
+    position: static;
+  }
+  .tour > .insp__handle { min-height: 28px; }
+  .tour > .insp__head { max-height: 32dvh; overflow-y: auto; }
+  .tour > .insp__body {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    align-content: start;
+  }
+  .tour__nav { background: rgba(13, 16, 23, 0.98); }
+}
+@media (max-width: 959.5px) and (max-height: 650px) {
+  .calc__wheel--tour { --tour-height: min(64dvh, 390px); }
+  .tour.insp--card .insp__title { font-size: 1.125rem; }
+  .tour > .insp__body { padding-block: 8px; }
+  .tour > .tour__nav { padding-block: 6px 10px; row-gap: 4px; }
+}
+@media (max-width: 959.5px) and (max-height: 460px) {
+  .tour.insp--card { height: calc(100dvh - env(safe-area-inset-top)); }
+  .tour__nav { padding-block: 4px; row-gap: 2px; }
 }
 
 @media (min-width: 960px) {
@@ -776,6 +805,15 @@ tr[data-selected='true'] td:last-child {
 
 @media (max-width: 390px) {
   .tour .insp__head { padding-inline: 14px; }
+  .tour .tour__kicker { letter-spacing: 0.06em; }
+  .tour .tour__share {
+    max-width: clamp(106px, 100vw - 214px, 140px);
+    padding: 4px 9px;
+    gap: 4px;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+    text-wrap: balance;
+  }
   .tour .insp__body { padding-inline: 14px; }
   .tour__nav { gap: 6px 8px; padding-inline: 14px; }
   .tour__btn { padding-inline: 10px; }

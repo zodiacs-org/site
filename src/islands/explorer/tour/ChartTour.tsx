@@ -657,6 +657,7 @@ export default function ChartTour({
 
   return (
     <TourCard
+      stop={at}
       locale={locale}
       variant={variant}
       kicker={tourFormat(locale, variant === 'quick' ? 'quickKicker' : 'kicker', {

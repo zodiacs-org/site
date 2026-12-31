@@ -1,4 +1,6 @@
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
+import type { RepeatedChoice } from './RepeatedTime';
+import { loadEngine } from '../lib/hooks/useEngine';
 import EvidenceDisclosure from './EvidenceDisclosure';
 import { BirthFields, birthDateForChart, type CalendarChoice } from './BirthFields';
 import type { City } from '../lib/geo/search';
@@ -15,6 +17,9 @@ import {
   type MineHandoff,
 } from '../lib/chart-handoff';
 import { birthDateRefusal, birthDateRefusalText } from '../lib/birth-date-policy';
+import { explicitSelfChart } from '../lib/profile/read-store';
+import { loadVisit, visitReading, type Visit } from '../lib/profile/visit-chart';
+import { visitComparisonInput } from '../lib/profile/visit-comparison';
 import { useProfile } from '../lib/hooks/useProfile';
 import { useProfileAccessGeneration } from '../lib/hooks/useProfileAccessGeneration';
 import { bigThree } from '../lib/interpretations';
@@ -61,6 +66,22 @@ export function parseSharedChartUrl(value: string, currentOrigin = 'https://zodi
   } catch {
     return null;
   }
+}
+
+/** One choice supplies both the hint and its matching action. No full chart
+ * can be reconstructed from labels or positions alone. */
+export function comparisonAction(mode: EntryMode, hasMine: boolean, ownSun: string | null, link?: 'details' | 'positions') {
+  if (mode === 'link' && !link) {
+    return { label: 'Check link', help: 'Full details allow a chart comparison. Positions alone give a sign guide.' };
+  }
+  if (mode === 'details' || (mode === 'link' && link === 'details')) {
+    return hasMine
+      ? { label: 'Compare with mine', help: 'Your chart is ready to compare with their birth details.' }
+      : { label: 'Add my chart to compare', help: 'A full comparison needs birth details for both people.' };
+  }
+  return ownSun
+    ? { label: mode === 'big-three' ? 'Compare your Sun signs' : 'Read your Sun-sign pairing', help: 'This guide compares Sun signs only.' }
+    : { label: 'Open compatibility', help: 'A full comparison needs birth details. For a sign pairing instead, choose your Sun sign below.' };
 }
 
 export function comparisonPath(ownSun: string | null, theirSun: string): string {
@@ -185,20 +206,35 @@ export default function SomeoneElseChart() {
   const [currentMine, setCurrentMine] = useState<MineHandoff | null>(null);
   const [pendingProfileMineId, setPendingProfileMineId] = useState<string | null>(null);
   const currentMineProfileOrigin = useRef(false);
+  const [visitRequested, setVisitRequested] = useState(false);
+  const comparisonVisit = useRef<Visit | null>(null);
   const consentRef = useRef(false);
   consentRef.current = consent;
   const pendingActionRef = useRef(0);
+  const [clockChoice, setClockChoice] = useState<RepeatedChoice | 'checking' | 'error' | null>(null);
+
+  function cancelPending() {
+    setClockChoice(null);
+    return ++pendingActionRef.current;
+  }
+
   const manualReadHeading = useRef<HTMLHeadingElement>(null);
   const { profile, ready: profileReady } = useProfile();
   useProfileAccessGeneration(() => {
+    cancelPending();
     if (!currentMineProfileOrigin.current) return;
+    comparisonVisit.current = null;
     currentMineProfileOrigin.current = false;
     setCurrentMine(null);
   });
 
-  const latestChart = useMemo(() => profile.charts.reduce((latest, chart) => (
-    !latest || chart.updatedAt > latest.updatedAt ? chart : latest
-  ), profile.charts[0] ?? null), [profile]);
+  // A more recent chart for someone else must not become “mine”. An
+  // incoming, unsaved chart also takes precedence over a stale saved Sun.
+  const latestChart = useMemo(() => {
+    if (visitRequested || currentMine?.kind === 'input' || pendingProfileMineId) return null;
+    if (currentMine?.kind === 'saved') return profile.charts.find(chart => chart.id === currentMine.id) ?? null;
+    return explicitSelfChart(profile.charts);
+  }, [profile, currentMine, pendingProfileMineId, visitRequested]);
   const savedOwnSun = useMemo(() => {
     const position = latestChart?.summary.bodies.find((body) => body.body === 'Sun');
     return position ? signForLongitude(position.lon).slug : null;
@@ -207,6 +243,10 @@ export default function SomeoneElseChart() {
   const comparisonMine = currentMine ?? (!pendingProfileMineId && latestChart
     ? { kind: 'saved' as const, id: latestChart.id }
     : null);
+  // A delayed grant can turn “Add my chart” into “Compare with mine”.
+  // Discard any choice made for the old pair before the new label paints.
+  const mineSource = comparisonMine?.kind === 'saved' ? comparisonMine.id : comparisonMine?.input;
+  useLayoutEffect(() => { cancelPending(); }, [mineSource]);
   const comparisonMineProfileOrigin = currentMine !== null
     ? currentMineProfileOrigin.current
     : pendingProfileMineId === null && latestChart !== null;
@@ -223,18 +263,52 @@ export default function SomeoneElseChart() {
     pendingActionRef.current += 1;
   }, []);
 
-  // The visitor's own chart arrives as a session handoff (h=), an opaque saved
-  // id, or a legacy #mine= link. The fragment leaves the address bar first.
+  // The visitor's own chart arrives as a guarded visit, a one-use key,
+  // a saved id or a legacy link. Strip the fragment before reading it.
   useEffect(() => {
     const hash = window.location.hash;
     const params = new URLSearchParams(hash.slice(1));
     const handoff = hasChartHandoff(hash);
-    if (!handoff && !params.has('mine') && !params.has('mineId')) return;
+    const fromVisit = hash === '#from-chart';
+    if (!fromVisit && !handoff && !params.has('mine') && !params.has('mineId')) return;
     history.replaceState(null, '', window.location.pathname + window.location.search);
     // A chart whose birth date the policy refuses is not used for comparison.
     const admitted = (input: MineHandoff | null): MineHandoff | null => (
       input?.kind === 'input' && birthDateRefusal(input.input.date) ? null : input
     );
+    if (fromVisit) {
+      // Never substitute the stored chart for an edit, even if the
+      // transfer is missing or this page loses access to the visit.
+      setVisitRequested(true);
+      let live = true;
+      let received = false;
+      const sync = () => {
+        if (!live) return;
+        const visit = visitReading();
+        if (received) {
+          if (comparisonVisit.current && comparisonVisit.current !== visit) {
+            cancelPending();
+            comparisonVisit.current = null;
+            currentMineProfileOrigin.current = false;
+            setCurrentMine(null);
+          }
+          return;
+        }
+        if (!visit) return;
+        received = true;
+        const input = visitComparisonInput(visit);
+        if (!input || birthDateRefusal(input.date)) return;
+        comparisonVisit.current = visit;
+        currentMineProfileOrigin.current = true;
+        setCurrentMine({ kind: 'input', input });
+      };
+      window.addEventListener('zodiacs:visit-chart', sync);
+      void loadVisit().then(sync, () => {});
+      return () => {
+        live = false;
+        window.removeEventListener('zodiacs:visit-chart', sync);
+      };
+    }
     if (handoff) {
       const taken = takeChartHandoff(hash);
       if (taken?.kind !== 'mine') return;
@@ -271,7 +345,7 @@ export default function SomeoneElseChart() {
         onChange={(event) => {
           const checked = (event.currentTarget as HTMLInputElement).checked;
           consentRef.current = checked;
-          pendingActionRef.current += 1;
+          cancelPending();
           setConsent(checked);
         }}
       />
@@ -281,6 +355,13 @@ export default function SomeoneElseChart() {
       </span>
     </label>
   );
+
+  // Check again when an async form submission finishes, including the
+  // interval between a revoke event and the next render.
+  function comparisonIsCurrent() {
+    return !visitRequested || !comparisonMine
+      || (comparisonVisit.current !== null && comparisonVisit.current === visitReading());
+  }
 
   /** Their details for the handoff, with a date before 1924 read in its calendar first. */
   async function fullDetailsInput(): Promise<{ input: ShareChartInput; oldStyle?: boolean } | null> {
@@ -319,6 +400,7 @@ export default function SomeoneElseChart() {
    * empty form; no link with details is ever made.
    */
   function openChart(input: ShareChartInput, options: { oldStyle?: boolean; fromSavedChart?: boolean } = {}) {
+    if (!comparisonIsCurrent()) return;
     const fragment = stashChartHandoff(input, {
       subjectMode: 'other',
       mine: comparisonMine,
@@ -329,23 +411,54 @@ export default function SomeoneElseChart() {
     go(fragment ? `/birth-chart/#${fragment}` : '/birth-chart/');
   }
 
-  function compareChart(input: ShareChartInput) {
-    go(compatibilityHandoffPath(input, comparisonMine) ?? '/compatibility/');
+  // A direct comparison bypasses their full chart. Resolve the wall time
+  // here so that path asks the same question before sending either chart.
+  async function compareChart(input: ShareChartInput, actionId: number) {
+    const current = () => actionId === pendingActionRef.current && consentRef.current && comparisonIsCurrent();
+    const finish = (other: ShareChartInput) => {
+      if (!current()) return;
+      cancelPending();
+      go(compatibilityHandoffPath(other, comparisonMine) ?? '/compatibility/');
+    };
+    if (!current()) return;
+    if (!input.timeKnown || !input.time || input.fold) return finish(input);
+    setClockChoice('checking');
+    try {
+      const { prepareLocalTime, resolveLocalToUtc } = await import('../lib/time/localToUtc');
+      await prepareLocalTime(input.date, input.tz);
+      if (!current()) return;
+      const earlier = resolveLocalToUtc(input.date, input.time, input.tz, { longitude: input.lon });
+      if (!earlier.flags.includes('dst-fold')) return finish(input);
+      const later = resolveLocalToUtc(input.date, input.time, input.tz, { longitude: input.lon, fold: 'later' });
+      const [{ default: View }, engine] = await Promise.all([import('./RepeatedTime'), loadEngine()]);
+      if (!current()) return;
+      setClockChoice({ View, props: {
+        locale: 'en', otherPerson: true, time: input.time, times: { earlier, later }, engine, latitude: input.lat, longitude: input.lon,
+        onChoose: fold => finish({ ...input, fold }),
+        onUnknown: () => finish({ ...input, timeKnown: false, time: null }),
+      } });
+    } catch {
+      if (current()) setClockChoice('error');
+    }
   }
+
+  const comparisonTime = clockChoice === 'checking' ? <p role="status">Checking their birth time…</p>
+    : clockChoice === 'error' ? <p class="other-chart__error" role="alert">Couldn’t check their birth time. Try again.</p>
+    : clockChoice ? <clockChoice.View {...clockChoice.props} /> : null;
 
   async function openFullChart(event: Event) {
     event.preventDefault();
-    const actionId = ++pendingActionRef.current;
+    const actionId = cancelPending();
     const details = await fullDetailsInput();
     if (!details || actionId !== pendingActionRef.current || !consentRef.current) return;
     openChart(details.input, { oldStyle: Boolean(details.oldStyle) });
   }
 
   async function compareFullChart() {
-    const actionId = ++pendingActionRef.current;
+    const actionId = cancelPending();
     const details = await fullDetailsInput();
     if (!details || actionId !== pendingActionRef.current || !consentRef.current) return;
-    compareChart(details.input);
+    await compareChart(details.input, actionId);
   }
 
   /** A pasted legacy details link is read here; its birth date passes the same policy. */
@@ -363,6 +476,7 @@ export default function SomeoneElseChart() {
 
   function validateSharedLink(event: Event) {
     event.preventDefault();
+    cancelPending();
     const parsed = parseSharedChartUrl(sharedUrl, window.location.origin);
     setShared(parsed);
     setLinkError(parsed ? '' : 'Paste a complete Zodiacs birth-chart link with valid chart details or positions.');
@@ -371,9 +485,11 @@ export default function SomeoneElseChart() {
   const sharedBigThree = shared?.kind === 'positions' ? bigThreeFromPositions(shared.chart) : null;
   const theirComparisonSun = mode === 'big-three' ? sun : sharedBigThree?.sun ?? '';
   const compareHref = comparisonPath(ownSun, theirComparisonSun);
+  const action = comparisonAction(mode, !!comparisonMine, ownSun, shared?.kind);
 
   function openSharedChart() {
     if (!shared || !consent) return;
+    cancelPending();
     if (shared.kind === 'positions') {
       go(`/birth-chart/#p=${shared.token}&subject=other`);
       return;
@@ -384,7 +500,7 @@ export default function SomeoneElseChart() {
 
   function compareSharedDetails() {
     const input = sharedDetailsInput();
-    if (input) compareChart(input);
+    if (input) void compareChart(input, cancelPending());
   }
 
   function openManualReading() {
@@ -406,7 +522,7 @@ export default function SomeoneElseChart() {
               maxlength={NAME_MAX}
               autocomplete="off"
               value={name}
-              onInput={(event) => { pendingActionRef.current += 1; setName((event.currentTarget as HTMLInputElement).value); }}
+              onInput={(event) => { cancelPending(); setName((event.currentTarget as HTMLInputElement).value); }}
               placeholder="A first name or nickname"
             />
             <p>Names stay in this browser unless you intentionally include one in a full-details link. The birth details stay in this browser unless you share them.</p>
@@ -425,7 +541,7 @@ export default function SomeoneElseChart() {
                   type="button"
                   class="other-chart__mode-button"
                   aria-pressed={mode === value}
-                  onClick={() => { pendingActionRef.current += 1; setMode(value); }}
+                  onClick={() => { cancelPending(); setMode(value); }}
                 >
                   <strong>{label}</strong>
                   <span>{help}</span>
@@ -433,11 +549,9 @@ export default function SomeoneElseChart() {
               ))}
             </div>
           </fieldset>
-          {currentMine && (
-            <p class="other-chart__saved-context" role="status">
-              Your current chart is ready to use when you choose “Compare with mine.”
-            </p>
-          )}
+          <p class="other-chart__saved-context" role="status">
+            {action.help} Choose “{action.label}”.
+          </p>
         </div>
       </section>
 
@@ -459,13 +573,13 @@ export default function SomeoneElseChart() {
                 time={time}
                 timeKnown={timeKnown}
                 city={city}
-                onDateChange={(value) => { pendingActionRef.current += 1; setDate(value); setDateError(''); }}
+                onDateChange={(value) => { cancelPending(); setDate(value); setDateError(''); }}
                 calendar={calendar}
-                onCalendarChange={(value) => { pendingActionRef.current += 1; setCalendar(value); setDateError(''); }}
+                onCalendarChange={(value) => { cancelPending(); setCalendar(value); setDateError(''); }}
                 dateError={dateError || undefined}
-                onTimeChange={(value) => { pendingActionRef.current += 1; setTime(value); }}
-                onTimeKnownChange={(value) => { pendingActionRef.current += 1; setTimeKnown(value); }}
-                onCityChange={(value) => { pendingActionRef.current += 1; setCity(value); }}
+                onTimeChange={(value) => { cancelPending(); setTime(value); }}
+                onTimeKnownChange={(value) => { cancelPending(); setTimeKnown(value); }}
+                onCityChange={(value) => { cancelPending(); setCity(value); }}
                 requireKnownTime
                 timeHelp="An exact time gives the Rising sign and houses. Choose “I don’t know it” if needed."
                 placeHelp="Search for the city where they were born."
@@ -477,7 +591,7 @@ export default function SomeoneElseChart() {
                   id="other-house-system"
                   class="field__input"
                   value={houseSystem}
-                  onChange={(event) => { pendingActionRef.current += 1; setHouseSystem((event.currentTarget as HTMLSelectElement).value as 'whole' | 'placidus'); }}
+                  onChange={(event) => { cancelPending(); setHouseSystem((event.currentTarget as HTMLSelectElement).value as 'whole' | 'placidus'); }}
                 >
                   <option value="whole">Whole sign (default)</option>
                   <option value="placidus">Placidus</option>
@@ -486,6 +600,7 @@ export default function SomeoneElseChart() {
               </div>
             </div>
             {permission}
+            {comparisonTime}
             <div class="other-chart__actions">
               <button
                 class="btn btn--primary other-chart__primary"
@@ -497,10 +612,10 @@ export default function SomeoneElseChart() {
               <button
                 class="btn btn--ghost"
                 type="button"
-                disabled={!consent || !date || !city || (timeKnown && !time)}
+                disabled={clockChoice === 'checking' || !consent || !date || !city || (timeKnown && !time)}
                 onClick={compareFullChart}
               >
-                <span>{comparisonMine ? 'Compare with mine' : 'Add my chart to compare'}</span>
+                <span>{action.label}</span>
               </button>
             </div>
             <EvidenceDisclosure label="How their information is handled">
@@ -536,7 +651,7 @@ export default function SomeoneElseChart() {
               </div>
             )}
             {savedOwnSun && (
-              <p class="other-chart__saved-context">Using your most recently saved chart: {signName(signBySlug(savedOwnSun))} Sun.</p>
+              <p class="other-chart__saved-context">Using your saved chart: {signName(signBySlug(savedOwnSun))} Sun.</p>
             )}
             {permission}
             <div class="other-chart__actions">
@@ -555,7 +670,7 @@ export default function SomeoneElseChart() {
                 disabled={!consent || !sun}
                 onClick={() => go(compareHref)}
               >
-                <span>{ownSun ? 'Compare your Sun signs' : 'Open compatibility'}</span>
+                <span>{action.label}</span>
               </button>
             </div>
             {manualReadOpen && consent && (
@@ -620,6 +735,7 @@ export default function SomeoneElseChart() {
                   required
                   value={sharedUrl}
                   onInput={(event) => {
+                    cancelPending();
                     setSharedUrl((event.currentTarget as HTMLInputElement).value);
                     setShared(null);
                     setLinkError('');
@@ -656,17 +772,18 @@ export default function SomeoneElseChart() {
               </div>
             )}
             {permission}
+            {comparisonTime}
             <div class="other-chart__actions">
               <button class="btn btn--primary" type="button" disabled={!shared || !consent} onClick={openSharedChart}>
                 <span>Open their chart</span><span class="orb" aria-hidden="true">→</span>
               </button>
               {shared?.kind === 'details' ? (
-                <button class="btn btn--ghost" type="button" disabled={!consent} onClick={compareSharedDetails}>
-                  <span>{comparisonMine ? 'Compare with mine' : 'Add my chart to compare'}</span>
+                <button class="btn btn--ghost" type="button" disabled={!consent || clockChoice === 'checking'} onClick={compareSharedDetails}>
+                  <span>{action.label}</span>
                 </button>
               ) : sharedBigThree ? (
                 <button class="btn btn--ghost" type="button" disabled={!consent} onClick={() => go(compareHref)}>
-                  <span>{ownSun ? 'Read your Sun-sign pairing' : 'Open compatibility'}</span>
+                  <span>{action.label}</span>
                 </button>
               ) : null}
             </div>

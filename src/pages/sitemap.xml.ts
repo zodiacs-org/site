@@ -1056,6 +1056,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   // The homepage has famous people's charts to pick from and play with, in plain words (src/islands/FamousCharts.tsx),
   // on the day of the daily edition it was built with, last so it wins.
   ['/', '2026-12-28'] as const,
+  // Mobile chart recovery, comparison instructions and account guidance.
+  ...['/birth-chart/', '/birth-chart/someone-else/', '/profile/'].map((loc) => [loc, '2026-12-29'] as const),
 ]);
 
 function getLastmod(loc: string): string {

@@ -56,9 +56,9 @@ export interface Reader {
   /** Called once the reader is on screen. */
   opened(): void;
   /** The whole chart by itself, as part of a page; its size is its container's. */
-  inPage(): void;
+  inPage(diameter: number): void;
   /** From the page into the reader: at a symbol, or where the reading stands. */
-  enter(n?: number): void;
+  enter(n: number | undefined, show: () => void): void;
   /** Back to the whole chart; false when it is already there. */
   back(): boolean;
   /** The size on screen may have changed. */
@@ -140,6 +140,24 @@ function painting(slug: string): string {
     + `<img src="/assets/sign-art/${slug}-${dense ? 1200 : 720}.webp?v=vespro" alt="" width="720" height="480" draggable="false" decoding="async"></picture>`;
 }
 
+const symbolName = (id: string) => id === 'Rising' ? 'Rising / ASC' : id;
+
+// The same cards, in the same order, without having to hit a tiny glyph.
+// A native picker keeps the rest of the chart in place on narrow phones.
+export function symbolPicker(symbols: readonly ReadSymbol[], open: (n: number, from: HTMLElement) => void) {
+  const picker = document.createElement('select');
+  picker.className = 'cw-picker';
+  picker.setAttribute('aria-label', 'Choose a symbol by name');
+  picker.add(new Option('Choose a symbol by name', ''));
+  for (const { id, n } of symbols) picker.add(new Option(symbolName(id), String(n)));
+  picker.onchange = () => {
+    const value = picker.value;
+    picker.selectedIndex = 0;
+    if (value !== '') open(Number(value), picker);
+  };
+  return picker;
+}
+
 export function mountReader(root: HTMLElement, model: ChartWordsModel, host: ReaderHost): Reader {
   const { symbols, subject } = model;
   const total = symbols.length;
@@ -188,6 +206,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   const whole = $<HTMLButtonElement>('[data-chart-words-whole]');
   const title = $('h2');
   const lead = $('[data-chart-words-lead]');
+  $('.cw-foot').prepend(symbolPicker(symbols, (n) => openAt(n)));
   const go1 = $<HTMLButtonElement>('[data-chart-words-go]');
   const go2 = $<HTMLButtonElement>('[data-chart-words-more]');
   const live = $('[data-chart-words-live]');
@@ -548,9 +567,10 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     const back = `rotate(${f2(-turn)}deg)`;
     if (back !== turnedBack) { turnedBack = back; for (const node of upright) node.style.transform = back; }
   }
-  function measure() {
+  function measure(diameter?: number) {
     // The stage keeps a phone's width in a middling window, so the choice goes by what holds it.
-    const { clientWidth: roomWidth, clientHeight: roomHeight } = root.parentElement!;
+    const roomWidth = diameter ?? root.parentElement!.clientWidth;
+    const roomHeight = diameter ?? root.parentElement!.clientHeight;
     if (!roomWidth) return;
     if (paged) {
       root.classList.remove('is-wide');
@@ -571,7 +591,8 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     const changed = beside !== Boolean(wide);
     wide = beside ? wideStage(W, H) : null;
     if (changed && view === 'whole') facts();
-    dial.inert = view === 'close' && !wide;
+    const inactive = view === 'close' && !wide;
+    if (dial.inert !== inactive) dial.inert = inactive;
     if (wide) {
       size.s0 = size.s1 = wide.scale;
       size.x = wide.x - W / 2;
@@ -584,8 +605,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       return;
     }
     // What the wide screen placed by itself goes back to the sheet's own places.
-    lamp.style.cssText = '';
-    seat();
+    if (changed) lamp.style.cssText = '';
     size.x = 0;
     const head = $('.cw-head');
     const top = head.offsetTop + head.offsetHeight + 14;
@@ -595,6 +615,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     size.s0 = far / 272;
     size.y0 = top + (H - top - foot) / 2;
     const bar = $('.cw-top').offsetTop - 8;
+    if (view === 'close' && rounds.scrollLeft !== index * width) rounds.scrollLeft = index * width;
     const free = H - bar - 74 - 36;
     const R = clamp(free * 0.447, 190, 264);
     const card = Math.min(384, free - R);
@@ -613,7 +634,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       stroke.style.top = `${f2(ends[i][0])}px`;
       stroke.style.height = `${f2(Math.max(0, ends[i][1] - ends[i][0]))}px`;
     });
-    if (view === 'close') rounds.scrollLeft = index * width;
+    seat();
     pose();
   }
 
@@ -624,7 +645,8 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     const states = answers === marks
       ? ['Not answered yet', 'Right', 'Wrong']
       : [read.has(card.n) ? 'Read' : 'Not read yet', `Sounds like ${them ? 'them' : 'you'}`, `Does not sound like ${them ? 'them' : 'you'}`];
-    card.button.setAttribute('aria-label', `${card.symbol.id}. ${card.symbol.label}. ${states[answer === undefined ? 0 : answer ? 1 : 2]}`);
+    const name = symbolName(card.symbol.id);
+    card.button.setAttribute('aria-label', `${name}. ${card.symbol.label}. ${states[answer === undefined ? 0 : answer ? 1 : 2]}`);
   }
   function light() {
     const answers = shown();
@@ -661,14 +683,29 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
    * Paintings wait until a card is near, then come from the set already held,
    * by the address each one really has. A card never asks for a picture of its
    * own: that would give away the chart's signs, and a second <picture> does
-   * ask in Safari, for the other format. One that never came leaves its card dark.
+   * ask in Safari, for the other format. Decode the card's actual image
+   * while the question is facing up. Its sign disc is already on the
+   * wheel and keeps the space illustrated if the painting is slow or lost.
    */
   function frame(i: number) {
     const card = cards[i];
+    if (card && !card.picture.style.backgroundImage) {
+      card.picture.style.backgroundImage = `url("${signIcon(128, SIGNS[card.symbol.sign].slug)}")`;
+    }
     const held = card && !card.picture.firstChild && gallery.children[card.symbol.sign]?.querySelector('img');
     if (!held) return;
     if (!held.complete) held.addEventListener('load', () => frame(i), { once: true });
-    else if (held.naturalWidth) card.picture.innerHTML = `<img src="${held.currentSrc}" alt="" width="720" height="480" draggable="false" decoding="async">`;
+    else if (held.naturalWidth) {
+      const image = new Image(720, 480);
+      image.alt = '';
+      image.draggable = false;
+      image.decoding = 'sync';
+      image.src = held.currentSrc;
+      card.picture.append(image);
+      // The browser may leave an invisible back face undecoded until its
+      // first animation frame. Request the pixels in advance.
+      void image.decode?.().catch(() => { image.remove(); });
+    }
   }
   const frameAround = (i: number) => { for (let k = -1; k <= 2; k += 1) frame(i + k); };
   function pick(i: number) {
@@ -871,7 +908,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     later('settle', jump < 1 ? 640 : 60, settled);
   }
   /** Step in to read one symbol, or back to see the whole chart. */
-  function look(close: boolean, i = index) {
+  function look(close: boolean, i = index, show?: () => void) {
     const before = view;
     view = close ? 'close' : 'whole';
     if (close) {
@@ -897,15 +934,20 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     root.dataset.view = view;
     root.classList.remove('is-busy');
     rounds.inert = !close;
+    // Set up the selected card while the dialog is still closed. Otherwise
+    // showModal() first lays out a second copy of the whole-chart view.
+    if (show) {
+      dial.inert = close && !isWide(window.innerWidth, window.innerHeight);
+      show();
+    }
     measure();
-    seat();
-    if (close) rounds.scrollLeft = i * width;
     stopMove?.();
     const from = near;
     const to = close ? 1 : 0;
     if (still()) { near = to; pose(); } else stopMove = tween(MOVE_MS, (p) => { near = from + (to - from) * p; pose(); });
     if (close) later('settle', still() ? 0 : 900, settled); else clearTimeout(timers.settle);
-    if (before !== view) (close ? rounds : go1).focus({ preventScroll: true });
+    const target = close ? rounds : go1;
+    if (before !== view && document.activeElement !== target) target.focus({ preventScroll: true });
   }
 
   /* ---------- the whole chart's words ---------- */
@@ -1053,7 +1095,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   });
   // From wherever the focus is: a click beside the cards leaves it on a symbol, on an arrow or nowhere.
   const byArrow = (event: KeyboardEvent) => {
-    if (view !== 'close' || offScreen() || event.altKey || event.ctrlKey || event.metaKey) return;
+    if (event.target instanceof HTMLSelectElement || view !== 'close' || offScreen() || event.altKey || event.ctrlKey || event.metaKey) return;
     const target = event.target as Node;
     if (!root.contains(target) && !target.contains(root)) return;
     const to = { ArrowRight: index + 1, ArrowLeft: index - 1, Home: 0, End: last }[event.key];
@@ -1075,13 +1117,19 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   facts();
   arrows();
   light();
-  seat();
 
-  const paintings = () => { if (!gallery.firstChild) gallery.innerHTML = SIGNS.map((sign) => painting(sign.slug)).join(''); };
+  function paintings() {
+    if (gallery.firstChild) return;
+    // Assemble each picture in an inert fragment. Otherwise the parser can
+    // start twelve WebP downloads before it sees the preferred AVIF sources.
+    const template = document.createElement('template');
+    template.innerHTML = SIGNS.map((sign) => painting(sign.slug)).join('');
+    gallery.append(template.content);
+  }
 
   return {
-    inPage() {
-      if (paged) return;
+    inPage(diameter) {
+      if (paged) { measure(diameter); return; }
       paged = true;
       root.classList.add('is-in-page');
       stopMove?.();
@@ -1096,18 +1144,32 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       begin();
       setMode('simple');
       root.classList.remove('is-waving');
-      measure();
+      measure(diameter);
       facts();
       light();
     },
-    enter(n) {
+    enter(n, show) {
       paged = false;
       root.classList.remove('is-in-page');
       paintings();
+      // A direct choice lays out the selected card in look(). Measuring
+      // the whole view first would lay out the dialog twice in one tap.
+      if (n !== undefined) {
+        clearTimeout(timers.wait);
+        if (!begun) {
+          // A choice made while the reader was downloading can arrive
+          // before inPage(). Give it the same controls and plain words.
+          begin();
+          setMode('simple');
+          root.classList.remove('is-waving');
+        }
+        look(true, n, show);
+        return;
+      }
+      show();
       measure();
       facts();
-      if (n !== undefined) look(true, n);
-      else if (read.size < total) keepReading();
+      if (read.size < total) keepReading();
     },
     opened() {
       paintings();

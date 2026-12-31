@@ -23,12 +23,12 @@ const names = [
   'clearResult', 'invalidateProfileHandoff', 'practising', 'runChart', 'openShareOptions',
   'shareChartFromAction', 'closeShareDialog', 'closeSavePrompt', 'chartIdentity', 'commitSave',
   'startTour', 'selectLens', 'toggleDepth', 'resetLens', 'exitTour', 'requestChartControls', 'openSavePrompt',
-  'sayNoChart', 'sayWhenLocked', 'compute', 'automaticNames',
+  'sayNoChart', 'sayWhenLocked', 'compute', 'confirmBirthTime', 'runEditedChart', 'automaticNames', 'matchesVisit',
 ];
 const declarations = new Map<string, string>();
 const tables = new Map<string, string>();
 let cleanupExpression = '', revokeExpression = '', initializeExpression = '', formReturnsExpression = '', linkLineCondition = '', savedCountExpression = '';
-let saveLabelExpression = '', savedLineExpression = '';
+let saveLabelExpression = '', savedLineExpression = '', cardExpression = '';
 function visit(node: ts.Node): void {
   if (ts.isFunctionDeclaration(node) && node.name && names.includes(node.name.text)) {
     declarations.set(node.name.text, node.getText(ast));
@@ -44,6 +44,7 @@ function visit(node: ts.Node): void {
     if (name === 'useEffect' && expression.includes("params.has('p')")) initializeExpression = expression;
     if (name === 'useEffect' && expression.includes("'chart_saved_local'")) savedCountExpression = expression;
     if (name === 'useProfileAccessGeneration') revokeExpression = expression;
+    if (name === 'useEffect' && expression.includes('[data-chart-card-link]')) cardExpression = expression;
     if (name === 'useLayoutEffect' && expression.includes('arrivalNote')) formReturnsExpression = expression;
   }
   if (ts.isBinaryExpression(node) && node.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken
@@ -85,6 +86,7 @@ function harness() {
     navigator: { userAgent: 'Synthetic browser' }, localStorage: {},
     document: { activeElement: null, body: {} }, HTMLElement: class {},
     window: { location: { hash: '', pathname: '/birth-chart/', search: '' }, dispatchEvent: () => { calls.push('computed-event'); }, matchMedia: () => ({ matches: false }), removeEventListener() {} },
+    CALENDAR_CHOICE_BEFORE, loadBirthCalendar: () => Promise.resolve({}),
     decodeChartLink, hasHandoffOrLegacyDetails, savedChartArrival, takeChartHandoff, birthDateRefusal, birthDateRefusalText,
     history: { replaceState() {} }, subjectModeFromHash: () => 'other', mineHandoffFromHash: () => ({ kind: 'profile', id: 'synthetic-profile-id' }), profileHandoffOriginsFromHash: () => ({ mine: true }),
     NAME_MAX: 24, linkName: null, isAutoName: () => true,
@@ -156,6 +158,7 @@ function harness() {
   context.unmount = bind(cleanupExpression)(); context.revoke = bind(revokeExpression); context.initialize = bind(initializeExpression);
   context.showsForm = () => { bind(formReturnsExpression)(); }; context.linkLineShown = () => Boolean(bind(linkLineCondition));
   context.countSave = () => { bind(savedCountExpression)(); };
+  context.installCard = () => bind(cardExpression)();
   context.saveLabel = () => bind(saveLabelExpression);
   context.savedLine = () => textOf(new Function('context', `with(context){return (${ts.transpile(savedLineExpression, { target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.React, jsxFactory: 'jsx' }, 'saved-line.tsx').trim().replace(/;$/, '')});}`)(context));
   return { context, state, calls, modules, frames, engine };
@@ -190,6 +193,126 @@ describe('ChartCalculator result ownership', () => {
     expect(context.visit.chart.birth.time).toBe('18:45');
   });
 
+  it.each([
+    ['earlier', 'later', '06:30'],
+    ['later', 'earlier', '05:30'],
+    ['earlier', 'unknown', '17:00'],
+    ['later', 'unknown', '17:00'],
+  ])('edits a reopened chart from %s to %s without inheriting its saved identity', async (start, next, utc) => {
+    const { prepareLocalTime, resolveLocalToUtc } = await import('../lib/time/localToUtc');
+    const date = '1990-10-28', tz = 'America/New_York';
+    const savedUtc = date + (start === 'earlier' ? 'T05:30:00.000Z' : 'T06:30:00.000Z');
+    for (const fromTab of [false, true]) for (const verified of [false, true]) {
+      const { context, calls } = harness();
+      context.signForLongitude = signForLongitude;
+      context.prepareLocalTime = prepareLocalTime;
+      context.resolveLocalToUtc = resolveLocalToUtc;
+      context.localDateMoonSigns = async () => ['aries'];
+      context.primaryProfileOriginRef.current = true;
+      context.primaryProfileChartIdRef.current = context.selfChartIdRef.current = 'owner';
+      await context.runChart({
+        ...input(date), time: '01:30', city: { ...input().city, tz, lat: 40.71, lon: -74 },
+        name: 'Aries Sun · ' + date, subjectMode: 'self', fromSavedChart: true, savedUtc,
+        ...(verified ? { savedCalendarUnknown: false } : {}),
+      }, false, 'fresh', null, fromTab);
+      expect(context.saved).toBe('saved');
+      const choice = context.repeated.props;
+      expect(choice.selected).toBe(start);
+      choice.onChoose(start);
+      expect(context.saved).toBe('saved');
+      if (next === 'unknown') choice.onUnknown();
+      else choice.onChoose(next);
+      await vi.waitFor(() => expect(context.resultCount).toBe(2));
+      expect(context.chart.input.utc.toISOString()).toBe(date + 'T' + utc + ':00.000Z');
+      expect(context.computedInput.savedUtc).toBeUndefined();
+      expect(context.primaryProfileChartIdRef.current).toBeNull();
+      expect(context.primaryProfileOriginRef.current).toBe(true);
+      expect(context.currentResultOwner()?.requiresProfileAccess).toBe(true);
+      expect(context.resumed).toBe(false);
+      expect(context.saved).toBe('idle');
+      expect(context.savedLine()).toBe('');
+      expect(context.shareInput.fold).toBe(next === 'unknown' ? undefined : next);
+      expect(context.shareInput.time).toBe(next === 'unknown' ? null : '01:30');
+      expect(context.matchesVisit()).toBe(true);
+      expect(context.visit.fold).toBe(next === 'unknown' ? undefined : next);
+      expect(context.visit.chart.summary.calendarChecked).toBe(verified ? true : undefined);
+      expect(visitRunInput(context.visit)?.fromSavedChart).toBe(verified ? undefined : true);
+      expect(calls).not.toContain('save-write');
+      context.allowed = false;
+      context.profileAccessGeneration.current++;
+      context.revoke();
+      expect(context.chart).toBeNull();
+      choice.onChoose(start);
+      await flush();
+      expect(context.chart).toBeNull();
+    }
+  });
+
+  it.each([
+    ['self', '12:00', '16:00'],
+    ['self', '18:45', '22:45'],
+    ['other', '12:00', '16:00'],
+  ] as const)('adds %s birth time %s to a named, reopened chart without overwriting the save', async (subjectMode, time, utc) => {
+    const { prepareLocalTime, resolveLocalToUtc } = await import('../lib/time/localToUtc');
+    const { context, calls } = harness();
+    const name = 'Synthetic label';
+    const saved = {
+      ...input(), city: { ...input().city, tz: 'America/New_York', lat: 40.71, lon: -74 },
+      timeKnown: false, time: '', subjectMode, name, fromSavedChart: true, savedCalendarUnknown: false,
+    };
+    const priorVisit = { chart: { name: 'Existing visit' } };
+    Object.assign(context, {
+      prepareLocalTime, resolveLocalToUtc, localDateMoonSigns: async () => ['aries'],
+      fromLink: 'fresh', linkName: name, visit: priorVisit,
+      timeTrigger: { current: null },
+      timeDialog: { current: { querySelector: () => ({ value: time }), close: vi.fn() } },
+    });
+    context.primaryProfileOriginRef.current = true;
+    context.primaryProfileChartIdRef.current = 'saved-id';
+    await context.runChart(saved, false);
+    expect(context.chart.input.timeKnown).toBe(false);
+    expect(context.visit).toBe(priorVisit);
+    context.confirmBirthTime({ preventDefault() {} });
+    await vi.waitFor(() => expect(context.resultCount).toBe(2));
+    expect(context.chart.input.timeKnown).toBe(true);
+    expect(context.chart.input.utc.toISOString()).toBe(saved.date + 'T' + utc + ':00.000Z');
+    expect(context.primaryProfileChartIdRef.current).toBeNull();
+    expect(context.currentResultOwner().requiresProfileAccess).toBe(true);
+    expect(context.saved).toBe('idle');
+    expect(calls).not.toContain('save-write');
+    expect(saved).toMatchObject({ name, timeKnown: false, time: '' });
+    if (subjectMode === 'self') {
+      expect(context.linkName).toBeNull();
+      expect(context.shareInput.name).toBeUndefined();
+      expect(context.matchesVisit()).toBe(true);
+      expect(context.visit.chart).toMatchObject({
+        name: '', birth: { timeKnown: true, time }, summary: { calendarChecked: true },
+      });
+    } else {
+      expect(context.linkName).toBe(name);
+      expect(context.shareInput.name).toBe(name);
+      expect(context.visit).toBe(priorVisit);
+    }
+  });
+
+  it('keeps a fresh calculation as the Big three return source when it also matches a save', async () => {
+    const { context, modules } = harness();
+    const id = 'bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
+    const card = { setAttribute: vi.fn() };
+    context.document.querySelector = (selector: string) => selector === '[data-chart-card-link]' ? card : null;
+    context.profileChartHandoffFragment = profileChartHandoffFragment;
+    modules.set('../lib/profile/store', Promise.resolve({ findMatchingChart: () => ({ id, name: 'A match' }) }));
+    await context.runChart({ ...input(), subjectMode: 'self' }, true);
+    const clear = context.installCard();
+    await flush();
+    expect(card.setAttribute).toHaveBeenLastCalledWith('href', '/big-three/#from-chart');
+    clear();
+    context.forgetVisit();
+    context.installCard();
+    await flush();
+    expect(card.setAttribute).toHaveBeenLastCalledWith('href', '/big-three/#' + profileChartHandoffFragment(id));
+  });
+
   it.each(['opened', 'edited', 'left', 'typed early'])('resumes this visit’s chart from a plain Chart link once the handoff loads: %s', async (change) => {
     const h = harness(), pending = deferred();
     const place = { name: 'Visit place', admin1: '', country: '', lat: 0, lon: 0, tz: 'UTC' };
@@ -218,11 +341,25 @@ describe('ChartCalculator result ownership', () => {
     }
   });
 
-  it.each(['engine', 'receipt'])('rejects late completion after an edit during the %s loader', async (boundary) => {
+  it('does not scroll to a historical result until its calendar control is ready', async () => {
+    const h = harness(), calendar = deferred();
+    h.context.loadBirthCalendar = () => calendar.promise;
+    const work = h.context.runChart(input('1907-07-06'), true);
+    await flush();
+    expect(h.context.chart).toBeNull();
+    expect(h.context.busy).toBe(true);
+    calendar.resolve({});
+    await work;
+    expect(h.context.chart).not.toBeNull();
+    expect(h.context.busy).toBe(false);
+  });
+
+  it.each(['engine', 'receipt', 'calendar'])('rejects late completion after an edit during the %s loader', async (boundary) => {
     const h = harness(), pending = deferred();
     if (boundary === 'engine') h.context.loadEngine = () => pending.promise;
+    else if (boundary === 'calendar') h.context.loadBirthCalendar = () => pending.promise;
     else h.context.loadCalculatorReceipt = () => pending.promise;
-    const work = h.context.runChart(input(), true); await flush();
+    const work = h.context.runChart(input(boundary === 'calendar' ? '1907-07-06' : undefined), true); await flush();
     h.context.invalidateProfileHandoff(); h.context.setDate('1991-06-15');
     expect(h.context.busy).toBe(false);
     pending.resolve(boundary === 'engine' ? h.engine : { computeCalculatorReceipt: () => { throw Error('Obsolete calculation executed'); } });
@@ -956,6 +1093,21 @@ describe('ChartCalculator result ownership', () => {
       const spent = follow(`#h=${'0'.repeat(32)}`);
       await settle(); expect(spent.story()).toEqual(['place given up']);
     }));
+
+    it('lets go of the loading screen without reading a different saved chart on Back', async () => {
+      const read = vi.fn();
+      const back = follow('', { prepare: ({ context, modules }) => {
+        context.placeHeld = true;
+        context.resumeChart = (id?: string) => id === undefined || id === 'previous';
+        modules.set('../lib/profile/profile-chart-handoff', Promise.resolve({
+          loadSelfChartId: () => 'replacement', loadProfileChartRunInput: read,
+        }));
+      } });
+      await settle();
+      expect(back.story()).toEqual(['place given up']);
+      expect(read).not.toHaveBeenCalled();
+      expect(back.context.chart).toBeNull();
+    });
   });
 
   it('does not apply a profile-origin session handoff until profile access is granted', async () => {
