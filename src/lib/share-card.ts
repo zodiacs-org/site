@@ -78,6 +78,8 @@ export interface ChartSheetBirthDetails {
   date: string;
   time: string;
   timeKnown: boolean;
+  /** The occurrence verified for this result, including a reopened saved instant. */
+  fold?: 'earlier' | 'later';
   city: string;
   admin1?: string;
   country?: string;
@@ -1310,10 +1312,10 @@ function utcReceipt(utc: Date): string {
   return `${iso.slice(0, 10)} ${iso.slice(11, utc.getUTCSeconds() ? 19 : 16)} UTC`;
 }
 
-function chartFlagReceipt(chart: Pick<Chart, 'flags'>): string | null {
+function chartFlagReceipt(chart: Pick<Chart, 'flags'>, fold: ChartSheetBirthDetails['fold']): string | null {
   const notes = [
     chart.flags.includes('dst-gap') ? 'DST gap adjusted forward' : null,
-    chart.flags.includes('dst-fold') ? 'DST fold · earlier occurrence used' : null,
+    chart.flags.includes('dst-fold') && fold ? `DST fold · ${fold} occurrence used` : null,
     chart.flags.includes('lmt') ? 'Historical local mean time' : null,
     chart.flags.includes('polar-fallback') ? 'Polar fallback · whole sign houses used' : null,
   ].filter(Boolean);
@@ -1339,7 +1341,7 @@ export function chartSheetProvenanceLines(
     uniquePlace(details),
     [coordinates, details.timezone].filter(Boolean).join(' · '),
     `${utcLabel} · ${utcReceipt(chart.input.utc)}`,
-    chartFlagReceipt(chart),
+    chartFlagReceipt(chart, details.timeKnown && chart.input.timeKnown ? details.fold : undefined),
   ].filter((line): line is string => Boolean(line));
 }
 

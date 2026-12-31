@@ -769,12 +769,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     dialog.close();
     // The result already owns the resolved date, including any calendar
     // conversion. Only change the time, and only on explicit confirmation.
-    invalidateProfileHandoff();
-    setFromLink(false);
     setTime(value);
     setTimeKnown(true);
     setFieldErrors({});
-    void runChart({ ...computedInput, time: value, timeKnown: true }, true, 'fresh', comparison);
+    runEditedChart({ ...computedInput, time: value, timeKnown: true }, comparison);
   }
 
   // ── Chart Explorer state (full mode) ──
@@ -2291,6 +2289,23 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     }
   }
 
+  // Both edit paths start a new calculation. A saved self label must not
+  // disqualify the corrected chart from this visit, and the old instant
+  // cannot choose an occurrence for the new time. Keep the access guard.
+  function runEditedChart(input: RunInput, comparison: typeof timeUpdate = null) {
+    invalidateProfileHandoff();
+    setFromLink(false);
+    if (subjectMode === 'self') setLinkName(null);
+    void runChart({
+      ...input,
+      subjectMode,
+      mine: mineHandoff,
+      name: subjectMode === 'other' ? linkName ?? undefined : undefined,
+      fold: undefined,
+      savedUtc: undefined,
+    }, true, 'fresh', comparison);
+  }
+
   function compute(e: Event) {
     e.preventDefault();
     if (busy) return;
@@ -2315,9 +2330,6 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     }
     if (!city) return;
     const start = (entry: { date: string; oldStyle?: string; writtenJulianDate?: string }) => {
-      invalidateProfileHandoff();
-      setFromLink(false);
-      if (subjectMode === 'self') setLinkName(null);
       const samePlaceForSavedCal = Boolean(
         savedCalendarContext
         && city.tz.toLowerCase() === savedCalendarContext.tz.toLowerCase(),
@@ -2329,7 +2341,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         && (savedCalendarContext.fromSavedChart || samePlaceForSavedCal),
       );
       if (!keepSavedCalendar && savedCalendarContext) setSavedCalendarContext(null);
-      runChart({
+      runEditedChart({
         date: entry.date,
         oldStyle: entry.oldStyle,
         writtenJulianDate: entry.writtenJulianDate,
@@ -2348,10 +2360,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         timeKnown,
         city,
         houseSystem,
-        subjectMode,
-        mine: mineHandoff,
-        ...(subjectMode === 'other' && linkName ? { name: linkName } : {}),
-      }, true);
+      });
     };
     if (!calendarInPlay(date, calendar)) return start({ date });
     // A date before 1924 is read in its calendar first; an edit meanwhile wins.
@@ -4041,6 +4050,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             date: computedInput.date,
             time: computedInput.time,
             timeKnown: computedInput.timeKnown,
+            fold: shareInput.fold,
             city: computedInput.city.name,
             admin1: computedInput.city.admin1,
             country: computedInput.city.country,

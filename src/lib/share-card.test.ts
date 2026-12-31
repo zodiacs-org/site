@@ -217,10 +217,13 @@ describe('chart sheet formatting', () => {
     expect(chartSheetTitle('x'.repeat(CHART_SHEET_TITLE_MAX))).toBe('x'.repeat(CHART_SHEET_TITLE_MAX));
   });
 
-  it('keeps provenance private by default and becomes reproducible only on opt-in', () => {
+  it.each([
+    ['earlier', '05:30'],
+    ['later', '06:30'],
+  ] as const)('only names the %s occurrence alongside its resolved UTC on opt-in', (fold, utc) => {
     const chart = {
       input: {
-        utc: new Date('1990-06-15T12:30:00.000Z'),
+        utc: new Date('1990-10-28T' + utc + ':00.000Z'),
         latitude: 40.7128,
         longitude: -74.006,
         houseSystem: 'whole',
@@ -229,9 +232,10 @@ describe('chart sheet formatting', () => {
       flags: ['dst-fold'],
     } as Chart;
     const details = {
-      date: '1990-06-15',
-      time: '08:30',
+      date: '1990-10-28',
+      time: '01:30',
       timeKnown: true,
+      fold,
       city: 'New York',
       admin1: 'New York',
       country: 'United States',
@@ -239,12 +243,14 @@ describe('chart sheet formatting', () => {
     };
     expect(chartSheetProvenanceLines(chart, details)).toEqual(['Birth details hidden']);
     expect(chartSheetProvenanceLines(chart, details, false)).toEqual([
-      '1990-06-15 · 08:30 local',
+      '1990-10-28 · 01:30 local',
       'New York, United States',
       '40.7128°N · 74.0060°W · America/New_York',
-      'Resolved UTC · 1990-06-15 12:30 UTC',
-      'DST fold · earlier occurrence used',
+      'Resolved UTC · 1990-10-28 ' + utc + ' UTC',
+      'DST fold · ' + fold + ' occurrence used',
     ]);
+    expect(chartSheetProvenanceLines(chart, { ...details, fold: undefined }, false).join(' ')).not.toContain('occurrence used');
+    expect(chartSheetProvenanceLines({ ...chart, flags: [] }, details, false).join(' ')).not.toContain('DST fold');
   });
 
   it('labels an unknown-time instant as a reference, never a birth UTC', () => {

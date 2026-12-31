@@ -23,7 +23,7 @@ const names = [
   'clearResult', 'invalidateProfileHandoff', 'practising', 'runChart', 'openShareOptions',
   'shareChartFromAction', 'closeShareDialog', 'closeSavePrompt', 'chartIdentity', 'commitSave',
   'startTour', 'selectLens', 'toggleDepth', 'resetLens', 'exitTour', 'requestChartControls', 'openSavePrompt',
-  'sayNoChart', 'sayWhenLocked', 'compute', 'automaticNames', 'matchesVisit',
+  'sayNoChart', 'sayWhenLocked', 'compute', 'confirmBirthTime', 'runEditedChart', 'automaticNames', 'matchesVisit',
 ];
 const declarations = new Map<string, string>();
 const tables = new Map<string, string>();
@@ -245,6 +245,53 @@ describe('ChartCalculator result ownership', () => {
       choice.onChoose(start);
       await flush();
       expect(context.chart).toBeNull();
+    }
+  });
+
+  it.each([
+    ['self', '12:00', '16:00'],
+    ['self', '18:45', '22:45'],
+    ['other', '12:00', '16:00'],
+  ] as const)('adds %s birth time %s to a named, reopened chart without overwriting the save', async (subjectMode, time, utc) => {
+    const { prepareLocalTime, resolveLocalToUtc } = await import('../lib/time/localToUtc');
+    const { context, calls } = harness();
+    const name = 'Synthetic label';
+    const saved = {
+      ...input(), city: { ...input().city, tz: 'America/New_York', lat: 40.71, lon: -74 },
+      timeKnown: false, time: '', subjectMode, name, fromSavedChart: true, savedCalendarUnknown: false,
+    };
+    const priorVisit = { chart: { name: 'Existing visit' } };
+    Object.assign(context, {
+      prepareLocalTime, resolveLocalToUtc, localDateMoonSigns: async () => ['aries'],
+      fromLink: 'fresh', linkName: name, visit: priorVisit,
+      timeTrigger: { current: null },
+      timeDialog: { current: { querySelector: () => ({ value: time }), close: vi.fn() } },
+    });
+    context.primaryProfileOriginRef.current = true;
+    context.primaryProfileChartIdRef.current = 'saved-id';
+    await context.runChart(saved, false);
+    expect(context.chart.input.timeKnown).toBe(false);
+    expect(context.visit).toBe(priorVisit);
+    context.confirmBirthTime({ preventDefault() {} });
+    await vi.waitFor(() => expect(context.resultCount).toBe(2));
+    expect(context.chart.input.timeKnown).toBe(true);
+    expect(context.chart.input.utc.toISOString()).toBe(saved.date + 'T' + utc + ':00.000Z');
+    expect(context.primaryProfileChartIdRef.current).toBeNull();
+    expect(context.currentResultOwner().requiresProfileAccess).toBe(true);
+    expect(context.saved).toBe('idle');
+    expect(calls).not.toContain('save-write');
+    expect(saved).toMatchObject({ name, timeKnown: false, time: '' });
+    if (subjectMode === 'self') {
+      expect(context.linkName).toBeNull();
+      expect(context.shareInput.name).toBeUndefined();
+      expect(context.matchesVisit()).toBe(true);
+      expect(context.visit.chart).toMatchObject({
+        name: '', birth: { timeKnown: true, time }, summary: { calendarChecked: true },
+      });
+    } else {
+      expect(context.linkName).toBe(name);
+      expect(context.shareInput.name).toBe(name);
+      expect(context.visit).toBe(priorVisit);
     }
   });
 

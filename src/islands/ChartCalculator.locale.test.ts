@@ -138,18 +138,20 @@ describe('Russian chart-result seams', () => {
     expect(source).toMatch(/onDateChange=\{\(value\) => \{[\s\S]*?invalidateProfileHandoff\(\);[\s\S]*?setDate\(value\);/u);
     expect(source).toMatch(/onCityChange=\{\(value\) => \{[\s\S]*?invalidateProfileHandoff\(\);[\s\S]*?setCity\(value\);/u);
 
+    const edit = source.slice(source.indexOf('function runEditedChart('), source.indexOf('function compute('));
+    expect(edit).toContain('invalidateProfileHandoff();');
     const compute = source.slice(source.indexOf('function compute('), source.indexOf('function requestChartControls('));
-    expect(compute).toContain('invalidateProfileHandoff();');
+    expect(compute).toContain('runEditedChart(');
 
-    const another = source.slice(
-      source.indexOf('const anotherChartHref'),
-      source.indexOf('useEffect(() =>', source.indexOf('const anotherChartHref')),
-    );
-    expect(another).toContain('primaryProfileOriginRef.current');
-    expect(another).toContain("'/birth-chart/someone-else/'");
-    // An unsaved chart goes through the session handoff on a plain click; the href stays plain.
-    expect(another).toContain('followWithHandoff(event, () => someoneElseHandoffPath(shareInput))');
-    expect(source).not.toContain(': someoneElseHandoffPath(shareInput)');
+    const start = source.indexOf('const otherPage =');
+    const another = source.slice(start, source.indexOf('useEffect(() =>', start));
+    expect(another).toContain("const otherPage = '/birth-chart/someone-else/';");
+    expect(another).toContain('someoneElseProfileHandoffPath(primaryProfileChartIdRef.current) ?? otherPage');
+    expect(another).toContain("otherPage + '#from-chart' : otherPage");
+    // Only a plain click on a current, non-profile result can write a session handoff.
+    expect(another).toContain('shareInput && !primaryProfileOriginRef.current');
+    expect(another).toMatch(/followWithHandoff\(event, \(\) =>\s*currentResultOwner\(\) \? someoneElseHandoffPath\(shareInput\) : null\)/u);
+    expect(another.slice(0, another.indexOf('const onAnotherChartClick'))).not.toContain('someoneElseHandoffPath(');
   });
 
   it('never persists exact chart identity in first-reading progress', async () => {
