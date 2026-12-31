@@ -89,6 +89,54 @@ export function createRepeatedChoice(args: {
   };
 }
 
+export async function findSynastryRepeatedChoice(args: {
+  locale: Locale;
+  sides: ReadonlyArray<{
+    side: 'a' | 'b';
+    label: string;
+    date: string;
+    time: string;
+    city: { tz: string; lat: number; lon: number };
+    onChoose: (pass: Pass) => void;
+    onUnknown: () => void;
+  }>;
+  loadEngine: () => Promise<EngineModule>;
+  prepareLocalTime: (date: string, tz: string) => Promise<void>;
+  resolveLocalToUtc: (
+    date: string,
+    time: string,
+    tz: string,
+    options?: { longitude?: number; fold?: Pass },
+  ) => LocalTimeResolution;
+}): Promise<{ side: 'a' | 'b'; label: string; choice: RepeatedChoice } | null> {
+  for (const item of args.sides) {
+    await args.prepareLocalTime(item.date, item.city.tz);
+    const resolution = args.resolveLocalToUtc(item.date, item.time, item.city.tz, { longitude: item.city.lon });
+    if (resolution.flags.includes('dst-fold')) {
+      const engine = await args.loadEngine();
+      return {
+        side: item.side,
+        label: item.label,
+        choice: createRepeatedChoice({
+          locale: args.locale,
+          day: item.date,
+          time: item.time,
+          tz: item.city.tz,
+          latitude: item.city.lat,
+          longitude: item.city.lon,
+          resolution,
+          otherPerson: item.side === 'b',
+          engine,
+          resolveLocalToUtc: args.resolveLocalToUtc,
+          onChoose: item.onChoose,
+          onUnknown: item.onUnknown,
+        }),
+      };
+    }
+  }
+  return null;
+}
+
 /** Only the selected pass can own a result, a saved chart or a receipt.
  * The comparison stays in this form and uses the same engine as the chart. */
 export default function RepeatedTime({ locale, time, selected, otherPerson, times, engine, latitude, longitude, onChoose, onUnknown }: Props) {

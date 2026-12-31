@@ -168,24 +168,37 @@ describe('BigThreeQuick (/big-three/)', () => {
   const compute = islandFunction('BigThreeQuick.tsx', { function: 'compute' });
 
   it.each(BIRTHS.filter(([, birth]) => birth.time !== null))('%s', async (_label, birth) => {
-    const state: { placements: Array<{ kind: string; lon: number }> | null; error: string } = { placements: null, error: '' };
+    const { runBigThreeCompute } = await import('../../../islands/big-three-compute');
+    const state: { placements: Array<{ kind: string; lon: number }> | null; error: string; offeredBoth: boolean } = {
+      placements: null,
+      error: '',
+      offeredBoth: false,
+    };
     const cardSource = ref<{ chart: Chart } | null>(null);
-    await compute({
+    const scope = {
       date: birth.date, time: birth.time, city: city(birth), calendar: 'gregorian', locale: 'en',
       calendarInPlay: () => false, generation: ref(0), cardSource,
-      loadLocalTime: async () => ({ prepareLocalTime, resolveLocalToUtc }), loadEngine: async () => engine,
+      loadBigThreeCompute: async () => ({ runBigThreeCompute }), loadEngine: async () => engine,
       loadResultTrust: async () => ({}), loadReading: async () => null,
       loadNotices: async () => ({ resolveEngine2Notices: () => [] }),
       setPlacements: (value: typeof state.placements) => { state.placements = value; },
       setResultNotices: () => {},
+      setDstGap: () => {},
+      setRepeated: (value: unknown) => { if (value) state.offeredBoth = true; },
       setError: (value: string) => { state.error = value; },
       s: (_locale: string, key: string) => key, t, localizePath: (_locale: string, path: string) => path,
       prepareCard: async () => undefined,
       requestAnimationFrame: () => 0, matchMedia: () => ({ matches: true }),
       calculationError: (_error: unknown, _locale: string, fallback: string) => fallback,
-    }, { preventDefault() {} });
+    };
+    await compute(scope, { preventDefault() {} });
     expect(state.error).toBe('');
     const reading = await personNatal(birth);
+    expect(state.offeredBoth).toBe(reading.chart.flags.includes('dst-fold'));
+    if (state.offeredBoth && !state.placements) {
+      await compute(scope, null, undefined, 'earlier');
+      expect(state.error).toBe('');
+    }
     expect(reading.chart).toEqual(cardSource.current!.chart);
     const result = bigThreeResult(reading);
     const shown = Object.fromEntries(state.placements!.map((entry) => [entry.kind, position(entry.lon)]));

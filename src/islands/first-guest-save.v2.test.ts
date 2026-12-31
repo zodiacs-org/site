@@ -167,6 +167,7 @@ async function chartContext(overrides: Record<string, unknown> = {}) {
     chart, computedInput, subjectMode: 'self', autoName: 'Synthetic chart', matchedName: null, saved: 'idle',
     savePromptOpen: false, locale: 'en', ENGINE_VERSION: 'synthetic', sunSign: { slug: 'capricorn' },
     resultOwnerRef: { current: owner }, runChartIdRef: { current: 0 }, inputRevisionRef: { current: 0 },
+    primaryProfileOriginRef: { current: false }, primaryProfileChartIdRef: { current: null }, selfChartIdRef: { current: null },
     savePromptGenerationRef: { current: 0 }, saveOriginRef: { current: 'free' },
     saveReturnRef: { current: null }, saveButtonRef: { current: null }, resultRef: { current: null },
     chartContextIdRef: { current: 0 }, HTMLElement: class {}, document: { activeElement: null },

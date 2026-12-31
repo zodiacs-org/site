@@ -32,6 +32,8 @@ vi.mock('../lib/share-synastry', () => ({ decodeSynastryLink: harness.decode }))
 vi.mock('../lib/engine/synastry', () => ({ summarizePair: harness.summarize }));
 vi.mock('./synastry/RelationshipWheel', async () => ({
   default: harness.wheel,
+  personTimeUsedLine: () => null,
+  untimedCompareNoticeEn: (names: string) => names,
   ...await import('./ChartTrust'),
   ...await import('./synastry/pairResultCopy'),
 }));

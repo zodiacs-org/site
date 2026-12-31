@@ -271,6 +271,21 @@ export async function resolveSaved(chart: SavedChart, loadEngine: EngineLoader):
   };
 }
 
+function assertLocalDateMember(
+  date: string,
+  utc: Date,
+  tz: string,
+  assess: (date: string, utc: Date, tz: string) => { referenceStatus: string },
+): void {
+  let status: string;
+  try {
+    status = assess(date, utc, tz).referenceStatus;
+  } catch {
+    throw new LocalDateReferenceError();
+  }
+  if (status !== 'member') throw new LocalDateReferenceError();
+}
+
 export async function resolveLink(link: { input: ShareChartInput; label: string }, loadEngine: EngineLoader): Promise<Person> {
   const [engine, { prepareLocalTime, resolveLocalToUtc }, localDateRef] = await Promise.all([
     loadEngine(),
@@ -286,13 +301,7 @@ export async function resolveLink(link: { input: ShareChartInput; label: string 
     { longitude: input.lon, fold: input.timeKnown && input.time ? input.fold : undefined },
   );
   if (!input.timeKnown && localDateRef) {
-    let status: string;
-    try {
-      status = localDateRef.assessLocalDateReference(input.date, resolved.utc, input.tz).referenceStatus;
-    } catch {
-      throw new LocalDateReferenceError();
-    }
-    if (status !== 'member') throw new LocalDateReferenceError();
+    assertLocalDateMember(input.date, resolved.utc, input.tz, localDateRef.assessLocalDateReference);
   }
   const result = engine.computeChart({
     utc: resolved.utc,
@@ -326,13 +335,7 @@ export async function resolveForm(slot: SlotState, fallbackLabel: string, loadEn
     { longitude: slot.city!.lon, ...(timeKnown && slot.fold ? { fold: slot.fold } : {}) },
   );
   if (!timeKnown && localDateRef) {
-    let status: string;
-    try {
-      status = localDateRef.assessLocalDateReference(slot.date, resolved.utc, slot.city!.tz).referenceStatus;
-    } catch {
-      throw new LocalDateReferenceError();
-    }
-    if (status !== 'member') throw new LocalDateReferenceError();
+    assertLocalDateMember(slot.date, resolved.utc, slot.city!.tz, localDateRef.assessLocalDateReference);
   }
   const result = engine.computeChart({
     utc: resolved.utc,
@@ -552,28 +555,10 @@ function SlotForm({
   );
 }
 
-function personTimeUsedLine(person: Person, locale: Locale): string | null {
-  if (!person.computedUtc) return null;
-  const iso = typeof person.computedUtc === 'string'
-    ? person.computedUtc
-    : person.computedUtc.toISOString();
-  const stamp = `${iso.slice(0, 10)} ${iso.slice(11, 16)} UTC`;
-  if (!person.timeKnown) {
-    return locale === 'en'
-      ? `Time used: ${stamp} (midday reference)`
-      : `${stamp} · ${t(locale, 'timeUnknown')}`;
-  }
-  const pass = person.flags?.includes('dst-fold') && person.fold
-    ? locale === 'en' ? ` (${person.fold} occurrence)` : ` (${person.fold})`
-    : '';
-  return locale === 'en' ? `Time used: ${stamp}${pass}` : `${stamp}${pass}`;
-}
-
-function PersonCard({ person, locale }: { person: Person; locale: Locale }) {
+function PersonCard({ person, locale, timeUsed }: { person: Person; locale: Locale; timeUsed?: string | null }) {
   const find = (name: string) => person.bodies.find((b) => b.body === name);
   const sun = find('Sun');
   const moon = find('Moon');
-  const timeUsed = personTimeUsedLine(person, locale);
   return (
     <div class="syn__person">
       <strong>{person.label}</strong>
@@ -1504,67 +1489,51 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
         if (inviteSignupActive && dailyEmail && !signupMod) void loadModule(() => import('./synastry/InviteSignup')).then(setSignupMod).catch(() => {});
       }
       const minor = pairHasMinor([sideA, sideB], charts);
-      // Prompt explicitly when either manually entered timed side hits a fall-back repeated hour without a chosen pass.
-      const manualFoldSides = ([
-        ['a', sideA, sideA.name.trim() || t(locale, 'personA')] as const,
-        ['b', sideB, sideB.name.trim() || t(locale, 'personB')] as const,
-      ]).filter(([, s]) => s.source === 'form' && s.timeKnown && s.time !== '' && s.city !== null && !s.fold);
-      if (manualFoldSides.length > 0) {
-        const { prepareLocalTime, resolveLocalToUtc } = await loadModule(() => import('../lib/time/localToUtc'));
-        if (!requestIsCurrent(request, accessGeneration)) return;
-        for (const [which, s, sideLabel] of manualFoldSides) {
-          await prepareLocalTime(s.date, s.city!.tz);
-          if (!requestIsCurrent(request, accessGeneration)) return;
-          const check = resolveLocalToUtc(s.date, s.time, s.city!.tz, { longitude: s.city!.lon });
-          if (check.flags.includes('dst-fold')) {
-            const [engine, { default: View }] = await Promise.all([
-              loadEngine(),
-              loadModule(() => import('./RepeatedTime')),
-            ]);
-            if (!requestIsCurrent(request, accessGeneration)) return;
-            const other = resolveLocalToUtc(s.date, s.time, s.city!.tz, {
-              longitude: s.city!.lon,
-              fold: check.fold === 'later' ? 'earlier' : 'later',
-            });
-            const times = check.fold === 'later'
-              ? { earlier: other, later: check }
-              : { earlier: check, later: other };
-            const updateSide = which === 'a' ? setSlotA : setSlotB;
-            setRepeatedPrompt({
-              side: which,
-              label: sideLabel,
-              choice: {
-                View,
-                props: {
-                  locale,
-                  time: s.time,
-                  otherPerson: which === 'b',
-                  times,
-                  engine,
-                  latitude: s.city!.lat,
-                  longitude: s.city!.lon,
-                  onChoose: (pass) => {
-                    setRepeatedPrompt(null);
-                    updateSide((current) => ({ ...current, fold: pass }));
-                    setRestoreTick((n) => n + 1);
-                  },
-                  onUnknown: () => {
-                    setRepeatedPrompt(null);
-                    updateSide((current) => ({ ...current, timeKnown: false, time: '', fold: undefined }));
-                    setRestoreTick((n) => n + 1);
-                  },
-                },
-              },
-            });
-            return;
-          }
-        }
-      }
       const resolve = (slot: SlotState, fallback: string) =>
         slot.source === 'saved' ? resolveSaved(charts.find((c) => c.id === slot.savedId)!, loadEngine)
           : slot.source === 'link' ? resolveLink(slot.link!, loadEngine)
           : slot.source === 'positions' ? Promise.resolve(resolvePositions(slot.positions!))
           : resolveForm(slot, fallback, loadEngine);
+      // Prompt explicitly when either manually entered timed side hits a fall-back repeated hour without a chosen pass.
+      const manualFoldSides = ([
+        ['a', sideA, sideA.name.trim() || t(locale, 'personA'), setSlotA] as const,
+        ['b', sideB, sideB.name.trim() || t(locale, 'personB'), setSlotB] as const,
+      ]).filter(([, s]) => s.source === 'form' && s.timeKnown && s.time !== '' && s.city !== null && !s.fold);
+      if (manualFoldSides.length > 0) {
+        const [{ prepareLocalTime, resolveLocalToUtc }, { findSynastryRepeatedChoice }] = await Promise.all([
+          loadModule(() => import('../lib/time/localToUtc')),
+          loadModule(() => import('./RepeatedTime')),
+        ]);
+        if (!requestIsCurrent(request, accessGeneration)) return;
+        const found = await findSynastryRepeatedChoice({
+          locale,
+          sides: manualFoldSides.map(([side, s, label, updateSide]) => ({
+            side,
+            label,
+            date: s.date,
+            time: s.time,
+            city: s.city!,
+            onChoose: (pass) => {
+              setRepeatedPrompt(null);
+              updateSide((current) => ({ ...current, fold: pass }));
+              setRestoreTick((n) => n + 1);
+            },
+            onUnknown: () => {
+              setRepeatedPrompt(null);
+              updateSide((current) => ({ ...current, timeKnown: false, time: '', fold: undefined }));
+              setRestoreTick((n) => n + 1);
+            },
+          })),
+          loadEngine,
+          prepareLocalTime,
+          resolveLocalToUtc,
+        });
+        if (!requestIsCurrent(request, accessGeneration)) return;
+        if (found) {
+          setRepeatedPrompt(found);
+          return;
+        }
+      }
       const [a, b, mod, { summarizePair }, friendsMod] = await Promise.all([
         resolve(sideA, t(locale, 'personA')),
         resolve(sideB, t(locale, 'personB')),
@@ -1821,8 +1790,8 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
             }).format([result.a, result.b].filter((p) => !p.timeKnown).map((p) => p.label));
             return (
               <p class="notice" role="status">
-                {locale === 'en'
-                  ? `No birth time was entered for ${untimedNames}, so that Moon is a midday estimate that can sit roughly seven to eight degrees off, and a Sun near a sign boundary may fall in the neighbouring sign. Aspects near the edge of their orb may change with the real time.`
+                {locale === 'en' && wheelMod?.untimedCompareNoticeEn
+                  ? wheelMod.untimedCompareNoticeEn(untimedNames)
                   : <>{t(locale, 'compareNoTimeNotice')} {untimedNames},{' '}{t(locale, 'moonMiddayEstimate')}</>}
               </p>
             );
@@ -1838,9 +1807,9 @@ export default function SynastryCalculator({ locale: rawLocale = 'en', unwrapped
             </p>
           ))}
           <div class="syn__people">
-            <PersonCard person={result.a} locale={locale} />
+            <PersonCard person={result.a} locale={locale} timeUsed={wheelMod?.personTimeUsedLine?.(result.a, locale)} />
             <span class="syn__vs mono">×</span>
-            <PersonCard person={result.b} locale={locale} />
+            <PersonCard person={result.b} locale={locale} timeUsed={wheelMod?.personTimeUsedLine?.(result.b, locale)} />
           </div>
 
           {wheelMod && (
