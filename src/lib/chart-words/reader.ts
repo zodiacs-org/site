@@ -31,6 +31,7 @@ import { PLANET_GLYPH } from '../glyphs/paths';
 import { signIcon } from '../sign-icon';
 import { SIGNS } from '../signs';
 import { ordinal } from '../wheel-explain/copy';
+import { boundaryLine } from './boundary';
 import { MANNERS, soundsLike } from './copy';
 import type { ChartWordsModel, ReadSymbol } from './model';
 import {
@@ -120,8 +121,8 @@ const HOLD_MS = 360;
 /** While every word turns plain, once round the wheel, and a moment to see it. */
 const WAVE_MS = 1450;
 const PLAIN = 'In plain words:';
-/** How long a card waits after "Not really", so its answer back can be read. */
-export const REPLY_MS = 2600;
+/** How long a card waits after "Not really", so its answer back, up to twenty words, can be read without hurrying. */
+export const REPLY_MS = 3400;
 /** The answers back to "Not really", in turn: calm, on the reader's side, and about the chart rather than the reader. */
 export const NOT_REALLY = [
   'Fair enough. One placement never tells the whole story, and another part of {chart} often pulls the other way.',
@@ -129,8 +130,10 @@ export const NOT_REALLY = [
   'Good to know. Another planet or the area of life it sits in can quiet this one down.',
   'That happens. A chart is a set of tendencies, not a verdict.',
 ] as const;
+/** Whose chart the reader is showing, as a sentence names it. */
+const chartOf = (subject: 'self' | 'other' | 'famous') => (subject === 'self' ? 'your chart' : subject === 'other' ? 'their chart' : 'this chart');
 export function notReally(n: number, subject: 'self' | 'other' | 'famous'): string {
-  return NOT_REALLY[n % NOT_REALLY.length].replace('{chart}', subject === 'self' ? 'your chart' : subject === 'other' ? 'their chart' : 'this chart');
+  return NOT_REALLY[n % NOT_REALLY.length].replace('{chart}', chartOf(subject));
 }
 
 const CHEVRON = '<svg viewBox="0 0 9 16" aria-hidden="true"><path d="M8 1 1 8l7 7"/></svg>';
@@ -161,11 +164,13 @@ export const symbolName = ({ id, label }: Pick<ReadSymbol, 'id' | 'label'>) => `
 
 // The same cards, in the same order, without having to hit a tiny glyph.
 // A native picker keeps the rest of the chart in place on narrow phones.
-export function symbolPicker(symbols: readonly ReadSymbol[], open: (n: number, from: HTMLElement) => void) {
+// Somebody else's chart is "their chart", a famous one "this chart".
+export function symbolPicker(symbols: readonly ReadSymbol[], open: (n: number, from: HTMLElement) => void, subject: 'self' | 'other' | 'famous' = 'self') {
   const picker = document.createElement('select');
+  const ask = `Choose a part of ${chartOf(subject)}`;
   picker.className = 'cw-picker';
-  picker.setAttribute('aria-label', 'Choose a part of your chart');
-  picker.add(new Option('Choose a part of your chart', ''));
+  picker.setAttribute('aria-label', ask);
+  picker.add(new Option(ask, ''));
   for (const symbol of symbols) picker.add(new Option(symbolName(symbol), String(symbol.n)));
   picker.onchange = () => {
     const value = picker.value;
@@ -173,6 +178,22 @@ export function symbolPicker(symbols: readonly ReadSymbol[], open: (n: number, f
     if (value !== '') open(Number(value), picker);
   };
   return picker;
+}
+
+/** The nearest a tap must land to a symbol's centre to open it, in CSS pixels. */
+const TAP_REACH = 34;
+const WIDE_TAP_REACH = 40;
+/** On a page: a fingertip (44px), or on a large wheel the same share of it as on a phone, a little over a quarter of its radius. */
+const PAGE_TAP_FLOOR = 44;
+const PAGE_TAP_SHARE = 0.28;
+/**
+ * How far from a symbol a tap still opens it. Neighbours can sit closer than
+ * a fingertip, so a tap goes to the nearest one within reach; a tap on an empty
+ * slice, farther than that from every symbol, opens nothing.
+ */
+export function tapReach(paged: boolean, wide: boolean, scale: number): number {
+  if (!paged) return wide ? WIDE_TAP_REACH : TAP_REACH;
+  return Math.max(PAGE_TAP_FLOOR, RIM * (scale > 0 ? scale : 0) * PAGE_TAP_SHARE);
 }
 
 /** Below this width the wheel on a page shows its sign words only. */
@@ -246,7 +267,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   const whole = $<HTMLButtonElement>('[data-chart-words-whole]');
   const title = $('h2');
   const lead = $('[data-chart-words-lead]');
-  $('.cw-foot').prepend(symbolPicker(symbols, (n) => openAt(n)));
+  $('.cw-foot').prepend(symbolPicker(symbols, (n) => openAt(n), subject));
   const go1 = $<HTMLButtonElement>('[data-chart-words-go]');
   const go2 = $<HTMLButtonElement>('[data-chart-words-more]');
   const live = $('[data-chart-words-live]');
@@ -1019,6 +1040,8 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
 
   /* ---------- the whole chart's words ---------- */
   type Action = [text: string, run: () => void];
+  /** The planets a birth time would place, which the wheel has no symbol for, said while the chart is read (boundary.ts). */
+  const leftOut = boundaryLine(model.boundaryOmitted, subject);
   let primary: Action = ['', () => {}];
   let secondary: Action | null = null;
   function facts(soft = false) {
@@ -1048,7 +1071,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       : all ? 'The dark slices are empty, and that is normal.'
       : model.signature && firstThree.every((symbol) => read.has(symbol.n)) && mode === 'simple' ? model.signature
       : mode === 'advanced' && timed ? `Every symbol at its exact degree. ${tap} one to read it.`
-      : `${n ? `${n} of ${total} read. ` : ''}${tap} any symbol to read it.`;
+      : `${n ? `${n} of ${total} read. ` : ''}${tap} any symbol to read it.${leftOut ? ` ${leftOut}` : ''}`;
     const leave: Action = ['Done', host.onClose];
     const take: Action = [done ? (test.helped ? 'Try it in astrology terms' : 'Test yourself again') : m ? 'Back to the test' : 'Test yourself', m && !done ? resumeTest : startTest];
     const addTime: Action | null = host.onAddTime ? ['Add a birth time', host.onAddTime] : null;
@@ -1118,11 +1141,10 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     if (testing) deal(false);
     look(true, i);
   }
-  /** A tap lands on the nearest symbol, because neighbours can sit closer than a fingertip. */
+  /** A tap lands on the nearest symbol within reach (tapReach), because neighbours can sit closer than a fingertip. */
   function nearest(event: MouseEvent): Card | null {
     let best: Card | null = null;
-    // On a page the whole wheel answers a tap: it opens what stands nearest.
-    let distance = paged ? Infinity : wide ? 40 : 34;
+    let distance = tapReach(paged, Boolean(wide), size.s0);
     for (const card of cards) {
       if (card.button.classList.contains('is-away')) continue;
       const box = card.button.getBoundingClientRect();

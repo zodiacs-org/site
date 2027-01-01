@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SIGNS } from '../signs';
 import { CHART_WORDS_CSS } from './css';
-import { COMPACT_BELOW, HOUSE_WORD_FLOOR, SIGN_WORD_FLOOR, houseWordShown, pagedFit, wordBoost } from './reader';
+import { COMPACT_BELOW, HOUSE_WORD_FLOOR, SIGN_WORD_FLOOR, houseWordShown, pagedFit, tapReach, wordBoost } from './reader';
 
 /* ---------- the reader's own sums ---------- */
 
@@ -109,6 +109,96 @@ describe('the reader at 200% text', () => {
   it('names the planet under its plain question in mono, beside it where there is room', () => {
     expect(CHART_WORDS_CSS).toContain('.cw-what .cw-planet { display:block; margin-top:-6px; font:500 12px/16px var(--font-mono);');
     expect(CHART_WORDS_CSS).toMatch(/@container \(width > 360px\) \{\s*\.cw-what \.cw-planet \{ display:inline;/u);
+  });
+});
+
+/* ---------- a tap on the wheel ---------- */
+
+describe('a tap on the wheel', () => {
+  const readerSource = async () => (await import('node:fs/promises')).readFile(new URL('./reader.ts', import.meta.url), 'utf8');
+
+  it('opens a symbol only from within a fingertip or so of it, never from an empty slice across the wheel', () => {
+    // A phone's wheel on the page, 350px across: about 49px, so a planet 74px away is out of reach.
+    const phone = tapReach(true, false, pagedFit(350, 350)!.s0);
+    expect(phone).toBeCloseTo(270 * (350 / 544) * 0.28, 6);
+    expect(phone).toBeLessThan(74);
+    // A small wheel still answers a whole fingertip, and a large one the same share of itself.
+    expect(tapReach(true, false, pagedFit(240, 240)!.s0)).toBe(44);
+    expect(tapReach(true, false, pagedFit(520, 520)!.s0)).toBeCloseTo(270 * (520 / 544) * 0.28, 6);
+    // Always a finite reach, and well inside the wheel's own radius: a tap never reaches across it.
+    expect(tapReach(true, false, 0)).toBe(44);
+    for (const box of [200, 240, 350, 418, 520, 900]) {
+      const reach = tapReach(true, false, box / 544);
+      expect(Number.isFinite(reach), String(box)).toBe(true);
+      expect(reach, String(box)).toBeGreaterThanOrEqual(44);
+      expect(reach, String(box)).toBeLessThan(270 * (box / 544) * 0.5);
+    }
+    // The reader's own sheet keeps its reach.
+    expect(tapReach(false, false, 0.7)).toBe(34);
+    expect(tapReach(false, true, 1.2)).toBe(40);
+  });
+
+  it('measures every tap against that reach', async () => {
+    const source = await readerSource();
+    expect(source).toContain('let distance = tapReach(paged, Boolean(wide), size.s0);');
+    expect(source).not.toMatch(/Infinity/u);
+  });
+});
+
+/* ---------- the top bar on a phone ---------- */
+
+describe('the reader\'s top bar on a phone', () => {
+  const rules = (width: number) => {
+    const at = CHART_WORDS_CSS.indexOf(`@container (width < ${width}px) {`);
+    expect(at, String(width)).toBeGreaterThan(-1);
+    return CHART_WORDS_CSS.slice(at, CHART_WORDS_CSS.indexOf('\n}', at));
+  };
+
+  it('keeps the segment\'s two names and the way back to the whole chart, word for word', async () => {
+    const source = await (await import('node:fs/promises')).readFile(new URL('./reader.ts', import.meta.url), 'utf8');
+    expect(source).toContain('<span>Whole chart</span>');
+    expect(source).toContain('data-to="simple" aria-pressed="false">Plain words</button>');
+    expect(source).toContain('data-to="advanced" aria-pressed="true">Astrology terms</button>');
+  });
+
+  it('draws the bar in from 430px down, so "Whole chart" fits beside the segment uncut from 320px to 430px', () => {
+    // Measured in Chrome with the site's Instrument Sans: cut at 375px and below before, whole at every width after.
+    expect(rules(431)).toContain('.cw .cw-seg button { padding:0 9px; font-size:12.5px; }');
+    expect(rules(431)).toContain('.cw-top { right:10px; column-gap:6px; }');
+    expect(rules(361)).toContain('.cw .cw-seg button { padding:0 7px; font-size:12px; }');
+    expect(rules(361)).toContain('.cw .cw-out { gap:5px; padding-right:6px; font-size:14px; }');
+    expect(rules(341)).toContain('.cw .cw-out { left:-4px; padding:0 4px; font-size:13.5px; }');
+    // No word in the bar is set under 12px.
+    for (const width of [431, 361, 341]) {
+      for (const [, size] of rules(width).matchAll(/font-size:([\d.]+)px/gu)) expect(Number(size), String(width)).toBeGreaterThanOrEqual(12);
+    }
+    // The old single step is gone, and the ellipsis stays only as a last resort at larger text sizes.
+    expect(CHART_WORDS_CSS).not.toContain('@container (width < 350px)');
+    expect(CHART_WORDS_CSS).toContain('.cw-out span { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }');
+  });
+});
+
+/* ---------- a small card ---------- */
+
+describe('a turned card on a small screen', () => {
+  const small = CHART_WORDS_CSS.slice(CHART_WORDS_CSS.indexOf('@media (max-width:380px), (max-height:620px) {'));
+  const px = (pattern: RegExp) => Number(pattern.exec(CHART_WORDS_CSS)![1]);
+
+  it('starts the reading below a heading of two lines', () => {
+    expect(small.length).toBeLessThan(CHART_WORDS_CSS.length);
+    const picture = Number(/\.cw \.cw-picture \{ min-height:(\d+)px; \}/u.exec(small)![1]);
+    const overlap = -px(/\.cw-text \{[^}]*margin-top:(-?\d+)px;/u);
+    const top = px(/\.cw \.cw-term \{[^}]*top:(\d+)px;/u);
+    const [, size, leading] = /\.cw \.cw-term \{[^}]*font:500 (\d+)px\/([\d.]+)/u.exec(CHART_WORDS_CSS)!.map(Number);
+    // The text rises over the picture by `overlap`; it still starts below two lines of the heading, with room between.
+    expect(picture - overlap).toBeGreaterThanOrEqual(top + 2 * size * leading + 4);
+  });
+
+  it('keeps the answer back to "Not really" above the buttons, shortening the reading first', () => {
+    expect(small).toContain('.cw .cw-say { flex-shrink:20; }');
+    expect(small).toContain('.cw .cw-reply { flex:0 1 auto; min-height:0; overflow-y:auto; margin-top:6px; font-size:14px; line-height:1.3; }');
+    // Only a reply with words in it takes a line.
+    expect(CHART_WORDS_CSS).toContain('.cw .cw-reply:empty, .cw[data-test=on] .cw-reply { display:none; }');
   });
 });
 

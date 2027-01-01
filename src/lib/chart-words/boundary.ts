@@ -23,12 +23,26 @@ export function boundaryOmitted(chart: Chart): string[] {
   });
 }
 
+const listed = (ids: readonly string[]) => (ids.length === 1 ? ids[0] : `${ids.slice(0, -1).join(', ')} and ${ids.at(-1)}`);
+
 /** "Mars was near a sign boundary on your birth date, so it is left out of the simple cards until you add a birth time." */
 export function boundaryNote(ids: readonly string[], subject: 'self' | 'other' | 'famous' = 'self'): string | null {
   if (!ids.length) return null;
-  const names = ids.length === 1 ? ids[0] : `${ids.slice(0, -1).join(', ')} and ${ids.at(-1)}`;
+  const names = listed(ids);
   const one = ids.length === 1;
   const date = subject === 'self' ? 'your birth date' : 'that birth date';
   const until = subject === 'famous' ? 'since no birth time is known' : 'until you add a birth time';
   return `${names} ${one ? 'was' : 'were'} near a sign boundary on ${date}, so ${one ? 'it is' : 'they are'} left out of the simple cards ${until}.`;
+}
+
+/**
+ * The same in one line, for the reader's whole chart (reader.ts), where the
+ * wheel has no symbol for them: "Mars was near a sign boundary, so it waits
+ * for a birth time."
+ */
+export function boundaryLine(ids: readonly string[], subject: 'self' | 'other' | 'famous' = 'self'): string | null {
+  if (!ids.length) return null;
+  const one = ids.length === 1;
+  const then = subject === 'famous' ? `${one ? 'it is' : 'they are'} left out` : `${one ? 'it waits' : 'they wait'} for a birth time`;
+  return `${listed(ids)} ${one ? 'was' : 'were'} near a sign boundary, so ${then}.`;
 }

@@ -1,6 +1,6 @@
-import { describe, expect, it } from 'vitest';
-import { boundaryNote } from './boundary';
-import { NOT_REALLY, REPLY_MS, notReally } from './reader';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { boundaryLine, boundaryNote } from './boundary';
+import { NOT_REALLY, REPLY_MS, notReally, symbolPicker } from './reader';
 import { showsHeaderCollectionChip } from '../trust-boundary';
 import { BEGINNER_ASPECTS, personalThread, plainAspect } from '../../islands/explorer/tour/personal';
 
@@ -16,13 +16,57 @@ describe('newcomer words', () => {
     }
   });
 
+  it('says the same under the reader\'s whole chart in one line, where its wheel has no symbol for them', () => {
+    expect(boundaryLine([])).toBeNull();
+    expect(boundaryLine(['Mars'])).toBe('Mars was near a sign boundary, so it waits for a birth time.');
+    expect(boundaryLine(['Mercury', 'Mars'], 'other')).toBe('Mercury and Mars were near a sign boundary, so they wait for a birth time.');
+    expect(boundaryLine(['Venus'], 'famous')).toBe('Venus was near a sign boundary, so it is left out.');
+    for (const subject of ['self', 'other', 'famous'] as const) {
+      expect(boundaryLine(['Sun', 'Venus', 'Mars'], subject)).not.toMatch(/chang|[\u2013\u2014]/iu);
+    }
+  });
+
+  it('adds that line to what the whole chart says while it is being read, and only when something was left out', async () => {
+    const source = await (await import('node:fs/promises')).readFile(new URL('./reader.ts', import.meta.url), 'utf8');
+    expect(source).toContain('const leftOut = boundaryLine(model.boundaryOmitted, subject);');
+    expect(source).toContain("`${n ? `${n} of ${total} read. ` : ''}${tap} any symbol to read it.${leftOut ? ` ${leftOut}` : ''}`");
+  });
+
   it('answers "Not really" calmly, in turn, about the chart and not the reader', () => {
-    expect(REPLY_MS).toBeGreaterThanOrEqual(2000);
+    // Long enough to read the longest answer back, about twenty words, before the next card comes.
+    expect(REPLY_MS).toBe(3400);
+    const words = Math.max(...NOT_REALLY.map((line) => notReally(NOT_REALLY.indexOf(line), 'self').split(/\s+/u).length));
+    expect(words).toBeLessThanOrEqual(20);
+    expect(REPLY_MS / words).toBeGreaterThanOrEqual(170);
     expect(notReally(0, 'self')).toContain('your chart');
     expect(notReally(0, 'other')).toContain('their chart');
     expect(notReally(0, 'famous')).toContain('this chart');
     expect(notReally(NOT_REALLY.length, 'self')).toBe(notReally(0, 'self'));
     for (const line of NOT_REALLY) expect(line).not.toMatch(/[\u2013\u2014]/u);
+  });
+
+  describe('the picker of symbols', () => {
+    afterEach(() => vi.unstubAllGlobals());
+    const picker = (subject?: 'self' | 'other' | 'famous') => {
+      const made = { attributes: new Map<string, string>(), options: [] as { text: string; value: string }[], className: '', onchange: null as unknown };
+      vi.stubGlobal('document', { createElement: () => ({ ...made, setAttribute: (name: string, value: string) => made.attributes.set(name, value), add: (option: { text: string; value: string }) => made.options.push(option) }) });
+      vi.stubGlobal('Option', class { constructor(public text: string, public value: string) {} });
+      const symbols = [{ n: 0, id: 'Sun', label: 'Who you are' }, { n: 1, id: 'Moon', label: 'What you feel' }] as unknown as Parameters<typeof symbolPicker>[0];
+      symbolPicker(symbols, () => {}, subject);
+      return { label: made.attributes.get('aria-label'), first: made.options[0]?.text, count: made.options.length };
+    };
+
+    it('asks about your chart, their chart or this chart, as the chart is', () => {
+      expect(picker()).toEqual({ label: 'Choose a part of your chart', first: 'Choose a part of your chart', count: 3 });
+      expect(picker('other')).toEqual({ label: 'Choose a part of their chart', first: 'Choose a part of their chart', count: 3 });
+      expect(picker('famous')).toEqual({ label: 'Choose a part of this chart', first: 'Choose a part of this chart', count: 3 });
+    });
+
+    it('is told whose chart it is, in the reader and on the page', async () => {
+      const read = async (file: string) => (await import('node:fs/promises')).readFile(new URL(file, import.meta.url), 'utf8');
+      expect(await read('./reader.ts')).toContain("symbolPicker(symbols, (n) => openAt(n), subject)");
+      expect(await read('./sheet.ts')).toMatch(/symbolPicker\(model\.symbols, \(n, from\) => \{[\s\S]*?\}, model\.subject\)\);/u);
+    });
   });
 
   it('keeps the Registry chip in the phone bar only on the wing', () => {
