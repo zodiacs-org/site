@@ -140,9 +140,10 @@ html[data-local-chrome-typography][lang='en'] {
 }
 .hero__content { position: relative; z-index: 2; }
 /* A soft dark pool behind the words only, so the headline and the first
-   lines read clearly over the bright sign discs. Out of the flow: it moves
-   nothing, and the art stays clear around it. */
-.hero__content::before {
+   lines read clearly over the bright sign discs. Wait for .hero__credit so
+   .hero__content is already at its final height before ::before mounts,
+   preventing percentage-inset shifts while the hero streams in. */
+.hero__frame:has(> .hero__credit) .hero__content::before {
   content: '';
   position: absolute;
   inset: -10% -12% -6% -16%;
