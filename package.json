@@ -166,7 +166,7 @@
     "@supabase/supabase-js": "^2.110.0",
     "@vercel/firewall": "1.2.1",
     "@vercel/functions": "3.7.5",
-    "@vercel/og": "0.7.2",
+    "@vercel/og": "1.4.0",
     "@zodiacs/engine": "file:vendor/zodiacs-engine-3.0.0.tgz",
     "astro": "^7.4.12",
     "astronomy-engine": "^2.1.19",
