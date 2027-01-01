@@ -38,9 +38,10 @@ const c = COPY[locale];
 const cue = englishOnlyCue(locale);
 const local = (path: string) => localizePath(locale, path);
 const daily = dailyData as Daily;
-const dateLabel = formatDate(locale, `${daily.date}T12:00:00Z`, {
+const withItalianFirstDay = (text: string) => (locale === 'it' ? text.replace(/(^|[^\p{N}\p{L}])1 (?=\p{L})/gu, '$11° ') : text);
+const dateLabel = withItalianFirstDay(formatDate(locale, `${daily.date}T12:00:00Z`, {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
-});
+}));
 const edition = { locale, editionDate: daily.date };
 // The card excerpts are readings, so every locale's hub carries the reading confidence label,
 // as its sign pages and Today do (AGENTS.md); Spanish and Portuguese since ZOD-442 (owner, 2026-12-03).
