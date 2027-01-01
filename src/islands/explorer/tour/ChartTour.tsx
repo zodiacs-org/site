@@ -18,7 +18,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import TourCard from './TourCard';
-import { TOUR_PHONE_QUERY, createButtonGuard, openTourLayer, type TourSource } from './tour-layer';
+import { TOUR_PHONE_QUERY, bindTourLayer, createButtonGuard, type TourSource } from './tour-layer';
 import { tourFormat, tourText, type TourKey } from './copy';
 import {
   deriveChapters, deriveFirstReading, emphasisForChapter, flattenStops, interpolateCusps,
@@ -221,6 +221,12 @@ export default function ChartTour({
     if (selection) { onSelect(null); return; }
     exitTour();
   };
+  const resetRef = useRef<() => void>(() => {});
+  resetRef.current = () => {
+    cancelTween();
+    onVisual(null);
+    onExit();
+  };
   useEffect(() => {
     const card = headingRef.current?.closest<HTMLElement>('[data-tour-card]')
       ?? document.querySelector<HTMLElement>('[data-tour-card], [data-explorer-inspector]');
@@ -228,7 +234,12 @@ export default function ChartTour({
     const phone = Boolean(globalThis.matchMedia?.(TOUR_PHONE_QUERY).matches);
     const explorer = card.closest('.xplr');
     const wheelbox = explorer?.querySelector<HTMLElement>('.xplr__wheelbox') ?? null;
-    const close = openTourLayer({ card, phone, opener: wheelbox, onEscape: () => escapeRef.current() });
+    const close = bindTourLayer({
+      card,
+      opener: wheelbox,
+      onEscape: () => escapeRef.current(),
+      onReset: () => resetRef.current(),
+    });
     // Once, on open: the wheel at the top of the screen above the sheet, with
     // no empty band over it. At once, never a smooth scroll.
     if (phone) wheelbox?.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior });

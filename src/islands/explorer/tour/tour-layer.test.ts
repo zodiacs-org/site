@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { OVERLAY_ATTRIBUTE, overlayState, resetOverlays } from '../../../lib/overlay-stack';
-import { TOUR_BUTTON_GUARD_MS, createButtonGuard, inertOutside, openTourLayer } from './tour-layer';
+import { TOUR_BUTTON_GUARD_MS, bindTourLayer, createButtonGuard, inertOutside, openTourLayer } from './tour-layer';
 
 /* A small stand-in for the page: enough tree for inert, keys and the root's style. */
 class Node {
@@ -136,6 +136,59 @@ describe('the tour on the overlay stack', () => {
     expect(overlayState().layers).toHaveLength(0);
   });
 
+  it('restores inertness and closes the tour when the overlay stack resets on pagehide', () => {
+    let resets = 0;
+    const close = openTourLayer({
+      card: p.card as unknown as HTMLElement,
+      phone: true,
+      onEscape: () => {},
+      onReset: () => { resets += 1; },
+    });
+    expect(root.style.overflow).toBe('hidden');
+    expect(p.nav.inert && p.footer.inert && p.form.inert).toBe(true);
+    resetOverlays();
+    expect(resets).toBe(1);
+    expect(root.style.overflow).toBe('');
+    expect(root.hasAttribute(OVERLAY_ATTRIBUTE)).toBe(false);
+    expect(p.nav.inert || p.footer.inert || p.form.inert).toBe(false);
+    // Unmounting after a reset is a safe no-op.
+    close();
+    expect(p.nav.inert || p.footer.inert || p.form.inert).toBe(false);
+  });
+
+  it('replaces modal lock and inertness when the phone breakpoint changes', () => {
+    let matches = true;
+    const changeListeners = new Set<(event: { matches: boolean }) => void>();
+    vi.stubGlobal('matchMedia', () => ({
+      get matches() { return matches; },
+      addEventListener: (_type: string, listener: (event: { matches: boolean }) => void) => changeListeners.add(listener),
+      removeEventListener: (_type: string, listener: (event: { matches: boolean }) => void) => changeListeners.delete(listener),
+    }));
+    const close = bindTourLayer({ card: p.card as unknown as HTMLElement, onEscape: () => {} });
+    expect(root.style.overflow).toBe('hidden');
+    expect(p.nav.inert && p.footer.inert && p.form.inert).toBe(true);
+    expect(overlayState().layers.map((layer) => [layer.id, layer.modal])).toEqual([['tour', true]]);
+
+    // Rotate from phone portrait to wide landscape.
+    matches = false;
+    for (const listener of changeListeners) listener({ matches: false });
+    expect(root.style.overflow).toBe('');
+    expect(p.nav.inert || p.footer.inert || p.form.inert).toBe(false);
+    expect(overlayState().layers.map((layer) => [layer.id, layer.modal])).toEqual([['tour', false]]);
+
+    // Rotate back to phone width.
+    matches = true;
+    for (const listener of changeListeners) listener({ matches: true });
+    expect(root.style.overflow).toBe('hidden');
+    expect(p.nav.inert && p.footer.inert && p.form.inert).toBe(true);
+    expect(overlayState().layers.map((layer) => [layer.id, layer.modal])).toEqual([['tour', true]]);
+
+    close();
+    expect(changeListeners.size).toBe(0);
+    expect(root.style.overflow).toBe('');
+    expect(p.nav.inert || p.footer.inert || p.form.inert).toBe(false);
+  });
+
   it('leaves focus to the tour, which hands it back itself', () => {
     const source = readFileSync(new URL('./tour-layer.ts', import.meta.url), 'utf8');
     expect(source).toContain("popLayer('tour', { focus: false });");
@@ -176,7 +229,9 @@ describe('ChartTour wiring', () => {
   });
 
   it('joins the stack on open, ends or steps back on Escape, and scrolls the wheel up once on a phone', () => {
-    expect(source).toContain("const close = openTourLayer({ card, phone, opener: wheelbox, onEscape: () => escapeRef.current() });");
+    expect(source).toContain('const close = bindTourLayer({');
+    expect(source).toContain('onEscape: () => escapeRef.current(),');
+    expect(source).toContain('onReset: () => resetRef.current(),');
     expect(source).toMatch(/escapeRef\.current = \(\) => \{\s*if \(selection\) \{ onSelect\(null\); return; \}\s*exitTour\(\);/u);
     expect(source).toContain("if (phone) wheelbox?.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior });");
   });

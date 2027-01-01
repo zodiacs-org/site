@@ -66,20 +66,55 @@ export interface TourLayerOptions {
   card: HTMLElement;
   /** Ends the tour (or steps back to it from a selection) on Escape. */
   onEscape: () => void;
+  /** Closes the tour without moving focus if the overlay stack resets (e.g. bfcache pagehide). */
+  onReset?: () => void;
   /** Where focus belongs once the tour has gone; the tour itself returns it. */
   opener?: HTMLElement | null;
   phone?: boolean;
 }
 
 /** Puts the tour on the stack, and on a phone holds the page and makes it inert. Returns the undo. */
-export function openTourLayer({ card, onEscape, opener = null, phone }: TourLayerOptions): () => void {
+export function openTourLayer({ card, onEscape, onReset, opener = null, phone }: TourLayerOptions): () => void {
   const modal = phone ?? Boolean(globalThis.matchMedia?.(TOUR_PHONE_QUERY).matches);
-  pushLayer({ id: 'tour', modal, onEscape, opener });
   const explorer = card.closest('.xplr') ?? card;
-  const restore = modal && typeof document !== 'undefined' ? inertOutside(document.body, explorer) : () => {};
+  const restoreInert = modal && typeof document !== 'undefined' ? inertOutside(document.body, explorer) : () => {};
+  let restored = false;
+  const restore = () => {
+    if (restored) return;
+    restored = true;
+    restoreInert();
+  };
+  pushLayer({
+    id: 'tour',
+    modal,
+    onEscape,
+    opener,
+    onReset: () => {
+      restore();
+      onReset?.();
+    },
+  });
   return () => {
     restore();
     // The tour hands focus back itself (returnFocus), so the stack does not.
     popLayer('tour', { focus: false });
+  };
+}
+
+/** Keeps the tour layer aligned with TOUR_PHONE_QUERY across viewport/orientation changes. */
+export function bindTourLayer({ card, onEscape, onReset, opener = null }: Omit<TourLayerOptions, 'phone'>): () => void {
+  const mq = globalThis.matchMedia?.(TOUR_PHONE_QUERY) ?? null;
+  let phone = Boolean(mq?.matches);
+  let close = openTourLayer({ card, phone, opener, onEscape, onReset });
+  const onChange = (event: { matches: boolean }) => {
+    if (event.matches === phone) return;
+    phone = event.matches;
+    close();
+    close = openTourLayer({ card, phone, opener, onEscape, onReset });
+  };
+  mq?.addEventListener?.('change', onChange);
+  return () => {
+    mq?.removeEventListener?.('change', onChange);
+    close();
   };
 }
