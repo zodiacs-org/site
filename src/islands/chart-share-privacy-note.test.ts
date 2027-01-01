@@ -53,8 +53,14 @@ describe('a chart without a birth time, on the page and in its images', () => {
       expect(text, key).not.toMatch(/[–—]/u);
     }
     expect(shareText('en', 'positionsShareNoteNoTime')).toContain('12:00 UTC on your birth date, not at noon where you were born');
-    const note = '<p class="field__help" data-card-no-time>Without a birth time, this page reads the sky at noon where you were born, and the image the sky at 12:00 UTC on your birth date, so the image says nothing about your birthplace. On a day a planet changes sign, the two can show different signs.</p>';
-    for (const island of ['ApproachRead', 'CommunicationRead']) {
+    // The guide's image leaves out a sign that a birth time would decide (share-card.ts), so its note says so;
+    // the communication card's image can still show the other sign.
+    const opening = '<p class="field__help" data-card-no-time>Without a birth time, this page reads the sky at noon where you were born, and the image the sky at 12:00 UTC on your birth date, so the image says nothing about your birthplace.';
+    const notes = {
+      ApproachRead: `${opening} On a day a planet is near a sign boundary, the image can leave out a sign this page shows.</p>`,
+      CommunicationRead: `${opening} On a day a planet changes sign, the two can show different signs.</p>`,
+    };
+    for (const [island, note] of Object.entries(notes)) {
       expect(readFileSync(new URL(`./${island}.tsx`, import.meta.url), 'utf8'), island).toContain(note);
     }
   });

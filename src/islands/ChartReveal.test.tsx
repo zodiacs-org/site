@@ -210,9 +210,16 @@ describe('ChartReveal', () => {
     });
 
     it('takes the focus to the share button itself, to the heading of the guide, or to the readings', () => {
-      const focusable = (button: boolean, heading?: ReturnType<typeof focusable>) => {
+      interface Focusable {
+        tabIndex: number;
+        focus: ReturnType<typeof vi.fn>;
+        matches: (selector: string) => boolean;
+        querySelector: (selector: string) => Focusable | null;
+        hasAttribute: (name: string) => boolean;
+      }
+      const focusable = (button: boolean, heading?: Focusable): Focusable => {
         const attributes = new Set<string>();
-        const node = {
+        const node: Focusable = {
           tabIndex: 0,
           focus: vi.fn(),
           matches: (selector: string) => selector === 'button' && button,
