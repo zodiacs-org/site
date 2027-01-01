@@ -1,0 +1,53 @@
+.has-option :is(#the-twelve, #about, .taps, #thesis, #zodiac-cup, #shop, #cabinet, #registry, #faq, .campaign-bag) { display: none !important; }
+.opt {
+  --pad: max(20px, calc(50vw - 640px));
+  position: relative;
+  z-index: 2;
+  background: #060709;
+  color: var(--ink);
+  font: 400 17px/1.6 var(--sans);
+  overflow-x: clip;
+}
+.opt, .opt [style*='--h'] { --deep: oklch(from var(--h) .47 calc(c * 1.35) h); }
+.opt *, .opt *::before, .opt *::after { box-sizing: border-box; }
+.opt :is(h2, h3, p, ol, ul, dl, dd, figure, blockquote) { margin: 0; padding: 0; }
+.opt :is(ol, ul) { list-style: none; }
+.opt img, .opt video { display: block; max-width: 100%; height: auto; }
+.opt button { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.opt h2 { font: 500 clamp(36px, 4.6vw, 66px)/1.04 var(--serif); letter-spacing: -0.02em; text-wrap: balance; }
+.opt h3 { font: 500 26px/1.15 var(--serif); letter-spacing: -0.01em; }
+.opt a { color: inherit; text-underline-offset: 4px; text-decoration-color: rgba(198, 204, 218, .4); }
+.opt :focus-visible { outline: 2px solid #fff; outline-offset: 4px; border-radius: 6px; }
+.o-glyph { width: 1em; height: 1em; fill: currentColor; }
+.opt .o-buy {
+  display: inline-flex; align-items: center; justify-content: center; min-height: 54px; padding: 0 28px;
+  border-radius: 999px; background: #eef1f7; color: #0b0d12; font: 600 17px/1 var(--sans); text-decoration: none; white-space: nowrap;
+  transition: transform .25s var(--ease), background .25s;
+}
+.opt .o-buy:active { transform: scale(.975); }
+@media (hover: hover) { .opt .o-buy:hover { background: #fff; transform: translateY(-2px); } }
+.o-risk { color: #9aa2b4; font-size: 14px; line-height: 1.5; }
+.o-quote blockquote { font: italic 400 clamp(21px, 1.8vw, 26px)/1.36 var(--serif); color: color-mix(in oklab, var(--h) 60%, #fff); text-wrap: balance; }
+.o-quote figcaption { margin-top: 10px; color: #9aa2b4; font-size: 14px; }
+.o-sky { display: block; width: 100%; height: 100%; overflow: visible; }
+.o-sky path { fill: none; stroke: var(--h); stroke-width: 1.3; stroke-opacity: .55; stroke-dasharray: 1; stroke-dashoffset: 0; }
+.o-sky circle { fill: #f4f6fb; }
+.o-sky .lead { fill: none; stroke: var(--h); stroke-width: 1.5; }
+.is-drawing .o-sky path { animation: o-draw .7s calc(.25s + var(--i) * .09s) both var(--ease); }
+.is-drawing .o-sky circle { animation: o-star .5s calc(var(--i) * .07s) both; }
+@keyframes o-draw { from { stroke-dashoffset: 1; } }
+@keyframes o-star { from { opacity: 0; } }
+.o-stores { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.o-stores a:first-child img { width: 144px; }
+.o-stores a:last-child img { width: 162px; margin: -7px 0 -7px -8px; }
+.o-phone { border: 1px solid rgba(198, 204, 218, .2); border-radius: 40px; padding: 9px; background: #0b0d12; }
+.o-phone video { width: 100%; aspect-ratio: 720 / 1566; object-fit: cover; border-radius: 32px; }
+.o-more { display: flex; flex-wrap: wrap; gap: 4px 32px; }
+.o-more a { display: inline-flex; align-items: center; min-height: 44px; color: #c6ccda; font-size: 16px; }
+.rise { opacity: 0; transform: translateY(26px); transition: opacity .8s var(--ease), transform .9s var(--ease); }
+.rise.is-in { opacity: 1; transform: none; }
+.o-switch { position: fixed; z-index: 90; left: 50%; bottom: 14px; translate: -50% 0; display: flex; gap: 2px; padding: 4px; border-radius: 999px; background: rgba(16, 19, 26, .94); border: 1px solid rgba(198, 204, 218, .22); font: 500 13px/1 var(--sans); }
+.o-switch a { padding: 11px 14px; border-radius: 999px; color: #c6ccda; text-decoration: none; white-space: nowrap; }
+.o-switch a[aria-current] { background: #eef1f7; color: #0b0d12; }
+@media (min-width: 901px) { .o-switch { left: auto; right: 14px; bottom: 6px; translate: none; padding: 3px; font-size: 12px; } .o-switch a { padding: 9px 12px; } }
+@media (prefers-reduced-motion: reduce) { .rise { opacity: 1; transform: none; transition: none; } .opt *, .opt *::before { animation: none !important; } }
