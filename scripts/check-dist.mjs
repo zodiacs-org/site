@@ -1300,13 +1300,18 @@ for (const artifact of ['/llms.txt', '/llms-full.txt', '/registry/zodiacs.regist
     const block = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)]
       .find((match) => match[1].includes(`<loc>${loc}</loc>`))?.[1];
     const lastmod = block?.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1];
-    // The page last changed when its week began, when the shared reading
-    // template last changed or when its sign's painting last changed its
-    // words, whichever is latest.
+    // The page last changed when its week began, when its embedded monthly
+    // summary card updated, when the shared reading template last changed or
+    // when its sign's painting last changed its words, whichever is latest.
+    const monthlyLoc = `https://zodiacs.org/horoscopes/${sign.sign}/monthly/`;
+    const monthlyLastmod = [...sitemap.matchAll(/<url>([\s\S]*?)<\/url>/g)]
+      .find((match) => match[1].includes(`<loc>${monthlyLoc}</loc>`))?.[1]
+      ?.match(/<lastmod>([^<]+)<\/lastmod>/)?.[1];
     const period = sign.readings?.weekly?.period?.from;
-    const expected = period ? withSignPainting(sign.sign, laterDate(period, HOROSCOPE_TEMPLATE_LASTMOD)) : undefined;
+    const baseDate = period && monthlyLastmod ? laterDate(period, monthlyLastmod) : period;
+    const expected = baseDate ? withSignPainting(sign.sign, laterDate(baseDate, HOROSCOPE_TEMPLATE_LASTMOD)) : undefined;
     if (lastmod !== expected) {
-      fail(`sitemap.xml: /horoscopes/${sign.sign}/weekly/ lastmod ${lastmod ?? 'missing'} does not match weekly period ${period ?? 'missing'}, template revision ${HOROSCOPE_TEMPLATE_LASTMOD} or sign painting ${SIGN_PAINTING_LASTMOD[sign.sign] ?? 'unchanged'}`);
+      fail(`sitemap.xml: /horoscopes/${sign.sign}/weekly/ lastmod ${lastmod ?? 'missing'} does not match weekly period ${period ?? 'missing'}, monthly summary ${monthlyLastmod ?? 'missing'}, template revision ${HOROSCOPE_TEMPLATE_LASTMOD} or sign painting ${SIGN_PAINTING_LASTMOD[sign.sign] ?? 'unchanged'}`);
     }
   }
 }
