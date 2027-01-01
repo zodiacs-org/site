@@ -106,6 +106,12 @@ describe('ChartReveal', () => {
     expect(toggle(html(timed, { fullReading: true }))).toEqual(['true', 'Less detail']);
   });
 
+  it('re-triggers reading scroll and approach share focus even when the full reading is already open', () => {
+    expect(island).toContain('const [revealRequest, setRevealRequest] = useState<{ target: string; seq: number } | null>(null);');
+    expect(island).toContain('setRevealRequest((prev) => ({ target, seq: (prev?.seq ?? 0) + 1 }));');
+    expect(island).toContain('}, [expanded, revealRequest]);');
+  });
+
   it('shows Sun, Moon and Rising at once, with the first sentence of the one chosen', () => {
     const markup = html(timed);
     expect(markup.match(/aria-pressed=/g)).toHaveLength(3);

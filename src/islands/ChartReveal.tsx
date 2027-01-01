@@ -289,18 +289,18 @@ export default function ChartReveal(props: ChartRevealProps) {
     return parts.length ? { line: firstSentence(parts[0]!.reading), count: parts.length } : null;
   })() : null;
   const [expanded, setExpanded] = useState(props.fullReading ?? false);
-  // A tap on "Full reading" brings what it opened into view, so it never opens silently below the fold.
+  // A tap on "Full reading", "Read all cues", or "Share how to approach you"
+  // brings its target into view, including when the full reading is already open.
   const section = useRef<HTMLElement | null>(null);
-  const reveal = useRef<string | null>(null);
+  const [revealRequest, setRevealRequest] = useState<{ target: string; seq: number } | null>(null);
   const openReading = (target: string) => {
-    reveal.current = target;
     props.onRequestReading?.();
     setExpanded(true);
+    setRevealRequest((prev) => ({ target, seq: (prev?.seq ?? 0) + 1 }));
   };
   useEffect(() => {
-    const target = reveal.current;
-    if (!expanded || !target) return;
-    reveal.current = null;
+    if (!expanded || !revealRequest) return;
+    const { target } = revealRequest;
     // The readings mount a frame or two after the tap (and the approach guide once its code is in), so look for a short while.
     let tries = 0;
     let frame = 0;
@@ -318,7 +318,7 @@ export default function ChartReveal(props: ChartRevealProps) {
     };
     frame = requestAnimationFrame(find);
     return () => cancelAnimationFrame(frame);
-  }, [expanded]);
+  }, [expanded, revealRequest]);
   const [picked, select] = useState(0);
   const selected = wheelSelection?.placement ?? picked;
   const current = placements[selected];
