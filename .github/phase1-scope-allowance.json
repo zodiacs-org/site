@@ -1,7 +1,7 @@
 {
   "version": 1,
   "id": "astrofolio-flip-cards-2027-01-01",
-  "baseCommit": "b7749aba6136fa7d68994a11238670c847b2dba4",
+  "baseCommit": "5433ddac5d6424fc76cd4d49feb3c33ffa3dcde4",
   "protectedPaths": [
     "public/assets/app.js",
     "scripts/build-app.mjs",
