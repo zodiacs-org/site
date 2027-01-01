@@ -68,15 +68,16 @@ const listWords = (items: string[]) => (items.length <= 1
   ? items.join('')
   : `${items.slice(0, -1).join(', ')} ${({ es: 'y', pt: 'e', fr: 'et', it: 'e', ru: 'и' } as const)[locale]} ${items.at(-1)}`);
 
-const dateLabel = formatDate(locale, `${daily.date}T12:00:00Z`, {
+const withItalianFirstDay = (text: string) => (locale === 'it' ? text.replace(/(^|[^\p{N}\p{L}])1 (?=\p{L})/gu, '$11° ') : text);
+const dateLabel = withItalianFirstDay(formatDate(locale, `${daily.date}T12:00:00Z`, {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
-});
-// The title drops the year so the longest sign name still fits in 60 characters.
-const titleDate = formatDate(locale, `${daily.date}T12:00:00Z`, { day: 'numeric', month: 'long', timeZone: 'UTC' });
-const weekdayLabel = cap(formatDate(locale, `${daily.date}T12:00:00Z`, {
-  weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
 }));
-const editionShort = formatDate(locale, `${daily.date}T12:00:00Z`, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+// The title drops the year so the longest sign name still fits in 60 characters.
+const titleDate = withItalianFirstDay(formatDate(locale, `${daily.date}T12:00:00Z`, { day: 'numeric', month: 'long', timeZone: 'UTC' }));
+const weekdayLabel = cap(withItalianFirstDay(formatDate(locale, `${daily.date}T12:00:00Z`, {
+  weekday: 'long', day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
+})));
+const editionShort = withItalianFirstDay(formatDate(locale, `${daily.date}T12:00:00Z`, { day: 'numeric', month: 'short', timeZone: 'UTC' }));
 const path = `/${locale}/horoscopes/${sign.slug}/`;
 const heroArtSizes = '(min-width: 761px) 74vw, calc(100vw - 16px)';
 const phase = moonPhaseLabel(locale, editionMoonPhase(daily));
