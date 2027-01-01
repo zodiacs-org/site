@@ -185,7 +185,7 @@
     "@fontsource-variable/instrument-sans": "^5.2.0",
     "@fontsource-variable/jetbrains-mono": "^5.2.0",
     "@fontsource/eb-garamond": "^5.2.7",
-    "@mcp-b/webmcp-polyfill": "4.0.0",
+    "@mcp-b/webmcp-polyfill": "7.1.2",
     "@mdx-js/mdx": "^3.1.1",
     "@modelcontextprotocol/client": "2.3.1",
     "@modelcontextprotocol/server": "2.3.1",
