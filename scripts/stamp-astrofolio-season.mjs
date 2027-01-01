@@ -83,7 +83,7 @@ export function stampAstrofolioSeason(html, sign, { registry = null, cup = null 
   }
   const bagged = stampSeasonBag(next, sign, registry);
   // Without a newer record the page keeps the one it carries.
-  return registry ? stampZodiacCup(bagged, { record: cup ?? recordIn(bagged), registry, season: sign }) : bagged;
+  return registry ? stampZodiacCup(bagged, { record: cup ?? recordIn(bagged), season: sign }) : bagged;
 }
 
 export async function stampBuiltAstrofolio({

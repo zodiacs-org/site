@@ -2,8 +2,7 @@
  * The Zodiac Cup as plain HTML, for /astrofolio/ before or without JavaScript.
  *
  * Two regions of public/astrofolio/index.html come from here:
- *  - `zodiac-cup`: the leader's stadium, this month's table, and for each sign
- *    its buy button and links;
+ *  - `zodiac-cup`: the leader's stadium and this month's table;
  *  - `zodiac-cup-record`: the record itself, which src/zodiac-cup/ reads so the
  *    table appears without waiting for another request.
  *
@@ -19,7 +18,6 @@ import { totalsOf } from './zodiac-cup-lib.mjs';
 
 export const CUP_REGION = 'zodiac-cup';
 export const CUP_RECORD_REGION = 'zodiac-cup-record';
-const FOMO_SOLANA_CHAIN_ID = '1399811149';
 
 const comment = (region, edge) => `<!-- ${region}:${edge} -->`;
 
@@ -31,7 +29,7 @@ export function regionOf(html, region) {
   return html.slice(start + comment(region, 'start').length, end);
 }
 
-function withRegion(html, region, content) {
+export function withRegion(html, region, content) {
   regionOf(html, region);
   const start = html.indexOf(comment(region, 'start')) + comment(region, 'start').length;
   const end = html.indexOf(comment(region, 'end'));
@@ -43,7 +41,7 @@ function withRegion(html, region, content) {
 const placeOf = (values, i) => 1 + values.filter((value) => value > values[i]).length;
 
 /** The no-JavaScript Cup. `season` marks the sign whose season it is. */
-export function renderStaticCup(record, registry, season) {
+export function renderStaticCup(record, season) {
   const cup = readCup(record);
   if (!cup) throw new Error('The Zodiac Cup record does not follow from its own prices');
   const leader = SIGNS[cup.order[0]];
@@ -51,20 +49,14 @@ export function renderStaticCup(record, registry, season) {
   const totals = totalsOf(cup.daily);
   const rows = cup.order.map((i) => {
     const { slug, name, hue } = SIGNS[i];
-    const asset = registry.assets.find((item) => item.sign === slug);
-    const mint = asset?.representations?.find((item) => item.chain === 'solana')?.address;
-    if (!mint) throw new Error(`The Registry has no Solana origin for ${slug}`);
-    const fomo = `https://fomo.family/coin?address=${encodeURIComponent(mint)}&amp;chainId=${FOMO_SOLANA_CHAIN_ID}`;
     return [
       `    <li class="cup-static__row${slug === season ? ' is-season' : ''}" data-static-sign="${slug}" style="--h:${hue}">`,
       `      <span class="cup-static__place">${placeOf(totals, i)}</span><img src="/assets/zodiac-icons/48/${slug}.webp" width="34" height="34" alt="" loading="lazy" decoding="async"><b>${name}</b><span class="cup-static__points">${formatPoints(totals[i])} points</span>`,
-      `      <span class="cup-static__links"><a href="${fomo}" rel="external nofollow" data-fomo-buy="${slug}">Buy ${name} with Fomo</a><a href="/astrofolio/how-to-buy/${slug}/">Other ways to buy</a><a href="/registry/${slug}/">${name} token record</a><a href="/${slug}/">Free ${name} guide</a></span>`,
       '    </li>',
     ].join('\n');
   });
   return [
-    '<section class="cup-static" id="the-twelve" aria-labelledby="static-cup-title">',
-    '  <span id="consumer-sign-preview" class="terminal-compat-target" aria-hidden="true"></span>',
+    '<section class="cup-static" id="zodiac-cup" aria-labelledby="static-cup-title">',
     '  <span id="market-snapshot" class="terminal-compat-target" aria-hidden="true"></span>',
     '  <span id="market-layer" class="terminal-compat-target" aria-hidden="true"></span>',
     '  <span id="terminal" class="terminal-compat-target" aria-hidden="true"></span>',
@@ -86,9 +78,9 @@ export function renderCupRecord(record) {
 }
 
 /** Renders both regions of the page from a record. */
-export function stampZodiacCup(html, { record, registry, season }) {
+export function stampZodiacCup(html, { record, season }) {
   return withRegion(
-    withRegion(html, CUP_REGION, renderStaticCup(record, registry, season)),
+    withRegion(html, CUP_REGION, renderStaticCup(record, season)),
     CUP_RECORD_REGION,
     renderCupRecord(record),
   );

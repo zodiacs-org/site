@@ -1,5 +1,5 @@
 import { $ } from './dom.mjs';
-import { stake } from './boast.mjs';
+import { stake } from './stake.mjs';
 import { formatPoints } from './record.mjs';
 import { MEDIA, SIGNS } from './signs.mjs';
 import { icon } from './table.mjs';

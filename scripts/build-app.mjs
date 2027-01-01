@@ -34,6 +34,7 @@ import {
   injectRegistryExchangeLanding,
 } from '../src/exchange/entry.mjs';
 import { EN } from '../src/strings/en.mjs';
+import { ASTROFOLIO_CARDS, CARDS_LEDE, CARDS_TITLE } from '../src/astrofolio-cards.mjs';
 import { TILTED_RING_DOTS, TILTED_RING_VIEWBOX } from '../src/lib/brand-lockup.mjs';
 import { buildRegistryOutlookArtifact } from './registry-outlook-artifact.mjs';
 import { registryResearchIsPaused } from './registry-research-lib.mjs';
@@ -210,6 +211,9 @@ const registryMeta = [
   `const REGISTRY_EXCHANGE_ENABLED=document.querySelector('meta[name="${REGISTRY_EXCHANGE_META}"]')?.content==='1';`,
   `const REGISTRY_EXCHANGE_PATH=${JSON.stringify(REGISTRY_EXCHANGE_PATH)};`,
   `const REGISTRY_EXCHANGE_LANDING_COPY=Object.freeze(${JSON.stringify(REGISTRY_EXCHANGE_LANDING_COPY)});`,
+  `const ASTROFOLIO_CARDS=Object.freeze(${JSON.stringify(ASTROFOLIO_CARDS)});`,
+  `const ASTROFOLIO_CARDS_TITLE=${JSON.stringify(CARDS_TITLE)};`,
+  `const ASTROFOLIO_CARDS_LEDE=${JSON.stringify(CARDS_LEDE)};`,
   `const BRAND_RING_VIEWBOX=${JSON.stringify(TILTED_RING_VIEWBOX)};`,
   `const BRAND_RING_DOTS=Object.freeze(${JSON.stringify(TILTED_RING_DOTS)});`,
 ].join('');
