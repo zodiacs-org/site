@@ -1,9 +1,8 @@
 /**
  * Stamp the current UTC Astrofolio season into a built page without mutating
  * the committed source shell. All twelve versioned identity packages are
- * generated ahead of time; this selects the current one at release time,
- * and puts the season's sign in the no-JavaScript bag. It also renders the
- * Zodiac Cup's table and record (scripts/zodiac-cup-page.mjs) from the newest
+ * generated ahead of time; this selects the current one at release time. It
+ * also renders the Zodiac Cup's table and record (scripts/zodiac-cup-page.mjs) from the newest
  * committed scores. The share card is not seasonal: since 2026-09-24 the page shares one
  * evergreen card (scripts/build-astrofolio-share-card.mjs), and this stamp
  * leaves its og:image, twitter:image and JSON-LD image alone.
@@ -22,49 +21,6 @@ const SEASON_HUES = Object.freeze({
   leo: '#E0A9B4', virgo: '#B7D9B0', libra: '#D3A9DE', scorpio: '#B9DCE8',
   sagittarius: '#E0B080', capricorn: '#C0DEA8', aquarius: '#AE8FC9', pisces: '#A9D4C4',
 });
-const ZODIAC_ORDER = Object.freeze(Object.keys(SEASON_HUES));
-const FOMO_SOLANA_CHAIN_ID = '1399811149';
-const SEASON_BAG_START = '<!-- astrofolio-season-bag:start -->';
-const SEASON_BAG_END = '<!-- astrofolio-season-bag:end -->';
-
-/**
- * The no-JavaScript buy bar for the season's sign: the same Fomo control and
- * deep link the hydrated Campaign bag renders, filled from the Registry.
- */
-export function renderStaticSeasonBag(asset, indent = '      ') {
-  const sign = asset?.sign;
-  const index = ZODIAC_ORDER.indexOf(sign);
-  const mint = asset?.representations?.find((item) => item.chain === 'solana')?.address;
-  if (index < 0 || !asset.displayName || !mint) {
-    throw new Error(`Astrofolio season bag needs a Registry asset with a Solana origin (${sign ?? 'unknown'})`);
-  }
-  const name = asset.displayName;
-  const emoji = `${String.fromCodePoint(0x2648 + index)}\uFE0F`;
-  const href = `https://fomo.family/coin?address=${encodeURIComponent(mint)}&amp;chainId=${FOMO_SOLANA_CHAIN_ID}`;
-  return [
-    `<aside class="campaign-bag campaign-bag--static" aria-label="Buy ${name}" data-campaign-bag="${sign}" style="--sign:${SEASON_HUES[sign]}">`,
-    `  <span class="campaign-bag__who"><img src="/assets/zodiac-icons/128/${sign}.webp" width="40" height="40" alt=""><span><strong>${name}</strong><small><span>In season now</span></small></span></span>`,
-    `  <a class="btn btn--fomo" href="${href}" rel="external nofollow" aria-label="Open Fomo to buy ${name}" data-fomo-buy="${sign}"><img src="/assets/venues/fomo-official.svg" width="34" height="34" alt=""><span class="btn--fomo__copy"><small>${name} <span class="btn--fomo__zodiac-emoji" aria-hidden="true">${emoji}</span></small><strong>Buy with Fomo</strong></span><span class="btn--fomo__arrow" aria-hidden="true">↗</span></a>`,
-    '</aside>',
-  ].map((line) => `${indent}${line}`).join('\n');
-}
-
-function stampSeasonBag(html, sign, registry) {
-  const start = html.indexOf(SEASON_BAG_START);
-  const end = html.indexOf(SEASON_BAG_END);
-  if (start < 0 && end < 0) {
-    // A release build always passes the Registry and must find the bag; the
-    // markup-only form (no Registry) stamps the other season markers alone.
-    if (registry) throw new Error('Astrofolio season stamp could not find the no-JavaScript season bag');
-    return html;
-  }
-  if (start < 0 || end < start) throw new Error('Astrofolio season bag markers are malformed');
-  const asset = registry?.assets?.find((item) => item.sign === sign);
-  if (!asset) throw new Error(`Astrofolio season stamp could not render the ${sign} season bag`);
-  const lineStart = html.lastIndexOf('\n', start) + 1;
-  const indent = html.slice(lineStart, start);
-  return `${html.slice(0, start + SEASON_BAG_START.length)}\n${renderStaticSeasonBag(asset, indent)}\n${indent}${html.slice(end)}`;
-}
 
 export function stampAstrofolioSeason(html, sign, { registry = null, cup = null } = {}) {
   const source = String(html);
@@ -81,9 +37,8 @@ export function stampAstrofolioSeason(html, sign, { registry = null, cup = null 
   if (!next.includes(`${ASTROFOLIO_IDENTITY_BASE}/${sign}/`)) {
     throw new Error(`Astrofolio season stamp could not find the ${sign} identity package`);
   }
-  const bagged = stampSeasonBag(next, sign, registry);
-  // Without a newer record the page keeps the one it carries.
-  return registry ? stampZodiacCup(bagged, { record: cup ?? recordIn(bagged), season: sign }) : bagged;
+  // A release build passes the Registry. Without a newer record the page keeps the one it carries.
+  return registry ? stampZodiacCup(next, { record: cup ?? recordIn(next), season: sign }) : next;
 }
 
 export async function stampBuiltAstrofolio({

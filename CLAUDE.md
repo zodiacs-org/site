@@ -769,14 +769,15 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   region above) ← `node scripts/build-registry-hub.mjs` (predev/prebuild;
   `--check` for drift)
 - `public/assets/zodiac-cup.js` and `public/assets/zodiac-cup.css` ←
-  `node scripts/build-zodiac-cup.mjs` (source: `src/zodiac-cup/`; the Cup, the
-  thesis graphic, and the styles of the cards (`cards.css`) and the buying
-  steps of `/astrofolio/`. The app imports the
+  `node scripts/build-zodiac-cup.mjs` (source: `src/zodiac-cup/`; the Cup, and
+  the styles of the sign's stage, its stars, the table of twelve and the facts
+  (`cards.css`) and of the buying steps on `/astrofolio/`. The app imports the
   script on the page; no scores are baked in). Its films and pictures live in
   the versioned `public/assets/zodiac-cup/v1/`, cached for a year: a changed
   picture needs a new version folder. Their Blender source and render commands
   are in `docs/design/zodiac-cup-film/`
-- `public/astrofolio/index.html` cards region (between the `astrofolio-cards`
+- `public/astrofolio/index.html` cards region (the twelve signs, their stories
+  and their addresses without JavaScript, between the `astrofolio-cards`
   comments) ← `node scripts/astrofolio-cards-page.mjs` (`--check` for drift),
   and `ASTROFOLIO_CARDS` in `public/assets/app.js` ← `scripts/build-app.mjs`.
   The twelve stories live in `src/astrofolio-cards.mjs`. Each retells a
@@ -786,7 +787,7 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
 - `public/astrofolio/index.html` Zodiac Cup regions (between the `zodiac-cup`
   and `zodiac-cup-record` comments) ← `scripts/zodiac-cup-page.mjs` (the Cup
   without JavaScript, and the record the script reads. Committed on Leo with
-  one real day, as the season bag is; `scripts/stamp-astrofolio-season.mjs`
+  one real day; `scripts/stamp-astrofolio-season.mjs`
   renders both again at postbuild from the newest points, so the daily job
   never edits the page. `scripts/zodiac-cup-page.test.mjs` holds the regions
   to the renderer)

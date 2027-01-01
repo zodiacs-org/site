@@ -218,10 +218,10 @@ try {
           await route.continue();
         });
         await page.goto(`${base}/astrofolio/`, { waitUntil: 'commit' });
-        // The Cup, the bag and the record all stand on the same sign.
+        // The Cup and the sign's stage stand on the same sign.
         const onSign = (sign) => page.waitForFunction((slug) => (
           document.querySelectorAll('#zodiac-cup .rows li').length === 12
-            && document.querySelector('.campaign-bag:not(.campaign-bag--static)')?.getAttribute('data-campaign-bag') === slug
+            && document.querySelector('.you')?.getAttribute('data-stage-sign') === slug
         ), sign);
         await onSign('sagittarius');
         assert.equal(await page.evaluate(() => window.zodiacsProfileAccess.canRead()), false);
@@ -234,7 +234,6 @@ try {
         await page.evaluate(() => window.dispatchEvent(new Event('zodiacs:profile-lease-revoke')));
         await onSign('sagittarius');
         assert.equal(await page.locator('#zodiac-cup .rows li.mine').count(), 0);
-        assert.equal(await page.locator('.zcard__mark', { hasText: 'Your sign' }).count(), 0);
       } finally {
         resume();
         await context.close();

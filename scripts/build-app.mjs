@@ -34,7 +34,7 @@ import {
   injectRegistryExchangeLanding,
 } from '../src/exchange/entry.mjs';
 import { EN } from '../src/strings/en.mjs';
-import { ASTROFOLIO_CARDS, CARDS_LEDE, CARDS_TITLE } from '../src/astrofolio-cards.mjs';
+import { ASTROFOLIO_CARDS } from '../src/astrofolio-cards.mjs';
 import { TILTED_RING_DOTS, TILTED_RING_VIEWBOX } from '../src/lib/brand-lockup.mjs';
 import { buildRegistryOutlookArtifact } from './registry-outlook-artifact.mjs';
 import { registryResearchIsPaused } from './registry-research-lib.mjs';
@@ -51,6 +51,8 @@ const THESIS_HTML = resolve(root, 'public/thesis/index.html');
 const REGISTRY_DATA = resolve(root, 'public/registry/zodiacs.registry.json');
 const REGISTRY_TECHNICAL_HTML = resolve(root, 'public/registry/technical/index.html');
 const REGISTRY_OUTLOOK = resolve(root, 'public/assets/registry-outlook.json');
+const CONSTELLATIONS = resolve(root, 'public/assets/constellations');
+const SIGN_GLYPHS = resolve(root, 'src/zodiac-cup/glyphs.json');
 const VENDOR_DIR = resolve(root, 'public/assets/vendor');
 const REACT_RUNTIME_SOURCE = resolve(root, 'node_modules/react/umd/react.production.min.js');
 const REACT_DOM_RUNTIME_SOURCE = resolve(root, 'node_modules/react-dom/umd/react-dom.production.min.js');
@@ -185,6 +187,33 @@ function renderTechnicalRecords(registry) {
   }).join('\n');
 }
 
+/**
+ * Each sign's stars for /astrofolio/, taken from the committed maps
+ * (scripts/build-constellations output) without their frame and lettering:
+ * a box that fits them, the guide lines, [x, y, radius] for every star, and
+ * the place of the ring around the lead one. Cancer's lead is a small cluster.
+ */
+async function astrofolioSkies() {
+  const numbers = (text, names) => names.map((name) => Number(text.match(new RegExp(`\\b${name}="(-?[\\d.]+)"`, 'u'))[1]));
+  return Object.fromEntries(await Promise.all(ASTROFOLIO_CARDS.map(async ({ sign }) => {
+    const svg = await readFile(resolve(CONSTELLATIONS, `${sign}.svg`), 'utf8');
+    const lines = [...svg.matchAll(/<path d="([^"]+)"/gu)].map(([, d]) => d);
+    const ring = numbers(svg.match(/<circle [^>]*r="1\d" fill="none"[^>]*>/u)[0], ['cx', 'cy']);
+    const stars = [
+      ...[...svg.matchAll(/<circle class="star[^>]*>/gu)].map(([star]) => numbers(star, ['cx', 'cy', 'r'])),
+      ...[...svg.matchAll(/<circle class="cluster-dot"[^>]*>/gu)].map(([dot]) => {
+        const [x, y, r] = numbers(dot, ['cx', 'cy', 'r']);
+        return [ring[0] + x, ring[1] + y, r];
+      }),
+    ];
+    if (!lines.length || stars.length < 4) throw new Error(`The map of ${sign} could not be read`);
+    const [left, right, top, bottom] = [[0, Math.min], [0, Math.max], [1, Math.min], [1, Math.max]]
+      .map(([axis, pick]) => pick(...stars.map((star) => star[axis])));
+    const round = (values) => values.map((n) => Math.round(n * 10) / 10);
+    return [sign, { box: round([left - 30, top - 30, right - left + 60, bottom - top + 60]).join(' '), lines, stars: stars.map(round), ring: round(ring) }];
+  })));
+}
+
 const { code } = Babel.transform(source, {
   presets: ['react'],
   compact: true,
@@ -212,8 +241,8 @@ const registryMeta = [
   `const REGISTRY_EXCHANGE_PATH=${JSON.stringify(REGISTRY_EXCHANGE_PATH)};`,
   `const REGISTRY_EXCHANGE_LANDING_COPY=Object.freeze(${JSON.stringify(REGISTRY_EXCHANGE_LANDING_COPY)});`,
   `const ASTROFOLIO_CARDS=Object.freeze(${JSON.stringify(ASTROFOLIO_CARDS)});`,
-  `const ASTROFOLIO_CARDS_TITLE=${JSON.stringify(CARDS_TITLE)};`,
-  `const ASTROFOLIO_CARDS_LEDE=${JSON.stringify(CARDS_LEDE)};`,
+  `const ASTROFOLIO_SKIES=Object.freeze(${JSON.stringify(await astrofolioSkies())});`,
+  `const ASTROFOLIO_GLYPHS=Object.freeze(${await readFile(SIGN_GLYPHS, 'utf8').then((text) => JSON.stringify(JSON.parse(text)))});`,
   `const BRAND_RING_VIEWBOX=${JSON.stringify(TILTED_RING_VIEWBOX)};`,
   `const BRAND_RING_DOTS=Object.freeze(${JSON.stringify(TILTED_RING_DOTS)});`,
 ].join('');

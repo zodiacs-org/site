@@ -18,8 +18,7 @@ const expectedSeason = resolveAstrofolioSeasonUtc(new Date(), seasonsFromRegistr
 const cup = readCup(JSON.parse(await readFile(new URL('../public/assets/data/zodiac-cup.v1.json', import.meta.url), 'utf8')));
 const monthOrder = cup.order.map((i) => SIGNS[i].name);
 const WSOL_MINT = 'So11111111111111111111111111111111111111112';
-const ABOUT_ANSWERS = ['Twelve tokens, one for each sign.', 'Why the zodiac?', 'How do I get one?'];
-const ABOUT_RISK = 'Zodiacs.org runs Astrofolio. We hold some of these coins and take no fee when you buy one. They are thinly traded and can fall to zero, so buy only what you can afford to lose. The astrology tools and guides stay free whether you buy or not.';
+const WHO_RUNS_IT = 'Zodiacs.org runs Astrofolio. We hold some of these coins and take no fee when you buy one. They are thinly traded and can fall to zero, so buy only what you can afford to lose. The astrology tools and guides stay free whether you buy or not.';
 
 function fixturePair({ mint, pairAddress, index, canonical = false }) {
   const libra = mint === '7Zt2KUh5mkpEpPGcNcFy51aGkh9Ycb5ELcqRH1n2GmAe';
@@ -189,11 +188,11 @@ async function waitForTerminal(page, selector) {
   assert.ok((await page.locator('body').innerText()).trim().length > 500);
 }
 
-// The bag carries the page's one market read, whether or not it is showing;
-// a movement is there only once that read has arrived.
+// The sign's stage shows its price; a movement is there only once the page's
+// one market read has arrived.
 async function waitForConsumerQuote(page, slug) {
   await page.waitForFunction((sign) => (
-    /%$/u.test(document.querySelector(`.campaign-bag[data-campaign-bag="${sign}"] .campaign-bag__move`)?.textContent?.trim() ?? '')
+    /% today$/u.test(document.querySelector(`.you[data-stage-sign="${sign}"] .vitrine-price__movement`)?.textContent?.trim() ?? '')
   ), slug, { timeout: 30_000 });
 }
 
@@ -214,32 +213,7 @@ async function scrollToId(page, id, block = 'start') {
   await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
 }
 
-const bagShown = (page) => page.waitForFunction(() => {
-  const bag = document.querySelector('.campaign-bag:not(.campaign-bag--static)');
-  return bag && !bag.classList.contains('is-hidden') && bag.getAttribute('aria-hidden') === null;
-});
-const bagResting = (page) => page.waitForFunction(() => {
-  const bag = document.querySelector('.campaign-bag:not(.campaign-bag--static)');
-  return bag?.classList.contains('is-hidden') && bag.getAttribute('aria-hidden') === 'true';
-});
-
-async function assertBuyActionInView(page, scope, { width, height }, label) {
-  const action = page.locator(`${scope} .btn--fomo`);
-  assert.equal(await action.count(), 1, `${label}: one Fomo action`);
-  // The bag slides in; measure it once it has settled.
-  await page.waitForFunction((selector) => {
-    const box = document.querySelector(`${selector} .btn--fomo`)?.getBoundingClientRect();
-    return box && box.top >= 0 && box.bottom <= window.innerHeight;
-  }, scope, { timeout: 5_000 }).catch(() => {});
-  assert.ok(await action.isVisible(), `${label}: the Fomo action is visible at ${width}x${height}`);
-  const box = await action.boundingBox();
-  assert.ok(box && box.y >= 0 && box.y + box.height <= height && box.x >= 0 && box.x + box.width <= width, `${label}: the complete Fomo action stays in the ${width}x${height} screen`);
-  assert.ok(Math.abs(box.height - 48) <= .5, `${label}: the Fomo action keeps its 48px target`);
-  assert.ok(await action.locator('strong').evaluate((node) => node.clientWidth > 0 && node.scrollWidth <= node.clientWidth), `${label}: Buy with Fomo fits without clipping`);
-}
-
-// The film and the Cup share one stack, so the opening's checks run from
-// where that stack begins.
+// The opening's checks run from where its stack begins.
 async function stackOffset(page) {
   return page.evaluate(() => {
     const stack = document.querySelector('.campaign-stack') ?? document.getElementById('official-twelve');
@@ -255,18 +229,12 @@ async function scrollToOpening(page) {
   return top;
 }
 
-// The first screen is the film: the page's one h1, and no price, Fomo control
-// or bag over it.
-async function assertFilmFirstScreen(page, { width, height, hydrated = true }) {
+// The first screen is the film: the page's one h1, and no price or Fomo
+// control over it.
+async function assertFilmFirstScreen(page, { width, height }) {
   assert.deepEqual(page.viewportSize(), { width, height });
   await page.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
   await page.waitForFunction(() => window.scrollY <= 1);
-  // A bag raised further down hears the scroll a frame later and slides
-  // away; measure the first screen once it has settled.
-  await page.waitForFunction(() => {
-    const bag = document.querySelector('.campaign-bag:not(.campaign-bag--static)');
-    return !bag || (bag.getAttribute('aria-hidden') === 'true' && bag.getAnimations().length === 0);
-  }, null, { timeout: 5_000 }).catch(() => {});
   const state = await page.evaluate(() => {
     const inScreen = (node) => {
       const box = node.getBoundingClientRect();
@@ -278,14 +246,13 @@ async function assertFilmFirstScreen(page, { width, height, hydrated = true }) {
     return {
       h1: [...document.querySelectorAll('h1')].map((node) => node.textContent),
       film: { left: film.left, right: film.right, top: film.top, bottom: film.bottom },
-      purchaseInView: [...document.querySelectorAll('.btn--fomo, .vitrine-price, .campaign-bag, [data-fomo-buy]')].some(inScreen),
+      purchaseInView: [...document.querySelectorAll('.vitrine-price, [data-fomo-buy]')].some(inScreen),
       overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
   });
   assert.deepEqual(state.h1, ['Twelve signs. Twelve tokens.'], 'the film holds the page\'s one h1');
   assert.ok(state.film.top < height && state.film.bottom > 0 && state.film.right > 0 && state.film.left < width, `the film is in the first ${width}x${height} screen`);
   assert.equal(state.purchaseInView, false, `no price or purchase control in the first ${width}x${height} screen`);
-  if (hydrated) await bagResting(page);
   assert.ok(state.overflow <= 0, `no horizontal overflow at ${width}x${height}`);
 }
 
@@ -309,7 +276,6 @@ async function assertCollectionOpening(page, { width, height }) {
   assert.equal(await page.locator('.campaign-discover__cue').evaluate((node) => getComputedStyle(node).animationName), 'campaign-discover-cue', 'the Discover more arrow moves');
   const captionRise = await page.locator('.campaign-hero__caption').evaluate((node) => window.innerHeight - node.getBoundingClientRect().top);
   assert.ok(captionRise <= 420, `the opening caption stays inside the shaded band at ${width}x${height} (${Math.round(captionRise)}px)`);
-  await bagResting(page);
   await page.locator('.zguide-launcher').waitFor({ state: 'visible', timeout: 5_000 }).catch(() => {});
   await page.waitForTimeout(360);
   const captionClear = await page.evaluate(() => {
@@ -323,9 +289,9 @@ async function assertCollectionOpening(page, { width, height }) {
   assert.ok(overflow <= 0, `no horizontal overflow at ${width}x${height}`);
 }
 
-// "Buy yours in a few taps" is one screen: three steps in order and the app's
-// own footage beside or under them.
-async function assertStepsOneScreen(page, label) {
+// "Make Pisces yours." keeps its three steps, its button and both stores on
+// one screen, with the app's own footage beside them or rising in under them.
+async function assertStepsOneScreen(page, sign, label) {
   await scrollToId(page, 'buy');
   const steps = await page.locator('.taps').evaluate((node) => {
     const box = node.getBoundingClientRect();
@@ -333,22 +299,24 @@ async function assertStepsOneScreen(page, label) {
       titles: [...node.querySelectorAll('ol h3')].map((title) => title.textContent),
       stores: [...node.querySelectorAll('.campaign-store img')].map((image) => image.getBoundingClientRect().height),
       height: box.height,
+      tell: node.querySelector('.taps__tell').getBoundingClientRect().height,
       phone: node.querySelector('.campaign-phone__screen').getBoundingClientRect().height,
       caption: node.querySelector('figcaption').textContent,
       viewport: window.innerHeight,
     };
   });
-  assert.deepEqual(steps.titles, ['Get the app', 'Add funds', 'Open your sign'], label);
+  assert.deepEqual(steps.titles, ['Get the app', 'Add funds', `Open ${sign}`], label);
   assert.ok(steps.stores.length === 2 && steps.stores.every((height) => height >= 40), `${label}: both store buttons are shown`);
-  assert.ok(steps.height <= steps.viewport * 1.2, `${label}: the steps stay about one screen tall (${Math.round(steps.height)} of ${steps.viewport})`);
+  assert.ok(steps.tell <= steps.viewport, `${label}: the steps fit one screen (${Math.round(steps.tell)} of ${steps.viewport})`);
+  assert.ok(steps.height <= steps.viewport * 1.65, `${label}: the app adds at most part of a second screen (${Math.round(steps.height)} of ${steps.viewport})`);
   assert.ok(steps.phone > 180, `${label}: the app is shown`);
   assert.match(steps.caption, /Values have changed since\.$/u);
 }
 
-async function assertStaticFirstScreen(page, { width, height, slug }) {
-  // Without JavaScript the first screen is the film's poster; the season bag
-  // and the Cup follow it.
-  await assertFilmFirstScreen(page, { width, height, hydrated: false });
+async function assertStaticFirstScreen(page, { width, height }) {
+  // Without JavaScript the first screen is the film's poster; the twelve
+  // cards follow it.
+  await assertFilmFirstScreen(page, { width, height });
   const phone = width <= 900;
   const selectors = phone
     ? ['#static-astrofolio-title', '.campaign-hero__name', '.campaign-discover', '.campaign-hero__film']
@@ -358,90 +326,57 @@ async function assertStaticFirstScreen(page, { width, height, slug }) {
   }
   assert.equal(await page.locator('.campaign-hero__actions').isVisible(), !phone, 'wide screens keep the two buttons; phones show Discover more');
   assert.equal(await page.locator('.campaign-discover').isVisible(), phone);
-  assert.equal(await page.locator(`.campaign-bag--static[data-campaign-bag="${slug}"]`).count(), 1, 'the no-JavaScript bag carries the season sign');
-  // The season bag waits in the flow after the opening, one step below.
   const order = await page.evaluate(() => ({
     openingEnd: document.getElementById('official-twelve').getBoundingClientRect().bottom + window.scrollY,
-    bagTop: document.querySelector('.campaign-bag--static').getBoundingClientRect().top + window.scrollY,
     cardsTop: document.getElementById('the-twelve').getBoundingClientRect().top + window.scrollY,
-    position: getComputedStyle(document.querySelector('.campaign-bag--static')).position,
   }));
-  assert.equal(order.position, 'relative', 'the no-JavaScript bag sits in the flow, not over the first screen');
-  assert.ok(order.bagTop >= order.openingEnd - 1 && order.cardsTop >= order.bagTop, `the no-JavaScript bag stands between the opening and the cards (${JSON.stringify(order)})`);
-  await page.locator('.campaign-bag--static').evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
-  await assertBuyActionInView(page, '.campaign-bag--static', { width, height }, 'no-JavaScript bag');
+  assert.ok(order.cardsTop >= order.openingEnd - 1, `the cards follow the opening (${JSON.stringify(order)})`);
 }
 
-// "Which one is yours?": all twelve cards, whole and touch-safe.
-async function assertCards(page, { width, height }) {
+// One sign on the stage: its rail, its card, its words and its button, whole
+// and touch-safe.
+async function assertStage(page, { width, height }) {
   assert.deepEqual(page.viewportSize(), { width, height });
-  const cards = await page.locator('button.zcard').evaluateAll((nodes) => nodes.map((node) => {
-    const box = node.getBoundingClientRect();
-    const words = node.querySelector('.zcard__words').getBoundingClientRect();
+  const stage = await page.evaluate(() => {
+    const at = (node) => { const { left, right, height: tall } = node.getBoundingClientRect(); return { left, right, height: tall }; };
     return {
-      slug: node.dataset.card,
-      width: box.width,
-      left: box.left,
-      right: box.right,
-      clipped: words.top < box.top + box.height * 0.4
-        || [...node.querySelectorAll('.zcard__name, .zcard__dates, .zcard__pride')].some((text) => text.scrollWidth > text.clientWidth + 1),
-      name: node.querySelector('.zcard__name').textContent,
+      rail: [...document.querySelectorAll('[data-rail-sign]')].map((node) => ({ name: node.textContent, height: node.getBoundingClientRect().height })),
+      parts: [...document.querySelectorAll('.you__card, .you__words, .you__words .fomo-buy, .you__turner')].map(at),
+      buy: document.querySelector('.you__words .fomo-buy').getBoundingClientRect().height,
+      overflow: document.documentElement.scrollWidth - document.documentElement.clientWidth,
     };
+  });
+  assert.deepEqual(stage.rail.map(({ name }) => name), SIGNS.map(({ name }) => name));
+  assert.ok(stage.rail.every((button) => button.height >= 44), `every sign on the rail keeps a 44px target at ${width}x${height}`);
+  assert.ok(stage.parts.every((part) => part.left >= -1 && part.right <= width + 1), `the sign's card and words stay inside ${width}x${height}`);
+  assert.ok(stage.buy >= 48, 'the buy button keeps a 48px target');
+  assert.ok(stage.overflow <= 0, `no horizontal overflow at ${width}x${height}`);
+}
+
+/** Once this sign's card has turned in and stopped moving. */
+const stageAt = (page, slug) => page.waitForFunction((sign) => (
+  document.querySelector('.you')?.dataset.stageSign === sign
+  && document.querySelector('.you__card').getAnimations({ subtree: true }).length === 0
+), slug);
+
+// A plain press where the button stands: a locator click may scroll the page
+// itself when the rail is still sliding under the site bar.
+async function pickSign(page, slug) {
+  const button = page.locator(`[data-rail-sign="${slug}"]`);
+  await button.evaluate((node) => node.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'instant' }));
+  await page.waitForFunction(() => new Promise((settled) => {
+    const rail = document.querySelector('.sign-rail');
+    const at = () => JSON.stringify([rail.getBoundingClientRect().top, rail.scrollLeft, window.scrollY]);
+    const before = at();
+    setTimeout(() => settled(at() === before), 200);
   }));
-  assert.deepEqual(cards.map(({ name }) => name), SIGNS.map(({ name }) => name));
-  assert.ok(cards.every((card) => card.width >= 130), `every card keeps a readable width at ${width}x${height}`);
-  assert.ok(cards.every((card) => card.left >= -1 && card.right <= width + 1), `every card is fully exposed at ${width}x${height}`);
-  assert.deepEqual(cards.filter((card) => card.clipped).map(({ slug }) => slug), [], `every card's words fit under its figure at ${width}x${height}`);
-}
-
-/** Once the card on the stage has stopped moving. */
-const cardAtRest = (page) => page.waitForFunction(() => {
-  const turn = document.querySelector('.zcard-stage[open] .zcard-turn');
-  return turn && turn.getAnimations().length === 0;
-});
-
-async function openCard(page, slug) {
-  await page.locator(`[data-card="${slug}"]`).click();
-  await cardAtRest(page);
-  return page.locator('.zcard-stage');
-}
-
-async function closeCard(page) {
-  await page.keyboard.press('Escape');
-  await page.waitForFunction(() => !document.querySelector('.zcard-stage').open);
+  const box = await button.boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  await stageAt(page, slug);
 }
 
 /** The names in the Cup's table, top to bottom. */
 const tableOrder = (page) => page.locator('#zodiac-cup .rows b').allTextContents();
-
-async function assertFomoBranding(action) {
-  const style = await action.evaluate((node) => {
-    const computed = getComputedStyle(node);
-    const logo = node.querySelector('img')?.getBoundingClientRect();
-    const arrow = node.querySelector('.btn--fomo__arrow');
-    const arrowStyle = arrow ? getComputedStyle(arrow) : null;
-    return {
-      background: computed.backgroundImage,
-      backgroundColor: computed.backgroundColor,
-      color: computed.color,
-      radius: computed.borderRadius,
-      shadow: computed.boxShadow,
-      logoWidth: logo?.width,
-      arrowWidth: arrow?.getBoundingClientRect().width,
-      arrowBackground: arrowStyle?.backgroundColor,
-      arrowShape: arrowStyle?.borderRadius ?? '',
-    };
-  });
-  assert.notEqual(style.background, 'none', 'the primary action keeps its branded highlight');
-  assert.equal(style.backgroundColor, 'rgb(241, 240, 236)');
-  assert.equal(style.color, 'rgb(17, 19, 24)');
-  assert.equal(style.radius, '999px');
-  assert.notEqual(style.shadow, 'none');
-  assert.equal(style.logoWidth, 34);
-  assert.equal(style.arrowWidth, 31);
-  assert.equal(style.arrowBackground, 'rgb(83, 93, 221)');
-  assert.equal(style.arrowShape, '50%');
-}
 
 if (OUT) await mkdir(OUT, { recursive: true });
 
@@ -557,14 +492,13 @@ try {
     assert.equal(compactNav.burgerHeight, '44px', 'the menu keeps a 44px touch target');
     await page.setViewportSize({ width: 390, height: 844 });
 
-    // One batched read feeds the bag and the Cup.
+    // One batched read feeds the stage, the Cup and the table.
     await waitForConsumerQuote(page, 'pisces');
     await waitForCup(page);
     assert.equal(counts.dex, 1, 'the first screen uses one batched quote request');
     assert.equal(counts.dexPairs, 1, 'one pair overlay repairs the token batch without per-sign requests');
 
-    // The film comes first; the Cup, with its own prices and button, follows,
-    // and the bag waits until both have passed.
+    // The film comes first, with nothing for sale over it.
     await assertFilmFirstScreen(page, { width: 390, height: 844 });
     if (OUT) await page.screenshot({ path: `${OUT}/astrofolio-390x844.png`, fullPage: false });
     await assertCollectionOpening(page, { width: 390, height: 844 });
@@ -611,102 +545,103 @@ try {
     await page.keyboard.press('Home');
     assert.deepEqual(await tableOrder(page), monthOrder);
 
-    // The twelve cards. One turned over has its story and where it comes from,
-    // and keeps the price, the button and the risk in reach while it scrolls.
+    // The sign's stage: its pride, its price, its button and the risk in view,
+    // and its story with its source on the back of the card.
     await scrollToId(page, 'the-twelve');
-    await assertCards(page, { width: 390, height: 844 });
+    await assertStage(page, { width: 390, height: 844 });
     const stored = () => page.evaluate(() => JSON.stringify([Object.keys(localStorage).sort(), Object.keys(sessionStorage).sort()]));
     const storedBefore = await stored();
-    const stage = await openCard(page, 'pisces');
     const words = ASTROFOLIO_CARDS.find((card) => card.sign === 'pisces');
-    assert.equal(await stage.locator('h3').innerText(), words.pride);
-    for (const line of [words.story, words.quote, words.by, words.star.name]) assert.ok((await stage.locator('.zcard__read').innerText()).includes(line), line);
-    assert.match(await stage.locator('.zcard__own').innerText(), /\$0\.000012[\s\S]*down 11\.50?% today/u);
-    const cardBuy = stage.locator('.btn--fomo');
-    assert.equal(await cardBuy.getAttribute('href'), 'https://fomo.family/coin?address=3JsSsmGzjWDNe9XCw2L9vznC5JU9wSqQeB6ns5pAkPeE&chainId=1399811149');
-    assert.ok((await cardBuy.boundingBox()).height >= 48, 'the buy button keeps a 48px target');
-    assert.match(await stage.locator('.zcard__own').innerText(), /You buy the \w+ token, not the figure, in Fomo, a free trading app\. Prices can swing sharply and may fall to zero\. Buy only what you can afford to lose\./u);
-    assert.deepEqual(await stage.locator('.zcard__links a').evaluateAll((links) => links.map((link) => link.getAttribute('href'))), ['/astrofolio/how-to-buy/pisces/', '/registry/pisces/', '/pisces/']);
-    await stage.locator('.zcard__links a').last().scrollIntoViewIfNeeded();
-    const inReach = await stage.evaluate((node) => {
-      const inside = (element) => {
-        const box = element.getBoundingClientRect();
-        return box.top >= 0 && box.bottom <= window.innerHeight && box.left >= 0 && box.right <= window.innerWidth;
-      };
-      return ['.btn--fomo', '.zcard__close', '.zcard-stage__nav'].map((selector) => inside(node.querySelector(selector)));
-    });
-    assert.deepEqual(inReach, [true, true, true], 'buying, closing and the next card stay on the screen');
-    // Closing puts the card back and the focus on it.
-    await closeCard(page);
-    await page.waitForFunction(() => document.activeElement?.dataset.card === 'pisces');
+    const stage = page.locator('.you');
+    assert.equal(await stage.locator('h2').innerText(), words.pride);
+    assert.match(await stage.innerText(), /\$0\.000012[\s\S]*down 11\.50?% today/u);
+    assert.equal(await stage.locator('.vitrine-price__movement').evaluate((node) => getComputedStyle(node).color), 'rgb(242, 142, 135)');
+    assert.match(await stage.innerText(), /You buy the Pisces token, not the figure, in Fomo, a free trading app\. Prices can swing sharply and may fall to zero\. Buy only what you can afford to lose\./u);
+    assert.equal(await stage.locator('.fomo-buy').getAttribute('href'), 'https://fomo.family/coin?address=3JsSsmGzjWDNe9XCw2L9vznC5JU9wSqQeB6ns5pAkPeE&chainId=1399811149');
+    assert.equal(await stage.locator('.fomo-buy').innerText(), 'Buy Pisces with Fomo');
+    const back = stage.locator('.you__back');
+    const turner = stage.locator('.you__turner');
+    assert.notEqual(await back.getAttribute('inert'), null, 'a story face down is out of reach');
+    await turner.click();
+    assert.equal(await turner.getAttribute('aria-expanded'), 'true');
+    assert.equal(await back.getAttribute('inert'), null);
+    for (const line of [words.story, words.quote, words.by]) assert.ok((await back.textContent()).includes(line), line);
+    await turner.click();
+    assert.equal(await turner.getAttribute('aria-expanded'), 'false');
+    assert.equal(await page.locator('#sky-title').innerText(), words.star.name);
 
-    // Turning a card over hands the table, the bag, the record and the
-    // address bar the choice, and writes nothing to the device.
-    await openCard(page, 'aquarius');
+    // Another sign from the rail turns the stage, the stars, the Cup, the
+    // steps, the table and the address bar to it, leaves the page where it is,
+    // and writes nothing to the device.
+    const stageTop = () => page.evaluate(() => document.querySelector('.you').getBoundingClientRect().top);
+    const pickFrom = await stageTop();
+    await pickSign(page, 'aquarius');
+    assert.ok(Math.abs(await stageTop() - pickFrom) <= 2, 'a choice never moves the page');
     assert.equal(new URL(page.url()).searchParams.get('sign'), 'aquarius');
     assert.equal(new URL(page.url()).searchParams.get('rank'), 'liquidity', 'the rest of the address is kept');
-    assert.equal(await page.locator('.campaign-bag').getAttribute('data-campaign-bag'), 'aquarius');
+    assert.equal(await page.locator('[data-rail-sign][aria-pressed="true"]').getAttribute('data-rail-sign'), 'aquarius');
     assert.equal(await board.locator('.rows li.mine b').textContent(), 'Aquarius');
-    // The arrow keys and the two buttons go round the twelve.
-    await page.keyboard.press('ArrowRight');
-    await page.waitForFunction(() => document.querySelector('#zcard-name')?.textContent === 'Pisces');
-    await cardAtRest(page);
-    await stage.locator('.zcard-stage__nav button').last().click();
-    await page.waitForFunction(() => document.querySelector('#zcard-name')?.textContent === 'Aries');
-    await cardAtRest(page);
-    assert.equal(new URL(page.url()).searchParams.get('sign'), 'aries');
-    await closeCard(page);
-    await page.waitForFunction(() => document.activeElement?.dataset.card === 'aries');
-    assert.equal(await stored(), storedBefore, 'a choice writes nothing to the device');
-    // A row in the Cup's table opens that sign's card.
+    assert.equal(await page.locator('#sky-title').innerText(), ASTROFOLIO_CARDS.find((card) => card.sign === 'aquarius').star.name);
+    assert.equal(await page.locator('#campaign-app-title').innerText(), 'Make Aquarius yours.');
+    assert.equal(await page.locator('[data-table-sign][aria-current="true"]').getAttribute('data-table-sign'), 'aquarius');
+    // Two quick choices: the last one wins.
+    await page.locator('[data-rail-sign="capricorn"]').click();
+    await pickSign(page, 'pisces');
+    assert.equal(await stage.locator('h2').innerText(), words.pride);
+    // A row in the Cup's table is a choice too.
     await openTable(page);
     await board.locator('.rows li[data-i="4"] button').click();
-    await cardAtRest(page);
-    assert.equal(await page.locator('#zcard-name').innerText(), 'Leo');
+    await stageAt(page, 'leo');
     assert.equal(new URL(page.url()).searchParams.get('sign'), 'leo');
-    await closeCard(page);
-    await page.setViewportSize({ width: 320, height: 844 });
-    await assertCards(page, { width: 320, height: 844 });
-    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no horizontal overflow at 320px');
-    await page.setViewportSize({ width: 390, height: 844 });
-    await openCard(page, 'pisces');
-    await closeCard(page);
 
-    assert.equal(await page.locator('.consumer-shop a[href="https://shop.app/m/41mzeq7f2h"]').count(), 1);
-    assert.equal(await page.locator('.consumer-shop a[href^="https://shop.app/products/"]').count(), 3);
-    assert.equal(await page.locator('#registry .consumer-verify.is-embedded#verify').count(), 1);
-    assert.equal(await page.locator('#registry .campaign-record__address').innerText(), '3JsSsmGzjWDNe9XCw2L9vznC5JU9wSqQeB6ns5pAkPeE');
-    assert.equal(await page.locator('#faq summary').count(), 3);
-    assert.deepEqual(await page.locator('#faq summary').allInnerTexts().then((items) => items.slice(-2)), ['What are the risks?', 'What is the Terminal?']);
+    // All twelve, side by side: the address that is really each sign's, and a
+    // name that goes back up to it.
+    const table = page.locator('#all-twelve');
+    assert.deepEqual(await table.locator('tbody th').allInnerTexts().then((names) => names.map((name) => name.trim())), SIGNS.map(({ name }) => name));
+    assert.deepEqual(await table.locator('.fomo-buy').evaluateAll((links) => links.map((link) => new URL(link.href).searchParams.get('address'))), registry.assets.map((asset) => asset.native.address));
+    assert.deepEqual(await table.locator('tbody td:nth-child(3)').allInnerTexts().then((cells) => cells.map((cell) => Number(cell.replace(/\D/gu, '')))), cup.crowd.holders);
+    assert.match(await table.locator('[data-table-sign="libra"]').innerText(), /\$0\.000171/u);
+    assert.ok((await table.locator('button, a').evaluateAll((targets) => targets.map((node) => node.getBoundingClientRect().height))).every((tall) => tall >= 44), 'every control in the table keeps a 44px target');
+    await table.locator('[data-table-sign="virgo"] th button').click();
+    await stageAt(page, 'virgo');
+    await page.waitForFunction(() => document.activeElement?.id === 'you-title' && Math.abs(document.getElementById('the-twelve').getBoundingClientRect().top) <= 1);
+    assert.equal(await stored(), storedBefore, 'a choice writes nothing to the device');
+    for (const [width, height] of [[320, 844], [844, 390]]) {
+      await page.setViewportSize({ width, height });
+      await assertStage(page, { width, height });
+    }
+    await page.setViewportSize({ width: 390, height: 844 });
+    await pickSign(page, 'pisces');
+
+    assert.equal(await page.locator('#about a[href="https://shop.app/m/41mzeq7f2h"]').count(), 1);
+    await page.locator('#consumer-vrf-input').fill('3JsSsmGzjWDNe9XCw2L9vznC5JU9wSqQeB6ns5pAkPeE');
+    await page.locator('#verify .vrf__submit').click();
+    assert.match(await page.locator('#verify .vrf__result--official').innerText(), /^✓\s*Official Pisces address on Solana\./u);
     assert.equal(await page.locator('[data-consumer-market-snapshot], .consumer-snapshot').count(), 0);
     assert.equal(await page.locator('.consumer-registry .market-tape, .consumer-registry .pro-aggregate, .consumer-registry [data-landing-trade], [data-trade]').count(), 0);
     assert.equal(await page.locator('[data-terminal-preference-banner]').count(), 0);
     assert.equal(await page.locator('.campaign-hero [data-terminal-view-link="pro"]').count(), 0);
     assert.equal(await page.locator('.taps a[href="https://apps.apple.com/us/app/fomo-never-miss-out/id6741115427"]').count(), 1);
     assert.equal(await page.locator('.taps a[href="https://play.google.com/store/apps/details?id=family.fomo.app"]').count(), 1);
-    // Under the cards, three short answers tell a newcomer what Astrofolio is
-    // before the page turns to buying.
-    assert.equal(await page.locator('#about h2').innerText(), 'What is Astrofolio?');
-    assert.deepEqual(await page.locator('#about h3').allInnerTexts(), ABOUT_ANSWERS);
-    assert.equal(await page.locator('#about .campaign-about__risk').innerText(), ABOUT_RISK);
-    assert.equal(await page.locator('#about a[href="/thesis/"]').innerText(), 'How is this different from other memecoins? →');
-    assert.equal(await page.locator('#about a[href="#buy"]').count(), 1);
+    assert.equal(await page.locator('#about h2').innerText(), 'The plain facts');
+    assert.equal(await page.locator('#about p').last().innerText(), WHO_RUNS_IT);
+    assert.equal(await page.locator('#about a[href="/thesis/"]').count(), 1);
     assert.equal(counts.gecko, 0);
     assert.equal(counts.wikimedia, 0);
     assert.equal(counts.jupiter, 0);
     assert.equal(counts.wallet, 0);
 
     // Phones: as the page moves on, the film stays in place and dims, the
-    // caption lifts away and fades, and the cards come up over it. Every beat
+    // caption lifts away and fades, and the sign's stage comes up over it. Every beat
     // is a scroll-driven animation on the page's own scroll, so the script
-    // writes nothing per frame. Discover more lands the cards at the top.
+    // writes nothing per frame. Discover more lands the rail at the top.
     const readStack = () => page.evaluate(() => {
       const hero = document.getElementById('official-twelve');
       const caption = hero.querySelector('.campaign-hero__caption');
       return {
         heroPosition: getComputedStyle(hero).position,
         heroTop: Math.round(hero.getBoundingClientRect().top),
-        cardsTop: Math.round(document.getElementById('the-twelve').getBoundingClientRect().top),
+        nextTop: Math.round(document.getElementById('the-twelve').getBoundingClientRect().top),
         inline: hero.style.getPropertyValue('--stack'),
         dim: Number.parseFloat(getComputedStyle(hero.querySelector('.campaign-hero__pin'), '::after').opacity),
         captionTop: Math.round(caption.getBoundingClientRect().top),
@@ -728,7 +663,7 @@ try {
     const stackStartY = await stackOffset(page);
     await scrollPageTo(stackStartY);
     const stackStart = await readStack();
-    assert.equal(stackStart.heroPosition, 'sticky', 'the film stays behind the cards');
+    assert.equal(stackStart.heroPosition, 'sticky', 'the film stays behind what follows');
     assert.deepEqual(stackStart.timelines, [
       'campaign-caption-fade ViewTimeline',
       'campaign-caption-lift ViewTimeline',
@@ -739,9 +674,9 @@ try {
     assert.equal(stackStart.captionOpacity, 1);
     await scrollPageTo(stackStartY + 422);
     const stackMiddle = await readStack();
-    assert.ok(Math.abs(stackMiddle.heroTop) <= 1, 'the film stays in place while the cards rise over it');
-    assert.ok(Math.abs(stackMiddle.cardsTop - 422) <= 2, 'the cards are halfway up the screen');
-    assert.ok(stackMiddle.dim > 0.6, `the film dims as the cards cover it (${stackMiddle.dim})`);
+    assert.ok(Math.abs(stackMiddle.heroTop) <= 1, 'the film stays in place while the page rises over it');
+    assert.ok(Math.abs(stackMiddle.nextTop - 422) <= 2, 'the rail is halfway up the screen');
+    assert.ok(stackMiddle.dim > 0.6, `the film dims as the page covers it (${stackMiddle.dim})`);
     assert.ok(stackMiddle.captionTop < stackStart.captionTop - 60, 'the caption rises as the page moves on');
     assert.ok(stackMiddle.captionOpacity < 0.3, `the caption fades as it rises (${stackMiddle.captionOpacity})`);
     await scrollPageTo(stackStartY);
@@ -753,86 +688,16 @@ try {
     await page.mouse.wheel(0, 60);
     await page.waitForFunction(() => (document.getElementById('the-twelve')?.getBoundingClientRect().top ?? 0) < -20);
 
-    // The bag rests over the film and the cards, then follows the page. Its
-    // sign opens a sheet of all twelve; a pick moves the whole page to that
-    // sign without moving the scroll, and focus returns to the bag.
-    await bagResting(page);
+    // The rail stays on top for as long as the page is about one sign.
+    await assertStepsOneScreen(page, 'Pisces', '390px');
+    const railTop = () => page.evaluate(() => document.querySelector('[data-rail-sign]').getBoundingClientRect().top);
+    const railPinned = await railTop();
+    assert.ok(railPinned >= 0 && railPinned < 100, `the rail stays at the top of the screen (${railPinned})`);
     await scrollToId(page, 'about');
-    await bagShown(page);
-    await assertBuyActionInView(page, '.campaign-bag', { width: 390, height: 844 }, 'phone bag');
-    const bag = page.locator('.campaign-bag[data-campaign-bag="pisces"]');
-    assert.match(await bag.innerText(), /Pisces[\s\S]*\$0\.000012[\s\S]*-11\.50%/u);
-    assert.equal(await bag.locator('.campaign-bag__move').evaluate((node) => getComputedStyle(node).color), 'rgb(242, 142, 135)');
-    const bagCta = bag.locator('.btn--fomo');
-    assert.equal(await bagCta.getAttribute('href'), 'https://fomo.family/coin?address=3JsSsmGzjWDNe9XCw2L9vznC5JU9wSqQeB6ns5pAkPeE&chainId=1399811149');
-    assert.equal(await bagCta.getAttribute('aria-label'), 'Open Fomo to buy Pisces');
-    await assertFomoBranding(bagCta);
-    // The site-wide Guide launcher rises above the bag rather than covering it.
-    await page.waitForTimeout(360);
-    const overlap = await page.evaluate(() => {
-      const launcher = document.querySelector('.zguide-launcher')?.getBoundingClientRect();
-      const box = document.querySelector('.campaign-bag')?.getBoundingClientRect();
-      if (!launcher || !box || launcher.width === 0) return null;
-      return !(launcher.right <= box.left || launcher.left >= box.right || launcher.bottom <= box.top || launcher.top >= box.bottom);
-    });
-    assert.notEqual(overlap, true, 'the Guide launcher does not cover the bag');
-    const bagName = await page.evaluate(() => {
-      const strong = document.querySelector('.campaign-bag__name strong');
-      return { cut: strong.scrollWidth > strong.clientWidth + 0.5, caret: Boolean(document.querySelector('.campaign-bag__name .campaign-bag__caret')) };
-    });
-    assert.deepEqual(bagName, { cut: false, caret: true }, 'the bag shows the whole name, with its caret beside it');
-    // Measured on what is on screen: a choice can change the length of a
-    // sentence above it, and the browser then scrolls to keep the view still.
-    const aboutTop = () => page.evaluate(() => document.getElementById('about').getBoundingClientRect().top);
-    const pickFrom = await aboutTop();
-    await page.locator('.campaign-bag__pick').click();
-    await page.waitForFunction(() => document.querySelector('.campaign-sheet')?.open === true);
-    assert.equal(await page.locator('.campaign-sheet__sign').count(), 12);
-    assert.equal(await page.locator('.campaign-sheet__sign[aria-pressed="true"]').count(), 1);
-    await page.waitForFunction(() => document.activeElement?.getAttribute('aria-pressed') === 'true');
-    assert.ok((await page.locator('.campaign-sheet__close').boundingBox()).height >= 44, 'the sheet closes from a 44px target');
-    await page.locator('.campaign-sheet__sign[data-sheet-sign="leo"]').click();
-    await page.waitForFunction(() => document.querySelector('.campaign-sheet')?.open === false);
-    await page.waitForFunction(() => document.querySelector('.campaign-bag')?.dataset.campaignBag === 'leo');
-    assert.equal(new URL(page.url()).searchParams.get('sign'), 'leo');
-    await page.waitForFunction(() => document.querySelector('#zodiac-cup .rows li.mine b')?.textContent === 'Leo');
-    assert.match(await page.locator('.taps').innerText(), /straight to Leo\./u);
-    assert.ok(Math.abs(await aboutTop() - pickFrom) <= 2, 'a pick never moves the page');
-    assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('campaign-bag__pick')), 'focus returns to the bag');
-    await page.locator('.campaign-bag__pick').click();
-    await page.waitForFunction(() => document.querySelector('.campaign-sheet')?.open === true);
-    await page.keyboard.press('Escape');
-    await page.waitForFunction(() => document.querySelector('.campaign-sheet')?.open === false);
-    await assertStepsOneScreen(page, '390px');
-    await bagShown(page);
-    await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'instant' }));
-    await bagResting(page);
-
-    await page.locator('#shop').scrollIntoViewIfNeeded();
-    await page.waitForFunction(() => [...document.querySelectorAll('.consumer-shop__product img')].every((image) => (
-      image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0 && image.naturalHeight > 0
-    )));
-    const hydratedShopImages = await page.locator('.consumer-shop__product img').evaluateAll((images) => images.map((image) => {
-      const box = image.getBoundingClientRect();
-      return {
-        sameOrigin: new URL(image.currentSrc).origin === window.location.origin,
-        path: new URL(image.currentSrc).pathname,
-        naturalWidth: image.naturalWidth,
-        naturalHeight: image.naturalHeight,
-        width: box.width,
-        height: box.height,
-      };
-    }));
-    assert.deepEqual(hydratedShopImages.map(({ path }) => path), [
-      '/assets/astrofolio/merch/hoodie-800.webp',
-      '/assets/astrofolio/merch/cap-800.webp',
-      '/assets/astrofolio/merch/t-shirt-800.webp',
-    ]);
-    assert.ok(hydratedShopImages.every((image) => image.sameOrigin && image.naturalWidth > 0 && image.naturalHeight > 0 && image.width > 0 && image.height > 0), 'every hydrated merchandise image loads visibly from the site origin');
-    if (OUT) await page.screenshot({ path: `${OUT}/astrofolio-merch-mobile.png`, fullPage: false });
+    assert.ok(await railTop() < -60, 'the rail leaves with the sign');
     await page.setViewportSize({ width: 768, height: 1024 });
     await scrollToId(page, 'the-twelve');
-    await assertCards(page, { width: 768, height: 1024 });
+    await assertStage(page, { width: 768, height: 1024 });
     const tabletOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(tabletOverflow <= 0, 'the tablet layout has no horizontal overflow');
     assert.deepEqual(errors, []);
@@ -893,7 +758,6 @@ try {
     assert.ok(opened.film.x <= 0 && opened.film.y <= 0 && opened.film.right >= 1440 && opened.film.bottom >= 900, 'the opened film covers the screen');
     assert.equal(opened.caption, '1');
     assert.equal(Number.parseFloat(opened.words), 0);
-    await bagResting(desktopPage);
     if (OUT) await desktopPage.screenshot({ path: `${OUT}/astrofolio-1440x900-opened.png`, fullPage: false });
 
     // The Cup: the leader's film, then the table beside its stadium, on one
@@ -911,22 +775,23 @@ try {
     assert.ok(arena.height <= 900 * 1.2 && arena.tableTop >= 0 && arena.tableBottom <= arena.height + 1, `the stadium and its table share about one screen ${JSON.stringify(arena)}`);
     if (OUT) await desktopPage.screenshot({ path: `${OUT}/astrofolio-1440x900-cup.png`, fullPage: false });
     await scrollToId(desktopPage, 'the-twelve');
-    await assertCards(desktopPage, { width: 1440, height: 900 });
-    if (OUT) await desktopPage.screenshot({ path: `${OUT}/astrofolio-1440x900-cards.png`, fullPage: false });
-    await openCard(desktopPage, 'virgo');
+    await assertStage(desktopPage, { width: 1440, height: 900 });
+    // The figure, its words and the button share one screen.
+    const sharing = await desktopPage.locator('.you__card, .you h2, .you .fomo-buy, .you__risk').evaluateAll((nodes) => nodes.map((node) => node.getBoundingClientRect().bottom));
+    assert.ok(sharing.every((bottom) => bottom <= 900), `the sign and its button are on one screen (${sharing.map(Math.round).join(', ')})`);
+    if (OUT) await desktopPage.screenshot({ path: `${OUT}/astrofolio-1440x900-sign.png`, fullPage: false });
+    await pickSign(desktopPage, 'virgo');
     assert.equal(new URL(desktopPage.url()).searchParams.get('sign'), 'virgo');
-    assert.equal(await desktopPage.locator('.campaign-bag').getAttribute('data-campaign-bag'), 'virgo');
-    if (OUT) await desktopPage.screenshot({ path: `${OUT}/astrofolio-1440x900-card.png`, fullPage: false });
-    await closeCard(desktopPage);
+    await desktopPage.locator('.you__turner').click();
+    await stageAt(desktopPage, 'virgo');
+    if (OUT) await desktopPage.screenshot({ path: `${OUT}/astrofolio-1440x900-story.png`, fullPage: false });
     // One Cup film on the page: the leader's.
     const films = new Set(requested.filter((path) => path.startsWith('/assets/zodiac-cup/') && path.endsWith('.mp4')));
     assert.ok([...films].every((path) => path.endsWith(`/${SIGNS[cup.order[0]].slug}.mp4`)), `only the leader's film is loaded (${[...films].join(', ')})`);
     assert.equal(await desktopPage.locator('#zodiac-cup video').count(), 1);
-    await assertStepsOneScreen(desktopPage, '1440px');
-    await bagShown(desktopPage);
-    await assertBuyActionInView(desktopPage, '.campaign-bag', { width: 1440, height: 900 }, 'desktop bag');
-    await assertFomoBranding(desktopPage.locator('.campaign-bag .btn--fomo'));
-    assert.equal(await desktopPage.locator('#registry .campaign-record__label').innerText(), 'Virgo · Solana origin');
+    await assertStepsOneScreen(desktopPage, 'Virgo', '1440px');
+    await scrollToId(desktopPage, 'all-twelve');
+    if (OUT) await desktopPage.screenshot({ path: `${OUT}/astrofolio-1440x900-table.png`, fullPage: false });
 
     for (const [width, height] of [[1024, 900], [1200, 900], [901, 900], [1280, 680]]) {
       await desktopPage.setViewportSize({ width, height });
@@ -942,7 +807,7 @@ try {
       assert.ok(geometry.scroll <= geometry.client, `${width}px desktop has no horizontal overflow`);
       assert.ok(geometry.astroLeft >= 0 && geometry.folioRight <= geometry.client, `${width}px keeps the wordmark inside the screen: ${JSON.stringify(geometry)}`);
       await scrollToId(desktopPage, 'the-twelve');
-      await assertCards(desktopPage, { width, height });
+      await assertStage(desktopPage, { width, height });
     }
     assert.deepEqual(desktopErrors, []);
     await desktop.close();
@@ -959,13 +824,9 @@ try {
     await waitForConsumerQuote(frenchPage, 'aries');
     await waitForCup(frenchPage);
     // Prices keep one format whatever the browser's language.
-    await openCard(frenchPage, 'aries');
-    assert.match(await frenchPage.locator('.zcard__own').innerText(), /\$1,234\.50[\s\S]*up 0\.50?% today/u);
-    await closeCard(frenchPage);
-    await scrollToId(frenchPage, 'about');
-    await bagShown(frenchPage);
-    assert.match(await frenchPage.locator('.campaign-bag').innerText(), /\$1,234\.50[\s\S]*\+0\.50%/u);
-    assert.equal(await frenchPage.locator('.campaign-bag__move').evaluate((node) => getComputedStyle(node).color), 'rgb(141, 217, 173)');
+    assert.match(await frenchPage.locator('.you__words').innerText(), /\$1,234\.50[\s\S]*up 0\.50?% today/u);
+    assert.equal(await frenchPage.locator('.you .vitrine-price__movement').evaluate((node) => getComputedStyle(node).color), 'rgb(141, 217, 173)');
+    assert.match(await frenchPage.locator('[data-table-sign="aries"]').innerText(), /\$1,234\.50/u);
     await frenchLocale.close();
 
     // Missing pictures and films never remove a price or a way to buy.
@@ -978,14 +839,13 @@ try {
     await waitForCup(failedArtworkPage);
     await openTable(failedArtworkPage);
     assert.deepEqual(await tableOrder(failedArtworkPage), monthOrder);
-    await openCard(failedArtworkPage, 'virgo');
-    assert.equal(await failedArtworkPage.locator('#zcard-name').innerText(), 'Virgo');
-    assert.match(await failedArtworkPage.locator('.zcard__own').innerText(), /\$/u);
-    assert.equal(await failedArtworkPage.locator('.zcard__own .btn--fomo').isVisible(), true, 'a missing picture never removes the way to buy');
+    await pickSign(failedArtworkPage, 'virgo');
+    assert.match(await failedArtworkPage.locator('.you__words').innerText(), /\$/u);
+    assert.equal(await failedArtworkPage.locator('.you .fomo-buy').isVisible(), true, 'a missing picture never removes the way to buy');
     await failedArtwork.close();
 
-    // Without the Cup's script the page says so and points to the cards, which
-    // need none of it.
+    // Without the Cup's script the page says so and points to the table
+    // of all twelve, which needs none of it.
     const failedScript = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await installNetworkHarness(failedScript);
     await failedScript.route('**/assets/zodiac-cup.js*', (route) => route.abort());
@@ -993,10 +853,8 @@ try {
     await failedScriptPage.goto(`${baseURL}/astrofolio/?sign=leo`, { waitUntil: 'load' });
     await waitForTerminal(failedScriptPage, '#campaign-hero-title');
     await failedScriptPage.locator('.cup-plain').waitFor({ state: 'attached' });
-    assert.equal(await failedScriptPage.locator('.cup-plain a[href="#the-twelve"]').count(), 1);
-    await openCard(failedScriptPage, 'leo');
-    assert.equal(await failedScriptPage.locator('.zcard__own .btn--fomo').isVisible(), true);
-    await closeCard(failedScriptPage);
+    assert.equal(await failedScriptPage.locator('.cup-plain a[href="#all-twelve"]').count(), 1);
+    assert.equal(await failedScriptPage.locator('.you .fomo-buy').isVisible(), true);
     assert.ok(await failedScriptPage.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
     await failedScript.close();
 
@@ -1008,10 +866,8 @@ try {
     await silentPage.goto(`${baseURL}/astrofolio/?sign=leo`, { waitUntil: 'load' });
     await waitForTerminal(silentPage, '#campaign-hero-title');
     await waitForCup(silentPage);
-    await openCard(silentPage, 'leo');
-    await silentPage.waitForFunction(() => /\$\S+\s*closing price on \d+ \w+/u.test(document.querySelector('.zcard__own')?.textContent ?? ''), null, { timeout: 30_000 });
-    await closeCard(silentPage);
-    assert.match(await silentPage.locator('.campaign-bag__who small').textContent(), /\$[\s\S]*\d+ \w{3}/u);
+    await silentPage.waitForFunction(() => /\$\S+\s*closing price on \d+ \w+/u.test(document.querySelector('.you .vitrine-price')?.textContent ?? ''), null, { timeout: 30_000 });
+    assert.match(await silentPage.locator('[data-table-sign="leo"] td').first().innerText(), /^\$\S+\s+\d+ \w{3}/u);
     await silent.close();
 
     // DexScreener leaves two signs out: GeckoTerminal has the same pools, so
@@ -1042,11 +898,11 @@ try {
     await waitForTerminal(filledPage, '#campaign-hero-title');
     await waitForCup(filledPage);
     await waitForConsumerQuote(filledPage, 'leo');
-    await openCard(filledPage, 'leo');
-    assert.match(await filledPage.locator('.zcard__own').innerText(), /\$0\.0000267[\s\S]*down 0\.69% today/u);
-    if (OUT) await filledPage.locator('.zcard-stage').screenshot({ path: `${OUT}/astrofolio-390-filled-prices.png` });
-    await closeCard(filledPage);
-    assert.match(await filledPage.locator('.campaign-bag__who small').textContent(), /^\$0\.0000267-0\.69%$/u);
+    const price = filledPage.locator('.you .vitrine-price');
+    const row = (sign) => filledPage.locator(`[data-table-sign="${sign}"] td`).first();
+    assert.match(await price.innerText(), /^\$0\.0000267[\s\S]*down 0\.69% today$/u);
+    assert.equal(await row('leo').innerText(), '$0.0000267');
+    if (OUT) await filledPage.locator('.you').screenshot({ path: `${OUT}/astrofolio-390-filled-prices.png` });
     await filledPage.locator('#cup-tab-buys').click();
     const buys = await filledPage.locator('#cup-panel li').evaluateAll((rows) => rows.map((row) => [row.querySelector('b').textContent, row.querySelector('.val').textContent]));
     assert.deepEqual(gaps.map((sign) => buys.find(([name]) => name.toLowerCase() === sign)?.[1]), ['2', '2'], 'a sign left out still counts its buys');
@@ -1055,52 +911,20 @@ try {
     assert.deepEqual(new URL(asked[0]).pathname.split('/').at(-1).split(','), gaps.map((sign) => EXCHANGE_POOLS[sign]));
     // A refused refresh keeps the last price, no longer called live. After ten
     // minutes of refusals the sign goes back to its recorded close.
-    const bar = (width) => filledPage.setViewportSize({ width, height: 844 }).then(() => filledPage.evaluate(() => {
-      const bag = document.querySelector('.campaign-bag');
-      const small = bag.querySelector('small');
-      return {
-        text: small.textContent,
-        height: bag.offsetHeight,
-        cut: small.scrollWidth > small.clientWidth + 1 || small.getBoundingClientRect().right > bag.querySelector('.btn--fomo').getBoundingClientRect().left,
-      };
-    }));
-    const widths = [320, 360, 390, 768, 1440];
-    const measure = async () => {
-      const rows = [];
-      for (const width of widths) rows.push(await bar(width));
-      await bar(390);
-      return rows;
-    };
-    const liveBar = await measure();
     refused = true;
     await filledPage.clock.fastForward(125_000);
-    await filledPage.waitForFunction(() => /at \d\d:\d\d$/u.test(document.querySelector('.campaign-bag__who small')?.textContent ?? ''));
+    await filledPage.waitForFunction(() => /at \d\d:\d\d$/u.test(document.querySelector('.you .vitrine-price')?.textContent ?? ''));
     assert.match(await filledPage.locator('#cup-panel ~ .under .note').innerText(), /Last read at \d\d:\d\d\./u);
-    // The buy bar says when, in the place of the daily change, at every width.
-    (await measure()).forEach((row, i) => {
-      assert.ok(row.text.startsWith(`$0.0000267at ${local({ hour: '2-digit' })}:`), `${widths[i]}: the bar dates its price (${row.text})`);
-      assert.equal(row.cut, false, `${widths[i]}: the time fits`);
-      assert.equal(row.height, liveBar[i].height, `${widths[i]}: the time does not resize the bar`);
-    });
-    const aged = await openCard(filledPage, 'leo');
-    assert.match(await aged.locator('.vitrine-price').innerText(), new RegExp(`^\\$0\\.0000267[\\s\\S]*last read at ${local({ hour: '2-digit' })}:\\d\\d$`, 'u'), 'the card dates its price as the bar does');
-    await closeCard(filledPage);
-    if (OUT) {
-      await scrollToId(filledPage, 'about');
-      await bagShown(filledPage);
-      await filledPage.locator('.campaign-bag').screenshot({ path: `${OUT}/astrofolio-390-bar-read-at.png` });
-    }
+    const clock = `${local({ hour: '2-digit' })}:\\d\\d`;
+    assert.match(await price.innerText(), new RegExp(`^\\$0\\.0000267[\\s\\S]*last read at ${clock}$`, 'u'));
+    assert.match(await row('leo').innerText(), new RegExp(`^\\$0\\.0000267\\s+at ${clock}$`, 'u'), 'the table dates its price as the stage does');
     // DexScreener answered that refresh, so the signs it lists are still live.
-    await openCard(filledPage, 'aries');
-    await filledPage.waitForFunction(() => document.querySelector('.campaign-bag').dataset.campaignBag === 'aries');
-    assert.match(await filledPage.locator('.campaign-bag__who small').textContent(), /^\$\S+%$/u, 'a fresh price keeps its daily change and no time');
-    assert.match(await filledPage.locator('.zcard__own').innerText(), /(?:up|down) \S+% today/u);
-    await closeCard(filledPage);
-    await openCard(filledPage, 'leo');
-    await filledPage.waitForFunction(() => document.querySelector('.campaign-bag').dataset.campaignBag === 'leo');
+    await pickSign(filledPage, 'aries');
+    assert.match(await price.innerText(), /(?:up|down) \S+% today$/u, 'a fresh price keeps its daily change and no time');
+    assert.match(await row('aries').innerText(), /^\$\S+$/u);
+    await pickSign(filledPage, 'leo');
     await filledPage.clock.fastForward(600_000);
-    await filledPage.waitForFunction(() => /closing price on \d+ \w+$/u.test(document.querySelector('.zcard__own .vitrine-price')?.textContent ?? ''));
-    await closeCard(filledPage);
+    await filledPage.waitForFunction(() => /closing price on \d+ \w+$/u.test(document.querySelector('.you .vitrine-price')?.textContent ?? ''));
     assert.equal(asked.length, 3, 'each refresh asks once');
     assert.deepEqual(filledErrors, []);
     await filled.close();
@@ -1120,7 +944,6 @@ try {
         pending: video?.querySelectorAll('source[data-src]').length,
         cue: getComputedStyle(document.querySelector('.campaign-hero__foot i')).animationName,
         discoverCue: getComputedStyle(document.querySelector('.campaign-discover__cue')).animationName,
-        bag: getComputedStyle(document.querySelector('.campaign-bag')).transitionDuration,
       };
     });
     assert.equal(reducedFilm.discoverCue, 'none', 'reduced motion keeps the Discover more cue still');
@@ -1128,9 +951,8 @@ try {
     assert.equal(reducedFilm.currentSrc, '', 'reduced motion never attaches film sources');
     assert.equal(reducedFilm.pending, 2);
     assert.equal(reducedFilm.cue, 'none');
-    assert.match(reducedFilm.bag, /^(?:0s|0ms)(?:, (?:0s|0ms))*$/u);
     // Reduced motion is the plain column: the opening scrolls away before
-    // the Cup, and nothing moves on its own.
+    // the sign, and nothing moves on its own.
     const reducedStackY = await stackOffset(reducedPage);
     await reducedPage.evaluate((y) => window.scrollTo({ top: y + 422, behavior: 'instant' }), reducedStackY);
     await reducedPage.waitForFunction((y) => Math.abs(window.scrollY - y - 422) <= 1, reducedStackY);
@@ -1144,16 +966,16 @@ try {
     });
     assert.notEqual(reducedStack.heroPosition, 'sticky', 'reduced motion lets the opening scroll away');
     assert.ok(reducedStack.heroTop <= -420, `the opening moves up with the page (${reducedStack.heroTop})`);
-    // The Cup opens on its finished table, and a card fades in already turned.
+    // The Cup opens on its finished table, and a sign simply changes.
     await waitForCup(reducedPage);
     assert.equal(await reducedPage.locator('#zodiac-cup .arena').evaluate((node) => node.classList.contains('is-set')), true, 'reduced motion shows the table at once');
     await scrollToId(reducedPage, 'the-twelve');
-    await reducedPage.locator('[data-card="virgo"]').click();
-    const turning = await reducedPage.evaluate(() => document.querySelector('.zcard-turn').getAnimations().flatMap((run) => run.effect.getKeyframes().map((frame) => frame.transform)));
-    assert.equal(new Set(turning).size <= 1, true, `reduced motion never turns a card (${turning.join(', ')})`);
-    await cardAtRest(reducedPage);
+    await reducedPage.locator('[data-rail-sign="virgo"]').click();
+    const still = await reducedPage.evaluate(() => ({ sign: document.querySelector('.you').dataset.stageSign, moving: document.querySelector('.you').getAnimations({ subtree: true }).length, waiting: document.querySelectorAll('.sign-sky .is-waiting').length }));
+    assert.deepEqual(still, { sign: 'virgo', moving: 0, waiting: 0 }, 'reduced motion changes the sign and its stars at once');
+    await reducedPage.locator('.you__turner').click();
+    assert.equal(await reducedPage.locator('.you__turn').evaluate((node) => node.getAnimations().length), 0, 'reduced motion never turns the card');
     if (OUT) await reducedPage.screenshot({ path: `${OUT}/astrofolio-390x844-reduced-motion.png`, fullPage: false });
-    await closeCard(reducedPage);
     assert.equal(await reducedPage.locator('#zodiac-cup video').getAttribute('src'), null, 'reduced motion loads no Cup film');
     await reducedPage.setViewportSize({ width: 1440, height: 900 });
     await reducedPage.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
@@ -1163,57 +985,36 @@ try {
     }));
     assert.ok(Math.abs(reducedDesktop.heroHeight - 900) <= 1, 'reduced motion does not pin the opening');
     assert.equal(reducedDesktop.caption, '1');
-    await scrollToId(reducedPage, 'about');
-    await bagShown(reducedPage);
-    await assertBuyActionInView(reducedPage, '.campaign-bag', { width: 1440, height: 900 }, 'reduced-motion desktop bag');
+    await assertStage(reducedPage, { width: 1440, height: 900 });
     assert.deepEqual(reducedErrors, []);
     await reduced.close();
 
-    // Pause motion reaches the thesis graphic too: the eight carriers stand side
-    // by side at once, scroll again when motion resumes, and a page opened with
-    // motion already paused never runs them.
+    // Pause motion reaches the sign's stage: the next sign is simply there, and
+    // a page opened with motion already paused never turns one.
     const pausing = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: 'no-preference' });
     await installNetworkHarness(pausing);
     const pausingPage = await pausing.newPage();
     const pausingErrors = watchErrors(pausingPage, 'Astrofolio pause motion');
-    const thesisGraphic = () => pausingPage.locator('.outlived').evaluate((node) => ({
-      mode: node.classList.contains('runs') ? 'runs' : node.classList.contains('spread') ? 'spread' : 'none',
-      beside: node.querySelectorAll('.outlived__forms li > .layer').length,
-      stacked: [...node.querySelectorAll('.outlived__matter > .layer')].map((layer) => layer.className.replace('layer l-', '')).join(' '),
-      shown: [...node.querySelectorAll('.layer')].filter((layer) => getComputedStyle(layer).visibility === 'visible' && layer.getBoundingClientRect().width > 0).length,
-      styled: node.querySelectorAll('.layer[style], .coin[style]').length,
-    }));
-    const thesisMode = (mode) => pausingPage.waitForFunction((name) => document.querySelector('.outlived')?.classList.contains(name), mode, { timeout: 15_000 });
+    const movingAfter = (slug) => pausingPage.evaluate((sign) => {
+      document.querySelector(`[data-rail-sign="${sign}"]`).click();
+      return new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(() => done(document.querySelector('.you__card').getAnimations().length > 0))));
+    }, slug);
     const pressMotion = async () => {
       await scrollToOpening(pausingPage);
       await pausingPage.locator('.campaign-motion').click();
     };
     await pausingPage.goto(`${baseURL}/astrofolio/?sign=leo`, { waitUntil: 'load' });
     await waitForTerminal(pausingPage, '#campaign-hero-title');
-    await thesisMode('runs');
-    await pausingPage.evaluate(() => {
-      const section = document.querySelector('.outlived');
-      window.scrollTo({ top: section.getBoundingClientRect().top + scrollY + innerHeight * 2, behavior: 'instant' });
-    });
-    await pausingPage.waitForFunction(() => document.querySelectorAll('.outlived .layer[style]').length === 7);
-    const carriers = (await thesisGraphic()).stacked;
-    assert.equal(carriers.split(' ').length, 8);
+    assert.equal(await movingAfter('virgo'), true, 'the card turns to the next sign');
+    await stageAt(pausingPage, 'virgo');
     await pressMotion();
-    await thesisMode('spread');
-    assert.deepEqual(await thesisGraphic(), { mode: 'spread', beside: 8, stacked: '', shown: 8, styled: 0 }, 'Pause motion lays the eight carriers side by side');
-    await scrollToId(pausingPage, 'thesis');
-    if (OUT) await pausingPage.screenshot({ path: `${OUT}/astrofolio-1440x900-motion-paused.png`, fullPage: false });
-    await pressMotion();
-    await thesisMode('runs');
-    assert.equal((await thesisGraphic()).stacked, carriers, 'Resume motion puts the carriers back in their order');
-    await scrollToId(pausingPage, 'thesis');
-    await pausingPage.waitForFunction(() => document.querySelectorAll('.outlived__forms li.on').length === 1);
-    await pressMotion();
-    await thesisMode('spread');
+    assert.equal(await movingAfter('libra'), false, 'Pause motion changes the sign at once');
+    await stageAt(pausingPage, 'libra');
     await pausingPage.reload({ waitUntil: 'load' });
     await waitForCup(pausingPage);
-    await thesisMode('spread');
-    assert.equal((await thesisGraphic()).beside, 8, 'a page opened with motion paused lays the carriers side by side');
+    assert.equal(await movingAfter('aries'), false, 'a page opened with motion paused changes the sign at once');
+    await pressMotion();
+    assert.equal(await movingAfter('taurus'), true, 'Resume motion turns the card again');
     assert.deepEqual(pausingErrors, []);
     await pausing.close();
 
@@ -1263,91 +1064,44 @@ try {
     assert.equal(await noJsPage.locator('#market-snapshot').count(), 1);
     assert.equal(await noJsPage.locator('#consumer-sign-preview').count(), 1);
     assert.equal(await noJsPage.locator('.static-snapshot').count(), 0);
-    assert.equal(await noJsPage.locator('#faq details').count(), 3);
-    assert.deepEqual(await noJsPage.locator('#faq summary').allInnerTexts().then((items) => items.slice(-2)), ['What are the risks?', 'What is the Terminal?']);
-    assert.equal(await noJsPage.locator('#shop a[href="https://shop.app/m/41mzeq7f2h"]').count(), 1);
-    assert.equal(await noJsPage.locator('#shop a[href^="https://shop.app/products/"]').count(), 6);
-    assert.equal(await noJsPage.locator('#registry #verify').count(), 1);
+    assert.equal(await noJsPage.locator('#about a[href="https://shop.app/m/41mzeq7f2h"]').count(), 1);
+    assert.deepEqual(await noJsPage.locator('#all-twelve code').allInnerTexts(), registry.assets.map((asset) => asset.native.address));
+    assert.equal(await noJsPage.locator('#verify a[href="/registry/zodiacs.registry.json"]').count(), 1);
     assert.equal(await noJsPage.locator('.zfooter--compact a[href="https://shop.app/m/41mzeq7f2h"]').count(), 0);
     assert.equal(await noJsPage.locator('[data-terminal-market-notice]').count(), 1);
     assert.equal(await noJsPage.locator('[data-terminal-static-view="pro"]').count(), 0);
     assert.equal(await noJsPage.locator('a[href^="/astrofolio/how-to-buy/"]').count(), 12);
     assert.equal(await noJsPage.locator('a[href="/astrofolio/how-to-buy/aries/"]').count(), 1);
     assert.equal(await noJsPage.locator('#the-twelve [data-fomo-buy]').count(), 12);
-    assert.equal(await noJsPage.locator('[data-fomo-buy]').count(), 13, 'twelve cards and the season bag');
-    assert.equal(await noJsPage.locator(`.campaign-bag--static [data-fomo-buy="${expectedSeason.sign}"]`).count(), 1);
+    assert.equal(await noJsPage.locator('[data-fomo-buy]').count(), 12);
     assert.equal(await noJsPage.locator('#the-twelve [data-fomo-buy="aries"]').getAttribute('href'), 'https://fomo.family/coin?address=GhFiFrExPY3proVF96oth1gESWA5QPQzdtb8cy8b1YZv&chainId=1399811149');
     assert.equal(await noJsPage.locator('#the-twelve [data-fomo-buy="aries"]').innerText(), 'Buy Aries with Fomo');
     assert.equal(await noJsPage.locator('a[href^="/terminal/?sign="]').count(), 0);
     assert.equal(await noJsPage.locator('video').count(), 0, 'the no-JavaScript opening is the film poster');
     assert.equal(await noJsPage.locator('#buy a[href="https://apps.apple.com/us/app/fomo-never-miss-out/id6741115427"]').count(), 1);
-    assert.equal(await noJsPage.locator('#about h2').innerText(), 'What is Astrofolio?');
-    assert.deepEqual(await noJsPage.locator('#about h3').allInnerTexts(), ABOUT_ANSWERS);
-    assert.equal(await noJsPage.locator('#about .campaign-about__risk').innerText(), ABOUT_RISK);
-    assert.deepEqual(await noJsPage.locator('#the-twelve, #about, #buy, #zodiac-cup').evaluateAll((nodes) => nodes.map((node) => node.id)), ['the-twelve', 'about', 'buy', 'zodiac-cup']);
-    assert.deepEqual(await noJsPage.locator('#the-twelve .zcard__story').allInnerTexts(), ASTROFOLIO_CARDS.map((card) => card.story), 'every story can be read without JavaScript');
+    assert.equal(await noJsPage.locator('#about h2').innerText(), 'The plain facts');
+    assert.equal(await noJsPage.locator('#about p').last().innerText(), WHO_RUNS_IT);
+    assert.deepEqual(await noJsPage.locator('#root section[id]').evaluateAll((nodes) => nodes.map((node) => node.id)), ['official-twelve', 'the-twelve', 'zodiac-cup', 'buy', 'all-twelve', 'verify', 'about']);
+    assert.deepEqual(await noJsPage.locator('#the-twelve .deck__story').allInnerTexts(), ASTROFOLIO_CARDS.map((card) => card.story), 'every story can be read without JavaScript');
     assert.equal(await noJsPage.locator('#zodiac-cup a[href="/registry/technical/#market-transparency"]').count(), 1);
     assert.equal(await noJsPage.locator('#zodiac-cup a[href="/terminal/?rank=marketCap"]').count(), 1);
     const staticCup = await noJsPage.evaluate(() => ({
-      links: [...document.querySelectorAll('#the-twelve .zcard__links a')].map((link) => link.getBoundingClientRect().height),
+      links: [...document.querySelectorAll('#the-twelve .deck__links a')].map((link) => link.getBoundingClientRect().height),
       icons: [...document.querySelectorAll('.cup-static__row img')].map((image) => image.getBoundingClientRect().width),
     }));
     assert.ok(staticCup.links.every((height) => height >= 44), `every no-JavaScript link keeps a 44px target (${Math.min(...staticCup.links)})`);
     assert.ok(staticCup.icons.every((width) => width >= 34));
-    const staticBag = await noJsPage.locator('.campaign-bag--static .btn--fomo').evaluate((node) => {
-      const label = node.querySelector('strong');
-      return { height: node.getBoundingClientRect().height, logo: node.querySelector('img').getBoundingClientRect().width, fits: label.clientWidth > 0 && label.scrollWidth <= label.clientWidth };
-    });
-    assert.ok(Math.abs(staticBag.height - 48) <= .5, 'the no-JavaScript Fomo action keeps its 48px target');
-    assert.ok(staticBag.fits, 'the no-JavaScript Buy with Fomo label fits without clipping');
-    assert.equal(staticBag.logo, 34);
-    await noJsPage.locator('#shop').scrollIntoViewIfNeeded();
-    await noJsPage.waitForFunction(() => [...document.querySelectorAll('.static-shop__image img')].every((image) => (
-      image instanceof HTMLImageElement && image.complete && image.naturalWidth > 0 && image.naturalHeight > 0
-    )));
     const staticPageGeometry = await noJsPage.evaluate(() => ({
       viewport: document.documentElement.clientWidth,
       scrollWidth: document.documentElement.scrollWidth,
-      shopImages: [...document.querySelectorAll('.static-shop__image')].map((link) => {
-        const box = link.getBoundingClientRect();
-        const image = link.querySelector('img');
-        const current = image?.currentSrc ? new URL(image.currentSrc) : null;
-        return {
-          left: box.left,
-          right: box.right,
-          width: box.width,
-          height: box.height,
-          sameOrigin: current?.origin === window.location.origin,
-          path: current?.pathname,
-          naturalWidth: image?.naturalWidth,
-          naturalHeight: image?.naturalHeight,
-        };
-      }),
     }));
     assert.ok(staticPageGeometry.scrollWidth <= staticPageGeometry.viewport, 'the no-JavaScript Astrofolio page has no horizontal overflow');
-    assert.ok(staticPageGeometry.shopImages.every(({ left, right, width }) => left >= 0 && right <= staticPageGeometry.viewport && width > 0), 'every no-JavaScript shop image stays inside the mobile viewport');
-    assert.deepEqual(staticPageGeometry.shopImages.map(({ path }) => path), [
-      '/assets/astrofolio/merch/hoodie-800.webp',
-      '/assets/astrofolio/merch/cap-800.webp',
-      '/assets/astrofolio/merch/t-shirt-800.webp',
-    ]);
-    assert.ok(staticPageGeometry.shopImages.every((image) => image.sameOrigin && image.naturalWidth > 0 && image.naturalHeight > 0 && image.height > 0), 'every no-JavaScript merchandise image loads visibly from the site origin');
-    const staticStory = await noJsPage.locator('.outlived').evaluate((node) => ({
-      title: node.querySelector('h2').textContent.replace(/\s+/gu, ' '),
-      carriers: node.querySelectorAll('li').length,
-      link: node.querySelector('a[href="/thesis/"]').getBoundingClientRect().height,
-      hidden: [...node.querySelectorAll('li')].some((item) => getComputedStyle(item).opacity === '0' || item.getBoundingClientRect().height === 0),
-    }));
-    assert.deepEqual([staticStory.title, staticStory.carriers, staticStory.hidden], ['It has outlived everything that carried it.', 8, false], 'the thesis is complete without JavaScript');
-    assert.ok(staticStory.link >= 44);
     await noJsPage.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
-    await assertStaticFirstScreen(noJsPage, { width: 390, height: 844, slug: expectedSeason.sign });
+    await assertStaticFirstScreen(noJsPage, { width: 390, height: 844 });
     await noJsPage.setViewportSize({ width: 375, height: 600 });
-    await assertStaticFirstScreen(noJsPage, { width: 375, height: 600, slug: expectedSeason.sign });
+    await assertStaticFirstScreen(noJsPage, { width: 375, height: 600 });
     await noJsPage.setViewportSize({ width: 390, height: 844 });
     await noJsPage.emulateMedia({ reducedMotion: 'reduce' });
-    const staticMotion = await noJsPage.locator('.campaign-bag--static .btn--fomo').evaluate((node) => getComputedStyle(node).transitionDuration);
-    assert.match(staticMotion, /^(?:0s|0ms)(?:, (?:0s|0ms))*$/u);
     const staticCueMotion = await noJsPage.locator('.campaign-hero__foot i').evaluate((node) => getComputedStyle(node).animationName);
     assert.equal(staticCueMotion, 'none');
     await noJsPage.emulateMedia({ reducedMotion: 'no-preference' });
@@ -1379,19 +1133,18 @@ try {
     }
     await noJsPage.setViewportSize({ width: 768, height: 1024 });
     await noJsPage.goto(`${baseURL}/astrofolio/`, { waitUntil: 'load' });
-    await assertStaticFirstScreen(noJsPage, { width: 768, height: 1024, slug: expectedSeason.sign });
+    await assertStaticFirstScreen(noJsPage, { width: 768, height: 1024 });
     // Wide screens open on the closed film exactly where the application puts
     // it, so the first screen never moves, and the caption follows it.
     await noJsPage.setViewportSize({ width: 1440, height: 900 });
     await noJsPage.goto(`${baseURL}/astrofolio/`, { waitUntil: 'load' });
-    await assertFilmFirstScreen(noJsPage, { width: 1440, height: 900, hydrated: false });
+    await assertFilmFirstScreen(noJsPage, { width: 1440, height: 900 });
     const staticWide = await noJsPage.evaluate(() => {
       const film = document.querySelector('.campaign-hero__film').getBoundingClientRect();
       const title = document.getElementById('static-astrofolio-title').getBoundingClientRect();
       return {
         film: film.toJSON(),
         titleTop: title.top,
-        bagDisplay: getComputedStyle(document.querySelector('.campaign-bag--static')).display,
         astroLeft: document.querySelector('.campaign-hero__word--astro').getBoundingClientRect().left,
         folioRight: document.querySelector('.campaign-hero__word--folio').getBoundingClientRect().right,
       };
@@ -1400,8 +1153,7 @@ try {
     assert.ok(Math.abs(staticWide.film.x + staticWide.film.width / 2 - 720) <= 1 && Math.abs(staticWide.film.y + staticWide.film.height / 2 - 450) <= 1, 'the no-JavaScript film matches the application position');
     assert.ok(staticWide.astroLeft >= 0 && staticWide.folioRight <= 1440);
     assert.ok(staticWide.titleTop >= 900, 'the no-JavaScript caption follows the first wide screen');
-    assert.notEqual(staticWide.bagDisplay, 'none', 'the wide no-JavaScript opening carries the season bag, as the application does');
-    await assertStaticFirstScreen(noJsPage, { width: 1440, height: 900, slug: expectedSeason.sign });
+    await assertStaticFirstScreen(noJsPage, { width: 1440, height: 900 });
     if (OUT) await noJsPage.screenshot({ path: `${OUT}/astrofolio-no-js-1440x900.png`, fullPage: false });
     await noJsPage.goto(`${baseURL}/terminal/`, { waitUntil: 'load' });
     assert.equal(await noJsPage.locator('#pro-static-title').innerText(), 'Terminal');
@@ -1419,18 +1171,15 @@ try {
     const collectionPage = await collection.newPage();
     await collectionPage.goto(`${baseURL}/astrofolio/`, { waitUntil: 'load' });
     await waitForTerminal(collectionPage, '#campaign-hero-title');
-    assert.equal(await collectionPage.locator('[data-registry-collection]').count(), 1);
-    assert.equal(await collectionPage.locator('[data-registry-collection] .consumer-cabinet__seat').count(), 12);
-    assert.equal(await collectionPage.locator('[data-registry-collection] .consumer-cabinet__seat.is-filled').count(), 5);
-    assert.equal(await collectionPage.locator('[data-registry-collection] .consumer-purpose__cta > span').first().innerText(), 'Open the Cabinet');
-    const storyAction = collectionPage.locator('.outlived a[href="/thesis/"]');
-    assert.equal(await storyAction.locator('span').first().innerText(), 'Read the story');
-    assert.ok((await storyAction.boundingBox()).height >= 44, 'the thesis link keeps a 44px target');
+    assert.equal(await collectionPage.locator('#about a[href="/registry/collection/"]').innerText(), 'See what an address holds');
     await collectionPage.setViewportSize({ width: 1280, height: 900 });
-    const storyOrder = await collectionPage.locator('#official-twelve, #the-twelve, #about, #buy, #thesis, #zodiac-cup, #shop, #cabinet, #registry, #faq').evaluateAll((nodes) => (
-      nodes.map((node) => node.id)
-    ));
-    assert.deepEqual(storyOrder, ['official-twelve', 'the-twelve', 'about', 'buy', 'thesis', 'zodiac-cup', 'shop', 'cabinet', 'registry', 'faq']);
+    assert.deepEqual(
+      await collectionPage.locator('#main section[id]').evaluateAll((nodes) => nodes.map((node) => node.id)),
+      ['official-twelve', 'zodiac-cup', 'buy', 'all-twelve', 'verify', 'about'],
+    );
+    // Links made before this page still land on the part that took their place.
+    const landing = await collectionPage.evaluate(() => Object.fromEntries(['consumer-sign-preview', 'market-snapshot', 'registry', 'story', 'thesis', 'shop', 'cabinet', 'faq'].map((id) => [id, document.getElementById(id)?.parentElement.id])));
+    assert.deepEqual(landing, { 'consumer-sign-preview': 'the-twelve', 'market-snapshot': 'zodiac-cup', registry: 'all-twelve', story: 'about', thesis: 'about', shop: 'about', cabinet: 'about', faq: 'about' });
     assert.equal(
       await collectionPage.locator('a[href^="/terminal/markets/"]').count(),
       0,
@@ -1446,7 +1195,7 @@ try {
     await flaggedPage.goto(`${baseURL}/astrofolio/?sign=leo`, { waitUntil: 'load' });
     await waitForTerminal(flaggedPage, '#campaign-hero-title');
     // Owner addendum 2026-08-31: flag-on Astrofolio carries the marker and
-    // one venue-route entry, on the card that is open; the
+    // one venue-route entry, beside the buying steps; the
     // pro gateway stays off this surface and the full-market handoff remains.
     assert.equal(await flaggedPage.locator('meta[name="zodiacs-registry-exchange-enabled"][content="1"]').count(), 1);
     assert.equal(await flaggedPage.locator('[data-pro-markets-gateway]').count(), 0);
@@ -1454,9 +1203,8 @@ try {
     await openTable(flaggedPage);
     await flaggedPage.locator('#zodiac-cup [data-mode="cap"]').click();
     assert.equal(await flaggedPage.locator('#zodiac-cup a[href="/terminal/?rank=marketCap"]').count(), 1);
-    await openCard(flaggedPage, 'leo');
     assert.equal(await flaggedPage.locator('a[href^="/terminal/markets/"]').count(), 1);
-    const consumerVenueEntry = flaggedPage.locator('.zcard__links a[href="/terminal/markets/#leo"]');
+    const consumerVenueEntry = flaggedPage.locator('#buy a[href="/terminal/markets/#leo"]');
     assert.equal(await consumerVenueEntry.count(), 1);
     assert.equal(await consumerVenueEntry.innerText(), 'Trade Leo');
     const consumerProvidersBefore = { jupiter: counts.jupiter, wallet: counts.wallet };

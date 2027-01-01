@@ -32,7 +32,7 @@ export const ASTROFOLIO_CARDS = Object.freeze([
     'Took on Hercules. It was a crab.',
     'Hercules was fighting the Hydra, a monster that grew two heads for each one he smashed. In the middle of it a crab came to help the Hydra, walked up to Hercules and bit him on the foot. It did not win. It went anyway.',
     'A huge crab also came to the help of the hydra by biting his foot.',
-    'Apollodorus, Library 2.5.2', { name: 'Praesepe', away: 'about 600 light-years' }),
+    'Apollodorus, Library 2.5.2', { name: 'Praesepe', away: 'about 600 light-years', kind: 'star cluster' }),
   card('leo', 'V', '23 July to 22 August',
     'No weapon could mark him.',
     'Hercules shot the Lion of Nemea and saw the arrow do nothing. He had to block one door of its cave, walk in through the other and hold on with his bare arms. Its skin was the prize he had been sent for. Nothing could get through it.',
@@ -76,4 +76,4 @@ export const ASTROFOLIO_CARDS = Object.freeze([
 ]);
 
 export const CARDS_TITLE = 'Which one is yours?';
-export const CARDS_LEDE = 'Twelve figures, and a story about each that is about two thousand years old. Turn your card over to read it.';
+export const CARDS_LEDE = 'Twelve figures, and a story about each that is about two thousand years old.';
