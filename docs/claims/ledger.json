@@ -2180,6 +2180,8 @@
     {"path":"src/islands/explorer/lens/copy.ts","text":"Every one of these skies is computed on this device.","claim":"priv.on-device"},
     {"path":"src/islands/explorer/tour/copy.ts","text":"It is calculated, on your device.","claim":"priv.on-device"},
     {"path":"src/islands/explorer/tour/copy.ts","text":"Save it and your profile page computes its year ahead, still on this device.","claim":"priv.on-device"},
+    {"path":"src/islands/explorer/tour/copy.ts","text":"Save on this device","claim":"priv.local-storage"},
+    {"path":"src/islands/explorer/tour/copy.ts","text":"Saved on this device","claim":"priv.local-storage"},
     {"path":"src/islands/living-chart/LivingChartTimeline.tsx","text":"Living Chart storage is unavailable in this browser.","exempt":"not-a-claim"},
     {"path":"src/islands/living-chart/LivingChartTimeline.tsx","text":"Moments you save stay on this device.","claim":"priv.living-chart"},
     {"path":"src/islands/living-chart/LivingChartTimeline.tsx","text":"Saved on this device.","claim":"priv.living-chart"},

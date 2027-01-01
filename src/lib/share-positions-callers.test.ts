@@ -263,6 +263,11 @@ const OPAQUE_LOADS: Record<string, { expression: string; loads: string[]; why: s
     loads: ['src/lib/today/moon-face.js'],
     why: 'the URL of moon-face.js, which draws Today\'s Moon, from the ?url import in the frontmatter, written into the component\'s own markup',
   }],
+  'src/app.jsx': [{
+    expression: 'SEARCH_UI_HREF',
+    loads: ['src/lib/search/open-search.ts'],
+    why: '/assets/search-ui.js, which scripts/build-search-ui.mjs builds from open-search.ts; the Astrofolio top bar opens the site Search with it',
+  }],
   'src/lib/webmcp/register.ts': [{
     expression: 'CALCULATOR_RUNTIME_URL',
     loads: ['src/lib/webmcp/calculator-runtime.ts'],

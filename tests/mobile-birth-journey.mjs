@@ -147,6 +147,8 @@ async function chart(page, url) {
     });
     assert.ok(point, 'Next must be reachable at stop ' + step);
     const previous = await page.locator('[data-tour-card] .insp__body').elementHandle();
+    // A second press of Next within 260ms is the same press (O2), so a reader's taps are spaced.
+    await page.waitForTimeout(270);
     await page.touchscreen.tap(point.x, point.y);
     await page.waitForFunction(node => !node.isConnected, previous);
     await previous.dispose();

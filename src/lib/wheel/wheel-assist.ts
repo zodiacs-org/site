@@ -257,3 +257,49 @@ export function attachWheelTouch(svg: SVGSVGElement, options: WheelTouchOptions)
     window.removeEventListener('click', onClick, true);
   };
 }
+
+/* ---------- House numbers in unequal wedges ---------- */
+
+/**
+ * Moves a rendered static wheel's house numbers to the middle of their own
+ * wedges (midpointHouseNumeralLon), for an island that opts in after render,
+ * such as the transit ring on Placidus houses. Wheel.tsx keeps cusp + 15 in
+ * its own markup, so the share cards and Chart Studio are untouched. Finds
+ * each number by its text and the radius Wheel.tsx draws it at, so nothing
+ * else on the wheel can be moved. Returns how many numbers it placed.
+ */
+export function applyMidpointHouseNumerals(svg: ParentNode, frame: WheelFrame, cusps: readonly number[] | null | undefined): number {
+  if (!cusps || cusps.length !== 12) return 0;
+  const { rAspects, rBodies } = wheelRadii(frame.size);
+  const radius = (rAspects + rBodies) / 2 - frame.size * 0.02;
+  let placed = 0;
+  for (const text of Array.from(svg.querySelectorAll<Element>('text'))) {
+    const house = Number(text.textContent);
+    if (!Number.isInteger(house) || house < 1 || house > 12) continue;
+    const x = Number(text.getAttribute('x'));
+    const y = Number(text.getAttribute('y'));
+    if (!Number.isFinite(x) || !Number.isFinite(y)) continue;
+    const at = wheelPolar(frame, x, y);
+    if (Math.abs(at.r - radius) > 0.5) continue;
+    const point = wheelPoint(frame, midpointHouseNumeralLon(cusps, house - 1), radius);
+    text.setAttribute('x', String(point.x));
+    text.setAttribute('y', String(point.y));
+    placed += 1;
+  }
+  return placed;
+}
+
+/** The touch model for an interactive wheel drawn from a scene, as Wheel.tsx draws it. */
+export function wheelTouchModel(
+  scene: { anchor: { lon: number }; bodies: ReadonlyArray<{ body: string; lon: number; drawLon: number }>; houses: ReadonlyArray<{ index: number; cuspLon: number; spanDeg: number }> | null },
+  aspects: ReadonlyArray<{ a: string; b: string; type: string }>,
+  options: { size?: number; housesShown: boolean },
+): WheelTouchModel {
+  return {
+    size: options.size ?? 420,
+    anchor: scene.anchor.lon,
+    bodies: scene.bodies.map((body) => ({ body: body.body, lon: body.lon, drawLon: body.drawLon })),
+    houses: options.housesShown ? scene.houses : null,
+    aspects: aspects.map((aspect) => ({ a: aspect.a, b: aspect.b, type: aspect.type })),
+  };
+}

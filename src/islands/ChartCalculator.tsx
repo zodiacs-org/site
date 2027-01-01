@@ -869,6 +869,42 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
     return () => { spotlightArrivalCleanupRef.current?.(); };
   }, []);
 
+  // Opt-in help for the interactive wheel from its own lazy chunk
+  // (ChartWheel.ts, src/lib/wheel/wheel-assist.ts), applied after each render
+  // so the shared Wheel keeps its markup for the share cards and Chart
+  // Studio: the selected aspect's two bodies outlined, and a short still
+  // touch resolved by geometry (body, then house, then chord).
+  const wheelAssistRef = useRef<{
+    selection: EntityRef | null;
+    select: (ref: EntityRef | null) => void;
+    model: () => import('../lib/wheel/wheel-assist').WheelTouchModel | null;
+  }>({ selection: null, select: () => {}, model: () => null });
+  const wheelTouchRef = useRef<{ svg: SVGSVGElement; detach: () => void } | null>(null);
+  useEffect(() => {
+    const svg = wheelboxRef.current?.querySelector<SVGSVGElement>('svg.wheel--interactive') ?? null;
+    if (wheelTouchRef.current && wheelTouchRef.current.svg !== svg) {
+      wheelTouchRef.current.detach();
+      wheelTouchRef.current = null;
+    }
+    if (!svg || !wheelViews?.applyAspectPartners) return;
+    const instant = Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+      || wheelboxRef.current?.matches(':focus-visible'));
+    wheelViews.applyAspectPartners(svg, wheelAssistRef.current.selection, { instant });
+    if (!wheelTouchRef.current) {
+      wheelTouchRef.current = {
+        svg,
+        detach: wheelViews.attachWheelTouch(svg, {
+          model: () => wheelAssistRef.current.model(),
+          onSelect: (ref) => {
+            const { selection: current, select } = wheelAssistRef.current;
+            select(current && entityId(current) === entityId(ref) ? null : ref);
+          },
+        }),
+      };
+    }
+  });
+  useEffect(() => () => { wheelTouchRef.current?.detach(); wheelTouchRef.current = null; }, []);
+
   useEffect(() => {
     const onProfile = () => setProfileRevision((revision) => revision + 1);
     window.addEventListener('zodiacs:profile', onProfile);
@@ -910,11 +946,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       const box = wheelboxRef.current;
       if (!box || !matchMedia('(max-width: 959.5px)').matches) return;
       const rect = box.getBoundingClientRect();
-      const visibleTop = (document.querySelector('[data-nav]')?.getBoundingClientRect().height ?? 52) + 8;
+      // The navigation stands down while the sheet is up (explorer.css), so
+      // the wheel goes to the top of the screen, with no empty band over it.
+      const visibleTop = 8;
       const sheetTop = resultRef.current?.querySelector('.tour')?.getBoundingClientRect().top ?? innerHeight;
       if (rect.top >= visibleTop && rect.bottom <= sheetTop - 6) return;
-      const room = Math.max(0, sheetTop - visibleTop - rect.height);
-      window.scrollBy({ top: rect.top - visibleTop - room / 2, behavior: 'instant' });
+      window.scrollBy({ top: rect.top - visibleTop, behavior: 'instant' });
     });
   }
 
@@ -2962,6 +2999,16 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         && (!tourVisual || (!moonAmbiguous && !moonAspectsUnsettled(chart)) || (a.a !== 'Moon' && a.b !== 'Moon'))
       ))
     : [];
+  {
+    const shownScene = viewScene ?? scene;
+    const housesShown = Boolean(viewCusps);
+    const touchModel = wheelViews?.wheelTouchModel;
+    wheelAssistRef.current = {
+      selection,
+      select: applySelect,
+      model: () => (shownScene && touchModel ? touchModel(shownScene, wheelAspects, { housesShown }) : null),
+    };
+  }
   // The opening line, the math receipt and the birth-time window. They follow
   // the answer (the big three and, in full mode, the wheel), not precede it.
   const resultContext = chart && (
@@ -3597,6 +3644,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                           exitTour();
                           openSavePrompt('tour');
                         }}
+                        saved={saved === 'saved'}
                         shareLabel={shareActionLabel}
                         shareStatusLabel={shareActionStatusLabel}
                         shareDisabled={shareActionDisabled}

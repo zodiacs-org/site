@@ -1,7 +1,7 @@
 {
   "version": 1,
   "id": "astrofolio-one-sign-2027-01-01",
-  "baseCommit": "b544e49f84454d21eb7e56707f0794606742e3c8",
+  "baseCommit": "bbc1762210f719c49aa8c7167a7a0beefb7a8531",
   "protectedPaths": [
     "public/assets/app.js",
     "public/registry/technical/index.html",
