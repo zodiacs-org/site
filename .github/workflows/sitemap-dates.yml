@@ -127,7 +127,7 @@ jobs:
             [ -z "$other" ]
           }
           if [ "$(edition_of "$base")" != "$edition" ]; then
-            if git diff --name-only "$base" "$head" | grep -qx '.github/phase1-scope-allowance.json'; then
+            if [ "$(package_extras "$base" "$head")" = .github/phase1-scope-allowance.json ]; then
               node scripts/sitemap-daily-allowance.mjs "$base" "$head"
             fi
             if daily_only "$base" "$head"; then

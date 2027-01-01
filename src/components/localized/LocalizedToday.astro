@@ -74,9 +74,10 @@ const cue = englishOnlyCue(locale);
 const local = (path: string) => localizePath(locale, path);
 const daily = dailyData as Daily;
 
-// ── Dates, in the page's language (French writes the first of a month "1er") ──
+// ── Dates, in the page's language (French "1er", Italian "1°" on the first of a month) ──
 const noonOf = (iso: string) => (iso.length === 10 ? `${iso}T12:00:00.000Z` : iso);
-const dated = (value: string, options: Intl.DateTimeFormatOptions) => withFrenchFirstDay(locale, formatDate(locale, value, options));
+const withItalianFirstDay = (text: string) => (locale === 'it' ? text.replace(/(^|[^\p{N}\p{L}])1 (?=\p{L})/gu, '$11° ') : text);
+const dated = (value: string, options: Intl.DateTimeFormatOptions) => withItalianFirstDay(withFrenchFirstDay(locale, formatDate(locale, value, options)));
 const dateLabel = dated(`${daily.date}T12:00:00Z`, {
   day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC',
 });
