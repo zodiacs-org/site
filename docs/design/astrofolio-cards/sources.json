@@ -1,0 +1,204 @@
+{
+  "note": "What the twelve cards on /astrofolio/ are written from. Passages are transcribed by theoi.com, with its bracketed glosses and footnote numbers taken out. HYG Database v4.0 is CC BY-SA 4.0: https://github.com/astronexus/HYG-Database. One parsec is 3.26156 light-years.",
+  "passages": {
+    "aries": [
+      {
+        "reference": "Aratus, Phaenomena 225",
+        "translation": "Translated by G. R. Mair, 1921",
+        "url": "https://www.theoi.com/Text/AratusPhaenomena.html",
+        "passage": "There too are the most swift courses of the Ram, who, pursued through the longest circuit, runs not a whit slower than the Bear Cynosura – himself weak and starless as on a moonlit night, but yet by the belt of Andromeda thou canst trace him out. For a little below her is he set. Midway he treads the mighty heavens, where wheel the tips of the Scorpion’s Claws and the Belt of Orion."
+      },
+      {
+        "reference": "Hyginus, Astronomica 2.20",
+        "translation": "Translated by Mary Grant, 1960 (in copyright, so retold and never quoted on the page)",
+        "url": "https://www.theoi.com/Text/HyginusAstronomica2.html",
+        "summary": "The ram that carried Phrixus had a fleece of gold. Eratosthenes, as Hyginus reports him, says the ram took off the fleece itself, gave it to Phrixus to remember it by, and went to the stars of its own accord, which is why it looks dim."
+      }
+    ],
+    "taurus": [
+      {
+        "reference": "Aratus, Phaenomena 167",
+        "translation": "Translated by G. R. Mair, 1921",
+        "url": "https://www.theoi.com/Text/AratusPhaenomena.html",
+        "passage": "At the feet of Charioteer seek for the crouching horned Bull. Very lifelike are his signs; so clear defined his head: not by other sign would one mark the head of an ox, since in such wise those very stars, wheeling on either side, fashion it. Oft-spoken is their name and not all unheard-of are the Hyades."
+      },
+      {
+        "reference": "Ovid, Fasti 5.603",
+        "translation": "Translated by J. G. Frazer, 1931",
+        "url": "https://www.theoi.com/Text/OvidFasti5.html",
+        "passage": "The day before the Ides marks the time when the Bull lifts his starry front. This constellation is explained by a familiar tale. Jupiter in the shape of a bull offered his back to the Tyrian maid and wore horns on his false brow. She held the bull’s mane in her right hand, her drapery in her left; and her very fear lent her fresh grace. The breeze fills the robe on her bosom, its stirs her yellow hair; Sidonian damsel, thus indeed it became thee to meet the gaze of Jove. Oft did she withdraw her girlish soles from the sea, and feared the contact of the dashing wave; often the god knowingly plunged his back into the billows, that she might cling the closer to his neck. On reaching the shore, Jupiter stood without any horns, and the bull was turned into the god. The bull passed into the sky: thou, Sidonian damsel, wast got with child by Jupiter, and a third part of the earth doth bear thy name."
+      }
+    ],
+    "gemini": [
+      {
+        "reference": "Apollodorus, Library 3.11.2",
+        "translation": "Translated by J. G. Frazer, 1921",
+        "url": "https://www.theoi.com/Text/Apollodorus3.html",
+        "passage": "And Zeus smote Idas with a thunderbolt, but Pollux he carried up to heaven. Nevertheless, as Pollux refused to accept immortality while his brother Castor was dead, Zeus permitted them both to be every other day among the gods and among mortals."
+      }
+    ],
+    "cancer": [
+      {
+        "reference": "Apollodorus, Library 2.5.2",
+        "translation": "Translated by J. G. Frazer, 1921",
+        "url": "https://www.theoi.com/Text/Apollodorus2.html",
+        "passage": "Nor could he effect anything by smashing its heads with his club, for as fast as one head was smashed there grew up two. A huge crab also came to the help of the hydra by biting his foot."
+      }
+    ],
+    "leo": [
+      {
+        "reference": "Aratus, Phaenomena 147",
+        "translation": "Translated by G. R. Mair, 1921",
+        "url": "https://www.theoi.com/Text/AratusPhaenomena.html",
+        "passage": "Beneath the head of Helice are the Twins; beneath her waist is the Crab; beneath her hind feet the Lion brightly shines. There is the Sun’s hottest summer path."
+      },
+      {
+        "reference": "Apollodorus, Library 2.5.1",
+        "translation": "Translated by J. G. Frazer, 1921",
+        "url": "https://www.theoi.com/Text/Apollodorus2.html",
+        "passage": "Eurystheus ordered him to bring the skin of the Nemean lion; now that was an invulnerable beast begotten by Typhon. On his way to attack the lion he came to Cleonae and lodged at the house of a day-laborer, Molorchus; and when his host would have offered a victim in sacrifice, Hercules told him to wait for thirty days, and then, if he had returned safe from the hunt, to sacrifice to Saviour Zeus, but if he were dead, to sacrifice to him as to a hero. And having come to Nemea and tracked the lion, he first shot an arrow at him, but when he perceived that the beast was invulnerable, he heaved up his club and made after him. And when the lion took refuge in a cave with two mouths, Hercules built up the one entrance and came in upon the beast through the other, and putting his arm round its neck held it tight till he had choked it"
+      }
+    ],
+    "virgo": [
+      {
+        "reference": "Aratus, Phaenomena 96",
+        "translation": "Translated by G. R. Mair, 1921",
+        "url": "https://www.theoi.com/Text/AratusPhaenomena.html",
+        "passage": "Beneath both feet of Boötes mark the Maiden, who in her hands bears the gleaming Ear of Corn. Whether she be daughter of Astraeus, who, men say, was of old the father of the stars, or child of other sire, untroubled be her course! But another tale is current among men, how of old she dwelt on earth and met men face to face, nor ever disdained in olden time the tribes of men and women, but mingling with them took her seat, immortal though she was. Her men called Justice; but she assembling the elders, it might be in the market-place or in the wide-wayed streets, uttered her voice, ever urging on them judgements kinder to the people. Not yet in that age had men knowledge of hateful strife, or carping contention, or din of battle, but a simple life they lived. Far from them was the cruel sea and not yet from afar did ships bring their livelihood, but the oxen and the plough and Justice herself, queen of the peoples, giver of things just, abundantly supplied their every need. Even so long as the earth still nurtured the Golden Race, she had her dwelling on earth. But with the Silver Race only a little and no longer with utter readiness did she mingle, for that she yearned for the ways of the men of old. Yet in that Silver Age was she still upon the earth; but from the echoing hills at eventide she came alone, nor spake to any man in gentle words. But when she had filled the great heights with gathering crowds, then would she with threats rebuke their evil ways, and declare that never more at their prayer would she reveal her face to man. “Behold what manner of race the fathers of the Golden Age left behind them! Far meaner than themselves! But ye will breed a viler progeny! Verily wars and cruel bloodshed shall be unto men and grievous woe shall be laid upon them.” Even so she spake and sought the hills and left the people all gazing towards her still. But when they, too, were dead, and when, more ruinous than they which went before, the Race of Bronze was born, who were the first to forge the sword of the highwayman, and the first to eat of the flesh of the ploughing-ox, then verily did Justice loathe that race of men and fly heavenward and took up that abode, where even now in the night time the Maiden is seen of men, established near to far-seen Boötes."
+      }
+    ],
+    "libra": [
+      {
+        "reference": "Virgil, Georgics 1.208",
+        "translation": "Translated by H. R. Fairclough, 1916",
+        "url": "https://www.theoi.com/Text/VirgilGeorgics1.html",
+        "passage": "When the Balance makes the hours of daytime and sleep equal, and now parts the world in twain; half in light and half in shade, then, my men, work your oxen, sow barley in your fields"
+      }
+    ],
+    "scorpio": [
+      {
+        "reference": "Aratus, Phaenomena 634",
+        "translation": "Translated by G. R. Mair, 1921",
+        "url": "https://www.theoi.com/Text/AratusPhaenomena.html",
+        "passage": "There is a tale told by the men of old, who said that stout Orion laid hands upon her robe, what time in Chios he was smiting with his strong club all manner of beasts, as a service of the hunt to that King Oenopion. But she forthwith rent in twain the surrounding hills of the island and roused up against him another kind of beast – even the Scorpion, who proving mightier wounded him, mighty though he was, and slew him, for that he had vexed Artemis. Wherefore, too, men say that at the rising of the Scorpion in the East Orion flees at the Western verge."
+      }
+    ],
+    "sagittarius": [
+      {
+        "reference": "Aratus, Phaenomena 300",
+        "translation": "Translated by G. R. Mair, 1921",
+        "url": "https://www.theoi.com/Text/AratusPhaenomena.html",
+        "passage": "But even in the previous month, storm-tossed sea, when the Sun scorches the Bow and the Wielder of the Bow, trust no longer in the night but put to shore in the evening. Of that season and that month let the rising of Scorpion at the close of night be a sign to thee. For verily his great Bow does the Bowman draw close by the Scorpion’s sting, and a little in front stands the Scorpion at his rising, but the Archer rises right after him."
+      }
+    ],
+    "capricorn": [
+      {
+        "reference": "Aratus, Phaenomena 282",
+        "translation": "Translated by G. R. Mair, 1921",
+        "url": "https://www.theoi.com/Text/AratusPhaenomena.html",
+        "passage": "Round the prancing Horse range the two Fishes. By the Horse’s head is stretched the right hand of Hydrochoüs. He is behind Aegoceros, who is set in front and further down, where the mighty Sun turns. In that month use not the open sea lest thou be engulfed in the waves. Neither in the dawn canst thou accomplish a far journey, for fast to evening sped the dawns; nor at night amid they fears will the dawn draw earlier near, though loud and instant be thy cry. Grievous then is the crashing swoop of the South winds when the Sun joins Aegoceros, and then is the frost from heaven hard on the benumbed sailor."
+      }
+    ],
+    "aquarius": [
+      {
+        "reference": "Ovid, Fasti 2.145",
+        "translation": "Translated by J. G. Frazer, 1931",
+        "url": "https://www.theoi.com/Text/OvidFasti2.html",
+        "passage": "Already the Idaean boy shows himself down to the waist, and pours a stream of water mixed with nectar."
+      },
+      {
+        "reference": "Homer, Iliad 20.232",
+        "translation": "Translated by A. T. Murray, 1924",
+        "url": "https://www.theoi.com/Text/HomerIliad20.html",
+        "passage": "and godlike Ganymedes that was born the fairest of mortal men; wherefore the gods caught him up on high to be cupbearer to Zeus by reason of his beauty, that he might dwell with the immortals."
+      }
+    ],
+    "pisces": [
+      {
+        "reference": "Aratus, Phaenomena 239",
+        "translation": "Translated by G. R. Mair, 1921",
+        "url": "https://www.theoi.com/Text/AratusPhaenomena.html",
+        "passage": "From both there stretch, as it were, chains, whereby their tails on either side are joined. The meeting chains are knit by a single beautiful and great star, which is called the Knot of Tails."
+      },
+      {
+        "reference": "Ovid, Fasti 2.458",
+        "translation": "Translated by J. G. Frazer, 1931",
+        "url": "https://www.theoi.com/Text/OvidFasti2.html",
+        "passage": "They say that thou and thy brother (for ye are constellations that sparkle side by side) did support twain gods upon your backs. Once on a time Dione, fleeing from the dreadful Typhon, when Jupiter bore arms in defence of heaven, came to the Euphrates, accompanied by the little Cupid, and sat down by the brink of the Palestinian water. Poplars and reeds crowned the top of the banks, and willows offered hope that the fugitives also could find covert there. While she lay hid, the grove rustled in the wind. She turned pale with fear, and thought that bands of foes were near. Holding her child in her lap, “To the rescue, nymphs!” she said, “and to two deities bring help!” Without delay she sprang forward. Twin fish received her on their backs, wherefore they now possess the stars, a guerdon meet."
+      }
+    ]
+  },
+  "stars": {
+    "aries": {
+      "name": "Hamal",
+      "hip": 9884,
+      "parsecs": 20.1776,
+      "source": "HYG Database v4.0"
+    },
+    "taurus": {
+      "name": "Aldebaran",
+      "hip": 21421,
+      "parsecs": 20.4332,
+      "source": "HYG Database v4.0"
+    },
+    "gemini": {
+      "name": "Pollux",
+      "hip": 37826,
+      "parsecs": 10.3584,
+      "source": "HYG Database v4.0"
+    },
+    "cancer": {
+      "name": "Praesepe",
+      "lightYears": 600,
+      "source": "NASA, Messier 44: https://science.nasa.gov/mission/hubble/science/explore-the-night-sky/hubble-messier-catalog/messier-44/"
+    },
+    "leo": {
+      "name": "Regulus",
+      "hip": 49669,
+      "parsecs": 24.3132,
+      "source": "HYG Database v4.0"
+    },
+    "virgo": {
+      "name": "Spica",
+      "hip": 65474,
+      "parsecs": 76.5697,
+      "source": "HYG Database v4.0"
+    },
+    "libra": {
+      "name": "Zubeneschamali",
+      "hip": 74785,
+      "parsecs": 56.7537,
+      "source": "HYG Database v4.0"
+    },
+    "scorpio": {
+      "name": "Antares",
+      "hip": 80763,
+      "parsecs": 169.7793,
+      "source": "HYG Database v4.0"
+    },
+    "sagittarius": {
+      "name": "Kaus Australis",
+      "hip": 90185,
+      "parsecs": 43.9367,
+      "source": "HYG Database v4.0"
+    },
+    "capricorn": {
+      "name": "Deneb Algedi",
+      "hip": 107556,
+      "parsecs": 11.8666,
+      "source": "HYG Database v4.0"
+    },
+    "aquarius": {
+      "name": "Sadalsuud",
+      "hip": 106278,
+      "parsecs": 164.7446,
+      "source": "HYG Database v4.0"
+    },
+    "pisces": {
+      "name": "Alrescha",
+      "hip": 9487,
+      "parsecs": 46.1681,
+      "source": "HYG Database v4.0"
+    }
+  }
+}
