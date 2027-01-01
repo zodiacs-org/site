@@ -1,6 +1,6 @@
 import { $, $$, calm } from './dom.mjs';
 import { RULE, countedTo, dayName, formatCount, formatPoints } from './record.mjs';
-import { placeOf } from './boast.mjs';
+import { placeOf } from './stake.mjs';
 import { SIGNS } from './signs.mjs';
 
 const EASE = 'cubic-bezier(.23,1,.32,1)';

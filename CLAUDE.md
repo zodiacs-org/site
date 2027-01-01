@@ -770,11 +770,19 @@ navigation source and run the synchronizer, leaving the rest hand-authored.
   `--check` for drift)
 - `public/assets/zodiac-cup.js` and `public/assets/zodiac-cup.css` ←
   `node scripts/build-zodiac-cup.mjs` (source: `src/zodiac-cup/`; the Cup, the
-  thesis graphic and the buying steps of `/astrofolio/`. The app imports the
+  thesis graphic, and the styles of the cards (`cards.css`) and the buying
+  steps of `/astrofolio/`. The app imports the
   script on the page; no scores are baked in). Its films and pictures live in
   the versioned `public/assets/zodiac-cup/v1/`, cached for a year: a changed
   picture needs a new version folder. Their Blender source and render commands
   are in `docs/design/zodiac-cup-film/`
+- `public/astrofolio/index.html` cards region (between the `astrofolio-cards`
+  comments) ← `node scripts/astrofolio-cards-page.mjs` (`--check` for drift),
+  and `ASTROFOLIO_CARDS` in `public/assets/app.js` ← `scripts/build-app.mjs`.
+  The twelve stories live in `src/astrofolio-cards.mjs`. Each retells a
+  passage kept in `docs/design/astrofolio-cards/sources.json`, and each quote
+  is word for word from it: `scripts/astrofolio-cards.test.mjs` checks both,
+  and the star distances
 - `public/astrofolio/index.html` Zodiac Cup regions (between the `zodiac-cup`
   and `zodiac-cup-record` comments) ← `scripts/zodiac-cup-page.mjs` (the Cup
   without JavaScript, and the record the script reads. Committed on Leo with

@@ -26,8 +26,6 @@ python $F/stadium.py quick=1 lead=$s holder=none won=- frames=144:145:1 dir=$s/w
 # the phone's
 python $F/stadium.py quick=1 lead=$s holder=none won=- frames=0:145:1 dir=$s/tall tall=1 w=720 h=900 spp=6
 python $F/stadium.py quick=1 lead=$s holder=none won=- frames=144:145:1 dir=$s/tall-still tall=1 w=1200 h=1500 spp=28
-# the sign's own stand
-python $F/stadium.py quick=1 lead=$s holder=none won=- frames=26:27:1 dir=$s/stand tall=1 w=1720 h=2150 crop=.16:.86:.27:.83 spp=24
 # the trophy, and one month's mark on five sides of its base
 mkdir -p out && python $F/trophy.py sign=$s tag=-bare w=1120 h=1400 spp=48
 python $F/trophy.py sign=aquarius tag=-side-$s w=1120 h=1400 spp=48 won=$s.$s.$s.$s.$s turn=2 part=.2:.8:0:.34

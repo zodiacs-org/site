@@ -1,9 +1,12 @@
 {
   "version": 1,
-  "id": "mobile-tour-wheel-motion-2027-01-01",
-  "baseCommit": "5433ddac5d6424fc76cd4d49feb3c33ffa3dcde4",
+  "id": "astrofolio-flip-cards-2027-01-01",
+  "baseCommit": "90f917aa9231534b1cdbe10dcfb468b73ecf807e",
   "protectedPaths": [
     "public/assets/app.js",
+    "scripts/build-app.mjs",
+    "scripts/registry-consumer-contract.test.mjs",
+    "scripts/registry-pastel-polish.test.mjs",
     "src/app.jsx"
   ]
 }

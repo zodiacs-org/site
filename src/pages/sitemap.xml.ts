@@ -543,8 +543,8 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ...LEGACY_URLS.map((url) => [url.path, '2026-07-10'] as const),
   ['/thesis/', THESIS_LASTMOD],
   // Astrofolio, the Terminal market desk, and the Registry's twelve plain-language token records. Astrofolio opens
-  // on its film and the Zodiac Cup since 2026-12-23.
-  ['/astrofolio/', '2026-12-23'],
+  // on its film and the twelve cards since 2027-01-01.
+  ['/astrofolio/', '2027-01-01'],
   ['/terminal/', AUDIT_REMEDIATION_LASTMOD],
   ['/registry/', AUDIT_REMEDIATION_LASTMOD],
   ...[

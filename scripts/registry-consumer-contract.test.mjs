@@ -130,7 +130,7 @@ const ABOUT_ASTROFOLIO = [
   'Twelve tokens, one for each sign. Each Zodiac is a crypto token on the Solana blockchain, with a matching version on Base. You can buy, hold and sell it like other crypto.',
   'Why the zodiac? Everyone is born under one of the twelve signs, and people have passed them down for 2,400 years, from clay tablets to your phone’s keyboard. A Zodiac makes your sign something you can own, give a friend on their birthday, and keep. How is this different from other memecoins? →',
   'How do I get one? Pick your sign and tap Buy with Fomo. Fomo is a free app for iPhone, Android and the web.',
-  'The astrology tools and guides stay free whether you buy or not. Prices can swing sharply and may fall to zero. Buy only what you can afford to lose.',
+  'Zodiacs.org runs Astrofolio. We hold some of these coins and take no fee when you buy one. They are thinly traded and can fall to zero, so buy only what you can afford to lose. The astrology tools and guides stay free whether you buy or not.',
 ];
 
 describe('Astrofolio consumer and Terminal market-desk split', () => {
@@ -179,19 +179,24 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
   it('keeps the no-JS Astrofolio journey complete and in the locked order', async () => {
     const html = await read('public/astrofolio/index.html');
     ordered(html, [
-      // The film opens the page (owner, 2026-12), then the Zodiac Cup.
+      // The film opens the page (owner, 2026-12), then the twelve cards. The
+      // Zodiac Cup comes after the story (owner, 2027-01: one Cup film, and a
+      // card for each sign).
       'id="official-twelve"',
       'astrofolio-season-bag:start',
-      'zodiac-cup:start',
+      'astrofolio-cards:start',
       'id="the-twelve"',
       'id="consumer-sign-preview"',
+      'astrofolio-cards:end',
+      'id="about"',
+      'id="buy"',
+      'id="story"',
+      'zodiac-cup:start',
+      'id="zodiac-cup"',
       'id="market-snapshot"',
       'id="market-layer"',
       'id="terminal"',
       'zodiac-cup:end',
-      'id="about"',
-      'id="buy"',
-      'id="story"',
       'id="shop"',
       'id="collection"',
       'id="registry"',
@@ -204,7 +209,7 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     ]);
 
     // The film and its caption hold the page's one h1; the season bag carries
-    // the first Fomo action after it; the Cup carries all twelve.
+    // the first Fomo action after it; the cards carry all twelve.
     expect(html.match(/<h1\b/gu)).toHaveLength(1);
     expect(html).not.toContain('id="edition"');
     const opening = section(html, 'official-twelve');
@@ -214,11 +219,11 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     expect(opening).toContain('<h1 id="static-astrofolio-title">Twelve signs. Twelve tokens.</h1>');
     expect(opening).not.toContain('campaign-hero__stop');
     expect(opening).toContain('<p>Twelve tokens, one for every sign. Each has its own design and public record.</p>');
-    expect(normalizedText(opening)).toContain('Astrofolio Leo Season Twelve signs. Twelve tokens. One for every sign, each with its own design and a public record. Pick yours, join its stand and see who takes this month’s trophy.');
+    expect(normalizedText(opening)).toContain('Astrofolio Leo Season Twelve signs. Twelve tokens. One for every sign, each with its own design, its own story and a public record. Find yours and turn it over.');
     // The film is the first screen, so its poster is the first picture asked for.
     expect(opening).toContain('<img src="/assets/fomo/fomo-film-poster.webp" width="1080" height="1920" alt="" fetchpriority="high" decoding="async">');
     expect(opening).toContain('<source srcset="/assets/fomo/fomo-film-poster.avif" type="image/avif">');
-    expect(opening).toContain('href="#the-twelve"><span>See who’s winning</span>');
+    expect(opening).toContain('href="#the-twelve"><span>Find your card</span>');
     expect(opening).toContain('href="#buy"><span>How buying works</span>');
     // Phones end the opening like a campaign page: the name and one
     // Discover more with its cue, after the wide caption's buttons.
@@ -237,16 +242,21 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     expect(bag).toContain('src="/assets/venues/fomo-official.svg"');
     expect(bag).toContain('data-fomo-buy="leo"');
 
+    // The cards: held to their renderer and their sources in
+    // astrofolio-cards.test.mjs. Here, that every sign can still be bought,
+    // read about and checked.
+    const cards = section(html, 'the-twelve');
+    for (const sign of SIGNS) {
+      expect(cards).toContain(`data-fomo-buy="${sign}"`);
+      for (const path of [`/astrofolio/how-to-buy/${sign}/`, `/registry/${sign}/`, `/${sign}/`]) expect(cards).toContain(`href="${path}"`);
+    }
+    expect(cards).toContain('href="https://fomo.family/coin?address=GhFiFrExPY3proVF96oth1gESWA5QPQzdtb8cy8b1YZv&amp;chainId=1399811149"');
+    expect(cards).toContain('You buy the token, not the figure, in Fomo, a free trading app. Prices can swing sharply and may fall to zero. Buy only what you can afford to lose.');
+
     // The Cup: its content is held to its renderer in zodiac-cup-page.test.mjs.
-    // Here, that every sign can still be bought, read about and checked.
-    const cup = section(html, 'the-twelve');
+    const cup = section(html, 'zodiac-cup');
     expect(cup.match(/<li class="cup-static__row(?: is-season)?" data-static-sign="[a-z]+"/gu)).toHaveLength(12);
     expect(cup).toContain('<li class="cup-static__row is-season" data-static-sign="leo"');
-    for (const sign of SIGNS) {
-      expect(cup).toContain(`data-fomo-buy="${sign}"`);
-      for (const path of [`/astrofolio/how-to-buy/${sign}/`, `/registry/${sign}/`, `/${sign}/`]) expect(cup).toContain(`href="${path}"`);
-    }
-    expect(cup).toContain('href="https://fomo.family/coin?address=GhFiFrExPY3proVF96oth1gESWA5QPQzdtb8cy8b1YZv&amp;chainId=1399811149"');
     expect(cup).toContain('Prices can swing sharply and may fall to zero. Buy only what you can afford to lose.');
     expect(cup.match(/href="\/registry\/technical\/#market-transparency"/gu)).toHaveLength(1);
     expect(cup.match(/href="\/terminal\/\?rank=marketCap"/gu)).toHaveLength(1);
@@ -318,10 +328,11 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     ordered(mounted, [
       '<CampaignHero ',
       '<CampaignBag sign={sign} batch={consumerMarket} onPick={pickFromBag} />',
-      '<CampaignCup',
+      '<ZodiacCards',
       '<CampaignAbout />',
       '<CampaignApp sign={sign} />',
       '<ConsumerStory sign={sign} />',
+      '<CampaignCup',
       '<ConsumerShop />',
       '<ConsumerCabinet />',
       '<ConsumerRegistryGuide sign={sign} />',
@@ -332,7 +343,7 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
       '<SiteEnd tagline="The official public Registry of the Twelve." />',
     );
     // Links made before the Cup still land on the part that took their place.
-    expect(await read('src/zodiac-cup/stand.mjs')).toContain('id="consumer-sign-preview"');
+    expect(source).toContain('<span id="consumer-sign-preview" className="terminal-compat-target" aria-hidden="true" />');
     expect(source).toContain('<span id="market-layer" className="terminal-compat-target" aria-hidden="true" />');
     expect(source).toContain('<span id="market-snapshot" className="terminal-compat-target" aria-hidden="true" />');
     expect(source).toContain('<span id="terminal" className="terminal-compat-target" aria-hidden="true" />');
@@ -344,7 +355,8 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     const hero = functionBlock(source, 'CampaignHero');
     const film = functionBlock(source, 'useCampaignFilm');
     const cup = functionBlock(source, 'CampaignCup');
-    const plain = functionBlock(source, 'CampaignCupPlain');
+    const cards = functionBlock(source, 'ZodiacCards');
+    const back = functionBlock(source, 'CardBack');
     const bag = functionBlock(source, 'CampaignBag');
     const button = functionBlock(source, 'FomoBuyButton');
 
@@ -366,42 +378,48 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     expect(hero).toContain('preload="none"');
     expect(hero).toContain('<source data-src={CAMPAIGN_FILM.av1}');
 
-    // The Cup is its own script, asked for once, and the section stays useful
-    // when it cannot load: every sign keeps its price, its button and its links.
+    // Every card's back carries its story's source, its price, its button, the
+    // risk and its links, and the button never scrolls out of reach.
+    for (const needle of [
+      '{card.story}', '{card.quote}', '{card.by}', 'Buy only what you can afford to lose.',
+      '<VitrinePrice sign={item} batch={batch} />', '<FomoBuyButton item={item} source="card" />',
+      'href={howToBuyPath(item)}', 'href={registryProfilePath(item)}', 'href={`/${card.sign}/`}',
+      'REGISTRY_EXCHANGE_ENABLED && <a href={`${REGISTRY_EXCHANGE_PATH}#${card.sign}`}',
+      "trackAnalytics('astrofolio_venue_route_open', { sign: card.sign })",
+    ]) expect(back).toContain(needle);
+    ordered(back, ['className="zcard__read"', 'className="zcard__own"', '<FomoBuyButton']);
+    // A card is a button that opens a dialog, and nothing turns for someone
+    // who asked for stillness.
+    expect(cards).toContain('aria-haspopup="dialog"');
+    expect(cards).toContain('dialog.showModal();');
+    expect(cards).toContain('const still = () => motionPaused || matchesMedia(CAMPAIGN_REDUCED_MOTION_QUERY);');
+    expect(cards).toContain('opener?.focus({ preventScroll: true })');
+    // The Cup is its own script, asked for once, and the section says where
+    // the prices and buttons are when it cannot load.
     expect(functionBlock(source, 'loadZodiacCup')).toContain("zodiacCupRequest ??= import('/assets/zodiac-cup.js')");
-    expect(cup).toContain('id="the-twelve"');
+    expect(cup).toContain('id="zodiac-cup"');
     expect(cup).toContain('aria-label="The Zodiac Cup"');
     expect(cup).toContain('.catch(() => { if (!gone) setFailed(true); });');
-    expect(cup).toContain('{failed ? <CampaignCupPlain batch={batch} /> :');
-    expect(plain).toContain('<VitrinePrice sign={item} batch={batch} live={false} />');
-    expect(plain).toContain('<FomoBuyButton item={item} source="cup" />');
-    expect(plain).toContain('href={howToBuyPath(item)}');
-    expect(plain).toContain('href={registryProfilePath(item)}');
-    // The page keeps the choice, the links and the counting; the Cup is given them.
-    for (const needle of [
-      'fomo: fomoBuyPath(item)', 'ways: howToBuyPath(item)', 'record: registryProfilePath(item)', 'guide: `/${item.asset.sign}/`',
-      'trade: REGISTRY_EXCHANGE_ENABLED ? `${REGISTRY_EXCHANGE_PATH}#${item.asset.sign}` : null',
-      "trackAnalytics('astrofolio_fomo_open', { sign: slug, source: 'cup' })",
-      "trackAnalytics('astrofolio_venue_route_open', { sign: slug })",
-    ]) expect(cup).toContain(needle);
+    expect(cup).toContain('<a href="#the-twelve">the twelve cards</a>');
     // A choice anywhere moves the whole page and the address bar, and is counted once.
     const page = functionBlock(source, 'Zodiacs');
     expect(page).toContain("url.searchParams.set('sign', next.asset.sign)");
     expect(page).toContain("window.history.replaceState(null, '', `${url.pathname}?${url.searchParams}${url.hash}`)");
     expect(page).toContain("trackAnalytics('registry_sign_selected', { sign: next.asset.sign, source });");
+    expect(page).toContain("'consumer_card')");
     expect(page).toContain("'consumer_cup')");
     expect(page).toContain("'consumer_bag')");
     // Nothing is written to the visitor's device by a choice.
-    for (const file of ['cup', 'dom', 'index', 'relay', 'stand', 'table', 'trophy']) {
+    for (const file of ['cup', 'dom', 'index', 'relay', 'stake', 'table', 'trophy']) {
       expect(await read(`src/zodiac-cup/${file}.mjs`), file).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie|sendBeacon/u);
     }
     expect(source).toContain("const CAMPAIGN_PHONE_QUERY = '(max-width: 900px)';");
-    // The opening sticks only behind the Cup, inside one stack.
+    // The opening sticks only behind the cards, inside one stack.
     ordered(source, [
       '<div className="campaign-stack">',
       '<CampaignHero ',
       '<CampaignBag sign={sign} batch={consumerMarket} onPick={pickFromBag} />',
-      '<CampaignCup',
+      '<ZodiacCards',
       '</div>',
       '<CampaignAbout />',
       '<CampaignApp sign={sign} />',
@@ -429,7 +447,7 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     // the opening and then slides away.
     expect(bag).toContain('const [shown, setShown] = useState(false);');
     expect(bag).toContain('useLayoutEffect(() => {');
-    expect(bag).toContain('if (cup && cup.bottom > viewport * 0.45) next = false;');
+    expect(bag).toContain('if (cards && cards.bottom > viewport * 0.45) next = false;');
     // A sign the market feed leaves out shows its last recorded close, dated.
     expect(bag).toContain('const recorded = quote || waiting ? null : recordedCloseFor(sign);');
     expect(bag).toContain('<span>{recorded.day}</span>');
@@ -646,17 +664,17 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     expect(read(true, new Date(2026, 11, 19, 12).toISOString())).toEqual(['$0.0000267', '19 Dec']);
   });
 
-  it('uses one market read shared by the bag and the Cup', async () => {
+  it('uses one market read shared by the bag, the cards and the Cup', async () => {
     const source = await read('src/app.jsx');
     const rootBlock = functionBlock(source, 'Zodiacs');
     const cup = functionBlock(source, 'CampaignCup');
     const bag = functionBlock(source, 'CampaignBag');
     expect(rootBlock.match(/const consumerMarket = useTwelveQuotes\(!technical && !pro, 0, loadAstrofolioQuotes\);/gu)).toHaveLength(1);
-    expect(rootBlock.match(/batch=\{consumerMarket\}/gu)).toHaveLength(2);
-    for (const block of [cup, bag]) expect(block).not.toContain('useTwelveQuotes(');
+    expect(rootBlock.match(/batch=\{consumerMarket\}/gu)).toHaveLength(3);
+    for (const block of [cup, bag, functionBlock(source, 'ZodiacCards')]) expect(block).not.toContain('useTwelveQuotes(');
     // The Cup reads no market of its own: only the record beside it, and that
     // only when the page did not already carry it.
-    const files = await Promise.all(['cup', 'dom', 'index', 'relay', 'stand', 'table', 'trophy'].map((file) => read(`src/zodiac-cup/${file}.mjs`)));
+    const files = await Promise.all(['cup', 'dom', 'index', 'relay', 'stake', 'table', 'trophy'].map((file) => read(`src/zodiac-cup/${file}.mjs`)));
     expect(files.join('\n').match(/fetch\(/gu)).toHaveLength(1);
     expect(files.join('\n')).not.toMatch(/dexscreener\.com|geckoterminal\.com|jup\.ag/u);
     expect(source).not.toContain('function ConsumerMarketSnapshot(');
@@ -704,7 +722,7 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     // The film opens the page, so its headline is the page's one h1.
     expect(hero).toContain('<h1 id="campaign-hero-title">Twelve signs. Twelve tokens.</h1>');
     expect(hero).toContain('<p>Twelve tokens, one for every sign. Each has its own design and public record.</p>');
-    expect(hero).toContain('<p>One for every sign, each with its own design and a public record. Pick yours, join its stand and see who takes this month’s trophy.</p>');
+    expect(hero).toContain('<p>One for every sign, each with its own design, its own story and a public record. Find yours and turn it over.</p>');
     ordered(hero, [
       '<a className="campaign-button" href="#buy"><span>How buying works</span></a>',
       '<p className="campaign-hero__name">Astro<em>folio</em></p>',

@@ -32,16 +32,16 @@ function cssRule(source, selector) {
 
 describe('registry pastel polish', () => {
   it('uses the canonical pastel sign discs everywhere a sign is chosen', async () => {
-    const [source, table, stand, page] = await Promise.all([
-      read('src/app.jsx'), read('src/zodiac-cup/table.mjs'), read('src/zodiac-cup/stand.mjs'), read('scripts/zodiac-cup-page.mjs'),
+    const [source, table, page] = await Promise.all([
+      read('src/app.jsx'), read('src/zodiac-cup/table.mjs'), read('scripts/zodiac-cup-page.mjs'),
     ]);
     const bag = source.slice(source.indexOf('    function CampaignBag('), source.indexOf('\n    const ASTROFOLIO_SHOP_PRODUCTS'));
     expect(bag).toContain('src={`/assets/zodiac-icons/128/${sign.asset.sign}.webp`}');
     expect(table).toContain('/assets/zodiac-icons/');
-    expect(stand).toContain('icon(');
     expect(page).toContain('/assets/zodiac-icons/48/${slug}.webp');
-    // The gold artwork left the opening and the cards (owner, 2026-12).
-    for (const text of [table, stand, page]) expect(text).not.toContain('/assets/sculptures/');
+    // The gold artwork is for the twelve cards alone: the opening and the Cup
+    // went without it in December 2026.
+    for (const text of [table, page]) expect(text).not.toContain('/assets/sculptures/');
   });
 
   it('keeps the page dark, its chroma to the sign hues, and colors movement by direction', async () => {

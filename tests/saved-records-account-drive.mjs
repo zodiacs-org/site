@@ -220,21 +220,21 @@ try {
         await page.goto(`${base}/astrofolio/`, { waitUntil: 'commit' });
         // The Cup, the bag and the record all stand on the same sign.
         const onSign = (sign) => page.waitForFunction((slug) => (
-          document.getElementById(`sign-${slug}`)?.getAttribute('aria-pressed') === 'true'
+          document.querySelectorAll('#zodiac-cup .rows li').length === 12
             && document.querySelector('.campaign-bag:not(.campaign-bag--static)')?.getAttribute('data-campaign-bag') === slug
         ), sign);
         await onSign('sagittarius');
         assert.equal(await page.evaluate(() => window.zodiacsProfileAccess.canRead()), false);
-        assert.equal(await page.locator('#the-twelve .rows li.mine').count(), 0, 'the season sign is never called the visitor\'s own');
+        assert.equal(await page.locator('#zodiac-cup .rows li.mine').count(), 0, 'the season sign is never called the visitor\'s own');
         resume();
         await waitGrant(page, 'account');
         await onSign('scorpio');
-        assert.equal(await page.locator('#the-twelve .rows li.mine b').textContent(), 'Scorpio');
+        assert.equal(await page.locator('#zodiac-cup .rows li.mine b').textContent(), 'Scorpio');
         assert.equal(new URL(page.url()).search, '', 'a saved sign never reaches the address');
         await page.evaluate(() => window.dispatchEvent(new Event('zodiacs:profile-lease-revoke')));
         await onSign('sagittarius');
-        assert.equal(await page.locator('#the-twelve .rows li.mine').count(), 0);
-        assert.doesNotMatch(await page.locator('#your-stand .who').textContent(), /Scorpio/u);
+        assert.equal(await page.locator('#zodiac-cup .rows li.mine').count(), 0);
+        assert.equal(await page.locator('.zcard__mark', { hasText: 'Your sign' }).count(), 0);
       } finally {
         resume();
         await context.close();

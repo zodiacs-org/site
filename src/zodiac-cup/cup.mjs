@@ -1,7 +1,6 @@
 import { $, calm, setPaused, sparing } from './dom.mjs';
 import { formatCount } from './record.mjs';
 import { MEDIA, SIGNS } from './signs.mjs';
-import { STAND, mountStand } from './stand.mjs';
 import { mountTable } from './table.mjs';
 import { mountTrophy, sources } from './trophy.mjs';
 
@@ -19,11 +18,7 @@ function reader(state, cup) {
   const closed = Date.parse(`${cup.scoredTo}T00:00:00Z`);
   // A price with no reported market cap still has one: the price times the supply.
   const worth = (usd, i) => (cup.crowd ? usd * cup.crowd.supply[i] : null);
-  const history = (i) => (state().lines?.[SIGNS[i].slug] ?? [])
-    .map((entry) => ({ at: Date.parse(entry.observedAt || entry.date), usd: Number(entry.priceUsd) }))
-    .filter(({ at, usd }) => at > 0 && usd > 0);
   return {
-    history,
     market() {
       const { batch } = state();
       const ok = batch?.status === 'ok';
@@ -65,7 +60,6 @@ const template = (cup, film, leader) => `<div class="arena">
     <div class="under"><p class="fine note"></p><span class="next"></span></div>
   </div>
 </div>
-${STAND}
 <div class="prize"><div class="wrap">
   <div class="cupic"></div>
   <div><h2 class="holds"></h2><p class="t stake"></p><ol class="past num"></ol><p class="fine">${sources(cup)}</p></div>
@@ -129,13 +123,12 @@ function mountFilm(root, film) {
 /**
  * Builds the whole section inside `root`.
  *
- * `page` is what the application lends it: `links` (fomo, ways, record, guide
- * and, when the venue route is on, trade, for each sign), `price` (the page's
- * price format), `choose(slug)`, `onBuy(slug)` and `onTrade(slug)`.
+ * `page.choose(slug)` is what the application does when a row is pressed: it
+ * picks the sign and opens its card.
  *
- * `update({ active, mine, batch, lines, motionPaused })` hands over the page's
- * state: the sign on show, whether the visitor chose it or it is only the
- * season's, the market read, the recorded daily prices, and Pause motion.
+ * `update({ active, mine, batch, motionPaused })` hands over the page's state:
+ * the sign on show, whether the visitor chose it or it is only the season's,
+ * the market read, and Pause motion.
  */
 export function mountCup(root, page, cup) {
   const leader = SIGNS[cup.order[0]];
@@ -143,49 +136,22 @@ export function mountCup(root, page, cup) {
   root.innerHTML = template(cup, film, leader);
 
   let state = {};
-  let me = null;
   const quotes = reader(() => state, cup);
   const opening = mountFilm(root, film);
-  const pick = (i, reveal) => {
-    if (i !== me) {
-      me = i;
-      stand.show(i);
-    }
-    table.refresh(i);
-    page.choose(SIGNS[i].slug);
-    stand.cue();
-    reveal();
-  };
-  const table = mountTable(root, {
-    cup,
-    quotes,
-    onPick: (i) => pick(i, () => $('.yours', root).scrollIntoView({ behavior: calm() ? 'auto' : 'smooth' })),
-  });
-  const stand = mountStand(root, { cup, quotes, page, onPick: (i) => pick(i, () => stand.reveal()) });
+  const table = mountTable(root, { cup, quotes, onPick: (i) => page.choose(SIGNS[i].slug) });
   mountTrophy(root, { cup });
 
   return {
     update(next) {
-      const fresh = next.batch !== state.batch || next.lines !== state.lines;
       state = next;
       setPaused(Boolean(next.motionPaused));
-      if (next.motionPaused) {
-        opening.settle();
-        stand.rest();
-      }
+      if (next.motionPaused) opening.settle();
       const i = SIGNS.findIndex((sign) => sign.slug === next.active);
-      const first = me === null;
-      if (i >= 0 && i !== me) {
-        me = i;
-        stand.show(i);
-        if (!first) stand.cue();
-      } else if (fresh) stand.prices();
-      table.refresh(next.mine ? me : null);
+      table.refresh(next.mine && i >= 0 ? i : null);
     },
     destroy() {
       opening.destroy();
       table.destroy();
-      stand.destroy();
       root.replaceChildren();
     },
   };

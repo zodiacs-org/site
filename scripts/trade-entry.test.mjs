@@ -88,19 +88,16 @@ describe('the landing', () => {
     expect(html).not.toContain('/assets/trade.js');
   });
 
-  it('offers Registry, beginner-guide, and same-origin market handoffs across twelve no-JS sign rows', async () => {
+  it('offers Registry, beginner-guide, and same-origin market handoffs across twelve no-JS cards', async () => {
     const html = await hub();
-    const cup = html.match(/<section\b[^>]*\bid="the-twelve"[^>]*>([\s\S]*?)<\/section>/)?.[1];
-    expect(cup).toBeDefined();
+    const cards = html.match(/<section\b[^>]*\bid="the-twelve"[^>]*>([\s\S]*?)<\/section>/)?.[1];
+    expect(cards).toBeDefined();
 
-    // Without JavaScript the Cup is its table: all twelve signs in order of
-    // points, and exactly one carries the season mark (stamped with the real
-    // season at release by stamp-astrofolio-season).
-    const rows = [...cup.matchAll(
-      /<li\b[^>]*\bdata-static-sign="([a-z]+)"[^>]*>([\s\S]*?)<\/li>/g,
+    // Without JavaScript every card lies open, in zodiac order.
+    const rows = [...cards.matchAll(
+      /<article\b[^>]*\bdata-static-card="([a-z]+)"[^>]*>([\s\S]*?)<\/article>/g,
     )];
-    expect(rows.map(([, sign]) => sign).sort()).toEqual([...SIGNS].sort());
-    expect(cup.match(/<li class="cup-static__row is-season"/g)).toHaveLength(1);
+    expect(rows.map(([, sign]) => sign)).toEqual([...SIGNS]);
     for (const [, sign, row] of rows) {
       const records = [...row.matchAll(/href="\/registry\/([a-z]+)\/"/g)];
       const guides = [...row.matchAll(/href="\/astrofolio\/how-to-buy\/([a-z]+)\/"/g)];
@@ -115,8 +112,9 @@ describe('the landing', () => {
       expect(row, sign).not.toContain('href="/terminal/');
     }
 
-    // Market discovery is one pair of links under the table rather than one in
-    // each row, and the executable venue route stays out of the static page.
+    // Market discovery is one pair of links under the Cup's table rather than
+    // one on each card, and the executable venue route stays out of the static page.
+    const cup = html.match(/<section\b[^>]*\bid="zodiac-cup"[^>]*>([\s\S]*?)<\/section>/)?.[1];
     expect(cup.match(/href="\/registry\/technical\/#market-transparency"/g)).toHaveLength(1);
     expect(cup.match(/href="\/terminal\/\?rank=marketCap"/g)).toHaveLength(1);
     expect(cup.match(/href="\/terminal\//g)).toHaveLength(1);
