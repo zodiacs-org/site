@@ -2950,7 +2950,14 @@ async function drive(BASE, browser) {
     reducedMotion: 'reduce',
   });
   await reduced.addInitScript((value) => {
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10);
     localStorage.setItem('zodiacs.profile.v1', JSON.stringify(value));
+    // A first visit hides a "1 day streak" (data-first); seed a returning second day to test streak motion.
+    localStorage.setItem('zodiacs.today.v1', JSON.stringify({
+      version: 1,
+      count: 1,
+      lastOpenedUtcDay: yesterday,
+    }));
   }, profile);
   await reduced.goto(`${BASE}/today/`, { waitUntil: 'networkidle' });
   await reduced.waitForSelector('.today-streak__count');

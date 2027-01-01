@@ -168,7 +168,8 @@ try{
      assert.ok(value.events.filter(row=>row.kind==='body').every(row=>row.body==='Moon'));
      if(signs.length===1)verifiedMoon(inspect,signs[0]);else noMoonAdvice(inspect,signs);
      // Both signs of a crossing were verified, so they get their own notice; unverified is for no sign at all.
-     const messages=await s.page.evaluate(()=>window.__ZDX_UI__.messages);assert.equal(value.notice.includes(messages.moonUnverifiedNotice),signs.length===0);assert.equal(value.notice.includes(messages.moonAmbiguousNotice),signs.length===2);assert.ok(value.notice.includes(messages.unknownTimeSunReference));assert.equal(value.postContext.sunSign,null);
+     // Mid-sign birthdays keep the Sun notice quiet; cusp dates near a sign change carry unknownTimeSunReference.
+     const messages=await s.page.evaluate(()=>window.__ZDX_UI__.messages);assert.equal(value.notice.includes(messages.moonUnverifiedNotice),signs.length===0);assert.equal(value.notice.includes(messages.moonAmbiguousNotice),signs.length===2);assert.equal(value.notice.includes(messages.unknownTimeSunReference),false);assert.equal(value.postContext.sunSign,null);
      assert.equal(await s.page.locator('.calc__three [data-moon-uncertain]').count(),signs.length===1?0:1);
      if(signs.length===1)assert.equal(await s.page.locator('[data-moon-uncertain]').count(),0);
      // A sign verified across the date is the sign alone: the noon degree is not the Moon's at birth.
@@ -194,12 +195,15 @@ try{
  });
  for(const locale of ['en','es','fr','it','pt','ru'])await group('localized Moon result '+locale,async()=>{
   const outcomes={};
-  for(const [kind,date,zone] of [['verified','1990-01-04','Asia/Bangkok'],['two signs','1990-01-01','Europe/London']]){
-   const s=await setup('candidate',locale,'full');try{await fill(s,date,zone);await submit(s);const value=await data(s);const messages=await s.page.evaluate(()=>window.__ZDX_UI__.messages);const verified=kind==='verified';
-    assert.equal(value.notice.includes(messages.moonUnverifiedNotice),false);assert.equal(value.notice.includes(messages.moonAmbiguousNotice),!verified);assert.ok(value.notice.includes(messages.unknownTimeSunReference));assert.equal(value.postContext.sunSign,null);
-    if(verified)assert.equal(value.hero,null);else assert.ok(value.hero.includes(messages.needsBirthTime));
-    assert.equal(await s.page.locator('.calc__three [data-moon-sign-only]').count(),verified?1:0);assert.equal(await s.page.locator('.calc__three [data-moon-sign-only] .three-card__deg').count(),0);
-    assert.equal(await s.page.locator('[data-moon-uncertain] .three-card__deg').count(),0);assert.equal(value.registry,null);assert.equal(await download(s,'locale-'+locale+'-'+kind.replace(' ','-')),value.outputs.envelopeJson);assert.deepEqual(s.errors,[]);outcomes[kind]=value;}finally{await s.context.close();}
+  for(const [kind,date,zone] of [['verified','1990-01-04','Asia/Bangkok'],['two signs','1990-01-01','Europe/London'],['sun cusp','1990-03-21','Europe/London']]){
+   const s=await setup('candidate',locale,'full');try{await fill(s,date,zone);await submit(s);const value=await data(s);const messages=await s.page.evaluate(()=>window.__ZDX_UI__.messages);const verified=kind==='verified';const cusp=kind==='sun cusp';
+    assert.equal(value.notice.includes(messages.moonUnverifiedNotice),false);if(!cusp)assert.equal(value.notice.includes(messages.moonAmbiguousNotice),!verified);assert.equal(value.notice.includes(messages.unknownTimeSunReference),cusp);assert.equal(value.postContext.sunSign,null);
+    if(!cusp){
+     if(verified)assert.equal(value.hero,null);else assert.ok(value.hero.includes(messages.needsBirthTime));
+     assert.equal(await s.page.locator('.calc__three [data-moon-sign-only]').count(),verified?1:0);assert.equal(await s.page.locator('.calc__three [data-moon-sign-only] .three-card__deg').count(),0);
+     assert.equal(await s.page.locator('[data-moon-uncertain] .three-card__deg').count(),0);
+    }
+    assert.equal(value.registry,null);assert.equal(await download(s,'locale-'+locale+'-'+kind.replace(' ','-')),value.outputs.envelopeJson);assert.deepEqual(s.errors,[]);outcomes[kind]=value;}finally{await s.context.close();}
   }
   return outcomes;
  });
