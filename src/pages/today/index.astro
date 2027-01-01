@@ -2148,18 +2148,19 @@ const monthDay = (iso: string) => ({
   @media (max-width: 919.5px) and (max-height: 700px) {
     .today-cards__card { --art-h: max(96px, min(clamp(128px, calc(46svh - 170px), 218px), calc(65vw - 56px), calc(100svh - 522px))); padding-bottom: 10px; }
     :root[data-edition-state="dated"] .today-cards__card { --art-h: max(80px, min(clamp(128px, calc(46svh - 170px), 218px), calc(65vw - 56px), calc(100svh - 560px))); }
-    .today-cards__end .today-cards__done { font-size: 1.75rem; }
+    .today-cards__end .today-cards__done { font-size: 1.625rem; }
+    :root[data-edition-state="dated"] .today-cards__end .today-cards__done { font-size: 1.45rem; }
     .today-cards__part { margin-block: 12px 0; }
     .today-cards__basis { margin-block: 6px 0; }
     .today-cards__lead { margin-block: 8px 0; }
     .today-cards__rest { margin-block: 7px 0; line-height: 1.44; }
     .today-cards__foot { margin-block: 6px 0; }
-    .today-cards__end .today-cards__part { margin-block: 12px 0; }
-    .today-cards__sendrow { margin-block: 12px 0; }
-    .today-lunation { margin-block: 10px 0; }
-    .today-lunation__count { margin-block: 10px 0; }
-    .today-cards__sky { margin-block: 12px 0; padding-block: 10px; }
-    .today-cards__fine { margin-block: 8px 0; }
+    .today-cards__end .today-cards__part { margin-block: 10px 0; }
+    .today-cards__sendrow { margin-block: 10px 0; }
+    .today-lunation { margin-block: 8px 0; }
+    .today-lunation__count { margin-block: 8px 0; }
+    .today-cards__sky { margin-block: 10px 0; padding-block: 8px; }
+    .today-cards__fine { margin-block: 6px 0; }
   }
   /* The same on a narrow short phone (320 by 700 and the like, up to 349px
      wide): the line under the kicker takes two lines there and the reading
