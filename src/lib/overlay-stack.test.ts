@@ -269,17 +269,22 @@ describe('overlay protocol parity with the plain-JS shim for the Astrofolio app'
     };
   }
 
-  it('is the copy src/app.jsx carries, line for line, once it carries one', async () => {
+  it('is the copy src/app.jsx carries, line for line', async () => {
     const [shim, app] = await Promise.all([
       readFile(new URL('./overlay-stack-shim.js', import.meta.url), 'utf8'),
-      readFile(new URL('../app.jsx', import.meta.url), 'utf8').catch(() => ''),
+      readFile(new URL('../app.jsx', import.meta.url), 'utf8'),
     ]);
     const inApp = markers(app);
-    if (inApp === null) {
-      expect(app).not.toContain('__zodiacsOverlays');
-      return;
+    expect(inApp).not.toBeNull();
+    expect(lines(inApp!)).toEqual(lines(markers(shim)!));
+  });
+
+  it('runs from the generated public/assets/app.js as it does from the source', async () => {
+    const built = await readFile(new URL('../../public/assets/app.js', import.meta.url), 'utf8');
+    for (const name of ['overlayRecord', 'overlaySync', 'pushOverlay', 'popOverlay']) {
+      expect(built).toContain(`function ${name}(`);
     }
-    expect(lines(inApp)).toEqual(lines(markers(shim)!));
+    expect(built).toContain('__zodiacsOverlays');
   });
 
   it('shares one record and one counted scroll lock with the module', async () => {

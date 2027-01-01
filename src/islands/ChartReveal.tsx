@@ -29,7 +29,8 @@ import { ShareIcon } from './StoryShare';
 import { birthDateUnder18 } from '../lib/birth-date-policy';
 import { placementCards, type PlacementCard, type PlacementKind } from '../lib/chart-reveal';
 import type { ChartWords, ReaderProgress } from '../lib/chart-words/sheet';
-import { createModuleLoader } from '../lib/module-load';
+import { createModuleLoader, ModuleLoadError } from '../lib/module-load';
+import CalculationReload, { calculationLoadMessage } from './CalculationReload';
 import { SIGNS, signBySlug, signName } from '../lib/signs';
 import { t } from '../lib/i18n';
 import type { Chart } from '../lib/engine/types';
@@ -80,6 +81,27 @@ export interface ChartRevealProps {
 // English only: the lines are the English interpretation text.
 const KIND_LABEL: Record<PlacementKind, string> = { sun: t('en', 'sun'), moon: t('en', 'moon'), rising: t('en', 'rising') };
 const NEEDS_TIME = t('en', 'needsBirthTime');
+export const CARDS_UNAVAILABLE = 'The cards could not be loaded. Check your connection and try again.';
+const TRY_AGAIN = 'Try again';
+
+/** A failure worth another try is one where the reader's code did not arrive; anything else is not offered again. */
+export function loadOutcome(error: unknown): 'offline' | 'gone' {
+  return error instanceof ModuleLoadError ? 'offline' : 'gone';
+}
+
+/**
+ * What a reader whose code did not arrive is offered: after one failure,
+ * Try again; after a second, a reload as well, with the calculator's own
+ * warning about unsaved entries. The reader always decides on a reload.
+ */
+export function CardsRecovery({ fails, onRetry, alert = true }: { fails: number; onRetry: (from: HTMLButtonElement) => void; alert?: boolean }) {
+  if (fails < 1) return null;
+  return <>
+    {alert && <p role="alert" class="calc__error">{CARDS_UNAVAILABLE}</p>}
+    <button type="button" class="btn btn--ghost" onClick={(event) => onRetry(event.currentTarget)} data-chart-words-retry>{TRY_AGAIN}</button>
+    {fails > 1 && <CalculationReload error={calculationLoadMessage('en')} locale="en" />}
+  </>;
+}
 /** Why each placement waits for a birth time, in the result's own notices. */
 const NEEDS_TIME_NOTE: Record<PlacementKind, string> = {
   sun: t('en', 'unknownTimeSunReference'),
@@ -120,6 +142,8 @@ function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: Chart
   const words = useRef<ChartWords | null>(null);
   const [progress, setProgress] = useState<ReaderProgress | null>(null);
   const [state, setState] = useState<'ready' | 'loading' | 'failed'>('ready');
+  /** How many times in a row the reader's code failed to arrive for a button: one offers Try again, two also offer a reload. */
+  const [openFails, setOpenFails] = useState(0);
   const young = birthDate ? birthDateUnder18(birthDate) : false;
   const shown = useRef<Chart | null>(null);
   const calls = useRef({ onAddTime, onReader });
@@ -128,6 +152,7 @@ function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: Chart
     shown.current = chart;
     setProgress(null);
     setState('ready');
+    setOpenFails(0);
     return () => {
       shown.current = null;
       words.current?.destroy();
@@ -166,36 +191,50 @@ function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: Chart
       setState('loading');
       try {
         if (!await make()) return;
-      } catch {
-        if (shown.current === chart) setState('failed');
+      } catch (error) {
+        if (shown.current === chart) {
+          setState('failed');
+          setOpenFails((fails) => (loadOutcome(error) === 'offline' ? fails + 1 : 0));
+        }
         return;
       }
       setState('ready');
+      setOpenFails(0);
     }
     // While the module loads, the last choice and its focus target win together.
     words.current?.open(button.current, requestedPlacement.current);
   };
-  /** Puts the whole chart into the page; false when its code could not be loaded. */
-  const settle = async (place: HTMLElement) => {
+  /** Tries a button's way in again, for the last choice made. */
+  const retry = (from: HTMLButtonElement) => {
+    if (state === 'loading') return;
+    setState('ready');
+    void open(button.current?.isConnected ? button.current : from, requestedPlacement.current);
+  };
+  /**
+   * Puts the whole chart into the page: 'ready' once it stands there,
+   * 'offline' when its code did not arrive (worth another try), and 'gone'
+   * when this chart was replaced or the reader failed in another way.
+   */
+  const settle = async (place: HTMLElement): Promise<'ready' | 'offline' | 'gone'> => {
     try {
       // Let the page lay out its result and scroll to it before building
       // the illustrated wheel. A second calculation can supersede this one.
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
-      if (shown.current !== chart || !place.isConnected) return false;
+      if (shown.current !== chart || !place.isConnected) return 'gone';
       const reader = await make();
-      if (!reader) return false;
+      if (!reader) return 'gone';
       // Give slower phones an input turn between constructing the cards
       // and measuring the live page for its wheel.
       await new Promise<void>((resolve) => setTimeout(resolve, 0));
-      if (shown.current !== chart || !place.isConnected || words.current !== reader) return false;
+      if (shown.current !== chart || !place.isConnected || words.current !== reader) return 'gone';
       reader.page(place);
-      return true;
-    } catch {
-      return false;
+      return 'ready';
+    } catch (error) {
+      return loadOutcome(error);
     }
   };
   const warm = () => void loadChartWords().catch(() => {});
-  return { open, settle, warm, progress, state };
+  return { open, retry, settle, warm, progress, state, openFails };
 }
 
 /** A point of the little chart below: degrees clockwise from three o'clock, distance from its middle. */
@@ -231,11 +270,17 @@ export default function ChartReveal(props: ChartRevealProps) {
   const [picked, select] = useState(0);
   const selected = wheelSelection?.placement ?? picked;
   const current = placements[selected];
-  const { open, settle, warm, progress, state } = useChartWords(props);
+  const { open, retry, settle, warm, progress, state, openFails } = useChartWords(props);
   // A beginner's chart opens in plain words, unless the reader came for the full wheel or its words never arrived.
   const beginner = useBeginner();
   const [lost, setLost] = useState(false);
   const plain = beginner && !lost;
+  // The plain words wheel whose code did not arrive: its square says so and
+  // offers Try again, then a reload too. It is never dropped for that.
+  const [plainFails, setPlainFails] = useState(0);
+  const [plainTry, setPlainTry] = useState(0);
+  const [plainTrying, setPlainTrying] = useState(false);
+  useEffect(() => { setPlainFails(0); setPlainTrying(false); }, [chart, subject]);
   const [wheel, showWheel] = useState(props.fullReading ?? false);
   // From the render in which the full wheel comes into use, so whatever scrolls to it finds it there.
   const inUse = props.wheelInUse ?? '';
@@ -250,21 +295,26 @@ export default function ChartReveal(props: ChartRevealProps) {
     const at = place.current;
     if (!plain || !at) { props.onRequestStage?.(); props.onWheelReady?.(); return; }
     let live = true;
-    void settle(at).then((ready) => {
+    void settle(at).then((outcome) => {
       if (!live) return;
-      if (!ready) setLost(true);
+      setPlainTrying(false);
+      if (outcome === 'offline') setPlainFails((fails) => fails + 1);
+      else if (outcome === 'gone') setLost(true);
+      else setPlainFails(0);
       props.onWheelReady?.();
     });
     return () => { live = false; };
-  }, [chart, subject, plain]);
+  }, [chart, subject, plain, plainTry]);
   const heading = (
     <div class="chart-glance__head">
       <h3>{subject === 'other' ? 'Their birth chart' : 'Your birth chart'}</h3>
       <button type="button" onClick={onShare} disabled={shareDisabled} aria-label={shareLabel}><ShareIcon /></button>
     </div>
   );
-  const failed = state === 'failed'
-    && <span role="alert" class="calc__error">The cards could not be loaded. Check your connection and try again.</span>;
+  const failed = state === 'failed' && <>
+    <span role="alert" class="calc__error">{CARDS_UNAVAILABLE}</span>
+    <CardsRecovery fails={openFails} onRetry={retry} alert={false} />
+  </>;
 
   return (
     <section class="chart-reveal" aria-label={subject === 'other' ? 'The chart' : 'Your chart'} data-chart-reveal
@@ -276,7 +326,11 @@ export default function ChartReveal(props: ChartRevealProps) {
         </div>
         <div class="chart-plain">
           <div class="chart-plain__wheel" ref={place} role="group" data-chart-plain
-            aria-label={`${subject === 'other' ? 'The chart' : 'Your chart'} in plain words. Each symbol opens its card.`} />
+            aria-label={`${subject === 'other' ? 'The chart' : 'Your chart'} in plain words. Each symbol opens its card.`}>
+            {plainFails > 0 && !plainTrying && <div class="chart-plain__retry" data-chart-plain-retry>
+              <CardsRecovery fails={plainFails} onRetry={() => { setPlainTrying(true); setPlainTry((n) => n + 1); }} />
+            </div>}
+          </div>
           <div class="chart-plain__bar">
             <div class="chart-plain__picker" data-symbol-picker />
             {!onWheel && heading}

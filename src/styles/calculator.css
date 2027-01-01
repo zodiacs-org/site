@@ -2257,6 +2257,12 @@
   transition: background var(--dur-1) var(--ease);
 }
 .tring__mark:hover { background: var(--accent); }
+/* Where a jump to an exact date has landed: a still ring, raised above its neighbours, no pulse. */
+.tring__mark[aria-current='true'] {
+  z-index: 1;
+  background: var(--accent);
+  box-shadow: inset 0 0 0 1.5px var(--text), 0 0 0 2px var(--void-0);
+}
 .tring__mark:focus-visible {
   outline: 2px solid var(--accent);
   outline-offset: 2px;
@@ -2268,20 +2274,37 @@
   letter-spacing: 0;
   color: var(--faint);
 }
+/* The scan's status, the markers and the next rows share one block whose
+   height never changes with them (up to three next rows, each one line), so
+   the month buttons below stay where the reader is about to tap. */
+.tring__status {
+  --tring-row: calc(1.5 * var(--text-sm));
+  --tring-next: calc(4 * var(--tring-row) + 6px);
+  display: grid;
+  align-content: start;
+  gap: 10px;
+  min-block-size: calc(12px + 10px + var(--tring-next));
+  contain: layout;
+}
 .tring__next {
   margin: 0;
   font-size: var(--text-sm);
   color: var(--muted);
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 4px 8px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 2px;
+  block-size: var(--tring-next);
 }
+.tring__next[hidden] { display: none; }
+.tring__next > * { block-size: var(--tring-row); line-height: var(--tring-row); }
 .tring__next-link {
+  display: block;
   min-width: 0;
   max-width: 100%;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   text-align: start;
   border: none;
   background: none;
@@ -2923,3 +2946,7 @@
 @media (min-width: 720px) {
   .calc__fields > .field:has(.geo), .calc__fields > .field:has([role="combobox"]) { grid-column: 1 / -1; }
 }
+
+/* The level selector clears the header that comes back on an upward scroll,
+   wherever the page scrolls it into view. */
+.level-switch { scroll-margin-top: calc(var(--nav-h, 52px) + 12px); }

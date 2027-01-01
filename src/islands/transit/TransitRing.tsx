@@ -40,6 +40,8 @@ import CalendarSubscribe, { type CalendarPositionsSource } from '../CalendarSubs
 import EvidenceDisclosure from '../EvidenceDisclosure';
 import CalculationReload, { calculationLoadMessage } from '../CalculationReload';
 import { startSlowTransitScan, type SlowTransitScan } from './slow-transit-scan';
+import { applyMidpointHouseNumerals } from '../../lib/wheel/wheel-assist';
+import { NEXT_UP_ROWS, contactKey, listedAt, nextUpAt } from './timeline';
 
 /** Shown above the ring for a chart without a birth time. Kept here so /transits/ loads it only once there is a chart. */
 export const UNKNOWN_TIME_NOTICE = {
@@ -289,6 +291,11 @@ export default function TransitRing({ locale, natal, computeSky, nowMs, focusReq
   const [searchPointFocus, setSearchPointFocus] = useState<TransitContact | null>(null);
   const rafRef = useRef<number | null>(null);
   const scrubRef = useRef<HTMLInputElement>(null);
+  const wheelboxRef = useRef<HTMLDivElement>(null);
+  /** Where a running glide is going; null when none runs. The "next" rows read from it. */
+  const [aimOffset, setAimOffset] = useState<number | null>(null);
+  /** The marker of the exact date a jump has landed on; cleared by a drag, Now, or another choice. */
+  const [arrived, setArrived] = useState<string | null>(null);
 
   const when = useMemo(() => new Date(nowMs + offset * DAY), [nowMs, offset]);
 
@@ -368,11 +375,13 @@ export default function TransitRing({ locale, natal, computeSky, nowMs, focusReq
   const eventLabel = (e: TransitContact) => {
     return `${planetLabel(locale, e.transitBody)} ${aspectLabel(locale, e.aspect)} ${natalPointText(locale, e.natalPoint)}`;
   };
-  const nextUp = events?.filter((e) => Date.parse(e.exactUtc) > when.getTime()).slice(0, 3) ?? [];
+  const nextUp = nextUpAt(events, listedAt(nowMs, offset, aimOffset));
 
   /** Jump the sky to a contact's exact date and focus its chord on arrival. */
   function goToEvent(e: TransitContact) {
-    glideTo(eventOffset(e), true);
+    const key = contactKey(e);
+    setArrived(null);
+    glideTo(eventOffset(e), true, () => setArrived(key));
     // ASC/MC are outside InterAspect; Moon is intentionally omitted from the
     // standing transit list. Both use one search-local chord instead.
     if (e.natalPoint === 'ASC' || e.natalPoint === 'MC' || e.transitBody === 'Moon') {
@@ -396,28 +405,39 @@ export default function TransitRing({ locale, natal, computeSky, nowMs, focusReq
   const cancelTween = () => {
     if (rafRef.current != null) cancelAnimationFrame(rafRef.current);
     rafRef.current = null;
+    setAimOffset(null);
   };
   useEffect(() => cancelTween, []);
 
   /** Glide the offset from its current value to a target (instant if reduced).
    * Targets clamp to the scrub window. Controls land on whole days; exact
    * transit requests preserve their fractional-day UTC instant. */
-  function glideTo(rawTarget: number, preserveFraction = false) {
+  function glideTo(rawTarget: number, preserveFraction = false, onArrive?: () => void) {
     const unclamped = preserveFraction ? rawTarget : Math.round(rawTarget);
     const target = Math.max(-WINDOW_DAYS, Math.min(WINDOW_DAYS, unclamped));
     cancelTween();
-    if (reducedMotion()) { setOffset(target); return; }
+    if (!onArrive) setArrived(null);
+    if (reducedMotion()) { setOffset(target); onArrive?.(); return; }
     const from = offset;
     const start = performance.now();
     const dur = Math.min(700, 200 + Math.abs(target - from) * 4);
+    setAimOffset(target);
     const step = (nowT: number) => {
       const k = Math.min(1, (nowT - start) / dur);
       setOffset(from + (target - from) * easeInOutCubic(k));
       if (k < 1) rafRef.current = requestAnimationFrame(step);
-      else { rafRef.current = null; setOffset(target); }
+      else { rafRef.current = null; setOffset(target); setAimOffset(null); onArrive?.(); }
     };
     rafRef.current = requestAnimationFrame(step);
   }
+
+  // Placidus houses can be far narrower than 30 degrees: each number goes to
+  // the middle of its own wedge here, after the wheel is drawn, so the shared
+  // Wheel (share cards, Chart Studio) keeps its own markup.
+  useEffect(() => {
+    const svg = wheelboxRef.current?.querySelector('svg');
+    if (svg) applyMidpointHouseNumerals(svg, { size: 420, anchor: natal.asc ?? 0 }, natal.cusps);
+  }, [natal.cusps, natal.asc]);
 
   // Announce the scrubbed instant only once it settles — updating the live
   // region on every frame of a drag or glide chatters in screen readers.
@@ -443,7 +463,7 @@ export default function TransitRing({ locale, natal, computeSky, nowMs, focusReq
       <CheckOurMath locale={locale} utc={when} />
       <p class="tring__caption">{c.outerRing}</p>
 
-      <div class="tring__wheelbox">
+      <div class="tring__wheelbox" ref={wheelboxRef}>
         <Wheel
           bodies={natal.bodies}
           asc={natal.asc}
@@ -478,10 +498,13 @@ export default function TransitRing({ locale, natal, computeSky, nowMs, focusReq
           max={WINDOW_DAYS}
           step={1}
           value={Math.round(offset)}
-          onInput={(e) => { cancelTween(); setOffset(Number((e.target as HTMLInputElement).value)); }}
+          onInput={(e) => { cancelTween(); setArrived(null); setOffset(Number((e.target as HTMLInputElement).value)); }}
           aria-valuetext={whenLabel}
         />
-        {/* Exact slow-transit dates as jump markers along the same timeline. */}
+        {/* Exact slow-transit dates as jump markers along the same timeline.
+            Their status, markers and next rows share one reserved block, so
+            the buttons below never move as these change. */}
+        <div class="tring__status">
         {scanState.status === 'loading' && <p class="tring__scan" role="status">{c.scanning}</p>}
         {scanState.status === 'error' && (
           <div class="tring__scan">
@@ -502,13 +525,14 @@ export default function TransitRing({ locale, natal, computeSky, nowMs, focusReq
               });
               return (
                 <button
-                  key={`${e.exactUtc}-${e.transitBody}-${e.aspect}-${e.natalPoint}`}
+                  key={contactKey(e)}
                   class="tring__mark"
                   type="button"
                   style={`left:${(((d + WINDOW_DAYS) / (WINDOW_DAYS * 2)) * 100).toFixed(2)}%`}
                   aria-label={`${eventLabel(e)}, ${dateLabel}`}
                   title={`${eventLabel(e)}, ${dateLabel}`}
                   onClick={() => goToEvent(e)}
+                  aria-current={arrived === contactKey(e) ? 'true' : undefined}
                   data-transit-mark
                 />
               );
@@ -518,24 +542,26 @@ export default function TransitRing({ locale, natal, computeSky, nowMs, focusReq
         {events !== null && events.length === 0 && (
           <p class="tring__scan">{c.noSlowExact}</p>
         )}
-        {nextUp.length > 0 && (
-          <p class="tring__next">
-            <span class="mono--label">{c.nextUp}</span>{' '}
-            {nextUp.map((e, i) => (
-              <button class="tring__next-link" type="button" key={e.exactUtc + e.transitBody} onClick={() => goToEvent(e)}>
-                {eventLabel(e)} · {formatDate(locale, new Date(Date.parse(e.exactUtc)), { month: 'short', day: 'numeric', timeZone: 'UTC' })}{i < nextUp.length - 1 ? ',' : ''}
+        <div class="tring__next" role="group" aria-label={c.nextUp} data-rows={NEXT_UP_ROWS} hidden={events === null || events.length === 0 ? true : undefined}>
+          <span class="mono--label" aria-hidden="true">{c.nextUp}</span>
+          {nextUp.map((e) => {
+            const label = `${eventLabel(e)} · ${formatDate(locale, new Date(Date.parse(e.exactUtc)), { month: 'short', day: 'numeric', timeZone: 'UTC' })}`;
+            return (
+              <button class="tring__next-link" type="button" key={contactKey(e)} aria-label={label} title={label} onClick={() => goToEvent(e)}>
+                {label}
               </button>
-            ))}
-          </p>
-        )}
+            );
+          })}
+        </div>
+        </div>
         <div class="tring__steps">
           <button class="btn btn--glass tring__step" type="button" onClick={() => glideTo(offset - 30)}>
             <span>{c.back1m}</span>
           </button>
-          {eventDate && <button class="btn btn--glass tring__step" type="button" onClick={eventDate.onSelect} disabled={eventDate.active && offset === 0}>
+          {eventDate && <button class="btn btn--glass tring__step" type="button" onClick={() => { setArrived(null); eventDate.onSelect(); }} disabled={eventDate.active && offset === 0}>
             <span>{c.eventDate}</span>
           </button>}
-          <button class="btn btn--glass tring__step" type="button" onClick={() => eventDate ? eventDate.onNow() : glideTo(0)} disabled={!eventDate?.active && offset === 0}>
+          <button class="btn btn--glass tring__step" type="button" onClick={() => { setArrived(null); if (eventDate) eventDate.onNow(); else glideTo(0); }} disabled={!eventDate?.active && offset === 0}>
             <span>{c.now}</span>
           </button>
           <button class="btn btn--glass tring__step" type="button" onClick={() => glideTo(offset + 30)}>
