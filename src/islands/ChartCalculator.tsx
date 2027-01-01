@@ -66,7 +66,7 @@ import {
   type MineHandoff,
   type SubjectMode,
 } from '../lib/chart-handoff';
-import { birthDateRefusal, birthDateRefusalLang, birthDateRefusalText } from '../lib/birth-date-policy';
+import { birthDateRefusal, birthDateRefusalLang, birthDateRefusalText, birthDateUnder18 } from '../lib/birth-date-policy';
 import type { PositionsShareChart } from '../lib/share-positions';
 import type { TourVisual } from '../lib/scene/chapters';
 import { ENGINE_VERSION } from '../lib/engine/types';
@@ -2991,6 +2991,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const PwaInstallPrompt = pwaInstallModule?.default;
   // Whose chart the result reads as: the reader's own, or someone else's.
   const resultSubject = subjectMode === 'other' || personName ? 'other' : 'self';
+  // Under 18 nothing in the chart's readings is framed as romance, attraction or a career (birth-date-policy.ts).
+  const resultYoung = computedInput ? birthDateUnder18(computedInput.date) : false;
   // The aspect lines the wheel draws. The inspector's hint names them only
   // when there are some, as it names houses only when the wheel draws them.
   const wheelAspects = mode === 'full' && chart && lens === 'natal'
@@ -3607,6 +3609,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                         variant={tourKind ?? 'full'}
                         initialStep={tourKind === 'quick' ? firstReading.step : 0}
                         moonAmbiguous={moonAmbiguous}
+                        subject={saved === 'saved' ? subjectMode : resultSubject}
+                        young={resultYoung}
                         selection={selection}
                         loadEngine={loadEngine}
                         buildScene={buildSceneModel}

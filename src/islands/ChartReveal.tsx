@@ -284,7 +284,8 @@ export default function ChartReveal(props: ChartRevealProps) {
   const omittedNote = boundaryNote(boundaryOmitted(chart), subject);
   // The most textable piece of the full reading, offered on the first screens (self only: it is written about "you").
   const approach = subject === 'self' ? (() => {
-    const cue = approachRead(chart);
+    // A planet near a sign boundary on a date without a birth time is left out here too, as the cards leave it out.
+    const cue = approachRead(chart, { timeKnown: chart.input.timeKnown });
     const parts = [cue.rising, cue.mercury, cue.moon, cue.avoid].filter(Boolean);
     return parts.length ? { line: firstSentence(parts[0]!.reading), count: parts.length } : null;
   })() : null;

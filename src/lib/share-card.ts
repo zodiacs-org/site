@@ -527,7 +527,10 @@ export function communicationCardContent(
   ];
   const rows = placements.flatMap<CommunicationCardRow>((placement) => {
     if (placement.body === 'Moon' && moonIsUncertain(chart)) {
-      return [{ body: placement.body, role: COMMUNICATION_ROLES.Moon, slug: '', sign: moonLabel(chart, locale), reading: t(locale, 'needsBirthTime') }];
+      const label = moonLabel(chart, locale);
+      const needsTime = t(locale, 'needsBirthTime');
+      // With no sign to offer, the label already says a birth time is needed: it is not said twice.
+      return [{ body: placement.body, role: COMMUNICATION_ROLES.Moon, slug: '', sign: label, reading: label === needsTime ? '' : needsTime }];
     }
     if (!placement.slug || !placement.reading) return [];
     const sign = signBySlug(placement.slug);
@@ -603,14 +606,33 @@ export interface ApproachCardContent {
   receipt: string;
 }
 
-/** Audience-facing card content; birth input is never consulted or returned. */
+/**
+ * Noon anywhere on Earth is at most 14 hours from 12:00 UTC (UTC+14), so a
+ * card drawn at 12:00 UTC for a chart without a birth time reads a planet
+ * only when it stays in its sign 14 hours longer than the page's rule asks
+ * (settledSignIndexWithin): it never names a sign the page left out.
+ */
+const IMAGE_SPREAD_HOURS = 14;
+
+/**
+ * Audience-facing card content; birth input is never consulted or returned,
+ * beyond whether the chart has a birth time. Without one, Mercury and Mars
+ * near a sign boundary on the date are shown as needing a birth time, as the
+ * Moon is, and never in a guessed sign.
+ */
 export function approachCardContent(
   chart: Chart,
   options: Pick<ShareCardOptions, 'locale' | 'moonAmbiguous'> = {},
 ): ApproachCardContent {
   const locale = options.locale ?? 'en';
   if (options.moonAmbiguous && chart.moonSignCandidates === undefined) chart = { ...chart, moonSignCandidates: [] };
-  const read = approachRead(chart, { moonAmbiguous: options.moonAmbiguous });
+  const timeKnown = chart.input.timeKnown !== false;
+  const read = approachRead(chart, {
+    moonAmbiguous: options.moonAmbiguous,
+    timeKnown,
+    spreadHours: timeKnown ? 0 : IMAGE_SPREAD_HOURS,
+  });
+  const needsTime = t(locale, 'needsBirthTime');
   const rows = [read.rising, read.mercury, read.moon].flatMap<ApproachCardRow>((part) => {
     if (!part || part.body === 'Mars') return [];
     const sign = signBySlug(part.sign);
@@ -622,8 +644,14 @@ export function approachCardContent(
       reading: firstSentence(part.reading),
     }];
   });
+  if (read.unsettled.includes('Mercury')) {
+    // In the row's own place, before the Moon, as the page leaves it open.
+    rows.splice(read.rising ? 1 : 0, 0, { body: 'Mercury', role: 'How to say it', slug: '', sign: needsTime, reading: '' });
+  }
   if (!read.moon && read.moonAmbiguous) {
-    rows.push({ body: 'Moon', role: 'What builds trust', slug: '', sign: moonLabel(chart, locale), reading: t(locale, 'needsBirthTime') });
+    const label = moonLabel(chart, locale);
+    // With no sign to offer, the label already says a birth time is needed: it is not said twice.
+    rows.push({ body: 'Moon', role: 'What builds trust', slug: '', sign: label, reading: label === needsTime ? '' : needsTime });
   }
   const avoid = read.avoid
     ? {
@@ -633,7 +661,9 @@ export function approachCardContent(
       sign: signName(signBySlug(read.avoid.sign), locale),
       reading: firstSentence(read.avoid.reading),
     }
-    : null;
+    : read.unsettled.includes('Mars')
+      ? { body: 'Mars' as const, role: 'What to avoid under pressure', slug: '', sign: needsTime, reading: '' }
+      : null;
   const notes: string[] = [];
   if (!read.rising) notes.push(shareCardText(locale, 'approachBirthTimeNote'));
   if (read.moonAmbiguous) notes.push(shareCardText(locale, 'approachMoonTimeNote'));
