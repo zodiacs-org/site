@@ -505,6 +505,14 @@
     font-size: 13px;
   }
 }
+@media (max-width: 374px) {
+  .zguide-launcher {
+    gap: 0;
+    width: 44px;
+    padding: 5px;
+  }
+  .zguide-launcher__label { display: none; }
+}
 
 @media (hover: hover) and (pointer: fine) { .zassistant__expand:hover { background: var(--za-void-2); color: var(--za-ink-0); } }
 

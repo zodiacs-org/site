@@ -166,11 +166,11 @@ describe('homepage first-paint assets', () => {
     expect(words).toContain(`<h1 class="${block}__title">${said('title')}</h1>`);
     expect(words).toContain(`<p class="${block}__sub">${said('sub')}</p>`);
     expect(words).toContain(`<span>${said('primary')}</span>`);
-    // The first visit's trust line; on the English homepage a returning visitor's
-    // line sits in a sibling paragraph inside .hero__trust so claims-ledger keeps
-    // each sentence separate while home-first-paint.css hides the inactive one.
+    // The first visit's trust line; on the English homepage the returning line
+    // precedes it (ending in a sentence break so claims-ledger keeps both clean)
+    // inside one paragraph so Chromium streaming has zero layout shift.
     const escapedTrust = said('trust').replace(/[.*+?^${}()|[\]\\]/gu, '\\$&');
-    expect(words).toMatch(new RegExp(`(?:<p class="${block}__trust">${escapedTrust}</p>|<div class="${block}__trust">\\s*<p class="${block}__trust--first">${escapedTrust}</p>\\s*<p class="${block}__trust--returning">[^<]*</p>\\s*</div>)`, 'u'));
+    expect(words).toMatch(new RegExp(`<p class="${block}__trust">(?:<span class="${block}__trust--returning">[^<]*</span>\\s*<span class="${block}__trust--first">)?${escapedTrust}(?:</span>)?</p>`, 'u'));
     const buttons = [...words.matchAll(new RegExp(`${block}__ghost"[^>]*><span>(.*?)</span></a>`, 'gu'))].map(([, label]) => label);
     if (path.endsWith('LocalizedHome.astro')) {
       expect(copy[1]).toContain('secondary={horoscopes.english ? `${c.hero.horoscope}${cue.suffix}` : c.hero.horoscope}');
@@ -179,7 +179,7 @@ describe('homepage first-paint assets', () => {
     // The rules wait for the credit after the words. Without it the last line would never be drawn.
     expect(css).toContain(`.${block}__frame:has(> .${block}__credit) > .${block}__measure { display: none; }`);
     expect(css).toContain(`.${block}__frame:not(:has(> .${block}__credit)) > .${block}__content > :not(:has(+ *))`);
-    expect(words).toMatch(new RegExp(`(?:<p class="${block}__trust">[^<]*</p>|<div class="${block}__trust">(?:\\s*<p[^>]*>[^<]*</p>)+\\s*</div>)\\s*</div>\\s*<span class="${block}__credit"`, 'u'));
+    expect(words).toMatch(new RegExp(`<p class="${block}__trust">(?:<span[^>]*>[^<]*</span>\\s*)*[^<]*</p>\\s*</div>\\s*<span class="${block}__credit"`, 'u'));
   });
 
   it('lays the hero out by the same rules in the first paint and in the page', async () => {

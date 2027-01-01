@@ -67,6 +67,16 @@ html[data-overlay] .zguide-launcher { visibility: hidden; pointer-events: none; 
     font-size: 13px;
   }
 }
+/* Narrow phones (360px and below, including 125% text zoom on /learn/): keep the
+   compact round portrait clear of page controls while preserving the button's name. */
+@media (max-width: 374px) {
+  .zguide-launcher {
+    gap: 0;
+    width: 44px;
+    padding: 5px;
+  }
+  .zguide-launcher__label { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
   .zguide-launcher { scroll-behavior: auto; transition: none !important; }
 }
