@@ -1,9 +1,10 @@
 {
   "version": 1,
-  "id": "astrofolio-flip-cards-2027-01-01",
+  "id": "astrofolio-one-sign-2027-01-01",
   "baseCommit": "5433ddac5d6424fc76cd4d49feb3c33ffa3dcde4",
   "protectedPaths": [
     "public/assets/app.js",
+    "public/registry/technical/index.html",
     "scripts/build-app.mjs",
     "scripts/registry-consumer-contract.test.mjs",
     "scripts/registry-pastel-polish.test.mjs",
