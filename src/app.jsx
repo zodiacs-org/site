@@ -1704,9 +1704,68 @@
     // Sub-components
     // ──────────────────────────────────────────────────────────────
 
+    // The page's one overlay record, shared with Search and Guide, which are
+    // separate bundles (src/lib/overlay-stack.ts). This app cannot import
+    // that module, so it carries the same push and pop in plain JavaScript;
+    // src/lib/overlay-stack.test.ts runs both against one record. The Escape
+    // listener and focus return stay with the module.
+    // overlay-shim:start
+    function overlayRecord() {
+      let state = globalThis.__zodiacsOverlays;
+      if (!state || state.v !== 1 || !Array.isArray(state.layers)) {
+        state = { v: 1, layers: [], savedOverflow: null, escapeBound: false };
+        globalThis.__zodiacsOverlays = state;
+      }
+      return state;
+    }
+    function overlaySync(state) {
+      const top = state.layers[state.layers.length - 1];
+      if (top) document.documentElement.setAttribute('data-overlay', top.id);
+      else document.documentElement.removeAttribute('data-overlay');
+    }
+    function pushOverlay(layer) {
+      const state = overlayRecord();
+      const hadModal = state.layers.some((open) => open.modal);
+      state.layers = state.layers.filter((open) => open.id !== layer.id);
+      if (layer.modal && !hadModal) state.savedOverflow = document.documentElement.style.overflow;
+      state.layers.push(layer);
+      if (layer.modal) document.documentElement.style.overflow = 'hidden';
+      overlaySync(state);
+    }
+    function popOverlay(id) {
+      const state = overlayRecord();
+      const index = state.layers.findIndex((open) => open.id === id);
+      if (index < 0) return false;
+      const layer = state.layers.splice(index, 1)[0];
+      if (layer.modal && !state.layers.some((open) => open.modal)) {
+        document.documentElement.style.overflow = state.savedOverflow ?? '';
+        state.savedOverflow = null;
+      }
+      overlaySync(state);
+      return true;
+    }
+    // overlay-shim:end
+
+    // Search opens here, as on the main site, from the same stable bundle
+    // SiteNav loads. The link's /?search=1 stays for a modified click, for a
+    // page without JavaScript, and for a bundle that fails to arrive.
+    const SEARCH_UI_HREF = '/assets/search-ui.js?v=search-ranking-2';
+    function openSiteSearch(from) {
+      return import(SEARCH_UI_HREF).then(
+        (mod) => mod.openSearch(from),
+        () => { window.location.href = '/?search=1'; },
+      );
+    }
+
     // Phones: the navigation is a full-width bar at the top edge that slides
     // away as the page scrolls down (the wing pages' shared rule).
     const PHONE_BAR_QUERY = '(max-width: 919.5px)';
+    // A bar that has just come back on an upward scroll takes no tap until it
+    // has settled and the scroll has been still this long, so a tap aimed at
+    // the page beneath it is not caught by the bar.
+    const PHONE_BAR_SETTLE_MS = 250;
+    // Phones keep the wing bars' established order, Profile then Search, the
+    // same in the page and in the keyboard's order (scripts/wing-nav.mjs).
 
     function Header() {
       const [menuOpen, setMenuOpen] = useState(false);
@@ -1763,10 +1822,50 @@
           }
         };
         document.addEventListener('keydown', onKey);
-        const prev = document.documentElement.style.overflow;
-        document.documentElement.style.overflow = 'hidden';
-        return () => { document.removeEventListener('keydown', onKey); document.documentElement.style.overflow = prev; };
+        return () => { document.removeEventListener('keydown', onKey); };
       }, [menuOpen]);
+      // Any open menu is the page's top layer (html[data-overlay="menu"]), so
+      // the Guide launcher and other floating controls step aside for it. The
+      // phone menu covers the page and holds its scroll through the shared,
+      // counted lock; the Tools and Signs dropdowns leave the page scrolling.
+      // While Search or Guide has loaded, their one Escape listener closes the
+      // top layer, so this layer's onEscape does what this menu's own keys do.
+      const menuLayer = menuOpen ? 'phone' : toolsOpen ? 'tools' : signsOpen ? 'signs' : null;
+      useEffect(() => {
+        if (!menuLayer) return undefined;
+        pushOverlay({
+          id: 'menu',
+          modal: menuLayer === 'phone',
+          onEscape: () => {
+            if (menuLayer === 'phone') {
+              setMenuOpen(false);
+              menuButtonRef.current?.focus();
+              return;
+            }
+            const inside = document.activeElement?.closest?.('#wnav-tools, #wnav-signs');
+            setToolsOpen(false);
+            setSignsOpen(false);
+            if (inside) (menuLayer === 'tools' ? toolsButtonRef : signsButtonRef).current?.focus();
+          },
+          onReset: () => { setMenuOpen(false); setToolsOpen(false); setSignsOpen(false); },
+        });
+        return () => { popOverlay('menu'); };
+      }, [menuLayer]);
+      useEffect(() => {
+        const onKey = (event) => {
+          const el = event.target;
+          const typing = el && (el.tagName === 'INPUT' || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT' || el.isContentEditable);
+          if ((event.key === '/' && !typing && !event.metaKey && !event.ctrlKey && !event.altKey)
+            || ((event.key === 'k' || event.key === 'K') && (event.metaKey || event.ctrlKey))) {
+            const from = document.querySelector('.wnav__search');
+            if (!from || document.documentElement.hasAttribute('data-overlay')) return;
+            event.preventDefault();
+            openSiteSearch(from);
+          }
+        };
+        document.addEventListener('keydown', onKey);
+        return () => document.removeEventListener('keydown', onKey);
+      }, []);
       useEffect(() => {
         if (!signsOpen) return undefined;
         const onDoc = (e) => { if (!e.target.closest('.wnav-wrap')) setSignsOpen(false); };
@@ -1802,10 +1901,50 @@
         let last = Math.max(0, window.scrollY);
         let away = false;
         let frame = 0;
-        const set = (next) => {
+        // The pointer gate: after a scroll brings the bar back, it holds taps
+        // until its slide has ended and the page has been still for
+        // PHONE_BAR_SETTLE_MS (the same wait under reduced motion, where the
+        // bar has no slide). The wrap itself never takes taps; the bar does.
+        const bar = wrap.querySelector('.wnav') || wrap;
+        let gated = false;
+        let sliding = false;
+        let lastScroll = 0;
+        let settleTimer = 0;
+        let slideTimer = 0;
+        const openGate = () => {
+          window.clearTimeout(settleTimer);
+          settleTimer = 0;
+          if (!gated) return;
+          if (sliding) return;
+          const wait = PHONE_BAR_SETTLE_MS - (performance.now() - lastScroll);
+          if (wait > 0) { settleTimer = window.setTimeout(openGate, wait); return; }
+          gated = false;
+          bar.style.pointerEvents = '';
+        };
+        const endSlide = () => {
+          window.clearTimeout(slideTimer);
+          slideTimer = 0;
+          sliding = false;
+          openGate();
+        };
+        const onSlideEnd = (event) => {
+          if (event.target === wrap && event.propertyName === 'transform') endSlide();
+        };
+        const closeGate = () => {
+          gated = true;
+          bar.style.pointerEvents = 'none';
+          // A bar without a slide (reduced motion) never fires transitionend.
+          const slide = parseFloat(window.getComputedStyle(wrap).transitionDuration) || 0;
+          sliding = slide > 0;
+          window.clearTimeout(slideTimer);
+          slideTimer = sliding ? window.setTimeout(endSlide, slide * 1000 + 50) : 0;
+          openGate();
+        };
+        const set = (next, fromScroll = false) => {
           if (next === away) return;
           away = next;
           wrap.classList.toggle('is-away', next);
+          if (!next && fromScroll) closeGate();
         };
         const held = () => menusRef.current
           || root.style.overflow === 'hidden'
@@ -1816,26 +1955,43 @@
           frame = 0;
           const y = Math.max(0, window.scrollY);
           if (!phone.matches || y < 64 || held()) {
-            set(false);
+            set(false, phone.matches && !held());
             last = y;
             return;
           }
           if (Math.abs(y - last) < 8) return;
-          set(y > last);
+          set(y > last, true);
           last = y;
         };
         const onScroll = () => {
+          lastScroll = performance.now();
+          if (gated && !settleTimer && !sliding) openGate();
           if (!frame) frame = window.requestAnimationFrame(tick);
         };
-        const onFocus = () => set(false);
+        const onFocus = () => {
+          // Keyboard focus never waits on the gate.
+          gated = false;
+          sliding = false;
+          window.clearTimeout(settleTimer);
+          window.clearTimeout(slideTimer);
+          settleTimer = 0;
+          slideTimer = 0;
+          bar.style.pointerEvents = '';
+          set(false);
+        };
         window.addEventListener('scroll', onScroll, { passive: true });
         phone.addEventListener?.('change', tick);
         wrap.addEventListener('focusin', onFocus);
+        wrap.addEventListener('transitionend', onSlideEnd);
         return () => {
           window.cancelAnimationFrame(frame);
+          window.clearTimeout(settleTimer);
+          window.clearTimeout(slideTimer);
+          bar.style.pointerEvents = '';
           window.removeEventListener('scroll', onScroll);
           phone.removeEventListener?.('change', tick);
           wrap.removeEventListener('focusin', onFocus);
+          wrap.removeEventListener('transitionend', onSlideEnd);
         };
       }, []);
       const NAV_SIGNS = [
@@ -1898,7 +2054,17 @@
                   <a className="wnav__link" href="/horoscopes/">Horoscopes</a>
                 </div>
                 <a className="wnav__profile-shortcut" href="/profile/" aria-label="Your profile" title="Your profile" data-profile-glyph=""><svg className="wnav__profile-icon" width="19" height="19" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="12" cy="8" r="3.2" stroke="currentColor" strokeWidth="1.3"/><path d="M5.5 20v-1.5a6.5 6.5 0 0 1 13 0V20" stroke="currentColor" strokeWidth="1.3" strokeLinecap="round"/></svg><span className="wnav__avatar" data-profile-avatar="" aria-hidden="true" hidden /></a>
-                <a className="wnav__search" href="/?search=1" aria-label="Search the site">
+                <a
+                  className="wnav__search"
+                  href="/?search=1"
+                  aria-label="Search the site"
+                  aria-haspopup="dialog"
+                  onClick={(event) => {
+                    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
+                    event.preventDefault();
+                    openSiteSearch(event.currentTarget);
+                  }}
+                >
                   <svg width="14" height="14" viewBox="0 0 15 15" fill="none" aria-hidden="true"><circle cx="6.5" cy="6.5" r="4.75" stroke="currentColor" strokeWidth="1.4"/><path d="M10.5 10.5L13.5 13.5" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round"/></svg>
                   <kbd className="wnav__search-kbd" aria-hidden="true">/</kbd>
                 </a>

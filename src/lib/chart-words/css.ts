@@ -58,7 +58,8 @@ export const CHART_WORDS_CSS = `
 /* Fractional advances keep SVG text on its arc even during the first scaled paint. */
 .cw-word text { text-rendering:geometricPrecision; text-anchor:middle; font-family:var(--font-serif); font-size:var(--size); font-weight:500; letter-spacing:.005em; fill:var(--c); }
 .cw-place text { font-style:italic; font-weight:400; }
-.cw-word.is-empty { --o:.5; }
+/* Quieter than a sign with a planet in it, and still 4.5:1 or more on the void in every sign's hue (css.test.ts). */
+.cw-word.is-empty { --o:.8; }
 .cw[data-mode=simple] .cw-plain.is-any,
 .cw[data-mode=simple][data-view=whole] .cw-plain.is-far,
 .cw[data-mode=simple][data-view=close] .cw-plain.is-near,
@@ -84,16 +85,19 @@ export const CHART_WORDS_CSS = `
 .cw-lamp { position:absolute; inset:0 0 auto; height:calc(var(--ct) * 1px); pointer-events:none; background:linear-gradient(var(--void-0) calc(var(--yc) * 1px + 16px),transparent calc(var(--yc) * 1px + 78px)),conic-gradient(from 165deg at 50% calc(var(--yc) * 1px),transparent .3deg 29.7deg,rgba(6,7,9,.6) 30.1deg 359.9deg,transparent); }
 .cw-line i { position:absolute; left:50%; width:1px; margin-left:-.5px; background:var(--ink-1); transform-origin:top; pointer-events:none; }
 .cw .cw-what { position:absolute; inset:calc(var(--yc) * 1px - 21px) 0 auto; text-align:center; font:500 min(34px,8.7cqw)/42px var(--font-serif); letter-spacing:-.01em; color:var(--ink-0); white-space:nowrap; pointer-events:none; }
-.cw-what small { margin-left:.6em; font:400 .44em/1 var(--font-mono); letter-spacing:0; color:var(--ink-1); vertical-align:.12em; }
+.cw-what small:not(.cw-planet) { margin-left:.6em; font:400 .44em/1 var(--font-mono); letter-spacing:0; color:var(--ink-1); vertical-align:.12em; }
 .cw .cw-here { position:absolute; inset:calc(var(--wy) * 1px - 15px) 0 auto; text-align:center; font:italic 400 21px/30px var(--font-serif); color:var(--ink-0); pointer-events:none; }
 .cw[data-mode=advanced] .cw-here { font:400 16px/30px var(--font-mono); color:var(--ink-1); }
-.cw-top { position:absolute; z-index:3; left:20px; right:14px; top:calc(8px + env(safe-area-inset-top,0px)); height:44px; display:flex; align-items:center; justify-content:flex-end; pointer-events:none; }
+.cw-top { position:absolute; z-index:3; left:20px; right:14px; top:calc(8px + env(safe-area-inset-top,0px)); display:grid; grid-template-columns:minmax(0,1fr) auto; align-items:center; column-gap:8px; min-height:44px; pointer-events:none; }
 .cw-top > * { pointer-events:auto; }
-.cw .cw-out { position:absolute; left:-8px; display:flex; align-items:center; gap:8px; min-height:44px; padding:0 12px 0 8px; font:500 15px/1 var(--font-sans); white-space:nowrap; color:var(--ink-0); }
+/* Close and Whole chart share one cell, so the segment beside them never moves and, at any text size, never covers them. */
+.cw .cw-out { position:relative; left:-8px; grid-area:1 / 1; justify-self:start; display:flex; align-items:center; gap:8px; min-height:44px; min-inline-size:44px; max-inline-size:100%; padding:0 12px 0 8px; font:500 15px/1 var(--font-sans); white-space:nowrap; color:var(--ink-0); }
+.cw-out svg { flex:none; }
+.cw-out span { min-width:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 .cw-out svg { height:16px; width:9px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .cw-out.cw-far svg { width:13px; height:13px; }
 .cw-out:active { opacity:.6; }
-.cw-seg { position:relative; display:grid; grid-template-columns:1fr 1fr; height:36px; padding:3px; border-radius:18px; background:var(--void-2); box-shadow:inset 0 0 0 1px var(--hair-2); }
+.cw-seg { position:relative; grid-area:1 / 2; display:grid; grid-template-columns:1fr 1fr; height:36px; padding:3px; border-radius:18px; background:var(--void-2); box-shadow:inset 0 0 0 1px var(--hair-2); }
 .cw-seg::before { content:""; position:absolute; left:3px; top:3px; bottom:3px; width:calc(50% - 3px); border-radius:15px; background:rgba(198,204,218,.24); transition:transform .26s var(--cw-ease); }
 .cw[data-mode=advanced] .cw-seg::before { transform:translateX(100%); }
 .cw .cw-seg button { position:relative; height:44px; margin:-7px 0; padding:0 10px; font:500 13px/1 var(--font-sans); color:var(--ink-2); transition:color .2s var(--cw-ease); }
@@ -151,14 +155,14 @@ export const CHART_WORDS_CSS = `
 .cw-answer::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1px var(--hair-2); pointer-events:none; }
 .is-front .cw-answer, .is-turning .cw-answer, .is-turning .cw-ask { visibility:visible; }
 .is-front:not(.is-turning) .cw-ask { visibility:hidden; }
-.cw-picture { position:relative; flex:1; min-height:0; background:no-repeat center / 82px 82px; }
+.cw-picture { position:relative; flex:1; min-height:52px; background:no-repeat center / 82px 82px; }
 .cw-picture img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; object-position:50% 42%; -webkit-user-drag:none; }
 .cw .cw-term { position:absolute; z-index:1; left:18px; right:56px; top:14px; font:500 14px/1.3 var(--font-sans); color:var(--ink-0); }
 .cw-term b, .cw-say b { font-weight:inherit; color:var(--c); }
-.cw-text { position:relative; flex:none; isolation:isolate; margin-top:-30px; padding:0 18px 15px; }
+.cw-text { position:relative; flex:0 1 auto; min-height:0; display:flex; flex-direction:column; isolation:isolate; margin-top:-30px; padding:0 18px 15px; }
 .cw-text::before { content:""; position:absolute; z-index:-1; inset:-58px 0 0; background:linear-gradient(to top,var(--cw-card) calc(100% - 88px),rgba(11,14,21,.78) calc(100% - 56px),transparent); }
 .cw .cw-label { font:italic 400 18px/1.2 var(--font-serif); color:var(--ink-1); }
-.cw .cw-say { margin-top:4px; font:500 min(24px,6cqw)/1.19 var(--font-serif); color:var(--ink-0); text-wrap:pretty; }
+.cw .cw-say { min-height:0; overflow-y:auto; overscroll-behavior:contain; margin-top:4px; font:500 min(24px,6cqw)/1.19 var(--font-serif); color:var(--ink-0); text-wrap:pretty; }
 .cw .cw-say.is-long { font-size:min(21.5px,5.35cqw); }
 /* "That's me" and "Not really" look alike on purpose: neither is the right answer. */
 .cw-fit { position:relative; flex:none; display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 14px 14px; border-radius:23px; }
@@ -245,6 +249,16 @@ export const CHART_WORDS_CSS = `
 .is-in-page > :not(.cw-dial,.sr-only) { display:none; }
 .is-in-page .cw-symbol { cursor:pointer; transition:none; }
 .is-in-page :is(.cw-dial, .cw-symbol, .cw-disc img, .cw-number i, .cw-symbol i) { will-change:auto; }
+/* No size yet: the square holds its place and the wheel waits to be seen at its real scale. */
+.cw.is-in-page[data-unfitted] .cw-dial { visibility:hidden; }
+/* A small wheel: sign words at 12px or more (--cw-word-boost from reader.ts), house words left to the cards. */
+.cw.is-in-page .cw-plain:not(.cw-place) text { font-size:calc(var(--size) * var(--cw-word-boost,1)); }
+.cw.is-in-page[data-compact] .cw-place, .cw.is-in-page .cw-place[data-small] { visibility:hidden; }
+/* The planet's name under its plain question on a phone, beside it where there is room. */
+.cw-what .cw-planet { display:block; margin-top:-6px; font:500 12px/16px var(--font-mono); letter-spacing:.04em; color:var(--ink-2); }
+@container (width > 360px) {
+  .cw-what .cw-planet { display:inline; margin:0 0 0 8px; vertical-align:middle; }
+}
 @container (width < 350px) {
   .cw .cw-seg button { padding:0 8px; }
 }

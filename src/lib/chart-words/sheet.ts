@@ -134,14 +134,24 @@ export function createChartWords({ chart, subject, young, onProgress, onAddTime,
     const focused = document.activeElement;
     if (focused && focused !== document.body && !dialog.contains(focused)) return;
     const ways = trigger?.closest('[data-chart-reveal]')?.querySelectorAll<HTMLElement>('[aria-haspopup="dialog"]') ?? [];
-    [trigger, ...ways].find((button) => button?.getClientRects().length)?.focus({ preventScroll: true });
+    const target = [trigger, ...ways].find((button) => button?.getClientRects().length);
+    if (!target) return;
+    target.focus({ preventScroll: true });
+    // A phone turned while the reader was open can leave the way in off
+    // screen: bring it back into view at once, without a smooth scroll.
+    const box = target.getBoundingClientRect();
+    if (box.bottom < 0 || box.top > globalThis.innerHeight) target.scrollIntoView({ block: 'nearest' });
   });
   // In the page a new size waits for the next frame: a chart fitted while sizes are still being reported makes Safari log an
-  // error about it. One that was out of view is fitted at once, so that it is never seen at a wrong size.
-  const watch = new ResizeObserver(() => {
-    if (dialog.open) reader.resized();
-    else if (!fitted) fit();
-    else if (place && place.clientWidth !== fitted) requestAnimationFrame(fit);
+  // error about it. One that has never had a size (out of view, or attached before its place was laid out) is fitted at
+  // once, so that it is never seen at a wrong size.
+  const watch = new ResizeObserver((entries) => {
+    if (dialog.open) { reader.resized(); return; }
+    if (!place) return;
+    const entry = entries.find((item) => item.target === place);
+    const inline = entry?.contentBoxSize?.[0]?.inlineSize ?? place.clientWidth;
+    if (inline > 0 && (!fitted || stage.hasAttribute('data-unfitted'))) fit();
+    else if (fitted && place.clientWidth !== fitted) requestAnimationFrame(fit);
   });
   document.body.append(dialog);
   watch.observe(dialog);

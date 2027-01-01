@@ -7,7 +7,9 @@ import { bigThree } from '../lib/interpretations';
 import { signForLongitude, signName } from '../lib/signs';
 import { firstSentence } from '../lib/chart-reveal';
 import type { Chart } from '../lib/engine/types';
-import ChartReveal, { type ChartRevealProps } from './ChartReveal';
+import ChartReveal, { CARDS_UNAVAILABLE, CardsRecovery, loadOutcome, type ChartRevealProps } from './ChartReveal';
+import { ModuleLoadError, createModuleLoader } from '../lib/module-load';
+import { t } from '../lib/i18n';
 import { CHART_REVEAL_CSS as css } from './chart-reveal-sheet';
 
 const source = (path: string) => readFileSync(new URL(path, import.meta.url), 'utf8');
@@ -195,5 +197,52 @@ describe('ChartReveal', () => {
     expect(island).toContain("const loadChartWords = createModuleLoader(() => import('../lib/chart-words/sheet'));");
     expect(island).toContain("import type { ChartWords, ReaderProgress } from '../lib/chart-words/sheet';");
     expect(island.match(/chart-words\/(?:reader|css|model|copy)/g)).toBeNull();
+  });
+
+  describe('when the reader\'s code does not arrive', () => {
+    const recovery = (fails: number, alert = true) => render(h(CardsRecovery, { fails, onRetry: () => {}, alert }));
+
+    it('tells a failed download from any other failure', () => {
+      expect(loadOutcome(new ModuleLoadError(new TypeError('Failed to fetch dynamically imported module')))).toBe('offline');
+      expect(loadOutcome(new Error('A broken chart'))).toBe('gone');
+      expect(loadOutcome(undefined)).toBe('gone');
+    });
+
+    it('offers Try again after one failure, and a reload as well after a second, in the site\'s own words', () => {
+      expect(recovery(0)).toBe('');
+      const once = recovery(1);
+      expect(text(once)).toBe(`${CARDS_UNAVAILABLE} Try again`);
+      expect(once).toMatch(/<button type="button" class="btn btn--ghost"[^>]*data-chart-words-retry[^>]*>Try again<\/button>/u);
+      expect(once).not.toContain(t('en', 'calculationReload'));
+      const twice = recovery(2);
+      expect(text(twice)).toBe(`${CARDS_UNAVAILABLE} Try again ${t('en', 'calculationReload')} ${t('en', 'calculationReloadWarning')}`);
+      // Beside the alert the reader already shows, the sentence is not said twice.
+      expect(text(recovery(2, false))).toBe(`Try again ${t('en', 'calculationReload')} ${t('en', 'calculationReloadWarning')}`);
+      for (const markup of [once, twice]) expect(markup).not.toMatch(/[\u2013\u2014]/u);
+    });
+
+    it('keeps the plain words wheel for a beginner and puts the recovery inside its square', () => {
+      // Only a failure that is not a download drops the plain words.
+      expect(island).toMatch(/if \(outcome === 'offline'\) setPlainFails\(\(fails\) => fails \+ 1\);\s*else if \(outcome === 'gone'\) setLost\(true\);/u);
+      expect(island).toMatch(/<div class="chart-plain__wheel"[^>]*>\s*\{plainFails > 0 && !plainTrying && <div class="chart-plain__retry" data-chart-plain-retry>\s*<CardsRecovery fails=\{plainFails\}/u);
+      expect(island).toContain('<CardsRecovery fails={openFails} onRetry={retry} alert={false} />');
+      // The square keeps its size, so nothing moves when the recovery appears or goes.
+      expect(css).toContain('.chart-plain__wheel { position: relative; width: 100%; margin-inline: auto; aspect-ratio: 1; }');
+      expect(css).toMatch(/\.chart-plain__retry \{ position: absolute; inset: 0;/u);
+    });
+
+    it('tries the download again on Try again, because a failed one is not kept', async () => {
+      let calls = 0;
+      const load = createModuleLoader(async () => {
+        calls += 1;
+        if (calls < 3) throw new TypeError('Failed to fetch');
+        return { ready: true };
+      });
+      const attempt = () => load().then(() => 'ready', loadOutcome);
+      expect(await attempt()).toBe('offline');
+      expect(await attempt()).toBe('offline');
+      expect(await attempt()).toBe('ready');
+      expect(calls).toBe(3);
+    });
   });
 });

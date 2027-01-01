@@ -158,6 +158,29 @@ export function symbolPicker(symbols: readonly ReadSymbol[], open: (n: number, f
   return picker;
 }
 
+/** Below this width the wheel on a page shows its sign words only. */
+export const COMPACT_BELOW = 340;
+/** The smallest a sign word is drawn on a page, in CSS pixels. */
+export const SIGN_WORD_FLOOR = 12;
+/** The smallest a house word is shown on a page, in CSS pixels; a smaller one is left to its card. */
+export const HOUSE_WORD_FLOOR = 10.5;
+/** Whether a house word of this dial size stays on a page's wheel at scale s0. */
+export function houseWordShown(size: number, s0: number): boolean {
+  return size * s0 >= HOUSE_WORD_FLOOR;
+}
+/** A sign word's size in the dial's own units (word() below). */
+const SIGN_WORD_SIZE = 25;
+/** How much a page's sign words grow so that none is drawn under SIGN_WORD_FLOOR at scale s0. */
+export function wordBoost(s0: number): number {
+  return s0 > 0 ? Math.max(1, SIGN_WORD_FLOOR / (SIGN_WORD_SIZE * s0)) : 1;
+}
+/** How the whole chart sits in a page's square: null while the square has no width yet. */
+export function pagedFit(roomWidth: number, roomHeight: number): { s0: number; y0: number; compact: boolean; boost: number } | null {
+  if (!(roomWidth > 0)) return null;
+  const s0 = Math.min(roomWidth, roomHeight) / 544;
+  return { s0, y0: roomHeight / 2, compact: roomWidth < COMPACT_BELOW, boost: wordBoost(s0) };
+}
+
 export function mountReader(root: HTMLElement, model: ChartWordsModel, host: ReaderHost): Reader {
   const { symbols, subject } = model;
   const total = symbols.length;
@@ -189,8 +212,8 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     <button class="cw-step cw-near" type="button" data-chart-words-step="-1" aria-label="Previous card">${CHEVRON}</button>
     <button class="cw-step cw-near" type="button" data-chart-words-step="1" aria-label="Next card">${CHEVRON}</button>
     <div class="cw-top">
-      <button class="cw-out cw-far" type="button" data-chart-words-close>${CROSS}Close</button>
-      <button class="cw-out cw-near" type="button" data-chart-words-whole>${CHEVRON}Whole chart</button>
+      <button class="cw-out cw-far" type="button" data-chart-words-close aria-label="Close">${CROSS}<span>Close</span></button>
+      <button class="cw-out cw-near" type="button" data-chart-words-whole>${CHEVRON}<span>Whole chart</span></button>
       <div class="cw-seg" role="group" aria-label="How to show the chart"><button type="button" data-to="simple" aria-pressed="false">Simple</button><button type="button" data-to="advanced" aria-pressed="true">Advanced</button></div>
     </div>
     <div class="cw-head cw-far"><h2 id="chart-words-title" tabindex="-1"></h2></div>
@@ -362,7 +385,8 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   let arcs = 0;
   const occupied = new Set(symbols.map((symbol) => symbol.sign));
   const wave = (turn: number) => Math.round(mod(90 - turn, 360) / 30) % 12;
-  function word(text: string, turn: number, radius: number, size_: number, cls: string, hue: string, closeToo = true) {
+  function word(text: string, turn: number, radius: number, size_: number, cls: string, hue: string, closeToo = true): SVGElement[] {
+    const made: SVGElement[] = [];
     const top = mod(turn, 360) > 90 && mod(turn, 360) < 270;
     const ways: [string, boolean][] = top ? [['far', true], ...(closeToo ? [['near', false] as [string, boolean]] : [])] : [[closeToo ? 'any' : 'far', false]];
     for (const [when, outside] of ways) {
@@ -380,7 +404,9 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       }, svg);
       const line = draw('textPath', { href: `#${id}`, startOffset: '50%' }, draw('text', {}, svg));
       line.textContent = text;
+      made.push(svg as SVGElement);
     }
+    return made;
   }
   /** Discs, numbers and symbols stay upright while the wheel turns. */
   const upright: HTMLElement[] = [];
@@ -396,15 +422,19 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   }
   SIGNS.forEach((sign, k) => {
     const empty = occupied.has(k) ? '' : ' is-empty';
-    word(MANNERS[k], slices[k].turn, 206, 25, `cw-plain${empty}`, sign.hue);
+    word(MANNERS[k], slices[k].turn, 206, SIGN_WORD_SIZE, `cw-plain${empty}`, sign.hue);
     word(sign.name, slices[k].turn, 202, 22, 'cw-name', sign.hue);
     mark('cw-disc', `<img src="${signIcon(128, sign.slug)}" alt="" width="46" height="46" draggable="false">`, slices[k].turn, 245.5);
   });
   const peopled = new Set(symbols.map((symbol) => symbol.house));
+  /** The house words, with their sizes in the dial's units, for the page's floor. */
+  const placeWords: { svg: SVGElement; size: number }[] = [];
   for (const place of model.placeWords) {
     const turn = turnOf(place.mid, model.left);
     const fitted = ownCusps ? placeWordSize(place.word, place.span) : 22.5;
-    if (fitted) word(place.word, turn, 175.5, fitted, `cw-plain cw-place${peopled.has(place.house) ? '' : ' is-empty'}`, 'var(--ink-0)', !ownCusps);
+    if (fitted) {
+      for (const svg of word(place.word, turn, 175.5, fitted, `cw-plain cw-place${peopled.has(place.house) ? '' : ' is-empty'}`, 'var(--ink-0)', !ownCusps)) placeWords.push({ svg, size: fitted });
+    }
     mark('cw-number', `<i>${place.house}</i>`, turn, 176);
   }
 
@@ -571,12 +601,24 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     // The stage keeps a phone's width in a middling window, so the choice goes by what holds it.
     const roomWidth = diameter ?? root.parentElement!.clientWidth;
     const roomHeight = diameter ?? root.parentElement!.clientHeight;
-    if (!roomWidth) return;
+    if (!roomWidth) {
+      // A place with no width yet: the wheel waits, unseen, for its first
+      // real size rather than painting once at the dial's own scale.
+      if (paged) root.dataset.unfitted = '';
+      return;
+    }
     if (paged) {
       root.classList.remove('is-wide');
       wide = null;
       dial.inert = false;
-      Object.assign(size, { s0: Math.min(roomWidth, roomHeight) / 544, x: 0, y0: roomHeight / 2 });
+      const fit = pagedFit(roomWidth, roomHeight)!;
+      Object.assign(size, { s0: fit.s0, x: 0, y0: fit.y0 });
+      delete root.dataset.unfitted;
+      // A small wheel keeps its sign words at 12px or more and leaves the
+      // house words to the cards, where each is read in full.
+      root.toggleAttribute('data-compact', fit.compact);
+      root.style.setProperty('--cw-word-boost', fit.boost.toFixed(4));
+      for (const { svg, size: dialSize } of placeWords) svg.toggleAttribute('data-small', !houseWordShown(dialSize, fit.s0));
       seat();
       pose();
       return;
@@ -666,7 +708,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   }
   function question(soft = false) {
     const { symbol } = cards[index];
-    const html = mode === 'simple' ? symbol.label : `${symbol.id}${symbol.degree ? `<small>${symbol.degree}</small>` : ''}`;
+    const html = mode === 'simple' ? `${symbol.label}<small class="cw-planet">${symbol.id}</small>` : `${symbol.id}${symbol.degree ? `<small>${symbol.degree}</small>` : ''}`;
     if (here) here.textContent = mode === 'simple' ? symbol.where : String(symbol.house);
     if (asked === html) return;
     asked = html;

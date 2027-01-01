@@ -18,6 +18,7 @@
 import type { ComponentChildren } from 'preact';
 import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
 import TourCard from './TourCard';
+import { TOUR_PHONE_QUERY, bindTourLayer, createButtonGuard, type TourSource } from './tour-layer';
 import { tourFormat, tourText, type TourKey } from './copy';
 import {
   deriveChapters, deriveFirstReading, emphasisForChapter, flattenStops, interpolateCusps,
@@ -74,6 +75,8 @@ export interface ChartTourProps {
   onComplete?: () => void;
   onOpenForecast?: () => void;
   onSave: () => void;
+  /** The chart is already kept on this device: the finale says so instead of offering to save. */
+  saved?: boolean;
   shareLabel: string;
   shareStatusLabel: string;
   shareDisabled: boolean;
@@ -92,7 +95,7 @@ export default function ChartTour({
   scene, chart, locale, variant, initialStep = 0, moonAmbiguous = false, selection,
   loadEngine, buildScene, renderInspector, topAspects, readAspect, readHouse,
   onSelect, onAnnounce, onVisual, onEnsure, onTrack, onProgress, onComplete,
-  onOpenForecast, onSave, shareLabel, shareStatusLabel, shareDisabled, onShare, onExit, returnFocus,
+  onOpenForecast, onSave, saved = false, shareLabel, shareStatusLabel, shareDisabled, onShare, onExit, returnFocus,
 }: ChartTourProps) {
   const uncertainMoon = moonAmbiguous || moonIsUncertain(chart);
   // A Moon sign settled across the birth date still leaves its aspects to the birth time.
@@ -117,6 +120,8 @@ export default function ChartTour({
 
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const rafRef = useRef<number | null>(null);
+  /** O2: one press of Back or Next turns one page, however fast the second tap comes. */
+  const buttonGuard = useRef(createButtonGuard()).current;
   const completedRef = useRef(false);
   const hasBirthTime = chart.input.timeKnown !== false && !chart.flags.includes('no-time');
 
@@ -166,7 +171,8 @@ export default function ChartTour({
   }
 
   /** The one navigation entry point. */
-  function go(next: number, source: 'init' | 'button' | 'dot' | 'swipe') {
+  function go(next: number, source: TourSource) {
+    if (!buttonGuard(source)) return;
     const clamped = Math.max(0, Math.min(stops.length - 1, next));
     const target = stops[clamped];
     const targetChapter = chapters[target.chapter];
@@ -203,9 +209,50 @@ export default function ChartTour({
       completedRef.current = true;
       onTrack('tour_complete', { variant: 'v1' });
     }
-    if (source === 'init' || source === 'dot' || source === 'swipe') {
-      requestAnimationFrame(() => headingRef.current?.focus());
-    }
+    // Every new chapter is announced from its heading, without moving the page.
+    requestAnimationFrame(() => headingRef.current?.focus({ preventScroll: true }));
+  }
+
+  // The tour is the page's top layer while it is open (tour-layer.ts): Escape
+  // ends it from any focus, or steps back to it from a selection; on a phone
+  // the page behind it holds still and only the explorer stays live.
+  const escapeRef = useRef<() => void>(() => {});
+  escapeRef.current = () => {
+    if (selection) { onSelect(null); return; }
+    exitTour();
+  };
+  const resetRef = useRef<() => void>(() => {});
+  resetRef.current = () => {
+    cancelTween();
+    onVisual(null);
+    onExit();
+  };
+  useEffect(() => {
+    const card = headingRef.current?.closest<HTMLElement>('[data-tour-card]')
+      ?? document.querySelector<HTMLElement>('[data-tour-card], [data-explorer-inspector]');
+    if (!card) return undefined;
+    const phone = Boolean(globalThis.matchMedia?.(TOUR_PHONE_QUERY).matches);
+    const explorer = card.closest('.xplr');
+    const wheelbox = explorer?.querySelector<HTMLElement>('.xplr__wheelbox') ?? null;
+    const close = bindTourLayer({
+      card,
+      opener: wheelbox,
+      onEscape: () => escapeRef.current(),
+      onReset: () => resetRef.current(),
+    });
+    // Once, on open: the wheel at the top of the screen above the sheet, with
+    // no empty band over it. At once, never a smooth scroll.
+    if (phone) wheelbox?.scrollIntoView({ block: 'start', behavior: 'instant' as ScrollBehavior });
+    return close;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function exitTour() {
+    cancelTween();
+    onVisual(null);
+    onAnnounce(tourText(locale, 'ended'));
+    onExit();
+    returnFocus();
   }
 
   // Mount: enter the first stop. Unmount: clean up every override.
@@ -599,13 +646,8 @@ export default function ChartTour({
       break;
     }
     case 'save-share': {
-      feature = (
-        <div class="tour__feature tour__ctas">
-          <button class="btn btn--glass tour__btn" type="button" onClick={onSave}>
-            <span>{t(locale, 'saveThisChart')}</span>
-          </button>
-        </div>
-      );
+      // Saving is the finale's first step, below.
+      feature = null;
       break;
     }
   }
@@ -655,9 +697,23 @@ export default function ChartTour({
     }
   }
 
+  // O7: the last chapter ends on three calm next steps. The links carry no
+  // birth details, no query and no fragment: the visit's own chart goes with
+  // the reader in this tab, never in the address.
+  const finale = (
+    <div class="tour__next-steps" role="group" aria-label={tourText(locale, 'finaleLabel')}>
+      {saved
+        ? <p class="tour__step-saved" role="status" data-tour-finale-saved>{tourText(locale, 'finaleSaved')}</p>
+        : <button class="btn btn--primary tour__step" type="button" onClick={onSave} data-tour-finale-save>{tourText(locale, 'finaleSave')}</button>}
+      <a class="btn btn--ghost tour__step" href={localizePath(locale, '/today/')} data-tour-finale-today>{tourText(locale, 'finaleTomorrow')}</a>
+      <a class="btn btn--ghost tour__step" href={localizePath(locale, '/compatibility/')} data-tour-finale-compare>{tourText(locale, 'finaleCompare')}</a>
+    </div>
+  );
+
   return (
     <TourCard
       stop={at}
+      finale={finale}
       locale={locale}
       variant={variant}
       kicker={tourFormat(locale, variant === 'quick' ? 'quickKicker' : 'kicker', {
@@ -685,8 +741,8 @@ export default function ChartTour({
         complete: i < stop.chapter,
       }))}
       onDot={(chapterIndex) => go(stops.findIndex((s) => s.chapter === chapterIndex && s.sub === 0), 'dot')}
-      onPrev={() => go(at - 1, 'button')}
-      onNext={() => go(at + 1, 'button')}
+      onPrev={(source) => go(at - 1, source ?? 'button')}
+      onNext={(source) => go(at + 1, source ?? 'button')}
       onFinish={() => {
         cancelTween();
         onVisual(null);
@@ -706,13 +762,7 @@ export default function ChartTour({
       shareStatusLabel={shareStatusLabel}
       shareDisabled={shareDisabled}
       onShare={onShare}
-      onExit={() => {
-        cancelTween();
-        onVisual(null);
-        onAnnounce(tourText(locale, 'ended'));
-        onExit();
-        returnFocus();
-      }}
+      onExit={exitTour}
       headingRef={headingRef}
     />
   );

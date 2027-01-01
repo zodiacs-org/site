@@ -830,7 +830,11 @@ try {
       const failureTour = preparationFailure.locator('[data-tour-start]');
       await failureTour.waitFor({ state: 'visible', timeout: TIMEOUT });
       await failureTour.click();
-      const failureTourShare = preparationFailure.locator('[data-tour-share]');
+      // Share lives in the tour's final chapter alongside the next steps, not in the chapter header.
+      const lastTourDot = preparationFailure.locator('[data-tour-dot]').last();
+      await lastTourDot.waitFor({ state: 'visible', timeout: TIMEOUT });
+      await lastTourDot.click();
+      const failureTourShare = preparationFailure.locator('[data-tour-finale] [data-tour-share]');
       await failureTourShare.waitFor({ state: 'visible', timeout: TIMEOUT });
       await preparationFailure.waitForFunction(() => {
         const action = document.querySelector('[data-tour-share]');
