@@ -967,7 +967,7 @@ const monthDay = (iso: string) => ({
   /* In the local faces of a first visit on a phone the reading face comes
      directly from the native stack. Routed through a local() @font-face it
      can settle one frame late on Linux and move the complete reading shell. */
-  :root[data-local-typography] .today-page { --today-face: Arial, 'Liberation Sans', system-ui, -apple-system, sans-serif; }
+  :root[data-local-typography] .today-page { --today-face: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, 'Liberation Sans', system-ui, sans-serif; }
   .today-sec { padding-top: clamp(56px, 5.8vw, 84px); }
   .today-head { margin-bottom: clamp(24px, 3.4vw, 40px); }
   .today-head > div { max-width: 720px; }
@@ -1164,6 +1164,7 @@ const monthDay = (iso: string) => ({
     visibility: hidden;
   }
   .today-streak[data-ready] { visibility: visible; }
+  .today-streak[data-ready][data-first] { visibility: hidden; }
   /* The visit count is for a reader who has a sign or a saved chart; a first
      visit shows none. On a phone with a sign the cards' rings take its place. */
   :root:not([data-today-sun-sign]):not([data-today-saved-chart]) .today-streak[data-ready] { visibility: hidden; }

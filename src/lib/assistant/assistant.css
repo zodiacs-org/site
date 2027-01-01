@@ -441,10 +441,11 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 48px;
+  gap: 8px;
+  width: auto;
   height: 48px;
   min-height: 48px;
-  padding: 7px;
+  padding: 7px 16px 7px 7px;
   border: 1px solid rgba(198, 204, 218, 0.25);
   border-radius: 999px;
   background: rgba(15, 18, 26, 0.94);
@@ -456,6 +457,7 @@
   -webkit-backdrop-filter: blur(14px);
 }
 .zguide-launcher__avatar { width: 32px; height: 32px; }
+.zguide-launcher__label { letter-spacing: 0.01em; white-space: nowrap; }
 
 @media (max-width: 560px) {
   /* On phones Guide is a full-screen sheet: nothing to expand, one menu for Clear. */
@@ -494,12 +496,13 @@
   .zguide-launcher {
     right: max(12px, env(safe-area-inset-right));
     bottom: max(12px, env(safe-area-inset-bottom));
-    width: 44px;
+    gap: 6px;
+    width: auto;
     height: 44px;
     min-height: 44px;
-    padding: 5px;
+    padding: 5px 13px 5px 5px;
     overflow: hidden;
-    font-size: 12px;
+    font-size: 13px;
   }
 }
 

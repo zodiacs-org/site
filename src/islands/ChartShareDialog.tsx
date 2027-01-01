@@ -128,6 +128,18 @@ export default function ChartShareDialog({
   const waitingRef = useRef(waitingForPrimary);
   waitingRef.current = waitingForPrimary;
   const primaryAlternative = primaryShareCardVariant(locale, Boolean(chart.angles));
+
+  // The picture that Share will send, shown before the tap. Until it is
+  // prepared the live wheel stands in its square; each object URL is
+  // released when the picture changes or the dialog goes.
+  const primaryBlob = prepared[primaryChoice]?.blob ?? null;
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  useEffect(() => {
+    if (!primaryBlob || typeof URL.createObjectURL !== 'function') { setPreviewUrl(null); return; }
+    const url = URL.createObjectURL(primaryBlob);
+    setPreviewUrl(url);
+    return () => URL.revokeObjectURL(url);
+  }, [primaryBlob]);
   const primaryTitle = mode === 'full'
     ? copy.sheet
     : shareText(locale, mode === 'moon' ? 'moonCardTitle' : 'risingCardTitle');
@@ -411,7 +423,11 @@ export default function ChartShareDialog({
         )}
 
         <section class="calc-share-dialog__chart" aria-label={primaryTitle} data-share-primary={mode === 'full' ? 'sheet' : 'placement'}>
-          {mode === 'full' ? (
+          {previewUrl ? (
+            <div class="calc-share-dialog__chart-wheel calc-share-dialog__chart-wheel--image">
+              <img class="calc-share-dialog__preview" src={previewUrl} alt={primaryTitle} decoding="async" data-share-sheet-preview />
+            </div>
+          ) : mode === 'full' ? (
             <div class="calc-share-dialog__chart-wheel" aria-hidden="true">
               <Wheel
                 bodies={chart.bodies.filter((body) => body.body !== 'South Node')}

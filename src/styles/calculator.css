@@ -100,6 +100,8 @@
   font-variant-numeric: tabular-nums;
   color: var(--faint);
 }
+/* The place index's attribution, small and quiet under the privacy line. */
+.calc__credit { margin: 4px 0 0; color: var(--faint); font-family: var(--font-sans); font-size: 11px; line-height: 1.4; }
 .calc__error { margin: 12px 0 0; color: var(--sign-aries); font-size: var(--text-sm); }
 .calc__saved { margin: 10px 0 0; color: var(--text-2); font-size: var(--text-sm); }
 .calc__saved a { color: inherit; }
@@ -875,6 +877,15 @@
   display: block;
   width: 100%;
   height: auto;
+}
+/* The prepared picture takes the wheel's square, so nothing moves when it arrives. */
+.calc-share-dialog__chart-wheel--image { aspect-ratio: 1; }
+.calc-share-dialog__preview {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  border-radius: 12px;
 }
 .calc-share-dialog__placement {
   display: grid;

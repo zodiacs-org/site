@@ -16,6 +16,8 @@ import type { TransitBody } from '../lib/engine/transit-scan-shared';
 import { SIGNS } from '../lib/signs';
 import { SKIPPED_BIRTH_DATE, SKIPPED_BIRTH_TIME, SkippedBirthDateError, SkippedBirthTimeError } from '../lib/vedic-signs/clock';
 import { birthDateRefusal, birthDateRefusalText } from '../lib/birth-date-policy';
+import { CONTACT_CONFIDENCE_NOTE } from '../lib/reading-confidence-note';
+import { contactLine, contactTiming, dayHeadline, plainContact } from '../lib/personal-day/plain';
 
 /** How far from today a day may be read, either side, as the get_personal_day tool allows. */
 const MAX_DAYS = 366;
@@ -77,14 +79,16 @@ function ContactGroup({ group, contacts, timed, isToday }: { group: DayContact['
             <li class="tile yd__contact" key={`${contact.planet}${contact.aspect}${contact.point}${contact.exactAt ?? ''}`} style={{ '--hue': hue(contact.planet) }}>
               <div class="yd__contact-head">
                 <span class="yd__swatch" aria-hidden="true" />
-                <h3>{contact.title}</h3>
+                <h3>{plainContact(contact)}</h3>
               </div>
-              <p class="yd__when">
-                {contact.exactLocal ? `Exact at ${contact.exactLocal}` : contact.applying ? 'Applying' : 'Separating'}
-                <span>{!timed ? `about ${contact.orb.toFixed(1)}° orb at midday` : `${contact.orb.toFixed(2)}° orb at midday`}</span>
+              <p class="yd__line">{contactLine(contact)}</p>
+              <p class="yd__when">{contactTiming(contact)}</p>
+              {/* The basis, quiet: the aspect, the orb it rests on and the reading confidence that follows from them. */}
+              <p class="yd__details">
+                <span>{contact.title}</span>
+                <span>{contact.exactLocal ? 'exact that day' : contact.applying ? 'applying' : 'separating'} · {!timed ? `about ${contact.orb.toFixed(1)}° orb at midday` : `${contact.orb.toFixed(2)}° orb at midday`}</span>
+                <span class="yd__confidence">{contact.confidenceLabel}</span>
               </p>
-              <p class="yd__confidence">{contact.confidenceLabel}</p>
-              <p class="yd__line">{contact.line.slice(0, contact.line.length - contact.confidenceLabel.length - 1).trim()}</p>
             </li>
           ))}
         </ol>
@@ -277,7 +281,7 @@ export default function YourDay() {
           </div>
           <button class="btn btn--primary calc__submit" type="submit" disabled={!ready || busy}><span>{busy ? 'Reading…' : 'Read my day'}</span><span class="orb" aria-hidden="true">↗</span></button>
           <p class="calc__privacy"><strong>Private by default.</strong> Your day is worked out on this device; nothing is uploaded or kept.</p>
-          <p class="calc__guide">Need a hand? <a href="/ask/#guide" target="_blank" rel="noopener noreferrer">Ask Guide</a></p>
+          <p class="calc__guide">Need a hand? <a href="/ask/#guide" target="_blank" rel="noopener noreferrer">Ask the Astrology Guide</a></p>
           {error && <p class="calc__error" role="alert">{error}</p>}
           <CalculationReload error={error} locale="en" />
         </div>
@@ -296,7 +300,15 @@ export default function YourDay() {
                   <span class="yd__step-word">Next day</span><span aria-hidden="true">→</span>
                 </button>
               </div>
-              <p class="yd__theme display">{reading.theme}</p>
+              {(() => {
+                const { headline, subline } = dayHeadline(reading, reading.date === clock?.today);
+                return (
+                  <>
+                    <p class="yd__theme display">{headline}</p>
+                    {subline && <p class="yd__subline">{subline}</p>}
+                  </>
+                );
+              })()}
 
               <div class="tile yd__moon" style={{ '--hue': 'var(--sign-cancer)' }}>
                 <p class="kicker">The Moon {reading.date === clock?.today ? 'today' : 'that day'}</p>
@@ -318,6 +330,7 @@ export default function YourDay() {
           {reading && (
             <>
               {reading.contacts.length === 0 && <p class="yd__none">No moving planet is within orb of your chart on this day.</p>}
+              {reading.contacts.length > 0 && <p class="field__help yd__confidence-note">{CONTACT_CONFIDENCE_NOTE}</p>}
               {reading.limits.length > 0 && (
                 <ul class="yd__limits">{reading.limits.map((limit) => <li key={limit}>{limit}</li>)}</ul>
               )}

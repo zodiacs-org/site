@@ -37,7 +37,7 @@ describe('ChartReveal', () => {
   it('opens with the way into the chart reader, then saving, then the three placements', () => {
     const markup = html(timed);
     const read = markup.match(/<button[^>]*data-chart-words-open[^>]*>([^<]*)<\/button>/u);
-    expect(read?.[1]).toBe('Read it in plain words');
+    expect(read?.[1]).toBe('Open your reading cards');
     expect(read?.[0]).toContain('aria-haspopup="dialog"');
     expect(markup.indexOf('data-chart-words-open')).toBeLessThan(markup.indexOf('data-chart-reveal-save'));
     expect(markup.indexOf('data-chart-reveal-save')).toBeLessThan(markup.indexOf('chart-glance__choices'));
@@ -51,12 +51,15 @@ describe('ChartReveal', () => {
   it('invites a wide screen into the same reader, once, with a picture that says nothing about the chart', () => {
     const invitation = (markup: string) => markup.match(/<div class="chart-invite">[\s\S]*?<\/svg><\/div>/u)![0];
     const own = invitation(html(timed));
-    expect(text(own)).toBe('Your chart in plain words One short card for each symbol. You say which ones sound like you. Start reading home + warm = ?');
+    // It opens with the chart in one sentence, the same line the phone shows under the three placements.
+    expect(text(own)).toBe('A warm Leo with a free Sagittarius heart and an intense Scorpio front. Your chart in plain words One short card for each symbol. You say which ones sound like you. Start reading home + warm = ?');
+    const unsaid = (markup: string) => markup.replace(/<p class="chart-portrait"[^>]*>[^<]*<\/p>/u, '');
     expect(own.match(/<button/gu)).toHaveLength(1);
     expect(own).toMatch(/<button[^>]*aria-haspopup="dialog"[^>]*data-chart-words-invite/u);
     expect(text(invitation(html(timed, { subject: 'other' })))).toContain('This chart in plain words One short card for each symbol. You say which ones sound like them');
     expect(own).toMatch(/<svg class="chart-invite__preview"[^>]*aria-hidden="true"/u);
-    expect(invitation(html(untimed))).toBe(own);
+    expect(unsaid(invitation(html(untimed)))).toBe(unsaid(own));
+    expect(text(invitation(html(untimed)))).toContain('A warm Leo with a free Sagittarius heart. Add a birth time for your Rising sign.');
     // One of the two ways in is drawn at a time, and the short guide to the wheel is not offered beside either.
     expect(css).toMatch(/^\.chart-invite \{ display: none; \}$/mu);
     expect(css.slice(css.indexOf('@media screen and (width >= 920px)'), css.indexOf('@media (width < 920px)'))).toContain('.chart-glance, .chart-glance__tools, .chart-glance__head { display: none; }');
@@ -108,7 +111,7 @@ describe('ChartReveal', () => {
     expect(markup.match(/aria-pressed=/g)).toHaveLength(3);
     expect(markup).toContain(firstSentence(bigThree('sun', signForLongitude(lonOf(timed, 'Sun')).slug)));
     const names = [lonOf(timed, 'Sun'), lonOf(timed, 'Moon'), timed.angles!.asc].map((lon) => signForLongitude(lon).name);
-    expect(text(markup)).toContain(`Sun ${names[0]} Moon ${names[1]} Rising ${names[2]}`);
+    expect(text(markup)).toContain(`Sun ${names[0]} Core self Moon ${names[1]} Inner world Rising ${names[2]} First impression`);
   });
 
   it('reflects an active wheel selection above the chart', () => {

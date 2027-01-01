@@ -31,11 +31,30 @@ const KIND_LABEL: Record<string, string> = {
 export type IndexState = 'idle' | 'pending' | 'ready' | 'error';
 
 export const SEARCH_COPY = {
-  hint: 'Type to search tools, signs, guides, and the glossary.',
+  hint: 'Start with one of these, or type to search tools, signs, guides and the glossary.',
   pending: 'Getting search ready.',
   unavailable: 'Search is unavailable right now. Check your connection and try again.',
   retry: 'Try again',
 } as const;
+
+/**
+ * Where an empty search box points: six places most first visits are looking
+ * for. They need no index, so they show at once, even offline.
+ */
+export const SEARCH_STARTERS: readonly SearchEntry[] = [
+  { path: '/birth-chart/', title: 'Birth chart', description: 'Your chart from your birth date, time and place', kind: 'tool' },
+  { path: '/today/', title: 'Today’s sky', description: 'The Moon and the planets today', kind: 'tool' },
+  { path: '/compatibility/', title: 'Compatibility', description: 'How two signs or two charts get along', kind: 'tool' },
+  { path: '/mercury-retrograde/', title: 'Mercury retrograde', description: 'When it runs and what it means', kind: 'tool' },
+  { path: '/moon-sign/', title: 'Moon sign', description: 'Find your Moon sign', kind: 'tool' },
+  { path: '/rising-sign/', title: 'Rising sign', description: 'Find your rising sign', kind: 'tool' },
+];
+
+/** The list for a query: the starters while the box is (nearly) empty, otherwise the ranked index. */
+export function resultsFor(query: string, index: readonly SearchEntry[] | null, state: IndexState): SearchEntry[] {
+  if (query.trim().length < 2) return [...SEARCH_STARTERS];
+  return index && state === 'ready' ? searchIndex(index as SearchEntry[], query) : [];
+}
 
 /**
  * How long a slow index may keep the status line empty before it says it is
@@ -201,7 +220,7 @@ function signSlug(entry: SearchEntry): string | null {
 
 function render(query: string) {
   if (!list || !status || !input) return;
-  results = entries && indexState === 'ready' ? searchIndex(entries, query) : [];
+  results = resultsFor(query, entries, indexState);
   active = results.length ? 0 : -1;
   list.textContent = '';
   for (const [i, entry] of results.entries()) {
@@ -405,8 +424,9 @@ function build() {
 
   const foot = document.createElement('p');
   foot.className = 'zsearch__foot mono';
-  foot.textContent = window.matchMedia('(pointer: coarse)').matches ? 'Search tools, signs or astrology terms' : '↑↓ move · ↵ open · esc close';
-  if (window.matchMedia('(pointer: coarse)').matches) esc.hidden = true;
+  foot.textContent = '↑↓ move · ↵ open · esc close';
+  // A touch screen has no keys to explain, and the status line already says what to type.
+  if (window.matchMedia('(pointer: coarse)').matches) { esc.hidden = true; foot.hidden = true; }
 
   askButton = document.createElement('button');
   askButton.type = 'button';

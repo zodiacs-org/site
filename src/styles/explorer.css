@@ -735,6 +735,16 @@ tr[data-selected='true'] td:last-child {
 .tour__diff { display: grid; gap: 4px; }
 .tour__diff-row { font-size: 12px; color: var(--text-2); }
 .tour__chips { display: flex; flex-wrap: wrap; gap: 6px; }
+/* The tour's chips choose one kind of aspect to show. An unchosen one is
+   simply not chosen: no strike-through, which reads as broken here (the
+   layer toggles above keep theirs, where it means "off"). */
+.tour__chips .xplr-chip { min-height: 36px; }
+.tour__chips .xplr-chip[aria-pressed='false'] {
+  color: var(--muted);
+  text-decoration: none;
+  border-color: var(--hair-2);
+}
+.tour__chips .xplr-chip[aria-pressed='false'] .xplr-chip__glyph { opacity: 0.75; }
 .tour__loudest { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; justify-items: start; }
 
 .insp__return {
@@ -978,3 +988,9 @@ tr[data-selected='true'] td:last-child {
   letter-spacing: 0.06em;
   color: var(--faint);
 }
+
+/* Beginner tour: the person first (personal.ts). */
+.tour__portrait { display: block; font-family: var(--font-serif); font-weight: 400; font-size: 1.12em; line-height: 1.35; color: var(--text); }
+.tour__thread { display: block; color: var(--text); }
+.tour__plain-aspect { display: inline-flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; }
+.tour__plain-aspect small { font-size: 10.5px; color: var(--faint); }

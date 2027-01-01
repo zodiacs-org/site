@@ -362,8 +362,10 @@ export default function TodayBrief({
           <p
             class="today-streak"
             data-ready={streak !== null ? '' : undefined}
-            aria-label={streak !== null ? `${streak} day streak` : undefined}
-            aria-hidden={streak === null ? 'true' : undefined}
+            // A first visit is not a streak: the count shows from the second day on, in the same box.
+            data-first={streak === 1 ? '' : undefined}
+            aria-label={streak !== null && streak > 1 ? `${streak} day streak` : undefined}
+            aria-hidden={streak === null || streak === 1 ? 'true' : undefined}
           >
             <strong class="today-streak__count">{streakDisplay}</strong>
             <span>day streak</span>

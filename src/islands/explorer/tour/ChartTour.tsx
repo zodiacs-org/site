@@ -35,6 +35,8 @@ import { englishOnlyCue, localizePath, t, type CatalogLocale as Locale } from '.
 import PlanetGlyph from '../../../components/PlanetGlyph';
 import AspectGlyph from '../../../components/AspectGlyph';
 import AstroTerm from '../../AstroTerm';
+import { chartPortrait } from '../../../lib/chart-words/portrait';
+import { BEGINNER_ASPECTS, personalThread, plainAspect } from './personal';
 
 type EngineLoader = () => Promise<typeof import('../../../lib/engine/full')>;
 export type TourVariant = 'quick' | 'full';
@@ -124,6 +126,15 @@ export default function ChartTour({
   const buttonGuard = useRef(createButtonGuard()).current;
   const completedRef = useRef(false);
   const hasBirthTime = chart.input.timeKnown !== false && !chart.flags.includes('no-time');
+  // "I'm new to it" (docs/LEVELS.md): plain words first, the technical stamps left to the deeper levels.
+  const readLevel = () => typeof document !== 'undefined' && document.documentElement.dataset.level === 'beginner';
+  const [beginner, setBeginner] = useState(readLevel);
+  useEffect(() => {
+    const sync = () => setBeginner(readLevel());
+    window.addEventListener('zodiacs:level', sync);
+    return () => window.removeEventListener('zodiacs:level', sync);
+  }, []);
+  const english = locale === 'en';
 
   const stop = stops[Math.min(at, stops.length - 1)];
   const chapterDef: ChapterDef = chapters[stop.chapter];
@@ -368,6 +379,8 @@ export default function ChartTour({
   let feature: ComponentChildren = null;
   switch (chapterDef.feature) {
     case 'receipt': {
+      // A beginner meets the person first; the instant and the engine wait for the deeper levels.
+      if (beginner) break;
       feature = (
         <p class="mono tour__receipt">
           {chart.input.utc.toISOString().replace('T', ' · ').slice(0, 21)} UTC
@@ -442,7 +455,7 @@ export default function ChartTour({
             </button>
             {present.map((type) => (
               <button key={type} class="xplr-chip" type="button" aria-pressed={aspectFocus === type} onClick={() => focusAspects(type)}>
-                <AspectGlyph type={type} size={11} class="xplr-chip__glyph" /> {aspectLabel(locale, type)}
+                <AspectGlyph type={type} size={11} class="xplr-chip__glyph" /> {english && beginner && BEGINNER_ASPECTS[type] ? BEGINNER_ASPECTS[type].chip : aspectLabel(locale, type)}
               </button>
             ))}
           </div>
@@ -451,11 +464,18 @@ export default function ChartTour({
             {loudest.map((a) => (
               <li key={`${a.a}${a.b}${a.type}`}>
                 <button
-                  class="insp__chip"
+                  class={english && beginner ? 'insp__chip tour__plain-aspect' : 'insp__chip'}
                   type="button"
                   onClick={() => onSelect({ kind: 'aspect', a: a.a, b: a.b, type: a.type })}
                 >
-                  {planetLabel(locale, a.a)} <AspectGlyph type={a.type} size={12} class="insp__pg" /> {planetLabel(locale, a.b)} · {a.orb.toFixed(1)}°
+                  {english && beginner ? (
+                    <>
+                      <span>{plainAspect(a.a, a.type, a.b)}</span>
+                      <small class="mono">{a.a} <AspectGlyph type={a.type} size={11} class="insp__pg" /> {a.b} · {a.orb.toFixed(1)}°</small>
+                    </>
+                  ) : (
+                    <>{planetLabel(locale, a.a)} <AspectGlyph type={a.type} size={12} class="insp__pg" /> {planetLabel(locale, a.b)} · {a.orb.toFixed(1)}°</>
+                  )}
                 </button>
               </li>
             ))}
@@ -654,8 +674,27 @@ export default function ChartTour({
 
   // Big-three sub-step content: the receipt + the existing reading line.
   const paragraphs: ComponentChildren[] = chapterDef.bodyKeys.map(
-    (key) => tourText(locale, key as TourKey),
+    (key) => tourText(locale, (key === 'skyBody1' && !hasBirthTime ? 'skyBody1NoTime' : key) as TourKey),
   );
+  // The person first: the opening chapter leads with this chart in one
+  // sentence, and each chapter after it says one true thing about this chart.
+  if (english && variant === 'full') {
+    if (chapterDef.id === 'sky') {
+      const line = chartPortrait(chart);
+      if (line) paragraphs.unshift(<strong class="tour__portrait" data-tour-portrait>{line}</strong>);
+    } else {
+      const loudest = chapterDef.id === 'aspects'
+        ? topAspects(tourScene.aspects.map((a) => ({ a: a.a, b: a.b, type: a.type, orb: a.orb, applying: a.applying })), 1)[0] ?? null
+        : null;
+      const thread = personalThread(chapterDef.id, {
+        bodies: scene.bodies,
+        asc: scene.angles?.asc ?? null,
+        loudest,
+        uncertainMoon,
+      });
+      if (thread) paragraphs.push(<span class="tour__thread" data-tour-thread>{thread}</span>);
+    }
+  }
   if (chapterDef.id === 'big-three') {
     const sub = chapterDef.subs[stop.sub];
     if (sub) {

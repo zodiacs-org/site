@@ -45,6 +45,8 @@ const weekday = (date: string) => label(date).slice(0, 3);
 
 // The next day everyone knows by name: a Moon, an eclipse or a new season.
 const next = days.findIndex((day, index) => index > today && day.big);
+// Tomorrow in one line, so a visitor sees why it will feel different.
+const tomorrow = days[today + 1];
 const shortDate = (date: string) => monthDay(date).replace(/^(\w{3})\w*/u, '$1');
 /** Where the Moon stands at noon UTC of each day, or, new or full, when it is exact, as the day's words name its sign. */
 const lons = unwound(days.map(({ date, at }) => ((bodyLongitude('Moon', new Date(at ?? `${date}T12:00:00.000Z`)) % 360) + 360) % 360));
@@ -83,6 +85,8 @@ const data = days.map(({ angle, name, fact, title, line, sign, at }) => [angle, 
         </span>
       </p>
       <p class="moon-days__line" data-moon-line>{own.line}</p>
+      <p class="moon-days__chart-note">Today’s Moon moves around your saved birth chart (the outer symbols).</p>
+      {tomorrow && <p class="moon-days__tomorrow" data-moon-tomorrow><EditionText current="Tomorrow" dated={weekday(tomorrow.date)} editionDate={own.date} />: {tomorrow.title}.</p>}
     </div>
     <div class="moon-days__scroll" data-moon-scroll>
       <div class="moon-days__days" role="tablist" aria-label="Choose a day">
@@ -370,7 +374,7 @@ const data = days.map(({ angle, name, fact, title, line, sign, at }) => [angle, 
     :global(.today-page) { margin-top: -10px; }
     .moon-days {
       /* As large as leaves the days under it, and the start of the reading, clear of the tab bar. */
-      --ring: clamp(200px, 100svh - var(--mobile-dock-space, 58px) - 372px, min(84vw, 340px));
+      --ring: clamp(200px, 100svh - var(--mobile-dock-space, 58px) - 396px, min(84vw, 340px));
       --moon: calc(var(--ring) * 0.6);
       --row: 94px;
       display: block;
@@ -392,8 +396,15 @@ const data = days.map(({ angle, name, fact, title, line, sign, at }) => [angle, 
     :global(:root:not([data-edition-state='current'])) .moon-days__on { display: none; }
 
     /* The reading of a saved chart says where the Moon is, and what the day has, so the ring takes the room of those lines. */
-    :global(:root[data-today-saved-chart]) .moon-days { --ring: clamp(200px, 100svh - var(--mobile-dock-space, 58px) - 352px, min(84vw, 340px)); }
+    :global(:root[data-today-saved-chart]) .moon-days { --ring: clamp(200px, 100svh - var(--mobile-dock-space, 58px) - 420px, min(84vw, 340px)); }
     :global(:root[data-today-saved-chart]) .moon-days :is(.moon-days__title, .moon-days__line) { display: none; }
+    /* With a saved chart the ring carries the reader's own symbols: one line says so. Set before the first paint, so nothing moves. */
+    .moon-days__chart-note { display: none; }
+    :global(:root[data-today-saved-chart]) .moon-days__chart-note { display: block; }
+    .moon-days__say .moon-days__chart-note { order: 1; flex: 0 0 100%; min-height: 2lh; max-width: 36ch; margin: 8px auto 0; color: var(--ink-2); font-size: 0.8125rem; line-height: 1.4; text-wrap: balance; }
+    /* Tomorrow's change, for the edition's own day only; another day chosen on the strip hides it, in the same room. */
+    .moon-days__say .moon-days__tomorrow { order: 2; flex: 0 0 100%; height: 1.4em; margin-top: 6px; overflow: hidden; color: var(--ink-2); font-size: 0.8125rem; line-height: 1.4; white-space: nowrap; text-overflow: ellipsis; }
+    .moon-days[data-away] .moon-days__tomorrow { visibility: hidden; }
 
     .moon-days__view { position: relative; display: grid; justify-items: center; padding-bottom: var(--row); container-type: inline-size; }
     .moon-days__view > :global(.moon-ring) { grid-area: 1 / 1; width: var(--ring); height: var(--ring); }
@@ -508,6 +519,11 @@ const data = days.map(({ angle, name, fact, title, line, sign, at }) => [angle, 
     .moon-days__signs :global(.sign-icon) { width: 30px; }
     .moon-days__say .moon-days__line { min-height: 2lh; max-width: 38ch; margin-top: 8px; color: var(--ink-1); font-size: 1.0625rem; line-height: 1.55; text-wrap: pretty; }
     /* As many in a row as the words' own width has room for, whichever face is there to set them, so neither button moves. */
+    .moon-days__chart-note { display: none; }
+    :global(:root[data-today-saved-chart]) .moon-days__chart-note { display: block; }
+    .moon-days__say .moon-days__chart-note { max-width: 38ch; margin-top: 10px; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.5; }
+    .moon-days__say .moon-days__tomorrow { height: 1.5em; margin-top: 10px; overflow: hidden; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.5; white-space: nowrap; text-overflow: ellipsis; }
+    .moon-days[data-away] .moon-days__tomorrow { visibility: hidden; }
     .moon-days__go { display: grid; grid-template-columns: repeat(auto-fill, max(216px, 13.5rem)); gap: 12px; width: var(--room); margin-top: clamp(20px, 3.6svh, 34px); }
     .moon-days__go .btn { padding-inline: 8px; white-space: nowrap; }
     :global(:root:not([data-today-sun-sign], [data-today-saved-chart])) [data-moon-known],

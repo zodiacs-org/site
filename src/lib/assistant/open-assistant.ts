@@ -2423,7 +2423,11 @@ function build(): void {
     launcher.className = 'zguide-launcher';
     launcher.dataset.guideLauncher = '';
     launcher.setAttribute('aria-label', currentCopy().open);
-    launcher.append(createGuideAvatar('zguide-launcher__avatar', 32));
+    const name = document.createElement('span');
+    name.className = 'zguide-launcher__label';
+    name.setAttribute('aria-hidden', 'true');
+    name.textContent = 'Guide';
+    launcher.append(createGuideAvatar('zguide-launcher__avatar', 32), name);
     launcher.addEventListener('click', () => void openAssistant(undefined, launcher));
     document.body.append(launcher);
   }

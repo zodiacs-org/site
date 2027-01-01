@@ -670,7 +670,7 @@ export default function ProfileIdentity({
                 </p>
                 <SignPicker onChoose={chooseSign} />
                 {signError && state !== 'sun' && <p class="field__error" role="alert">{signError}</p>}
-                <a class="btn btn--ghost pf-home__wide" href="/birth-chart/"><span>Use my birth date for all three</span></a>
+                <a class="btn btn--ghost pf-home__wide" href="/birth-chart/"><span>Enter your birth details for all three</span></a>
               </div>
             )}
 

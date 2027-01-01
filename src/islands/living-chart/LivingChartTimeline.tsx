@@ -47,6 +47,7 @@ const REFLECTION_QUESTIONS: Record<string, string> = {
   'reflection:focus.v1': 'What deserves your full attention, and what can wait?',
   'reflection:test-opening.v1': 'Which small opening is worth testing before you commit more?',
   'reflection:clear-step.v1': 'Where would one clear boundary or next step reduce friction?',
+  'reflection:next-step.v2': 'What one small next step would make today easier?',
   'reflection:use-support.v1': 'What is already working that you could use more deliberately?',
   'reflection:name-needs.v1': 'Which two needs can you name before choosing between them?',
   'reflection:quiet-room.v1': 'What can you do with the extra room without inventing urgency?',

@@ -309,7 +309,7 @@ const en = {
     lmtNotice: 'Born before standardized time zones. We used local mean time for that era, the same convention professional software uses.',
     polarNotice: "Placidus houses aren't defined that close to the pole, so this chart uses whole sign houses instead.",
   referenceChartName: "Reference",
-  unknownTimeSunReference: "Birth time is unknown. These are reference-moment positions; the Sun sign has not been verified across the whole birth date.",
+  unknownTimeSunReference: "Birth time is unknown, so we use noon as a reference. A birthday near a sign change may fall in the next sign, depending on the hour.",
     noTimeNotice: "Without a birth time, we show reference positions and omit the rising sign, angles, and houses.",
     moonUnverifiedNotice: "The Moon’s possible signs across this birth date are unverified. Add a birth time for a result at that moment.",
     moonAmbiguousNotice: 'The Moon also changed signs that day. Reading both neighbors is fair until you find the time.',

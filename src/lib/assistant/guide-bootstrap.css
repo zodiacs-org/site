@@ -1,4 +1,4 @@
-/* Privacy-neutral Guide launcher: icon-only at every size. */
+/* Privacy-neutral Guide launcher: the portrait and a quiet "Guide" label. */
 .zguide-shell-portrait {
   display: block;
   flex: 0 0 auto;
@@ -22,11 +22,12 @@
   z-index: 66;
   display: inline-flex;
   align-items: center;
+  gap: 8px;
   min-height: 48px;
   justify-content: center;
-  width: 48px;
+  width: auto;
   height: 48px;
-  padding: 7px;
+  padding: 7px 16px 7px 7px;
   overflow: hidden;
   border: 1px solid rgba(198, 204, 218, 0.25);
   border-radius: 999px;
@@ -53,15 +54,17 @@ html[data-overlay] .zguide-launcher { visibility: hidden; pointer-events: none; 
 /* Today never moves: there the launcher shows and hides at once. */
 :root:has([data-daily-date]) .zguide-launcher { transition: none; }
 .zguide-launcher__avatar { width: 32px; height: 32px; }
+.zguide-launcher__label { letter-spacing: 0.01em; white-space: nowrap; }
 @media (max-width: 560px) {
   .zguide-launcher {
     right: max(12px, env(safe-area-inset-right));
     bottom: max(12px, env(safe-area-inset-bottom));
-    width: 44px;
+    gap: 6px;
+    width: auto;
     height: 44px;
     min-height: 44px;
-    padding: 5px;
-    font-size: 12px;
+    padding: 5px 13px 5px 5px;
+    font-size: 13px;
   }
 }
 @media (prefers-reduced-motion: reduce) {

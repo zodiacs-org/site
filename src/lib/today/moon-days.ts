@@ -80,7 +80,7 @@ const MOOD: Record<string, string> = {
 /** What a planet that moves into a sign takes on there. */
 const TURNS: Record<string, string> = {
   aries: 'bold', taurus: 'steady', gemini: 'curious', cancer: 'tender', leo: 'warm', virgo: 'careful',
-  libra: 'fair', scorpio: 'intense', sagittarius: 'adventurous', capricorn: 'practical', aquarius: 'original', pisces: 'dreamy',
+  libra: 'balanced', scorpio: 'intense', sagittarius: 'adventurous', capricorn: 'practical', aquarius: 'original', pisces: 'dreamy',
 };
 
 /** What each planet stands for, in one thing; `many` when it takes a plural verb. */

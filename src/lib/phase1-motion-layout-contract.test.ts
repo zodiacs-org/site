@@ -131,6 +131,8 @@ describe('Phase 1 layout and motion contract', () => {
     expect(page).toMatch(/\.today-streak\s*\{[\s\S]*?grid-template-columns: 3\.75rem max-content;[\s\S]*?min-width: 0;/u);
     expect(page).toMatch(/\.today-streak__count\s*\{[\s\S]*?min-width: 0;/u);
     expect(brief).toContain('day streak');
+    expect(brief).toContain("data-first={streak === 1 ? '' : undefined}");
+    expect(page).toContain('.today-streak[data-ready][data-first] { visibility: hidden; }');
     expect(page).toContain('.today-fallback__status.is-visible { visibility: visible; }');
   });
 
@@ -272,7 +274,7 @@ describe('Phase 1 layout and motion contract', () => {
     const todayPageRule = today.match(/^ {2}\.today-page\s*\{([^}]*)\}/mu)?.[1] ?? '';
     expect(todayPageRule).toContain('font-family: var(--today-face, var(--font-sans));');
     expect(today).toContain(
-      ":root[data-local-typography] .today-page { --today-face: Arial, 'Liberation Sans', system-ui, -apple-system, sans-serif; }",
+      ":root[data-local-typography] .today-page { --today-face: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, 'Liberation Sans', system-ui, sans-serif; }",
     );
     expect(todayPageRule).not.toContain('Fallback');
     // The local faces are for a first visit on a phone. A wide screen, and every later visit, has the site's own.

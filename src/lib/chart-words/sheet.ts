@@ -1,6 +1,6 @@
 /**
  * The dialog that holds the chart reader (reader.ts). ChartReveal imports
- * this file when "Read it in plain words" is tapped, so a page pays nothing
+ * this file when "Open your reading cards" is tapped, so a page pays nothing
  * for it before that, and the paintings are asked for only once it is open.
  *
  * A modal dialog in the top layer: nothing on the page moves when it opens,

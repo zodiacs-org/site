@@ -215,7 +215,13 @@ function buildLauncher(): void {
   launcher.className = 'zguide-launcher';
   launcher.dataset.guideLauncher = '';
   launcher.setAttribute('aria-label', currentCopy().open);
-  launcher.append(createPortrait('zguide-launcher__avatar', 32));
+  // A quiet visible name beside the portrait, so a first-time reader sees
+  // that the round face is a helper they can ask.
+  const name = document.createElement('span');
+  name.className = 'zguide-launcher__label';
+  name.setAttribute('aria-hidden', 'true');
+  name.textContent = 'Guide';
+  launcher.append(createPortrait('zguide-launcher__avatar', 32), name);
   launcher.addEventListener('click', () => void openAssistant(undefined, launcher));
   document.body.append(launcher);
 }

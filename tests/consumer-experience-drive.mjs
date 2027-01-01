@@ -106,7 +106,7 @@ async function calculate(page, { unknown = false } = {}) {
   await choices.nth(1).click();
   check('Moon is available without the reader', await choices.nth(1).getAttribute('aria-pressed') === 'true');
   await choices.first().click();
-  check('The chart reader is offered in plain words', (await read.textContent()).trim() === 'Read it in plain words');
+  check('The chart reader is offered in plain words', (await read.textContent()).trim() === 'Open your reading cards');
   check('One way to be read to: the two-minute prompt is not offered beside it',
     await page.locator('[data-first-reading-prompt]').count() === 0);
   check('The reader comes before the full result', await page.locator('.calc__result').evaluate(result =>
@@ -626,7 +626,7 @@ try { await withPreview({ port: 8784 }, async baseURL => {
       });
       await journey('quick-horoscope', async page => {
         await page.goto(baseURL);
-        await page.getByRole('link', { name: 'See your horoscope', exact: true }).click();
+        await page.getByRole('link', { name: 'Horoscope for your sign', exact: true }).click();
         // The dial shows one sign at a time; the twelve named links under it go straight to any.
         await page.locator('main a[href="/horoscopes/cancer/"]:visible').first().click();
         await page.getByRole('heading', { level: 1 }).waitFor();

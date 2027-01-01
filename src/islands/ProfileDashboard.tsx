@@ -21,7 +21,7 @@ import SavedChartsFigure from '../components/art/SavedChartsFigure';
 import EvidenceDisclosure from './EvidenceDisclosure';
 import CalculationReload, { calculationError } from './CalculationReload';
 import { loadModule } from '../lib/module-load';
-import { type EclipseRecord } from '../lib/upcoming';
+import { monthDay, type EclipseRecord } from '../lib/upcoming';
 import {
   YEAR_AHEAD_CACHE_KEY,
   aspectEvents,
@@ -211,7 +211,11 @@ export default function ProfileDashboard({ locale: rawLocale = 'en' }: Props) {
     ];
     if (year) {
       parts.push(
-        solarReturnEvents(year.scan),
+        // The profile names the day; the shared line (also the hosted tools') stays as it is.
+        solarReturnEvents(year.scan).map((event) => ({
+          ...event,
+          line: event.line.replace(/^Your solar return:/u, `Your solar return on ${monthDay(event.at)}:`),
+        })),
         aspectEvents(year.scan),
         saturnSeasonEvents(year.scan.saturnSeasons, now, to),
       );

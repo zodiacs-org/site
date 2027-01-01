@@ -146,6 +146,10 @@ export const CHART_WORDS_CSS = `
 .cw-solo .cw-ad { font-size:min(26px,6.2cqw); white-space:nowrap; }
 .cw-solo em { position:absolute; left:22px; right:22px; bottom:25px; font:400 15px/1.35 var(--font-sans); color:var(--ink-1); }
 .cw-solo svg { position:absolute; right:17px; top:14px; width:22px; height:22px; }
+/* Each card names what its symbol is about before it asks, so cards in one sign never look alike. */
+.cw-solo .cw-role { position:absolute; left:22px; right:52px; top:20px; display:grid; gap:2px; text-align:left; font:600 15px/1.25 var(--font-sans); color:var(--c); }
+.cw-solo .cw-role small { font:500 12px/1.2 var(--font-sans); letter-spacing:.04em; color:var(--ink-2); }
+.cw[data-mode=advanced] .cw-solo .cw-role { color:var(--ink-1); }
 .cw-tile svg, .cw-next svg, .cw-back svg { fill:none; stroke:currentColor; stroke-width:1.8; stroke-linecap:round; stroke-linejoin:round; }
 .is-known .cw-decoy span { opacity:.4; }
 .is-known .cw-decoy::before { opacity:.2; }
@@ -164,6 +168,9 @@ export const CHART_WORDS_CSS = `
 .cw .cw-label { font:italic 400 18px/1.2 var(--font-serif); color:var(--ink-1); }
 .cw .cw-say { min-height:0; overflow-y:auto; overscroll-behavior:contain; margin-top:4px; font:500 min(24px,6cqw)/1.19 var(--font-serif); color:var(--ink-0); text-wrap:pretty; }
 .cw .cw-say.is-long { font-size:min(21.5px,5.35cqw); }
+/* The answer back to "Not really". */
+.cw .cw-reply { flex:none; margin:10px 0 0; font:400 15px/1.35 var(--font-sans); color:var(--ink-1); text-wrap:pretty; }
+.cw .cw-reply:empty, .cw[data-test=on] .cw-reply { display:none; }
 /* "That's me" and "Not really" look alike on purpose: neither is the right answer. */
 .cw-fit { position:relative; flex:none; display:grid; grid-template-columns:1fr 1fr; gap:8px; margin:0 14px 14px; border-radius:23px; }
 .cw .cw-fit button { min-width:0; height:46px; border-radius:23px; background:rgba(198,204,218,.17); font:600 15px/1 var(--font-sans); color:var(--ink-0); transition:transform .1s var(--cw-ease),background-color .14s ease-out,color .14s ease-out; }

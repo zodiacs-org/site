@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { SIGNS } from '../signs';
 import {
   MANNERS, PLACES, READINGS, RISING, YOUNG_PLACES, YOUNG_VENUS,
-  cardLine, everyoneLine, labelFor, placeWord, signature, soundsLike, voice, type PlacedSymbol, type SymbolId,
+  cardLine, everyoneLine, labelFor, placeWord, signature, soundsLike, untimedPortrait, voice, type PlacedSymbol, type SymbolId,
 } from './copy';
 
 const IDS = [...Object.keys(READINGS), 'Rising'] as SymbolId[];
@@ -123,7 +123,25 @@ describe('chart words: the lines around the cards', () => {
   it('puts the right article in front of every sign', () => {
     const names = SIGNS.map((sign) => sign.name);
     expect(signature(names, 6, 0, 9)).toBe('A fair Libra with a bold Aries heart and a serious Capricorn front.');
-    expect(signature(names, 10, 7, 10)).toBe('An original Aquarius with an intense Scorpio heart and an original Aquarius front.');
+    // A sign that comes back is said once.
+    expect(signature(names, 10, 7, 10)).toBe('An original Aquarius inside and out, with an intense Scorpio heart.');
+    expect(signature(names, 2, 4, 4)).toBe('A curious Gemini with a warm Leo heart, and that same Leo warmth up front.');
+    expect(signature(names, 4, 4, 0)).toBe('A warm Leo, heart included, with a bold Aries front.');
+    expect(signature(names, 4, 4, 4)).toBe('A warm Leo through and through: at heart and up front.');
+    for (let sun = 0; sun < 12; sun += 1) for (let moon = 0; moon < 12; moon += 1) for (const rising of [moon, (moon + 3) % 12]) {
+      const line = signature(names, sun, moon, rising);
+      expect(line).not.toMatch(/[\u2013\u2014]/u);
+      // No sign's manner word is said twice.
+      for (const word of MANNERS) expect(line.split(new RegExp(`\\b${word}\\b`, 'u')).length - 1).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('gives an untimed chart an honest portrait of the Sun and a settled Moon', () => {
+    const names = ['Aries', 'Taurus', 'Gemini', 'Cancer', 'Leo', 'Virgo', 'Libra', 'Scorpio', 'Sagittarius', 'Capricorn', 'Aquarius', 'Pisces'];
+    expect(untimedPortrait(names, 7, 5)).toBe('An intense Scorpio with a precise Virgo heart. Add a birth time for your Rising sign.');
+    expect(untimedPortrait(names, 7, null)).toBe('An intense Scorpio at the core. Add a birth time to settle your Moon and Rising.');
+    expect(untimedPortrait(names, 7, 7, 'other')).toBe('An intense Scorpio, heart included. Add a birth time for their Rising sign.');
+    expect(untimedPortrait(names, null, 5)).toBeNull();
   });
 
   it('counts what sounds like the reader', () => {

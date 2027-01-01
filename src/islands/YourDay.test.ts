@@ -93,7 +93,12 @@ describe('the Your day form', () => {
 
   it('labels non-today groups as Active that day and places reading confidence beside the timing basis', () => {
     expect(SOURCE).toContain("group === 'today' ? (isToday ? 'Today' : 'Active that day') : 'In the background'");
-    expect(SOURCE.indexOf('<p class="yd__confidence">')).toBeLessThan(SOURCE.indexOf('<p class="yd__line">'));
+    // The confidence sits in the details row with the orb it rests on, never beside the headline.
+    const details = SOURCE.slice(SOURCE.indexOf('<p class="yd__details">'));
+    expect(details.indexOf('orb at midday')).toBeLessThan(details.indexOf('<span class="yd__confidence">'));
+    expect(details.indexOf('<span class="yd__confidence">')).toBeLessThan(details.indexOf('</p>'));
+    expect(SOURCE).toContain('<p class="yd__theme display">{headline}</p>');
+    expect(SOURCE).toContain('{CONTACT_CONFIDENCE_NOTE}');
   });
 
   it('logs nothing: no exception, which can carry birth details, reaches the console', () => {

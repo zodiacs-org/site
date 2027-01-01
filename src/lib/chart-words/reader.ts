@@ -87,6 +87,8 @@ interface Card {
   fit: HTMLElement;
   next: HTMLButtonElement;
   label: HTMLElement;
+  /** A short answer back after "Not really". */
+  reply: HTMLElement;
   /** The tile that turns over: the one big card, or the true half of the test. */
   tile: HTMLButtonElement;
   front: boolean;
@@ -118,6 +120,18 @@ const HOLD_MS = 360;
 /** While every word turns plain, once round the wheel, and a moment to see it. */
 const WAVE_MS = 1450;
 const PLAIN = 'In plain words:';
+/** How long a card waits after "Not really", so its answer back can be read. */
+export const REPLY_MS = 2600;
+/** The answers back to "Not really", in turn: calm, on the reader's side, and about the chart rather than the reader. */
+export const NOT_REALLY = [
+  'Fair enough. One placement never tells the whole story, and another part of {chart} often pulls the other way.',
+  'Noted. Keep what fits and leave the rest.',
+  'Good to know. Another planet or the area of life it sits in can quiet this one down.',
+  'That happens. A chart is a set of tendencies, not a verdict.',
+] as const;
+export function notReally(n: number, subject: 'self' | 'other' | 'famous'): string {
+  return NOT_REALLY[n % NOT_REALLY.length].replace('{chart}', subject === 'self' ? 'your chart' : subject === 'other' ? 'their chart' : 'this chart');
+}
 
 const CHEVRON = '<svg viewBox="0 0 9 16" aria-hidden="true"><path d="M8 1 1 8l7 7"/></svg>';
 const CROSS = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="m2 2 12 12M14 2 2 14"/></svg>';
@@ -140,16 +154,19 @@ function painting(slug: string): string {
     + `<img src="/assets/sign-art/${slug}-${dense ? 1200 : 720}.webp?v=vespro" alt="" width="720" height="480" draggable="false" decoding="async"></picture>`;
 }
 
-const symbolName = (id: string) => id === 'Rising' ? 'Rising / ASC' : id;
+/** "Sun: Who you are": the planet, then what it answers in plain words, so nobody has to know the names first. */
+const idName = (id: string) => id === 'Rising' ? 'Rising / ASC' : id;
+/** "Sun: Who you are": the symbol and what it stands for, so a beginner can pick by meaning. */
+export const symbolName = ({ id, label }: Pick<ReadSymbol, 'id' | 'label'>) => `${idName(id)}: ${label}`;
 
 // The same cards, in the same order, without having to hit a tiny glyph.
 // A native picker keeps the rest of the chart in place on narrow phones.
 export function symbolPicker(symbols: readonly ReadSymbol[], open: (n: number, from: HTMLElement) => void) {
   const picker = document.createElement('select');
   picker.className = 'cw-picker';
-  picker.setAttribute('aria-label', 'Choose a symbol by name');
-  picker.add(new Option('Choose a symbol by name', ''));
-  for (const { id, n } of symbols) picker.add(new Option(symbolName(id), String(n)));
+  picker.setAttribute('aria-label', 'Choose a part of your chart');
+  picker.add(new Option('Choose a part of your chart', ''));
+  for (const symbol of symbols) picker.add(new Option(symbolName(symbol), String(symbol.n)));
   picker.onchange = () => {
     const value = picker.value;
     picker.selectedIndex = 0;
@@ -214,7 +231,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     <div class="cw-top">
       <button class="cw-out cw-far" type="button" data-chart-words-close aria-label="Close">${CROSS}<span>Close</span></button>
       <button class="cw-out cw-near" type="button" data-chart-words-whole>${CHEVRON}<span>Whole chart</span></button>
-      <div class="cw-seg" role="group" aria-label="How to show the chart"><button type="button" data-to="simple" aria-pressed="false">Simple</button><button type="button" data-to="advanced" aria-pressed="true">Advanced</button></div>
+      <div class="cw-seg" role="group" aria-label="How to show the chart"><button type="button" data-to="simple" aria-pressed="false">Plain words</button><button type="button" data-to="advanced" aria-pressed="true">Astrology terms</button></div>
     </div>
     <div class="cw-head cw-far"><h2 id="chart-words-title" tabindex="-1"></h2></div>
     <div class="cw-foot cw-far"><p data-chart-words-lead></p><div class="cw-acts"><button class="cw-btn" type="button" data-chart-words-go></button><button class="cw-btn cw-btn--ghost" type="button" data-chart-words-more hidden></button></div></div>
@@ -466,7 +483,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     const yes = them ? 'That’s them' : 'That’s me';
     page.innerHTML = `<div class="cw-pane">
       <div class="cw-ask">
-        <button class="cw-tile cw-solo" type="button" data-chart-words-turn>${TURNING}<span>${front ? `${front} = ?` : both(sum, sumAdvanced)}</span><em><span class="cw-nw">${symbol.n ? 'Tap to see what it means' : 'Read down the line, then tap the card'}</span><span class="cw-wd">${symbol.n ? 'Turn it over to see what it means' : 'Follow the line, then turn the card over'}</span></em></button>
+        <button class="cw-tile cw-solo" type="button" data-chart-words-turn>${TURNING}<strong class="cw-role">${symbol.label}<small>${symbol.id === 'Rising' ? 'Rising' : symbol.id}</small></strong><span>${front ? `${front} = ?` : both(sum, sumAdvanced)}</span><em><span class="cw-nw">Tap to see what this means</span><span class="cw-wd">Turn it over to see what this means</span></em></button>
         <p>One is made up. <span class="cw-nw">Tap</span><span class="cw-wd">Pick</span> the real one.</p>
         <div class="cw-two">${pair.map(([kind, text]) => `<button class="cw-tile cw-${kind}${text.length > 88 ? ' is-long' : ''}" type="button"><span>${plain(text)}</span></button>`).join('')}</div>
       </div>
@@ -474,7 +491,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
         <div class="cw-picture"></div>
         <p class="cw-term">${term}</p>
         <button class="cw-back" type="button" aria-label="Turn the card back over">${TURNING}</button>
-        <div class="cw-text"><p class="cw-label">${PLAIN}</p><p class="cw-say${symbol.line.length > 96 ? ' is-long' : ''}">${marked(symbol.line)}</p></div>
+        <div class="cw-text"><p class="cw-label">${PLAIN}</p><p class="cw-say${symbol.line.length > 96 ? ' is-long' : ''}">${marked(symbol.line)}</p><p class="cw-reply"></p></div>
         <div class="cw-fit" role="group" aria-label="Does this sound like ${them ? 'them' : 'you'}?" tabindex="-1">${[yes, 'Not really'].map((text) => `<button type="button" aria-pressed="false">${text}</button>`).join('')}</div>
         <button class="cw-next" type="button">${ARROW}</button>
       </article></div>`;
@@ -487,7 +504,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       symbol, n: symbol.n, button, page, bead, solo,
       ask: $('.cw-ask', page), answer: $('.cw-answer', page), picture: $('.cw-picture', page),
       truth: $<HTMLButtonElement>('.cw-truth', page), decoy: $<HTMLButtonElement>('.cw-decoy', page),
-      fit: $('.cw-fit', page), next: $<HTMLButtonElement>('.cw-next', page), label: $('.cw-label', page),
+      fit: $('.cw-fit', page), next: $<HTMLButtonElement>('.cw-next', page), label: $('.cw-label', page), reply: $('.cw-reply', page),
       tile: solo, front: false, turning: null, late: 0, said: '',
     };
     card.answer.inert = true;
@@ -687,7 +704,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     const states = answers === marks
       ? ['Not answered yet', 'Right', 'Wrong']
       : [read.has(card.n) ? 'Read' : 'Not read yet', `Sounds like ${them ? 'them' : 'you'}`, `Does not sound like ${them ? 'them' : 'you'}`];
-    const name = symbolName(card.symbol.id);
+    const name = idName(card.symbol.id);
     card.button.setAttribute('aria-label', `${name}. ${card.symbol.label}. ${states[answer === undefined ? 0 : answer ? 1 : 2]}`);
   }
   function light() {
@@ -809,14 +826,22 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     light();
     count();
   }
-  /** The answer shows on the chart for a moment, and the next card comes up. */
+  /**
+   * The answer shows on the chart for a moment, and the next card comes up.
+   * "Not really" gets a short answer back first, in words that take the
+   * reader's side, and the card waits long enough to read it.
+   */
+  let noes = 0;
   function sounds(card: Card, yes: boolean) {
     if (!card.front || card.turning) return;
     fits.set(card.n, yes);
     card.fit.querySelectorAll('button').forEach((button, i) => button.setAttribute('aria-pressed', String(yes === (i === 0))));
+    const reply = yes ? '' : notReally(noes++, subject);
+    card.reply.textContent = reply;
+    if (reply) live.textContent = reply;
     light();
     count();
-    later('hold', 260, () => { if (view === 'close' && index === card.n && !testing && !offScreen()) next(card); });
+    later('hold', yes ? 260 : REPLY_MS, () => { if (view === 'close' && index === card.n && !testing && !offScreen()) next(card); });
   }
   /** The test: whichever is picked, the true card turns over, so a wrong guess still teaches. */
   function choose(card: Card, right: boolean) {
@@ -1016,6 +1041,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       ? (right < total * 0.7 ? `${tap} any symbol to read it again.`
         : test.helped ? 'You can read a chart now. Anyone’s works the same way.' : 'With no plain words to help. You can read a real chart.')
       : inTest ? `${right} of ${m} right so far.`
+      : all && !m ? `Think you would recognize ${them ? 'their' : 'your'} chart? One line is real, one is made up.`
       : answered === total && me && me < total ? 'Those are the bright symbols. The dark slices are just empty.'
       : all && answered && answered < total ? `${soundsLike(me, answered, subject)} so far.`
       : all && host.onAddTime ? `A birth time would add ${them ? 'their' : 'your'} Rising sign and ${them ? 'their' : 'your'} areas of life.`
@@ -1024,12 +1050,14 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       : mode === 'advanced' && timed ? `Every symbol at its exact degree. ${tap} one to read it.`
       : `${n ? `${n} of ${total} read. ` : ''}${tap} any symbol to read it.`;
     const leave: Action = ['Done', host.onClose];
-    const take: Action = [done ? (test.helped ? 'Try it in Advanced' : 'Test yourself again') : m ? 'Back to the test' : 'Test yourself', m && !done ? resumeTest : startTest];
+    const take: Action = [done ? (test.helped ? 'Try it in astrology terms' : 'Test yourself again') : m ? 'Back to the test' : 'Test yourself', m && !done ? resumeTest : startTest];
     const addTime: Action | null = host.onAddTime ? ['Add a birth time', host.onAddTime] : null;
     // Close is always at the top, so a chart that a birth time would complete offers that instead of Done.
     const own: Action | null = host.onOwn ? ['Get your own chart', host.onOwn] : null;
-    primary = !all ? [n ? 'Keep reading' : 'Start reading', keepReading] : addTime || (m && !done) ? take : own ?? leave;
-    secondary = addTime ?? (!all ? null : m && !done ? leave : take);
+    // Once every card is read, the test comes first: everyone gets to play it.
+    const invite = all && !m && !inTest;
+    primary = !all ? [n ? 'Keep reading' : 'Start reading', keepReading] : invite || addTime || (m && !done) ? take : own ?? leave;
+    secondary = invite ? addTime ?? own ?? leave : addTime ?? (!all ? null : m && !done ? leave : take);
     title.classList.toggle('is-long', heading.length > 18);
     for (const [node, text] of [[title, heading], [lead, under], [go1, primary[0]]] as const) {
       if (node.textContent === text) continue;
