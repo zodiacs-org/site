@@ -21,16 +21,32 @@ interface Props {
   primary: string;
   secondary: string;
   trust: string;
+  /** The English home's doors for a visitor with a saved chart, shown in place of the first pair by the same classes. */
+  returning?: { primary: string; secondary: string; trust: string };
 }
 
-const { block, title, sub, primary, secondary, trust } = Astro.props;
+const { block, title, sub, primary, secondary, trust, returning } = Astro.props;
 ---
 <div class={`${block}__measure`} aria-hidden="true">
   <span class={`${block}__title`} data-label={title}></span>
   <span class={`${block}__sub`} data-label={sub}></span>
-  <span class={`${block}__ctas`}>
-    <span class="btn btn--primary"><span data-label={primary}></span><span class="orb"></span></span>
-    <span class="btn btn--ghost"><span data-label={secondary}></span></span>
-  </span>
-  <span class={`${block}__trust`} data-label={trust}></span>
+  {returning ? (
+    <>
+      <span class={`${block}__ctas`}>
+        <span class={`btn btn--primary ${block}__door--first`}><span data-label={primary}></span><span class="orb"></span></span>
+        <span class={`btn btn--ghost ${block}__door--first`}><span data-label={secondary}></span></span>
+        <span class={`btn btn--primary ${block}__door--returning`}><span data-label={returning.primary}></span><span class="orb"></span></span>
+        <span class={`btn btn--ghost ${block}__door--returning`}><span data-label={returning.secondary}></span></span>
+      </span>
+      <span class={`${block}__trust`}><span class={`${block}__trust--first`} data-label={trust}></span><span class={`${block}__trust--returning`} data-label={returning.trust}></span></span>
+    </>
+  ) : (
+    <>
+      <span class={`${block}__ctas`}>
+        <span class="btn btn--primary"><span data-label={primary}></span><span class="orb"></span></span>
+        <span class="btn btn--ghost"><span data-label={secondary}></span></span>
+      </span>
+      <span class={`${block}__trust`} data-label={trust}></span>
+    </>
+  )}
 </div>

@@ -197,12 +197,12 @@ astro-island:not(:has(+ *)) > .wb-greeting,
 .hero__ctas .btn .orb { width: 38px; height: 38px; }
 
 /* A visitor with a saved chart sees their own two doors in the same places.
-   html[data-home-returning] is set in the head before the first paint. */
-.hero__ctas--returning,
-.hero__trust--returning { display: none; }
-:root[data-home-returning="chart"] .hero__ctas--returning { display: flex; }
-:root[data-home-returning="chart"] .hero__trust--returning { display: block; }
-:root[data-home-returning="chart"] :is(.hero__ctas--first, .hero__trust--first) { display: none; }
+   html[data-home-returning] is set in the head before the first paint.
+   The hidden pair and line are chosen by :root, so the page's own scoped
+   rules for the row never bring the other pair back. The unseen copy of the
+   words (HeroMeasure.astro) carries both pairs under the same classes. */
+:root:not([data-home-returning="chart"]) :is(.hero__door--returning, .hero__trust--returning),
+:root[data-home-returning="chart"] :is(.hero__door--first, .hero__trust--first) { display: none; }
 
 .hero__ctas .hero__ghost,
 .hero__ctas .hero__ghost-return {

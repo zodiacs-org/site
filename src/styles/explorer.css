@@ -805,8 +805,14 @@ tr[data-selected='true'] td:last-child {
   }
   /* The dots stay on their own row above Next, so no dot is ever where Next
      was tapped. Every target is at least 44 by 44. */
+  /* The phone's tab bar stands down for an open sheet (SiteNav's script does
+     it a frame later); this keeps it off the sheet's controls from the first
+     frame. */
+  body:has(.insp--card) .mobile-dock { display: none; }
   .tour__btn, .tour__dot { touch-action: manipulation; }
   .tour__btn { min-height: 44px; min-width: 44px; }
+  /* Next is the one a thumb comes back to at every chapter: a little taller. */
+  .tour__btn--next { min-height: 46px; }
   .tour__dot { height: 44px; }
 }
 @media (max-width: 959.5px) and (max-height: 650px) {

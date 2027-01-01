@@ -103,8 +103,11 @@ async function chart(page, url) {
   assert.equal(await picker.locator('option').count(), await page.locator(wheel).count() + 1);
   const rising = page.locator(wheel + '.is-rising');
   const risingLabel = await picker.locator('option').filter({ hasText: 'Rising' }).innerText();
-  assert.ok(risingLabel.split(' ').includes(await rising.innerText()));
-  assert.ok((await rising.getAttribute('aria-label')).startsWith(risingLabel));
+  // The picker names each symbol by what it is and what it stands for ("Rising / ASC: How you seem"); the
+  // symbol on the wheel says the same name first ("Rising / ASC. How you seem. Not read yet").
+  const [risingName, risingMeaning] = risingLabel.split(': ');
+  assert.ok(risingName.split(/\s+/u).includes(await rising.innerText()));
+  assert.ok((await rising.getAttribute('aria-label')).startsWith(`${risingName}. ${risingMeaning}.`));
   // Select a format before starting the twelve requests. The browser can
   // cancel all twelve fallbacks and still leave every visible card intact.
   const pictures = new Set();

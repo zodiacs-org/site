@@ -298,10 +298,11 @@ await withPreview({ port: 4404 }, async (baseURL) => {
 
     await input.fill('What is a square aspect?');
     await page.getByRole('button', { name: 'Close Guide', exact: true }).tap();
-    check('Hide dismisses Guide and restores the same icon launcher',
+    check('Hide dismisses Guide and restores the same labelled launcher',
       await page.locator('.zassistant').isHidden()
       && await launcher.evaluate((node) => document.activeElement === node)
-      && (await launcher.textContent())?.trim() === '');
+      && (await launcher.textContent())?.trim() === 'Guide'
+      && await launcher.getAttribute('aria-label') === 'Open Guide');
     await launcher.tap();
     await dialog.waitFor({ state: 'visible' });
     check('reopening keeps the draft without sending it or focusing the touch composer',

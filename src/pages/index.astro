@@ -215,6 +215,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
         primary="Get your free birth chart"
         secondary="Horoscope for your sign"
         trust="Free · No signup · Calculated in your browser"
+        returning={{ primary: 'See your sky today', secondary: 'Open my chart', trust: 'Welcome back. Your chart is ready where you left it.' }}
       />
       <picture>
         <source
@@ -257,19 +258,19 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
       <div class="hero__content">
         <h1 class="hero__title">See yourself through your birth chart.</h1>
         <p class="hero__sub">Explore how you come across to other people and what feels familiar to you. Your chart starts with the positions of the planets on the day you were born.</p>
-        <div class="hero__ctas hero__ctas--first">
-          <a class="btn btn--primary" href="/birth-chart/"><span>Get your free birth chart</span><ActionArrow /></a>
-          <a class="btn btn--ghost hero__ghost" href="/horoscopes/"><span>Horoscope for your sign</span></a>
-        </div>
         {/* A visitor with a saved chart: the same two places, their own doors.
             The head's prepaint sets html[data-home-returning="chart"] before
-            the first paint, so one pair shows from the start and nothing moves. */}
-        <div class="hero__ctas hero__ctas--returning">
-          <a class="btn btn--primary" href="/today/"><span>See your sky today</span><ActionArrow /></a>
-          <a class="btn btn--ghost hero__ghost-return" href="/profile/"><span>Open my chart</span></a>
+            the first paint, so one pair shows from the start and nothing moves.
+            All four buttons stand straight in the one row, and both lines in
+            one paragraph: a wrapper that is never drawn would leave Chromium
+            drawing the line above the row late while the page comes in. */}
+        <div class="hero__ctas">
+          <a class="btn btn--primary hero__door--first" href="/birth-chart/"><span>Get your free birth chart</span><ActionArrow /></a>
+          <a class="btn btn--ghost hero__door--first hero__ghost" href="/horoscopes/"><span>Horoscope for your sign</span></a>
+          <a class="btn btn--primary hero__door--returning" href="/today/"><span>See your sky today</span><ActionArrow /></a>
+          <a class="btn btn--ghost hero__door--returning hero__ghost-return" href="/profile/"><span>Open my chart</span></a>
         </div>
-        <p class="hero__trust hero__trust--first">Free · No signup · Calculated in your browser</p>
-        <p class="hero__trust hero__trust--returning">Welcome back. Your chart is ready where you left it.</p>
+        <p class="hero__trust"><span class="hero__trust--first">Free · No signup · Calculated in your browser</span><span class="hero__trust--returning">Welcome back. Your chart is ready where you left it.</span></p>
       </div>
       <span class="hero__credit">The zodiac band, from the Zodiacs hero film</span>
       <button class="hero-motion" type="button" data-hero-motion-toggle aria-pressed="false" aria-label="Pause motion">

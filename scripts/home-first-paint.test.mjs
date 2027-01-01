@@ -129,10 +129,15 @@ describe('homepage first-paint assets', () => {
     expect(page).toContain('<h1 class="hero__title">See yourself through your birth chart.</h1>');
     expect(page).toContain('<p class="hero__sub">Explore how you come across to other people and what feels familiar to you. Your chart starts with the positions of the planets on the day you were born.</p>');
     expect(page).toContain('Get your free birth chart');
-    expect(page).toMatch(/<a\b[^>]*class="btn btn--ghost hero__ghost"[^>]*href="\/horoscopes\/"[^>]*><span>Horoscope for your sign<\/span><\/a>/u);
+    expect(page).toMatch(/<a\b[^>]*class="btn btn--ghost hero__door--first hero__ghost"[^>]*href="\/horoscopes\/"[^>]*><span>Horoscope for your sign<\/span><\/a>/u);
     // A saved chart swaps in its own two doors before the first paint.
-    expect(page).toMatch(/<div class="hero__ctas hero__ctas--returning">[\s\S]*?href="\/today\/"[\s\S]*?See your sky today[\s\S]*?href="\/profile\/"[\s\S]*?Open my chart/u);
-    expect(css).toContain(':root[data-home-returning="chart"] .hero__ctas--returning { display: flex; }');
+    // All four buttons stand straight in the one row (tests/home-opening-stream-drive.mjs).
+    expect(page).toMatch(/<div class="hero__ctas">\s*(?:<a class="btn btn--(?:primary|ghost) hero__door--(?:first|returning)[^"]*"[^>]*>[\s\S]*?<\/a>\s*){4}<\/div>/u);
+    expect(page).toMatch(/<a class="btn btn--primary hero__door--returning" href="\/today\/"><span>See your sky today<\/span>/u);
+    expect(page).toMatch(/<a class="btn btn--ghost hero__door--returning hero__ghost-return" href="\/profile\/"><span>Open my chart<\/span><\/a>/u);
+    // Chosen by :root, so the page's scoped rules for the row never show both pairs.
+    expect(css).toContain(':root:not([data-home-returning="chart"]) :is(.hero__door--returning, .hero__trust--returning),');
+    expect(css).toContain(':root[data-home-returning="chart"] :is(.hero__door--first, .hero__trust--first) { display: none; }');
     expect(page).toContain('Free · No signup · Calculated in your browser');
     expect(page).not.toContain('class="hero__story"');
     expect(page).not.toContain('class="hero__method"');
@@ -162,7 +167,7 @@ describe('homepage first-paint assets', () => {
     expect(words).toContain(`<p class="${block}__sub">${said('sub')}</p>`);
     expect(words).toContain(`<span>${said('primary')}</span>`);
     // The first visit's trust line; a returning visitor's line sits beside it (home-first-paint.css).
-    expect(words).toMatch(new RegExp(`<p class="${block}__trust(?: ${block}__trust--first)?">${said('trust').replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}</p>`, 'u'));
+    expect(words).toMatch(new RegExp(`<p class="${block}__trust">(?:<span class="${block}__trust--first">)?${said('trust').replace(/[.*+?^${}()|[\]\\]/gu, '\\$&')}(?:</span><span class="${block}__trust--returning">[^<]*</span>)?</p>`, 'u'));
     const buttons = [...words.matchAll(new RegExp(`${block}__ghost"[^>]*><span>(.*?)</span></a>`, 'gu'))].map(([, label]) => label);
     if (path.endsWith('LocalizedHome.astro')) {
       expect(copy[1]).toContain('secondary={horoscopes.english ? `${c.hero.horoscope}${cue.suffix}` : c.hero.horoscope}');
@@ -171,7 +176,7 @@ describe('homepage first-paint assets', () => {
     // The rules wait for the credit after the words. Without it the last line would never be drawn.
     expect(css).toContain(`.${block}__frame:has(> .${block}__credit) > .${block}__measure { display: none; }`);
     expect(css).toContain(`.${block}__frame:not(:has(> .${block}__credit)) > .${block}__content > :not(:has(+ *))`);
-    expect(words).toMatch(new RegExp(`<p class="${block}__trust(?: ${block}__trust--returning)?">[^<]*</p>\\s*</div>\\s*<span class="${block}__credit"`, 'u'));
+    expect(words).toMatch(new RegExp(`<p class="${block}__trust">(?:<span[^>]*>[^<]*</span>)*[^<]*</p>\\s*</div>\\s*<span class="${block}__credit"`, 'u'));
   });
 
   it('lays the hero out by the same rules in the first paint and in the page', async () => {

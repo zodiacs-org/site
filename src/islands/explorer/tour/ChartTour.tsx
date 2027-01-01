@@ -16,7 +16,7 @@
  * stays mounted for the whole tour.
  */
 import type { ComponentChildren } from 'preact';
-import { useEffect, useMemo, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import TourCard from './TourCard';
 import { TOUR_PHONE_QUERY, bindTourLayer, createButtonGuard, type TourSource } from './tour-layer';
 import { tourFormat, tourText, type TourKey } from './copy';
@@ -238,7 +238,9 @@ export default function ChartTour({
     onVisual(null);
     onExit();
   };
-  useEffect(() => {
+  // Before the first paint, so no frame shows the wheel (lifted above the
+  // sheet's veil) still low on the page, over the sheet's Back and Next.
+  useLayoutEffect(() => {
     const card = headingRef.current?.closest<HTMLElement>('[data-tour-card]')
       ?? document.querySelector<HTMLElement>('[data-tour-card], [data-explorer-inspector]');
     if (!card) return undefined;

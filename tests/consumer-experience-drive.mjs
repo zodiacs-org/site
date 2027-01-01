@@ -254,7 +254,8 @@ async function readInPlainWords(page, engine, { cards, unknown = false }) {
   await page.locator('[data-chart-words-close]').tap();
   await page.locator('dialog[data-chart-words]').waitFor({ state: 'hidden' });
   check(`${name} goes back to the symbol that opened it`, await page.locator('[data-chart-plain] .cw-symbol').nth(2).evaluate(node => document.activeElement === node));
-  check(`${name} can be read again`, (await open.textContent()).trim() === 'Read it again');
+  // The phone's button speaks of the cards ("Open your reading cards"), so it offers them again in the plural.
+  check(`${name} can be read again`, (await open.textContent()).trim() === 'Read them again');
   check(`${name} keeps nothing it was told`, await page.evaluate(() =>
     !/sound|chart-words|cw-/iu.test(JSON.stringify({ ...localStorage, ...sessionStorage }))));
 }
@@ -444,7 +445,12 @@ async function readOwnCusps(page, engine) {
     await card.locator('[data-chart-words-turn]').click();
   }
   await page.locator('[data-chart-words-whole]').click();
-  await page.locator('[data-chart-words-more]').click();
+  // Once every card is read, the test is the first way on and Done stands beside it.
+  const testYourself = page.locator('[data-chart-words-go]');
+  check(`${engine}: wide reader: once every card is read, the test comes first`,
+    (await testYourself.textContent())?.trim() === 'Test yourself'
+    && (await page.locator('[data-chart-words-more]').textContent())?.trim() === 'Done');
+  await testYourself.click();
   await here(0);
   await page.locator('[data-chart-words] .cw-symbol').nth(6).click();
   await here(6);
