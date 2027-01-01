@@ -10,7 +10,8 @@
  * The favicon and app icons keep the flat ring (BrandMark.astro,
  * public/assets/app-icons/), and on phones wing routes keep
  * ZODIACS | ASTROFOLIO in the top bar while consumer astrology routes show
- * ZODIACS alone (keeping Astrofolio in the menu and footer): the owner's
+ * ZODIACS alone (keeping Astrofolio in the menu, and in the footer on pages
+ * that are not tools): the owner's
  * exceptions (updated 2027-01-01).
  */
 

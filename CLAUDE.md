@@ -73,7 +73,8 @@ The CONTENT boundary survives the visual merge:
    receivers, places Profile and Search before the divider with Astrofolio alone
    on the right; on phones, wing routes keep ZODIACS | ASTROFOLIO in the top bar
    in their established order, while consumer astrology routes show ZODIACS alone
-   in the phone top bar and keep Astrofolio in the mobile menu and the footer.
+   in the phone top bar and keep Astrofolio in the mobile menu (and in the footer on
+   pages that are not tools, Profile included).
    This does not change the content or footer boundary. The wing's nav label is "Astrofolio" in every
    locale; the owner-approved navigation description names the official Zodiac token
    collection before the click (2026-10-01, exact localized copy checked by the scanner); the footer column heading is "Registry". Wing URL topology (all

@@ -71,7 +71,7 @@ describe('newcomer words', () => {
 
   it('keeps the Registry chip in the phone bar only on the wing', () => {
     for (const path of ['/', '/today/', '/birth-chart/', '/es/horoscopos/', '/people/']) expect(showsHeaderCollectionChip(path)).toBe(false);
-    for (const path of ['/astrofolio/', '/registry/aries/', '/terminal/', '/sdk/', '/thesis/', '/developers/', '/fomo/', '/es/astrofolio/']) {
+    for (const path of ['/astrofolio/', '/registry/aries/', '/terminal/', '/sdk/', '/thesis/', '/developers/', '/fomo/', '/es/astrofolio/', '/disclosure/', '/es/disclosure/']) {
       expect(showsHeaderCollectionChip(path)).toBe(true);
     }
     expect(showsHeaderCollectionChip('/registryish/')).toBe(false);
