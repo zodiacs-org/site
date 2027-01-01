@@ -70,9 +70,9 @@ export interface ChartTourProps {
   /** natal.ts's loudest-aspect ranking, injected for the same bundling reason. */
   topAspects: (aspects: Aspect[], n?: number) => Aspect[];
   /** English authored reading, injected to keep natal.ts in the host chunk. */
-  readAspect: (a: string, type: string, b: string) => string;
+  readAspect: (a: string, type: string, b: string, young?: boolean) => string;
   /** English authored house reading, injected for the same bundling reason. */
-  readHouse: (body: string, house: number) => string;
+  readHouse: (body: string, house: number, young?: boolean) => string;
   onSelect: (e: EntityRef | null) => void;
   onAnnounce: (msg: string) => void;
   onVisual: (v: TourVisual | null) => void;
@@ -579,7 +579,7 @@ export default function ChartTour({
           </p>
           <p class="insp__read tour__life-area">
             {sun.house != null && locale === 'en'
-              ? readHouse('Sun', sun.house)
+              ? readHouse('Sun', sun.house, young)
               : sun.house != null
                 ? tourFormat(locale, 'quickSunHouse', { n: sun.house })
                 : tourText(locale, 'quickSunNoHouse')}
@@ -611,7 +611,7 @@ export default function ChartTour({
         <div class="tour__feature">
           <p class="insp__read tour__personal-reading">
             {locale === 'en'
-              ? readAspect(ref.a, ref.type, ref.b)
+              ? readAspect(ref.a, ref.type, ref.b, young)
               : tourFormat(locale, 'quickAspectPersonal', {
                 a: planetLabel(locale, ref.a),
                 b: planetLabel(locale, ref.b),

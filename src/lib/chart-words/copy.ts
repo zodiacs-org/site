@@ -364,7 +364,10 @@ export const READINGS: Readonly<Record<PlacedSymbol, Reading>> = {
       'You secretly dream about *finding your kind of people*. In the dream,',
       'You secretly dream about *a whole week off*. In the dream,',
     ],
-    young: { 7: 'You secretly dream about *a friend who understands {you}*. In the dream,' },
+    young: {
+      7: 'You secretly dream about *a friend who understands {you}*. In the dream,',
+      10: 'You secretly dream about *the perfect school year*. In the dream,',
+    },
     alone: 'You daydream more than people know. In the dream,',
     everyone: { label: 'Dreams', lead: 'People with this Neptune daydream a lot. In the dream,' },
     say: [

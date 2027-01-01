@@ -3,7 +3,8 @@ import { useEffect, useRef } from 'preact/hooks';
 import AspectGlyph from '../../components/AspectGlyph';
 import PlanetGlyph from '../../components/PlanetGlyph';
 import type { Aspect, BodyName } from '../../lib/engine/types';
-import { natalAspectLine, type ChartWeather } from '../../lib/natal';
+import type { ChartWeather } from '../../lib/natal';
+import { aspectLine } from './young-readings';
 import { SIGNS, signForLongitude, signName } from '../../lib/signs';
 import { signIcon } from '../../lib/sign-icon';
 import { entityId, type EntityRef, type SignSlug } from '../../lib/scene/types';
@@ -35,6 +36,8 @@ export interface ReadingPathProps {
   moonSignCandidates?: readonly string[];
   selection?: EntityRef | null;
   onShowOnChart: (selection: EntityRef, scrollBehavior: ReadingScrollBehavior) => void;
+  /** The birth date is under 18 (birth-date-policy.ts): no aspect is read as romance (young-readings.ts). */
+  young?: boolean;
 }
 
 const ELEMENTS = [
@@ -364,9 +367,10 @@ interface AspectCardsProps {
   aspects: readonly Aspect[];
   selection?: EntityRef | null;
   onShow: ReadingPathProps['onShowOnChart'];
+  young: boolean;
 }
 
-function AspectCards({ aspects, selection, onShow }: AspectCardsProps) {
+function AspectCards({ aspects, selection, onShow, young }: AspectCardsProps) {
   if (aspects.length === 0) {
     return <p class="reading-path__empty">There are no major aspects to lead with in this chart.</p>;
   }
@@ -403,7 +407,7 @@ function AspectCards({ aspects, selection, onShow }: AspectCardsProps) {
               </span>
             </div>
             <h4>{title}</h4>
-            <p>{natalAspectLine(aspect.a, aspect.type, aspect.b)}</p>
+            <p>{aspectLine(aspect.a, aspect.type, aspect.b, young)}</p>
             <span class="reading-path__orb">{cap(aspect.type)} · {aspect.orb.toFixed(1)}° orb</span>
             <ShowButton
               entity={entity}
@@ -458,6 +462,7 @@ export default function ReadingPath({
   timeKnown = false,
   effectiveHouseSystem = null,
   polarFallback = false,
+  young = false,
 }: ReadingPathProps) {
   const rootRef = useRef<HTMLElement>(null);
   const sun = placements.find((placement) => placement.body === 'Sun') ?? null;
@@ -567,7 +572,7 @@ export default function ReadingPath({
           intro="Aspects are conversations between planets. The tightest ones tend to speak the loudest."
         >
           {moonAspectsOut && <p class="reading-path__no-time">Moon aspects need a birth time and are left out of this reading.</p>}
-          <AspectCards aspects={topAspects.filter((aspect) => !moonAspectsOut || (aspect.a !== 'Moon' && aspect.b !== 'Moon'))} selection={selection} onShow={onShowOnChart} />
+          <AspectCards aspects={topAspects.filter((aspect) => !moonAspectsOut || (aspect.a !== 'Moon' && aspect.b !== 'Moon'))} selection={selection} onShow={onShowOnChart} young={young} />
         </StoryCard>
 
         <StoryCard

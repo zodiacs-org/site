@@ -16,8 +16,7 @@ import {
 import { signInRu } from '../../lib/sign-ru';
 import { signDateRange, signTagline } from '../../lib/sign-display';
 import { signIcon } from '../../lib/sign-icon';
-import { NATAL_HOUSE_THEME, natalAspectLine, planetInHouseLine } from '../../lib/natal';
-import { placementContext } from '../../lib/natal-context';
+import { aspectLine, houseLine, houseTheme, placementFor } from './young-readings';
 import { moonAspectsUnsettled, moonCandidates, moonDegreeUnsettled, moonIsUncertain, moonLabel } from '../../lib/moon-certainty';
 import { aspectLabel, planetLabel } from '../../lib/i18n/astrology';
 import { localizePath, t, type CatalogLocale as Locale } from '../../lib/i18n';
@@ -84,6 +83,8 @@ interface Props {
   housesVisible?: boolean;
   /** Whether the wheel draws aspect lines now: not at Beginner, on another lens, or with every aspect filtered out. */
   aspectsVisible?: boolean;
+  /** The birth date is under 18 (birth-date-policy.ts): nothing is read as romance, attraction or a career (young-readings.ts). */
+  young?: boolean;
 }
 
 /**
@@ -194,6 +195,7 @@ export default function Inspector({
   banner,
   housesVisible = true,
   aspectsVisible = true,
+  young = false,
 }: Props) {
   const showsEnglishInterpretation = locale === 'en';
   const [detent, setDetent] = useState<'half' | 'full'>('half');
@@ -257,7 +259,7 @@ export default function Inspector({
         body = (
           <>
             <p class="insp__note" data-moon-uncertain><strong>{moonLabel(scene, locale)}</strong>{moonCandidates(scene).length > 0 && ` · ${t(locale, 'needsBirthTime')}`}</p>
-            {showsEnglishInterpretation && <Insight label="Where it shows up">{placementContext(sb.body, sb.sign, sb.house, sb.speed).where}</Insight>}
+            {showsEnglishInterpretation && <Insight label="Where it shows up">{placementFor(sb.body, sb.sign, sb.house, sb.speed, young).where}</Insight>}
             <Related>{moonCandidates(scene).map((slug) => signButton(slug as SignSlug, signName(signBySlug(slug), locale)))}</Related>
             <ExactData><p>{t(locale, 'noTimeNotice')}</p><Receipt label={t(locale, 'position')}>{formatLongitude(sb.lon, locale)}</Receipt></ExactData>
           </>
@@ -265,7 +267,7 @@ export default function Inspector({
         break;
       }
       const sign = signBySlug(sb.sign);
-      const context = placementContext(sb.body, sb.sign, sb.house, sb.speed);
+      const context = placementFor(sb.body, sb.sign, sb.house, sb.speed, young);
       const node = isNode(sb.body);
       // A Moon sign settled across the birth date, without a birth time, is the sign alone: noon's
       // degree stays with the reference positions under the no-time notice.
@@ -355,7 +357,7 @@ export default function Inspector({
       ) : (
         <>
           {!moonSignOnly && exact}
-          {sb.house != null && locale !== 'ru' && <p class="insp__read">{planetInHouseLine(sb.body, sb.house)}</p>}
+          {sb.house != null && locale !== 'ru' && <p class="insp__read">{houseLine(sb.body, sb.house, young)}</p>}
           <div class="insp__related-actions">{related}</div>
           {moonSignOnly && <ExactData label={REFERENCE_DATA_LABELS[locale]}>{exact}</ExactData>}
           {!node && learn(`/learn/placements/${sb.body.toLowerCase().replace(' ', '-')}-in-${sb.sign}/`, `${bodyLabel} ${locale === 'ru' ? `${t(locale, 'readIn').replace(/(^| )в$/u, '')} ${signInRu(sign)}`.trimStart() : `${t(locale, 'readIn')} ${signName(sign, locale)}`}`)}
@@ -455,7 +457,7 @@ export default function Inspector({
         <>
           <div class="insp__story">
             <Insight label="What it represents">A house is an area of life. It tells you where a planet’s topic is most likely to become concrete and noticeable.</Insight>
-            <Insight label="How this house works">House {house.index} covers {NATAL_HOUSE_THEME[house.index] ?? 'a specific area of everyday life'}.</Insight>
+            <Insight label="How this house works">House {house.index} covers {houseTheme(house.index, young) ?? 'a specific area of everyday life'}.</Insight>
             <Insight label="Where it shows up">{house.occupants.length > 0 ? `${occupantNames.join(', ')} ${house.occupants.length === 1 ? 'lands' : 'land'} here in your chart.` : 'No planet was in this house when you were born. Empty does not mean inactive; its sign and ruler still describe the area.'}</Insight>
             <Insight label="Why it matters here">{house.occupants.length > 0 ? 'Each planet here brings its own needs and habits into the same life area, so this house deserves an early read.' : 'An empty house is not a missing part of life. It simply is not led by a natal planet.'}</Insight>
           </div>
@@ -519,7 +521,7 @@ export default function Inspector({
           <div class="insp__story">
             <Insight label="What it represents">{ASPECT_CONTEXT[sa.type]}</Insight>
             <Insight label="How it works here">This {name.toLowerCase()} connects your {planetLabel(locale, sa.a)} with your {planetLabel(locale, sa.b)}.</Insight>
-            <Insight label="Where it shows up">{natalAspectLine(sa.a, sa.type, sa.b)}</Insight>
+            <Insight label="Where it shows up">{aspectLine(sa.a, sa.type, sa.b, young)}</Insight>
             <Insight label="Why it matters here">At {sa.orb.toFixed(1)}° from exact, this connection is {sa.orb <= 1.5 ? 'especially tight and likely to be noticeable' : sa.orb <= 3.5 ? 'close enough to carry real weight' : 'a wider background pattern'}. It describes an inner relationship, not a guaranteed event.</Insight>
           </div>
           <Related>{bodyButtons}</Related>

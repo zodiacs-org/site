@@ -3630,8 +3630,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                         loadEngine={loadEngine}
                         buildScene={buildSceneModel}
                         topAspects={chartActionDockModule.topAspects}
-                        readAspect={chartActionDockModule.natalAspectLine}
-                        readHouse={chartActionDockModule.planetInHouseLine}
+                        readAspect={chartActionDockModule.aspectLine}
+                        readHouse={chartActionDockModule.houseLine}
                         renderInspector={(inspScene, banner) => (
                           <Inspector
                             scene={inspScene}
@@ -3641,6 +3641,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                             banner={banner}
                             housesVisible={viewCusps !== null}
                             aspectsVisible={wheelAspects.length > 0}
+                            young={resultYoung}
                           />
                         )}
                         onSelect={applySelect}
@@ -3685,6 +3686,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                           locale={locale}
                           housesVisible={viewCusps !== null}
                           aspectsVisible={wheelAspects.length > 0}
+                          young={resultYoung}
                         />
                       )}
                       {shareInput && ChartActionDock && (
@@ -3838,6 +3840,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                   housesKnown={chart.houses != null}
                   moonSignCandidates={moonCandidates(chart)}
                   selection={selection}
+                  young={resultYoung}
                   onShowOnChart={showOnChartFromReading}
                 />
               )}
