@@ -91,7 +91,8 @@ async function playInPlainWords(page, width) {
   const card = reader.locator('.cw-round:not([inert])');
   check(`${width}px: a symbol opens its own card, about everyone with that sign and not about the person`,
     await card.getAttribute('aria-label') === 'Everyone with the Moon in Pisces. Card 2 of 10'
-      && (await card.locator('.cw-solo').textContent()).startsWith('Everyone with the Moon in Pisces = ?'));
+      && (await card.locator('.cw-solo .cw-role').textContent()) === 'FeelingsMoon'
+      && (await card.locator('.cw-solo > span').textContent()) === 'Everyone with the Moon in Pisces = ?');
   await wait(1_000);
   await card.locator('[data-chart-words-turn]').click();
   await card.locator('.cw-answer').waitFor({ state: 'visible' });
