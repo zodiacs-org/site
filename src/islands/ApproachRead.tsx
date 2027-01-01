@@ -136,7 +136,7 @@ export default function ApproachRead({
       <header class="calc__approach-head">
         <div>
           <span class="mono--label">A guide for the people in your life</span>
-          <h2 id="calc-approach-title">How to approach you</h2>
+          <h2 id="calc-approach-title" tabIndex={-1}>How to approach you</h2>
         </div>
         <button
           class="btn btn--ghost calc__approach-share"

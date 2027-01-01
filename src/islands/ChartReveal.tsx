@@ -85,8 +85,13 @@ export interface ChartRevealProps {
 const KIND_LABEL: Record<PlacementKind, string> = { sun: t('en', 'sun'), moon: t('en', 'moon'), rising: t('en', 'rising') };
 /** What each of the three is about, in two words, so nobody has to look up "Rising". */
 export const KIND_ROLE: Record<PlacementKind, string> = { sun: 'Core self', moon: 'Inner world', rising: 'First impression' };
-/** Under the plain words wheel: how to read its light and its dark. */
-export const PLAIN_LEGEND = 'Lit symbols are planets in this chart. Dim slices are quiet areas with no planets in them.';
+/** Under the plain words wheel: how to read its light and its dark. A lit symbol can be the Rising sign, which is not a planet. */
+export const PLAIN_LEGEND = 'Lit symbols mark your placements. Dim slices are quiet areas with no placements here.';
+export const plainLegend = (subject: 'self' | 'other') => (subject === 'other' ? PLAIN_LEGEND.replace('your', 'their') : PLAIN_LEGEND);
+/** A Moon that changed signs on the birth date is in one of two signs, both checked (moon-certainty.ts): it is not unverified. */
+export function eitherMoonNote(candidates: readonly string[], subject: 'self' | 'other'): string {
+  return `The Moon changed signs on ${subject === 'other' ? 'their' : 'your'} birth date, so it was in ${candidates.map((slug) => signName(slug)).join(' or ')}. Add a birth time to know which.`;
+}
 /**
  * The chart said in one sentence, for the first screen (portrait.ts): the
  * Sun, Moon and Rising signs when the chart has a birth time, and otherwise
@@ -122,6 +127,46 @@ const NEEDS_TIME_NOTE: Record<PlacementKind, string> = {
   moon: t('en', 'moonUnverifiedNotice'),
   rising: t('en', 'risingTimeHelp'),
 };
+
+/** How long a reading the tap asked for may take to arrive before the full reading takes its place. */
+export const REVEAL_WAIT_MS = 5000;
+/**
+ * Hands `land` what `target` finds inside `result` once it is on screen: at
+ * the next frame, or as soon as anything below `result` changes, since the
+ * readings mount after the tap and the approach guide only once its code is
+ * in, however slow that is. After `wait` the `fallback` lands instead, if it
+ * is on screen. Lands once at most; returns the way to stop watching.
+ */
+export function whenShown(result: ParentNode, target: string, land: (into: HTMLElement) => void, fallback = '.calc__three', wait = REVEAL_WAIT_MS): () => void {
+  const shown = (selector: string) => {
+    const into = result.querySelector<HTMLElement>(selector);
+    return into?.getClientRects().length ? into : null;
+  };
+  const found = (into: HTMLElement | null) => {
+    if (!into) return;
+    stop();
+    land(into);
+  };
+  const watch = new MutationObserver(() => found(shown(target)));
+  watch.observe(result, { childList: true, subtree: true });
+  const frame = requestAnimationFrame(() => found(shown(target)));
+  const spare = setTimeout(() => {
+    const into = shown(fallback);
+    if (into) found(into); else stop();
+  }, wait);
+  function stop() {
+    watch.disconnect();
+    cancelAnimationFrame(frame);
+    clearTimeout(spare);
+  }
+  return stop;
+}
+/** The focus goes where the page went: to a button itself, or to the heading of what opened, or to what opened. */
+export function focusLanding(into: HTMLElement): void {
+  const to = into.matches('button') ? into : into.querySelector<HTMLElement>('h2') ?? into;
+  if (!to.matches('button') && !to.hasAttribute('tabindex')) to.tabIndex = -1;
+  to.focus({ preventScroll: true });
+}
 
 function hueOf(card: PlacementCard): string | undefined {
   if (card.state === 'sign') return signBySlug(card.slug).hue;
@@ -301,24 +346,13 @@ export default function ChartReveal(props: ChartRevealProps) {
   };
   useEffect(() => {
     if (!expanded || !revealRequest) return;
-    const { target } = revealRequest;
-    // The readings mount a frame or two after the tap (and the approach guide once its code is in), so look for a short while.
-    let tries = 0;
-    let frame = 0;
-    const find = () => {
-      const result = section.current?.closest('.calc__result');
-      const into = result?.querySelector<HTMLElement>(target)
-        ?? (tries > 40 ? result?.querySelector<HTMLElement>('.calc__three') : null);
-      if (!into || !into.getClientRects().length) {
-        if (tries++ < 60) frame = requestAnimationFrame(find);
-        return;
-      }
+    const result = section.current?.closest('.calc__result');
+    if (!result) return;
+    return whenShown(result, revealRequest.target, (into) => {
       const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
       into.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
-      if (target === '[data-approach-share]') into.focus({ preventScroll: true });
-    };
-    frame = requestAnimationFrame(find);
-    return () => cancelAnimationFrame(frame);
+      focusLanding(into);
+    });
   }, [expanded, revealRequest]);
   const [picked, select] = useState(0);
   const selected = wheelSelection?.placement ?? picked;
@@ -384,7 +418,7 @@ export default function ChartReveal(props: ChartRevealProps) {
               <CardsRecovery fails={plainFails} onRetry={() => { setPlainTrying(true); setPlainTry((n) => n + 1); }} />
             </div>}
           </div>
-          <p class="chart-plain__legend" data-chart-plain-legend>{PLAIN_LEGEND}</p>
+          <p class="chart-plain__legend" data-chart-plain-legend>{plainLegend(subject)}</p>
           {omittedNote && <p class="chart-plain__legend" data-chart-boundary-note>{omittedNote}</p>}
           <div class="chart-plain__bar">
             <div class="chart-plain__picker" data-symbol-picker />
@@ -447,9 +481,11 @@ export default function ChartReveal(props: ChartRevealProps) {
         </div>
         {/* The chart in one sentence, right under its three signs and before any wheel. */}
         {line && <p class="chart-portrait chart-glance__portrait" data-chart-portrait>{line}</p>}
-        {!plain && omittedNote && <p class="chart-plain__legend" data-chart-boundary-note>{omittedNote}</p>}
+        {/* On a phone the full wheel hides the plain words and their note, so the note comes with it. */}
+        {(!plain || onWheel) && omittedNote && <p class="chart-plain__legend" data-chart-boundary-note>{omittedNote}</p>}
         <div class="chart-glance__reading" aria-live="polite" aria-atomic="true">
-          <p>{!current ? wheelSelection?.label : current.state === 'sign' ? current.line : NEEDS_TIME_NOTE[current.kind]}</p>
+          <p>{!current ? wheelSelection?.label : current.state === 'sign' ? current.line
+            : current.state === 'either' ? eitherMoonNote(current.candidates, subject) : NEEDS_TIME_NOTE[current.kind]}</p>
           {current && current.state !== 'sign' && <button type="button" onClick={onAddTime}>Add a birth time</button>}
         </div>
       </div>

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { h } from 'preact';
 import { render } from 'preact-render-to-string';
 import { describe, expect, it } from 'vitest';
@@ -99,5 +100,27 @@ describe('ChartShareDialog', () => {
     expect(markup).toContain('data-share-placement-preview');
     expect(markup).not.toContain('Share chart sheet');
     expect(markup).not.toContain('Share the big three');
+  });
+
+  it.each(['moon', 'rising'] as const)('lets a screen reader hear the sign named in the %s preview, and hides only its glyph', (mode) => {
+    const markup = render(h(ChartShareDialog, {
+      chart, locale: 'en', mode, card: 'idle', onCardStateChange: () => {}, onClose: () => {},
+    }));
+    const preview = markup.match(/<div class="calc-share-dialog__placement"[^>]*data-share-placement-preview(?:="true")?>([\s\S]*?)<\/div>/u)!;
+    expect(preview[0]).not.toMatch(/<div[^>]*aria-hidden/u);
+    expect(preview[1]).toMatch(/<span class="calc-share-dialog__placement-glyph" aria-hidden="true">[^<]+<\/span><span>[A-Z][a-z]+<\/span>/u);
+  });
+
+  it('throws away a story card still being drawn when the dialog closes, so its picture is never kept', () => {
+    const source = readFileSync(new URL('./ChartShareDialog.tsx', import.meta.url), 'utf8');
+    const story = source.slice(source.indexOf('async function makeStory'), source.indexOf('function shareStory'));
+    const drawn = story.indexOf('await renderer.prepareBigThreeStoryCard');
+    const guard = story.indexOf('if (!activeRef.current) return;');
+    expect(drawn).toBeGreaterThan(-1);
+    expect(guard).toBeGreaterThan(drawn);
+    expect(guard).toBeLessThan(story.indexOf('URL.createObjectURL(card.blob)'));
+    expect(story).toContain("if (activeRef.current) setStory((current) => ({ ...current, state: 'error' }));");
+    // Closing the dialog marks it gone and releases any picture it made.
+    expect(source).toMatch(/useEffect\(\(\) => \(\) => \{\s*activeRef\.current = false;\s*if \(storyUrlRef\.current\) URL\.revokeObjectURL\(storyUrlRef\.current\);/u);
   });
 });

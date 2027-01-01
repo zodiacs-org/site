@@ -169,6 +169,16 @@ export const CHART_REVEAL_CSS = `
   .chart-plain__picker { flex-basis: 14.5rem; }
   .chart-plain__picker .cw-picker { width: 100%; padding-inline: 5px; }
 }
+/* A phone up to 670px tall (375 x 667, 360 x 640, 320 x 568): the plain
+   words wheel may go down to 200px and the gaps close a little, so the
+   reader's two buttons stay above the dock when the three signs or the
+   chart's sentence wrap to another line. */
+@media (max-height: 670px) {
+  .chart-plain__wheel { max-width: max(200px, 100svh - 496px - env(safe-area-inset-bottom)); }
+  .chart-glance { gap: 6px; }
+  .calc__result:has([data-chart-shows=plain]) { gap: 6px; }
+  .chart-glance__choices button { padding: 7px 2px; }
+}
 @media (max-height: 620px) {
   /* A short phone keeps the chart's sentence, the whole wheel and the
      reader's buttons on its first screen: the three signs drop their two-word

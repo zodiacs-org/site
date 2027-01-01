@@ -118,8 +118,13 @@ export default function ChartShareDialog({
     state: 'idle', card: null, url: null, canShare: false,
   });
   const storyUrlRef = useRef<string | null>(null);
+  // False once the dialog has gone: a story card still being drawn then is
+  // thrown away, so its picture is never held with nothing left to release it.
+  const activeRef = useRef(true);
   useEffect(() => () => {
+    activeRef.current = false;
     if (storyUrlRef.current) URL.revokeObjectURL(storyUrlRef.current);
+    storyUrlRef.current = null;
   }, []);
 
   const primaryChoice: Choice = mode === 'full' ? 'sheet' : 'placement';
@@ -258,6 +263,8 @@ export default function ChartShareDialog({
       const card = await renderer.prepareBigThreeStoryCard(chart, locale, {
         referenceTime: !chart.input.timeKnown, moonAmbiguous, birthDate,
       });
+      // Closed while the card was drawn: no picture is made for a dialog that is gone.
+      if (!activeRef.current) return;
       const file = new File([card.blob], card.filename, { type: 'image/png' });
       let canShare = false;
       try { canShare = Boolean(navigator.canShare?.({ files: [file] })); } catch { canShare = false; }
@@ -267,7 +274,7 @@ export default function ChartShareDialog({
       setStory({ state: 'ready', card, url, canShare });
     } catch (error) {
       console.error(error);
-      setStory((current) => ({ ...current, state: 'error' }));
+      if (activeRef.current) setStory((current) => ({ ...current, state: 'error' }));
     }
   }
 
@@ -442,8 +449,8 @@ export default function ChartShareDialog({
               <span>{moonLabel(moonFromNoon ? { ...placementChart, moonSignCandidates: [] } : placementChart, locale)}</span>
             </div>
           ) : settledSign ?? placementSign ? (
-            <div class="calc-share-dialog__placement" style={`--sign:${(settledSign ?? placementSign)!.hue}`} aria-hidden="true" data-share-placement-preview>
-              <span class="calc-share-dialog__placement-glyph">{(settledSign ?? placementSign)!.glyph}</span>
+            <div class="calc-share-dialog__placement" style={`--sign:${(settledSign ?? placementSign)!.hue}`} data-share-placement-preview>
+              <span class="calc-share-dialog__placement-glyph" aria-hidden="true">{(settledSign ?? placementSign)!.glyph}</span>
               <span>{signName((settledSign ?? placementSign)!, locale)}</span>
             </div>
           ) : null}

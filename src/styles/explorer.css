@@ -260,7 +260,8 @@
 }
 .insp__chip:active { transform: scale(0.97); }
 .insp__chip:focus-visible { outline: 1.5px solid var(--accent); outline-offset: 2px; }
-.insp__orb { color: var(--faint); }
+/* The orb beside an aspect's name: quieter than the name, and still 4.5:1 on the chip at rest and under the pointer. */
+.insp__orb { color: var(--muted); }
 
 .insp__aspects { display: grid; gap: 6px; padding-top: 2px; }
 .insp__aspects ul { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 6px; }
