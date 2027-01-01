@@ -522,10 +522,8 @@ export default function TodayBrief({
                 <a
                   href="/your-day/"
                   onClick={() => {
-                    try {
-                      if (activeDate === editionDate) sessionStorage.removeItem('zodiacs.your-day.selected.v1');
-                      else sessionStorage.setItem('zodiacs.your-day.selected.v1', activeDate);
-                    } catch { /* in-tab handoff is best effort */ }
+                    // The edition's date too: it is the UTC date, which this device's own date may not be.
+                    try { sessionStorage.setItem('zodiacs.your-day.selected.v1', activeDate); } catch { /* in-tab handoff is best effort */ }
                   }}
                 >
                   See every contact ranked for {activeDateLabel} →
