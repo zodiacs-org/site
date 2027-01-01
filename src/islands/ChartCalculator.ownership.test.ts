@@ -3,7 +3,7 @@ import { readFileSync } from 'node:fs';
 import ts from 'typescript';
 import { describe, expect, it, vi } from 'vitest';
 import { hasHandoffOrLegacyDetails, profileChartHandoffFragment, savedChartArrival, stashChartHandoff, takeChartHandoff } from '../lib/chart-handoff';
-import { UNDER_13_SENTENCE, birthDateRefusal, birthDateRefusalText } from '../lib/birth-date-policy';
+import { FUTURE_BIRTH_DATE_SENTENCE, UNDER_13_SENTENCE, birthDateRefusal, birthDateRefusalText } from '../lib/birth-date-policy';
 import { CATALOG_LOCALES, RELEASED_LOCALES, type CatalogLocale } from '../lib/i18n';
 import { signForLongitude, signName, signPrepositional } from '../lib/signs';
 import { signInRu } from '../lib/sign-ru';
@@ -11,6 +11,7 @@ import { decodeChartLink, encodeChartLink } from '../lib/share';
 import { CHART_CHECK_WAIT_MS } from '../lib/chart-opening';
 import { gregorianToJulian } from '../lib/time/calendar';
 import { CALENDAR_CHOICE_BEFORE } from '../lib/time/calendar-choice';
+import { calendarInPlay } from './BirthFields';
 import { findMatchingChart } from '../lib/profile/store';
 import { SAVED_CHART_UNAVAILABLE, SAVED_CHART_UNCHECKED } from './chart-arrival-copy';
 
@@ -567,6 +568,42 @@ describe('ChartCalculator result ownership', () => {
     expect(loads).toBe(0); expect(tracked).toBe(0);
     expect(h.calls).not.toContain('legacy-natal'); expect(h.calls).not.toContain('portable-natal');
     expect(h.calls).not.toContain('computed-event');
+  });
+
+  /** The form as submitted: a date, and the time and birthplace left empty. */
+  function submitted(date: string) {
+    const h = harness(); let loads = 0; const focused: string[] = [];
+    h.context.loadEngine = () => { loads += 1; return Promise.resolve(h.engine); };
+    h.context.calendarInPlay = calendarInPlay; h.context.calendar = 'gregorian';
+    h.context.formRef = { current: { querySelector: (selector: string) => ({ focus: () => { focused.push(selector); }, validity: { valid: true } }), querySelectorAll: () => [] } };
+    Object.assign(h.context, { date, time: '', timeKnown: true, city: null, fieldErrors: { time: true, place: true } });
+    h.context.compute({ preventDefault() {} });
+    return { h, focused, loads: () => loads };
+  }
+
+  it.each([
+    ['less than 13 years ago', new Date(Date.now() - 12 * 365.25 * 86_400_000).toISOString().slice(0, 10), UNDER_13_SENTENCE],
+    ['still to come', `${new Date().getUTCFullYear() + 2}-01-01`, FUTURE_BIRTH_DATE_SENTENCE],
+  ])('refuses a birth date %s on submit before the time or the birthplace is asked for', async (_when, date, sentence) => {
+    const { h, focused, loads } = submitted(date);
+    await flush(); for (const frame of h.frames) frame();
+    expect(h.context.error).toBe(sentence);
+    // The time and the birthplace are not marked as missing, and focus goes to the refusal, not to them.
+    expect(h.context.fieldErrors).toEqual({});
+    expect(focused).toEqual([]);
+    expect(h.context.focusAfterComputeRef.current).toBe(true);
+    expect(h.context.busy).toBe(false);
+    expect(loads()).toBe(0); expect(h.calls).not.toContain('legacy-natal');
+    expectEmpty(h.context);
+  });
+
+  it('still asks an adult for the time first, then the birthplace', async () => {
+    const { h, focused, loads } = submitted('1990-06-15');
+    await flush(); for (const frame of h.frames) frame();
+    expect(h.context.error).toBe('');
+    expect(h.context.fieldErrors).toEqual({ date: undefined, time: true, place: true });
+    expect(focused).toEqual(['#birth-time']);
+    expect(loads()).toBe(0);
   });
 
   it('does not refill share state or scroll after a synchronous result event edits the form', async () => {
