@@ -267,6 +267,7 @@ describe('ChartTour wiring', () => {
   it('keeps the receipt at the end of the first chapter, after its paragraphs', () => {
     const card = readFileSync(new URL('./TourCard.tsx', import.meta.url), 'utf8');
     expect(card).toMatch(/\{paragraphs\.map\([^\n]*\)\}\s*\{feature\}/u);
-    expect(source).toMatch(/case 'receipt': \{\s*feature = \(\s*<p class="mono tour__receipt">/u);
+    // A beginner meets the person first: the receipt waits for the deeper levels.
+    expect(source).toMatch(/case 'receipt': \{\s*(?:\/\/[^\n]*\n\s*)*if \(beginner\) break;\s*feature = \(\s*<p class="mono tour__receipt">/u);
   });
 });

@@ -9,3 +9,13 @@ export function showsCollectionNavigation(path: string): boolean {
   const consumer = path.replace(/^\/(?:en|es|pt|fr|it|ru|zh-hans|zh-hant)(?=\/)/, '');
   return /^\/profile\/?$/.test(consumer) || !isAstrologyToolPath(path);
 }
+
+/**
+ * The wing routes, where the header bar keeps its ASTROFOLIO chip beside the
+ * lockup. On every consumer astrology page the phone bar shows the lockup
+ * alone; Astrofolio stays in the menu and the footer there.
+ */
+export function showsHeaderCollectionChip(path: string): boolean {
+  const consumer = path.replace(/^\/(?:en|es|pt|fr|it|ru|zh-hans|zh-hant)(?=\/)/, '');
+  return /^\/(?:astrofolio|registry|terminal|sdk|thesis|developers|fomo)(?:\/|$)/.test(consumer);
+}

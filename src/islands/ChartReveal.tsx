@@ -27,7 +27,10 @@ import type { EntityRef } from '../lib/scene/types';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { ShareIcon } from './StoryShare';
 import { birthDateUnder18 } from '../lib/birth-date-policy';
-import { placementCards, type PlacementCard, type PlacementKind } from '../lib/chart-reveal';
+import { firstSentence, placementCards, type PlacementCard, type PlacementKind } from '../lib/chart-reveal';
+import { portraitOf } from '../lib/chart-words/portrait';
+import { boundaryNote, boundaryOmitted } from '../lib/chart-words/boundary';
+import { approachRead } from '../lib/approach';
 import type { ChartWords, ReaderProgress } from '../lib/chart-words/sheet';
 import { createModuleLoader, ModuleLoadError } from '../lib/module-load';
 import CalculationReload, { calculationLoadMessage } from './CalculationReload';
@@ -80,6 +83,17 @@ export interface ChartRevealProps {
 
 // English only: the lines are the English interpretation text.
 const KIND_LABEL: Record<PlacementKind, string> = { sun: t('en', 'sun'), moon: t('en', 'moon'), rising: t('en', 'rising') };
+/** What each of the three is about, in two words, so nobody has to look up "Rising". */
+export const KIND_ROLE: Record<PlacementKind, string> = { sun: 'Core self', moon: 'Inner world', rising: 'First impression' };
+/** Under the plain words wheel: how to read its light and its dark. */
+export const PLAIN_LEGEND = 'Lit symbols are planets in this chart. Dim slices are quiet areas with no planets in them.';
+/**
+ * The chart said in one sentence, for the first screen (portrait.ts): the
+ * Sun, Moon and Rising signs when the chart has a birth time, and otherwise
+ * the Sun and a Moon that stayed in one sign all day, with what a birth time
+ * would add.
+ */
+export const portrait = portraitOf;
 const NEEDS_TIME = t('en', 'needsBirthTime');
 export const CARDS_UNAVAILABLE = 'The cards could not be loaded. Check your connection and try again.';
 const TRY_AGAIN = 'Try again';
@@ -266,7 +280,45 @@ export default function ChartReveal(props: ChartRevealProps) {
     chart, read, subject, onPlacement, wheelSelection, saveError, saved, onSave, shareLabel, shareDisabled, onShare, onAddTime,
   } = props;
   const placements = placementCards(chart, read);
+  const line = portrait(placements, subject);
+  const omittedNote = boundaryNote(boundaryOmitted(chart), subject);
+  // The most textable piece of the full reading, offered on the first screens (self only: it is written about "you").
+  const approach = subject === 'self' ? (() => {
+    const cue = approachRead(chart);
+    const parts = [cue.rising, cue.mercury, cue.moon, cue.avoid].filter(Boolean);
+    return parts.length ? { line: firstSentence(parts[0]!.reading), count: parts.length } : null;
+  })() : null;
   const [expanded, setExpanded] = useState(props.fullReading ?? false);
+  // A tap on "Full reading", "Read all cues", or "Share how to approach you"
+  // brings its target into view, including when the full reading is already open.
+  const section = useRef<HTMLElement | null>(null);
+  const [revealRequest, setRevealRequest] = useState<{ target: string; seq: number } | null>(null);
+  const openReading = (target: string) => {
+    props.onRequestReading?.();
+    setExpanded(true);
+    setRevealRequest((prev) => ({ target, seq: (prev?.seq ?? 0) + 1 }));
+  };
+  useEffect(() => {
+    if (!expanded || !revealRequest) return;
+    const { target } = revealRequest;
+    // The readings mount a frame or two after the tap (and the approach guide once its code is in), so look for a short while.
+    let tries = 0;
+    let frame = 0;
+    const find = () => {
+      const result = section.current?.closest('.calc__result');
+      const into = result?.querySelector<HTMLElement>(target)
+        ?? (tries > 40 ? result?.querySelector<HTMLElement>('.calc__three') : null);
+      if (!into || !into.getClientRects().length) {
+        if (tries++ < 60) frame = requestAnimationFrame(find);
+        return;
+      }
+      const reduced = globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+      into.scrollIntoView({ block: 'start', behavior: reduced ? 'auto' : 'smooth' });
+      if (target === '[data-approach-share]') into.focus({ preventScroll: true });
+    };
+    frame = requestAnimationFrame(find);
+    return () => cancelAnimationFrame(frame);
+  }, [expanded, revealRequest]);
   const [picked, select] = useState(0);
   const selected = wheelSelection?.placement ?? picked;
   const current = placements[selected];
@@ -317,7 +369,7 @@ export default function ChartReveal(props: ChartRevealProps) {
   </>;
 
   return (
-    <section class="chart-reveal" aria-label={subject === 'other' ? 'The chart' : 'Your chart'} data-chart-reveal
+    <section class="chart-reveal" aria-label={subject === 'other' ? 'The chart' : 'Your chart'} data-chart-reveal ref={section}
       data-chart-shows={plain ? (onWheel ? 'wheel' : 'plain') : undefined}>
       {plain && <>
         <div class="chart-views" role="group" aria-label="How to show the chart">
@@ -331,6 +383,8 @@ export default function ChartReveal(props: ChartRevealProps) {
               <CardsRecovery fails={plainFails} onRetry={() => { setPlainTrying(true); setPlainTry((n) => n + 1); }} />
             </div>}
           </div>
+          <p class="chart-plain__legend" data-chart-plain-legend>{PLAIN_LEGEND}</p>
+          {omittedNote && <p class="chart-plain__legend" data-chart-boundary-note>{omittedNote}</p>}
           <div class="chart-plain__bar">
             <div class="chart-plain__picker" data-symbol-picker />
             {!onWheel && heading}
@@ -339,6 +393,7 @@ export default function ChartReveal(props: ChartRevealProps) {
       </>}
       <div class="chart-invite">
         <div>
+          {line && <p class="chart-portrait" data-chart-portrait>{line}</p>}
           <h3>{subject === 'other' ? 'This chart in plain words' : 'Your chart in plain words'}</h3>
           <p>One short card for each symbol. You say which ones sound like {subject === 'other' ? 'them' : 'you'}.</p>
           <button type="button" class="btn btn--primary" aria-haspopup="dialog" aria-busy={state === 'loading'}
@@ -357,7 +412,7 @@ export default function ChartReveal(props: ChartRevealProps) {
         <div class={`chart-glance__acts${subject === 'other' ? '' : ' chart-glance__save'}`}>
           <button type="button" class="chart-glance__read" aria-haspopup="dialog" aria-busy={state === 'loading'}
             onPointerDown={warm} onClick={(event) => void open(event.currentTarget)} data-chart-words-open>
-            {!progress?.read ? 'Read it in plain words' : progress.read < progress.of ? 'Keep reading' : 'Read it again'}
+            {!progress?.read ? (subject === 'self' ? 'Open your reading cards' : 'Open the reading cards') : progress.read < progress.of ? 'Keep reading' : 'Read them again'}
           </button>
           {subject !== 'other' && (saved ? <>
             <a href="/today/" data-saved-today>Saved · See Today <span aria-hidden="true">→</span></a>
@@ -385,17 +440,31 @@ export default function ChartReveal(props: ChartRevealProps) {
               <span>{KIND_LABEL[card.kind]}</span>
               <strong>{card.state === 'sign' ? signName(card.slug) : card.state === 'either'
                 ? card.candidates.map((slug) => signName(slug)).join(' or ') : NEEDS_TIME}</strong>
+              <small class="chart-glance__role">{KIND_ROLE[card.kind]}</small>
             </button>
           ))}
         </div>
+        {/* The chart in one sentence, right under its three signs and before any wheel. */}
+        {line && <p class="chart-portrait chart-glance__portrait" data-chart-portrait>{line}</p>}
+        {!plain && omittedNote && <p class="chart-plain__legend" data-chart-boundary-note>{omittedNote}</p>}
         <div class="chart-glance__reading" aria-live="polite" aria-atomic="true">
           <p>{!current ? wheelSelection?.label : current.state === 'sign' ? current.line : NEEDS_TIME_NOTE[current.kind]}</p>
           {current && current.state !== 'sign' && <button type="button" onClick={onAddTime}>Add a birth time</button>}
         </div>
       </div>
       <div class="chart-glance__tools">
-        <button type="button" aria-expanded={expanded} onClick={() => { props.onRequestReading?.(); setExpanded(!expanded); }}>{expanded ? 'Less detail' : 'Full reading'}</button>
+        <button type="button" aria-expanded={expanded} onClick={() => (expanded ? setExpanded(false) : openReading('.calc__three'))}>{expanded ? 'Less detail' : 'Full reading'}</button>
       </div>
+      {approach && (
+        <aside class="chart-approach" aria-labelledby="chart-approach-title" data-chart-approach>
+          <h3 id="chart-approach-title">How to approach you</h3>
+          <p>{approach.line}</p>
+          <div class="chart-approach__acts">
+            <button type="button" onClick={() => openReading('[data-approach-read]')} data-chart-approach-read>Read all {approach.count} cues</button>
+            <button type="button" onClick={() => openReading('[data-approach-share]')} data-chart-approach-share>Share how to approach you</button>
+          </div>
+        </aside>
+      )}
     </section>
   );
 }

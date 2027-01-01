@@ -33,6 +33,8 @@ export const CHART_REVEAL_CSS = `
 .chart-invite__preview text { fill: var(--ink-0); font: 500 18px var(--font-serif); }
 .chart-views { display: none; }
 .chart-invite .btn + .btn { margin-left: 8px; }
+.chart-invite .chart-portrait { margin: 0 0 14px; max-width: 46ch; }
+.chart-approach { display: none; }
 .calc__result > .chart-reveal[data-chart-shows] { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, clamp(360px, 40vw, 520px)); align-items: center; gap: 40px; padding: 28px 28px 28px 34px; border: 1px solid var(--hair-2); border-radius: 24px; background: var(--void-1); }
 [data-chart-shows] .chart-invite { display: block; padding: 0; border: 0; border-radius: 0; background: none; }
 [data-chart-shows] .chart-plain { order: 1; }
@@ -44,6 +46,10 @@ export const CHART_REVEAL_CSS = `
 .chart-plain__retry p { max-width: 30ch; margin: 0; color: var(--ink-1); font-size: .9375rem; line-height: 1.4; }
 .chart-plain__retry .btn { min-height: 44px; }
 .chart-plain__picker { margin-top: 6px; min-height: 44px; }
+/* The chart in one sentence: the first thing a reader can say back about it. */
+.chart-portrait { margin: 0; color: var(--ink-0); font: 400 clamp(1.125rem, 4.6vw, 1.375rem)/1.3 var(--font-serif); text-wrap: pretty; }
+/* How to read the plain words wheel: calm, one line, under the wheel. */
+.chart-plain__legend { margin: 8px auto 0; max-width: 40ch; color: var(--ink-2); font-size: .875rem; line-height: 1.4; text-align: center; text-wrap: pretty; }
 @media screen and (width < 920px) {
 .chart-views { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 40px; padding: 3px; border-radius: 20px; background: var(--void-2); box-shadow: inset 0 0 0 1px var(--hair-2); }
 .chart-views button { position: relative; height: 44px; margin: -5px 0; padding: 0 10px; color: var(--ink-2); background: none; border: 0; font: 500 .9375rem/1 var(--font-sans); cursor: pointer; }
@@ -53,7 +59,9 @@ export const CHART_REVEAL_CSS = `
 .chart-views button[aria-pressed=true]::before { background: rgba(198,204,218,.24); }
 /* Reserve space for the placement buttons and picker, in addition to the
    reader actions, fixed dock and header. A short phone shares the row. */
-.chart-plain__wheel { max-width: max(240px, 100svh - 432px - env(safe-area-inset-bottom)); }
+/* 432px for the bars, the dock and the header, and 64px more for the chart's
+   one sentence and the three roles above the wheel. */
+.chart-plain__wheel { max-width: max(240px, 100svh - 496px - env(safe-area-inset-bottom)); }
 .chart-plain__bar { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
 .chart-plain__picker { margin-top: 0; min-width: 0; }
 /* The chart and its buttons first, on one screen, whatever the chart has to note. The notes come right after them. */
@@ -63,9 +71,18 @@ export const CHART_REVEAL_CSS = `
 /* Keep the three placements above the wheel in both modes. The same
    buttons open their cards in plain mode, and drive the full wheel there. */
 [data-chart-shows=plain] .chart-glance { display: contents; }
-[data-chart-shows=plain] .chart-glance__choices { order: -2; }
-[data-chart-shows=plain] .chart-views { order: -3; }
-[data-chart-shows=plain] .chart-glance__acts { order: -1; }
+/* A phone reads, top down: the switch, the three signs, the chart in one
+   sentence, the wheel, its picker and Share, then the reader's two buttons,
+   all on the first screen above the dock. How to read the wheel's light and
+   dark follows them, then Full reading, then the chart's notes. The plain
+   words box lets its parts take those places; its wheel keeps its square. */
+[data-chart-shows=plain] .chart-views { order: -5; }
+[data-chart-shows=plain] .chart-glance__choices { order: -4; }
+[data-chart-shows=plain] .chart-glance__portrait { order: -4; }
+[data-chart-shows=plain] .chart-plain { display: contents; }
+[data-chart-shows=plain] :is(.chart-plain__wheel, .chart-plain__bar, .chart-glance__acts) { order: -3; }
+[data-chart-shows=plain] .chart-plain__bar { margin-top: 0; }
+[data-chart-shows=plain] .chart-plain__legend { order: -2; margin-top: 0; }
 [data-chart-shows=wheel] .chart-plain,
 [data-chart-shows=plain] .chart-glance__reading,
 .calc__result:has([data-chart-shows=plain]) .xplr__stage { display: none; }
@@ -84,7 +101,7 @@ export const CHART_REVEAL_CSS = `
 /* The hidden explorer arrives after the dial. Keep its signature after the
    disclosure instead of displacing the visitor's next tap. */
 .calc__result:has([data-chart-shows=plain]) .chart-glance__tools { order: -1; }
-.calc__result:has([data-chart-shows]) > .clock-choice { order: -4; }
+.calc__result:has([data-chart-shows]) > .clock-choice { order: -6; }
 .calc__result .chart-glance__tools button { min-height: 44px; padding: 6px; color: var(--ink-0); background: none; border: 0; font-size: .875rem; cursor: pointer; }
 .calc__result:has(.chart-reveal) .calc__wheel.shell,
 .calc__result:has(.chart-reveal) .calc__wheel .calc__wheel-core { padding: 0; background: none; border: 0; box-shadow: none; }
@@ -107,9 +124,13 @@ export const CHART_REVEAL_CSS = `
 .chart-glance .chart-glance__acts .chart-glance__read { border-color:transparent; color:var(--void-0); background:var(--ink-0); }
 /* Longer than the button it takes the place of, on the same line of a 390px phone. */
 .chart-glance .chart-glance__acts a { padding-inline:11px; }
-@media (max-width:389px) {
-  .chart-glance__acts { gap:6px; }
-  .chart-glance .chart-glance__acts :is(button,a) { padding-inline:11px; font-size:.84rem; }
+/* The reader's two buttons share one row on a phone: each takes what it
+   needs, and a label that still does not fit breaks inside its own button
+   rather than pushing the other to a second row. */
+@media (max-width:420px) {
+  .chart-glance__acts { gap:6px; flex-wrap: nowrap; }
+  .chart-glance__acts:has(> [role=alert]) { flex-wrap: wrap; }
+  .chart-glance .chart-glance__acts :is(button,a) { flex: 1 1 auto; min-width: 0; padding-inline:9px; font-size:.84rem; white-space: normal; text-wrap: balance; }
 }
 .chart-glance button { color: var(--ink-1); font: inherit; font-size: .875rem; min-height: 44px; cursor: pointer; }
 .chart-glance button { background: none; border: 0; padding: 0; }
@@ -122,6 +143,14 @@ export const CHART_REVEAL_CSS = `
 .chart-glance__choices button[aria-pressed=true] { background: color-mix(in oklab,var(--sign) 12%,var(--void-1)); border-color: var(--sign); }
 .chart-glance__choices span { display: block; font-size: .8125rem; color: var(--sign); }
 .chart-glance__choices strong { display: block; font: 500 clamp(1rem,4.7vw,1.3rem)/1.25 var(--font-serif); }
+.chart-glance__choices .chart-glance__role { display: block; margin-top: 1px; color: var(--ink-2); font-size: .75rem; line-height: 1.2; }
+.chart-glance__portrait { font-size: clamp(1.0625rem, 4.4vw, 1.25rem); }
+/* The guide for the people in this reader's life, offered before the full reading. */
+.chart-approach { display: grid; gap: 8px; padding: 16px 18px; border: 1px solid var(--hair-2); border-radius: 20px; background: var(--void-1); }
+.chart-approach h3 { margin: 0; color: var(--ink-0); font: 500 1.25rem/1.2 var(--font-serif); }
+.chart-approach p { margin: 0; color: var(--ink-1); font-size: .9375rem; line-height: 1.45; text-wrap: pretty; }
+.chart-approach__acts { display: flex; flex-wrap: wrap; gap: 8px; }
+.chart-approach__acts button { min-height: 44px; padding: 8px 15px; border: 1px solid var(--hair-3); border-radius: 24px; background: none; color: var(--ink-0); font: 600 .9rem/1.2 var(--font-sans); cursor: pointer; }
 .chart-glance__reading p { margin: 0; font: 400 clamp(1.16rem,4.8vw,1.45rem)/1.22 var(--font-serif); text-wrap: pretty; }
 .chart-glance__tools { border-block: 1px solid var(--hair-2); padding: 4px 0; }
 .chart-glance__tools button { flex: 1; }
@@ -129,7 +158,10 @@ export const CHART_REVEAL_CSS = `
 @media (max-width: 355px) {
   .chart-glance .chart-glance__acts :is(button,a) { white-space: normal; text-wrap: balance; flex: 1 1 0; padding: 4px 9px; }
 }
-@media (max-height: 680px) {
+/* A short phone, and any phone up to 420px wide, sets the picker and Share on
+   one row under the wheel, so the reader's buttons stay above the dock
+   whatever the chart's three signs and sentence have to say. */
+@media (max-height: 680px), (max-width: 420px) {
   .chart-plain__bar { flex-direction: row; align-items: center; justify-content: center; gap: 6px; }
   .chart-plain__bar .chart-glance__head h3 { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
   /* Reserve the selector's column before the wheel inserts it, so Share
@@ -138,13 +170,20 @@ export const CHART_REVEAL_CSS = `
   .chart-plain__picker .cw-picker { width: 100%; padding-inline: 5px; }
 }
 @media (max-height: 620px) {
+  /* A short phone keeps the chart's sentence, the whole wheel and the
+     reader's buttons on its first screen: the three signs drop their two-word
+     roles (each card still says what it stands for), the switch to the full
+     wheel follows the buttons, and the gaps close a little. */
+  .chart-glance__choices .chart-glance__role { display: none; }
+  [data-chart-shows=plain] .chart-views { order: -2; }
   .chart-glance { gap: 4px; }
   .calc__result:has(.chart-reveal) .xplr__wheelbox { width:min(100%,max(204px,100svh - 370px)); }
   .chart-glance__reading p { line-height:1.16; }
   .chart-glance__choices button { padding: 5px 2px; }
   .chart-glance__reading p { font-size:1.05rem; }
   .calc__result:has(.chart-reveal) { gap:6px; }
+  .calc__result:has([data-chart-shows=plain]) { gap:4px; }
 }
 }
-@media print { .chart-reveal, .chart-views, .chart-plain { display: none; } }
+@media print { .chart-reveal, .chart-views, .chart-plain, .chart-approach { display: none; } }
 `;

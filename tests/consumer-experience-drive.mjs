@@ -106,7 +106,7 @@ async function calculate(page, { unknown = false } = {}) {
   await choices.nth(1).click();
   check('Moon is available without the reader', await choices.nth(1).getAttribute('aria-pressed') === 'true');
   await choices.first().click();
-  check('The chart reader is offered in plain words', (await read.textContent()).trim() === 'Read it in plain words');
+  check('The chart reader is offered in plain words', (await read.textContent()).trim() === 'Open your reading cards');
   check('One way to be read to: the two-minute prompt is not offered beside it',
     await page.locator('[data-first-reading-prompt]').count() === 0);
   check('The reader comes before the full result', await page.locator('.calc__result').evaluate(result =>
@@ -254,7 +254,8 @@ async function readInPlainWords(page, engine, { cards, unknown = false }) {
   await page.locator('[data-chart-words-close]').tap();
   await page.locator('dialog[data-chart-words]').waitFor({ state: 'hidden' });
   check(`${name} goes back to the symbol that opened it`, await page.locator('[data-chart-plain] .cw-symbol').nth(2).evaluate(node => document.activeElement === node));
-  check(`${name} can be read again`, (await open.textContent()).trim() === 'Read it again');
+  // The phone's button speaks of the cards ("Open your reading cards"), so it offers them again in the plural.
+  check(`${name} can be read again`, (await open.textContent()).trim() === 'Read them again');
   check(`${name} keeps nothing it was told`, await page.evaluate(() =>
     !/sound|chart-words|cw-/iu.test(JSON.stringify({ ...localStorage, ...sessionStorage }))));
 }
@@ -444,7 +445,12 @@ async function readOwnCusps(page, engine) {
     await card.locator('[data-chart-words-turn]').click();
   }
   await page.locator('[data-chart-words-whole]').click();
-  await page.locator('[data-chart-words-more]').click();
+  // Once every card is read, the test is the first way on and Done stands beside it.
+  const testYourself = page.locator('[data-chart-words-go]');
+  check(`${engine}: wide reader: once every card is read, the test comes first`,
+    (await testYourself.textContent())?.trim() === 'Test yourself'
+    && (await page.locator('[data-chart-words-more]').textContent())?.trim() === 'Done');
+  await testYourself.click();
   await here(0);
   await page.locator('[data-chart-words] .cw-symbol').nth(6).click();
   await here(6);
@@ -626,7 +632,7 @@ try { await withPreview({ port: 8784 }, async baseURL => {
       });
       await journey('quick-horoscope', async page => {
         await page.goto(baseURL);
-        await page.getByRole('link', { name: 'See your horoscope', exact: true }).click();
+        await page.getByRole('link', { name: 'Horoscope for your sign', exact: true }).click();
         // The dial shows one sign at a time; the twelve named links under it go straight to any.
         await page.locator('main a[href="/horoscopes/cancer/"]:visible').first().click();
         await page.getByRole('heading', { level: 1 }).waitFor();

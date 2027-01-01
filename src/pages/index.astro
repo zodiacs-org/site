@@ -31,8 +31,17 @@ import { ORGANIZATION_NAME, SOCIAL_PROFILES } from '../strings/seo.en.mjs';
 import homeFirstPaintCss from '../home/home-first-paint.css?inline';
 import '../styles/today.css';
 
+// The English home answers "Is it free?" about the astrology alone, in the
+// reader's terms; the disclosure link says the rest. The catalogue answer
+// (trustFreeAnswer) stays as it is for the footer and the disclosure pages.
+const [trustFree, ...trustRest] = homeTrustFaq('en');
 const faq = [
-  ...homeTrustFaq('en'),
+  {
+    ...trustFree,
+    a: 'Yes. All astrology tools, birth charts and daily readings are free, with no signup required. See how Zodiacs.org is funded in our disclosure.',
+    link: 'Read the disclosure',
+  },
+  ...trustRest,
   {
     q: 'What happens to my birth data?',
     a: 'The calculation runs entirely in your browser. Saving a chart stores it on this device first; if you choose account sync, your saved charts upload to your account (stored with row-level security) so they can follow you across devices.',
@@ -204,8 +213,9 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
         title="See yourself through your birth chart."
         sub="Explore how you come across to other people and what feels familiar to you. Your chart starts with the positions of the planets on the day you were born."
         primary="Get your free birth chart"
-        secondary="See your horoscope"
+        secondary="Horoscope for your sign"
         trust="Free · No signup · Calculated in your browser"
+        returning={{ primary: 'See your sky today', secondary: 'Open my chart', trust: 'Welcome back. Your chart is ready where you left it.' }}
       />
       <picture>
         <source
@@ -248,11 +258,19 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
       <div class="hero__content">
         <h1 class="hero__title">See yourself through your birth chart.</h1>
         <p class="hero__sub">Explore how you come across to other people and what feels familiar to you. Your chart starts with the positions of the planets on the day you were born.</p>
+        {/* A visitor with a saved chart: the same two places, their own doors.
+            The head's prepaint sets html[data-home-returning="chart"] before
+            the first paint, so one pair shows from the start and nothing moves.
+            All four buttons stand straight in the one row, and both lines in
+            one paragraph: a wrapper that is never drawn would leave Chromium
+            drawing the line above the row late while the page comes in. */}
         <div class="hero__ctas">
-          <a class="btn btn--primary" href="/birth-chart/"><span>Get your free birth chart</span><ActionArrow /></a>
-          <a class="btn btn--ghost hero__ghost" href="/horoscopes/"><span>See your horoscope</span></a>
+          <a class="btn btn--primary hero__door--first" href="/birth-chart/"><span>Get your free birth chart</span><ActionArrow /></a>
+          <a class="btn btn--ghost hero__door--first hero__ghost" href="/horoscopes/"><span>Horoscope for your sign</span></a>
+          <a class="btn btn--primary hero__door--returning" href="/today/"><span>See your sky today</span><ActionArrow /></a>
+          <a class="btn btn--ghost hero__door--returning hero__ghost-return" href="/profile/"><span>Open my chart</span></a>
         </div>
-        <p class="hero__trust">Free · No signup · Calculated in your browser</p>
+        <p class="hero__trust"><span class="hero__trust--returning">Welcome back. Your chart is ready where you left it.</span> <span class="hero__trust--first">Free · No signup · Calculated in your browser</span></p>
       </div>
       <span class="hero__credit">The zodiac band, from the Zodiacs hero film</span>
       <button class="hero-motion" type="button" data-hero-motion-toggle aria-pressed="false" aria-label="Pause motion">
@@ -545,7 +563,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
          state. Its complete server-rendered markup needs no hydration. -->
     <SkyTicker />
     <div class="home-sky__actions">
-      <a class="textlink home-sky__link" href="/today/">Today’s sky <span class="arr" aria-hidden="true">→</span></a>
+      <a class="textlink home-sky__link" href="/today/">Today’s live sky <span class="arr" aria-hidden="true">→</span></a>
       <MoonComparison sun={null} guest client:visible />
       <script is:inline>
         // A fast first tap can arrive while the comparison is still downloading.
@@ -575,6 +593,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
         <span class="kicker">Your daily reading</span>
         <h2 class="h-2" id="today-by-sign-title">The sky today, by sign</h2>
         <p>Tap your Sun sign for a clear reading for today. No birth time needed.</p>
+        <p class="home-today__doors">Three ways in: a <strong>horoscope</strong> here reads your Sun sign alone. <a href="/today/">Today</a> shows the live sky, the Moon and what is exact now. <a href="/birth-chart/">Your birth chart</a> reads your own date, time and place.</p>
       </div>
       <a class="textlink only-desktop" href="/horoscopes/">All horoscopes <span class="arr" aria-hidden="true">→</span></a>
     </div>
@@ -816,8 +835,8 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
         <p>Still curious? <a class="home-faq__method" href="/methodology/">See how charts are calculated</a>.</p>
       </div>
       <div class="kfaq">
-        {faq.map(({ q, a, ...rest }, index) => (
-          <details open={index === 0}>
+        {faq.map(({ q, a, ...rest }) => (
+          <details>
             <summary>{q}</summary>
             <p>{a} {'href' in rest && <a href={rest.href as string}>{rest.link}</a>}</p>
           </details>
@@ -1118,6 +1137,9 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
       background: color-mix(in oklab, var(--sign) 6%, transparent);
     }
   }
+  .home-today__doors { max-width: 62ch; margin-top: 10px; color: var(--ink-2); font-size: 0.9375rem; line-height: 1.55; }
+  .home-today__doors strong { color: var(--ink-1); font-weight: 550; }
+  .home-today__doors a { color: var(--ink-1); text-decoration: underline; text-decoration-color: var(--hair-3); text-underline-offset: 3px; }
   .home-today__note {
     display: flex;
     justify-content: space-between;

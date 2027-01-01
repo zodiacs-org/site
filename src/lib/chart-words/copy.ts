@@ -38,11 +38,10 @@ export const PLACES = [
 /** Two places have another word under 18: no partners, and school instead of a career. */
 export const YOUNG_PLACES: Readonly<Record<number, string>> = { 7: 'others', 10: 'school' };
 
-/** How each sign does it, in zodiac order. */
-export const MANNERS = [
-  'bold', 'steady', 'curious', 'tender', 'warm', 'precise',
-  'fair', 'intense', 'free', 'serious', 'original', 'dreamy',
-] as const;
+import { MANNERS } from './manners';
+
+/** How each sign does it, in zodiac order, and the portrait built from it (manners.ts). */
+export { MANNERS, MANNER_NOUNS, signature, untimedPortrait } from './manners';
 
 interface Reading {
   /** The question the symbol answers. */
@@ -519,15 +518,6 @@ export function everyoneLine(symbol: PlacedSymbol, sign: number): string {
   const { everyone, say } = READINGS[symbol];
   const clause = say[sign].replace(/^You /u, '');
   return voice(`${everyone.lead}${clause.startsWith(',') ? '' : ' '}${clause}`, 'other');
-}
-
-const article = (word: string) => (/^[aeiou]/u.test(word) ? 'an' : 'a');
-
-/** "A fair Libra with a bold Aries heart and a serious Capricorn front." */
-export function signature(names: readonly string[], sun: number, moon: number, rising: number): string {
-  const part = (sign: number) => `${article(MANNERS[sign])} ${MANNERS[sign]} ${names[sign]}`;
-  const opening = part(sun);
-  return `${opening[0].toUpperCase()}${opening.slice(1)} with ${part(moon)} heart and ${part(rising)} front.`;
 }
 
 /** "9 of 11 sound like you", the line a finished reading ends on. */

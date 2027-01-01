@@ -42,14 +42,21 @@ export interface Seating { scale: number; seats: readonly Seat[] }
 
 const SYMBOL = 32;
 const seat = (offset: number, radius: number): Seat => ({ offset, radius });
-/** Rows for a crowded sign, from the outside in: how many sit in each, and how small they are. */
+/** Room kept clear between two symbols in a crowded sign, in the wheel's units, so none ever touches another. */
+export const SEAT_GAP = 6;
+/**
+ * Rows for a crowded sign, from the outside in: how many sit in each, and how
+ * small they are. Rows stand at least a symbol and a few units apart
+ * (wheel.test.ts measures every seating), so a stellium of four or five in one
+ * sign reads as separate symbols on a 390px phone.
+ */
 const ROWS: readonly { upTo: number; scale: number; rows: readonly [radius: number, seats: number][] }[] = [
-  { upTo: 4, scale: 0.86, rows: [[143, 2], [107, 2]] },
-  { upTo: 5, scale: 0.78, rows: [[146, 2], [121, 2], [99, 1]] },
-  { upTo: 6, scale: 0.74, rows: [[147, 2], [122, 2], [98, 2]] },
-  { upTo: 7, scale: 0.7, rows: [[148, 3], [124, 2], [100, 2]] },
-  { upTo: 8, scale: 0.6, rows: [[149, 3], [128, 3], [107, 2]] },
-  { upTo: 11, scale: 0.5, rows: [[151, 4], [133, 3], [115, 2], [98, 2]] },
+  { upTo: 4, scale: 0.84, rows: [[146, 2], [116, 2]] },
+  { upTo: 5, scale: 0.72, rows: [[148, 2], [121, 2], [98, 1]] },
+  { upTo: 6, scale: 0.68, rows: [[149, 2], [123, 2], [97, 2]] },
+  { upTo: 7, scale: 0.68, rows: [[149, 3], [124, 2], [98, 2]] },
+  { upTo: 8, scale: 0.58, rows: [[150, 3], [127, 3], [105, 2]] },
+  { upTo: 11, scale: 0.5, rows: [[152, 4], [132, 3], [114, 2], [94, 2]] },
 ];
 
 /**
@@ -66,7 +73,7 @@ export function seatsFor(count: number): Seating {
   for (const [radius, places] of plan.rows) {
     const here = Math.min(places, count - seats.length);
     // Close together, but never so wide that the row reaches into the next sign.
-    const step = Math.min((SYMBOL * plan.scale + 3) / radius * 180 / Math.PI, 30 / here);
+    const step = Math.min((SYMBOL * plan.scale + SEAT_GAP) / radius * 180 / Math.PI, 30 / here);
     for (let i = 0; i < here; i += 1) seats.push(seat((i - (here - 1) / 2) * step, radius));
   }
   return { scale: plan.scale, seats: seats.sort((a, b) => a.offset - b.offset || b.radius - a.radius) };

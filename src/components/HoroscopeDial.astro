@@ -471,6 +471,10 @@ const slugs = SIGNS.map((sign) => sign.slug);
     :global(html[data-horo-wait]) .horo-dial * { visibility: hidden !important; }
     /* A reader with a sign of their own has the page to themselves; everyone else keeps the round Guide button, clear of the links. */
     :global(body:has(.horo-dial[data-note]:not([data-note='find'])) .zguide-launcher) { display: none; }
+    /* Here the Guide button stays the round portrait, clear of the dial's links
+       and its sentence on the smallest phone. Its name stays its label. */
+    :global(body:has(.horo-dial) .zguide-launcher) { gap: 0; padding: 7px; }
+    :global(body:has(.horo-dial) .zguide-launcher__label) { display: none; }
 
     .horo-dial__view { position: relative; container-type: inline-size; height: calc(var(--wall) + var(--row)); }
     .horo-dial__view::after { content: ''; position: absolute; bottom: 4px; left: 50%; width: 1px; height: 12px; background: var(--ink-3); pointer-events: none; }
@@ -561,6 +565,10 @@ const slugs = SIGNS.map((sign) => sign.slug);
        the last line ends in a <wbr> for that. (Browsers match :last-child only when the parent is whole.) */
     .horo-dial__sign > .btn:not(:has(+ nav)), .horo-dial__sign > nav:not(:has(+ p)), .horo-dial__why:not(:has(> wbr)) { visibility: hidden; }
     .horo-dial__why { max-width: min(calc(100vw - 112px), 42ch); margin: 14px 0 0; color: var(--ink-2); font-size: 0.875rem; line-height: 1.5; text-wrap: balance; }
+  }
+
+  @media screen and (max-width: 560px) {
+    :global(body:has(.horo-dial) .zguide-launcher) { padding: 5px; }
   }
 
   /* ── Wide screens: one large painting, the reading beside it, and all twelve discs in a row beneath ── */

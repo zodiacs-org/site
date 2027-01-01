@@ -34,6 +34,7 @@ import { bigThreePlacements, communicationCardContent, approachCardContent } fro
 import { encodePositionsLink, decodePositionsLink } from '../lib/share-positions';
 import { positionsReading } from '../lib/share-positions-reading';
 import type { Aspect, Chart, ChartInput } from '../lib/engine/types';
+import { sunNearSignChange } from '../lib/sun-reference';
 
 // Execute the actual caller's calculation/confidence statements. The separate
 // native driver exercises the complete component and its rendered actions.
@@ -669,7 +670,7 @@ describe('the no-time notice says what the birth date verified', () => {
   const notice = componentJsx("chart.flags.includes('no-time') &&");
   async function shown(date: string, zone: string) {
     const { result, nextMoonAmbiguous } = await capture(input(date, zone));
-    return { result, text: render(h(Fragment, null, notice({ h, Fragment, chart: result, locale: 'en', t, moonAmbiguous: nextMoonAmbiguous, moonNoticeKey }))) };
+    return { result, text: render(h(Fragment, null, notice({ h, Fragment, chart: result, locale: 'en', t, moonAmbiguous: nextMoonAmbiguous, moonNoticeKey, sunNearSignChange }))) };
   }
 
   it('gives both signs of a date the Moon changed sign on their own notice, not the unverified one', async () => {
@@ -692,7 +693,8 @@ describe('the no-time notice says what the birth date verified', () => {
     expect(moonCandidates(bangkok.result)).toEqual(['aries']);
     expect(moonNoticeKey(bangkok.result)).toBeNull();
     for (const key of ['moonUnverifiedNotice', 'moonAmbiguousNotice'] as const) expect(bangkok.text).not.toContain(t('en', key));
-    expect(bangkok.text).toContain(t('en', 'unknownTimeSunReference'));
+    // Mid-Capricorn on 4 January: the Sun sign holds all day, so the Sun caveat stays away.
+    expect(bangkok.text).not.toContain(t('en', 'unknownTimeSunReference'));
   });
 
   it('has both sentences in every language the calculator speaks', () => {

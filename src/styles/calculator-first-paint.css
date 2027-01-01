@@ -102,6 +102,8 @@
   letter-spacing: 0;
   font-variant-numeric: tabular-nums;
 }
+/* The place index's attribution, small and quiet under the privacy line. */
+.calc__credit { margin: 4px 0 0; color: var(--faint); font-family: var(--font-sans); font-size: 11px; line-height: 1.4; }
 .calc__error { margin: 12px 0 0; color: var(--sign-aries); font-size: var(--text-sm); }
 /* Above the form when a link asked for a saved chart that cannot be opened. */
 .notice {

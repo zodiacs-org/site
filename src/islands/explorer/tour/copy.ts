@@ -90,6 +90,7 @@ const TOUR_COPY = {
     // Chapters
     skyTitle: 'This is your sky',
     skyBody1: 'Everything on this wheel was computed from one instant: the sky over your birthplace at your birth time. Nothing is looked up. It is calculated, on your device.',
+    skyBody1NoTime: 'Everything on this wheel was computed from your birth date, using noon as a reference because your birth time is unknown. Nothing is looked up. It is calculated, on your device.',
     skyBody2: 'The tour walks the wheel one layer at a time. Tap anything along the way; the tour waits.',
     zodiacTitle: 'The zodiac ring',
     zodiacBody1: "The outer ring is the zodiac: twelve equal 30° segments of the Sun's yearly path. It is the wheel's fixed scale. Every position is read against it.",
@@ -190,6 +191,7 @@ const TOUR_COPY = {
 
     skyTitle: 'Este es tu cielo',
     skyBody1: 'Todo en esta rueda se calculó a partir de un instante: el cielo sobre tu lugar de nacimiento a tu hora de nacimiento. Nada se busca en tablas. Se calcula, en tu dispositivo.',
+    skyBody1NoTime: 'Todo en esta rueda se calculó a partir de tu fecha de nacimiento, con el mediodía como referencia porque no se conoce tu hora de nacimiento. Nada se busca en tablas. Se calcula en tu dispositivo.',
     skyBody2: 'El recorrido repasa la rueda capa por capa. Toca lo que quieras por el camino; el recorrido espera.',
     zodiacTitle: 'El anillo del zodiaco',
     zodiacBody1: 'El anillo exterior es el zodiaco: doce segmentos iguales de 30° del camino anual del Sol. Es la regla fija de la rueda: cada posición se mide sobre ella.',
@@ -290,6 +292,7 @@ const TOUR_COPY = {
 
     skyTitle: 'Este é o seu céu',
     skyBody1: 'Tudo nesta roda foi calculado a partir de um instante: o céu sobre seu local de nascimento na hora em que você nasceu. Nada é consultado em tabelas. Tudo é calculado no seu dispositivo.',
+    skyBody1NoTime: 'Tudo nesta roda foi calculado a partir da sua data de nascimento, usando o meio-dia como referência porque a hora de nascimento é desconhecida. Nada é consultado em tabelas. Tudo é calculado no seu dispositivo.',
     skyBody2: 'O passeio percorre a roda, uma camada de cada vez. Toque no que quiser durante o caminho; o passeio espera.',
     zodiacTitle: 'O anel do zodíaco',
     zodiacBody1: 'O anel externo é o zodíaco: doze segmentos iguais de 30° no caminho anual do Sol. É a escala fixa da roda. Cada posição é lida em relação a ela.',
@@ -390,6 +393,7 @@ const TOUR_COPY = {
 
     skyTitle: 'Voici ton ciel',
     skyBody1: 'Tout ce qui figure sur cette roue a été calculé à partir d’un seul instant : le ciel au-dessus de ton lieu de naissance à l’heure de ta naissance. Rien n’est extrait d’une table. Tout est calculé sur ton appareil.',
+    skyBody1NoTime: 'Tout ce qui figure sur cette roue a été calculé à partir de ta date de naissance, avec midi comme référence puisque ton heure de naissance est inconnue. Rien n’est extrait d’une table. Tout est calculé sur ton appareil.',
     skyBody2: 'La visite parcourt la roue couche par couche. Touche ce que tu veux en chemin ; la visite attendra.',
     zodiacTitle: 'L’anneau du zodiaque',
     zodiacBody1: 'L’anneau extérieur est le zodiaque : douze segments égaux de 30° sur le parcours annuel du Soleil. C’est l’échelle fixe de la roue. Chaque position se lit par rapport à elle.',
@@ -490,6 +494,7 @@ const TOUR_COPY = {
 
     skyTitle: 'Questo è il tuo cielo',
     skyBody1: 'Tutto in questa ruota è stato calcolato a partire da un solo istante: il cielo sopra il tuo luogo di nascita all’ora della tua nascita. Nulla viene cercato in una tabella. Tutto viene calcolato sul tuo dispositivo.',
+    skyBody1NoTime: 'Tutto in questa ruota è stato calcolato a partire dalla tua data di nascita, usando il mezzogiorno come riferimento perché l’ora di nascita non è nota. Nulla viene cercato in una tabella. Tutto viene calcolato sul tuo dispositivo.',
     skyBody2: 'Il tour percorre la ruota uno strato alla volta. Tocca ciò che vuoi lungo il percorso; il tour aspetterà.',
     zodiacTitle: 'L’anello dello zodiaco',
     zodiacBody1: 'L’anello esterno è lo zodiaco: dodici segmenti uguali di 30° lungo il percorso annuale del Sole. È la scala fissa della ruota. Ogni posizione viene letta rispetto a essa.',
@@ -590,6 +595,7 @@ const TOUR_COPY = {
 
     skyTitle: 'Это ваше небо',
     skyBody1: 'Всё на этом колесе рассчитано для одного момента: неба над местом рождения в час вашего рождения. Ничего не берётся из готовой таблицы. Расчёт идёт на вашем устройстве.',
+    skyBody1NoTime: 'Всё на этом колесе рассчитано по дате рождения, с полуднем как опорным моментом, потому что время рождения неизвестно. Ничего не берётся из готовой таблицы. Расчёт идёт на вашем устройстве.',
     skyBody2: 'Экскурсия проходит колесо слой за слоем. По пути можно коснуться любого элемента. Экскурсия подождёт.',
     zodiacTitle: 'Зодиакальный круг',
     zodiacBody1: 'Внешнее кольцо — зодиак: двенадцать равных отрезков по 30° на годовом пути Солнца. Это неподвижная шкала колеса, по которой читается каждое положение.',

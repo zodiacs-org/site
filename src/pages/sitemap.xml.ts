@@ -1804,6 +1804,16 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
       url.lastmod = laterDate(url.lastmod, '2026-12-31');
     }
   }
+  // The newcomer pass (2027-01-01, the daily edition it lands with): the homepage's first screen and its three ways
+  // in, the English chart form's place help and credit line, Your Day in plain words, the profile's birth-details
+  // button and the Transits page's year line. /today/ keeps its daily edition's date. The translated pages are
+  // unchanged and keep their dates.
+  const NEWCOMER_PASS_PAGES = new Set([
+    '/', '/birth-chart/', '/moon-sign/', '/rising-sign/', '/your-day/', '/profile/', '/transits/',
+  ]);
+  for (const url of urls) {
+    if (NEWCOMER_PASS_PAGES.has(url.loc) || /^\/rising-sign\/[a-z]+\/$/u.test(url.loc)) url.lastmod = laterDate(url.lastmod, '2027-01-01');
+  }
   for (const url of [...urls, ...localizedUrls]) {
     const engineUpdated = de440UpdatedDate(url.loc);
     if (engineUpdated) url.lastmod = laterDate(url.lastmod, engineUpdated);

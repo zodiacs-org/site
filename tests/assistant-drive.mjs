@@ -221,11 +221,11 @@ await withPreview({ port: 4404 }, async (baseURL) => {
     await launcher.waitFor({ state: 'visible', timeout: 15_000 });
     await page.evaluate(() => { window.__initialGuideLauncher = document.querySelector('[data-guide-launcher]'); });
     const launcherBox = await launcher.boundingBox();
-    check('Guide launcher is an accessible icon with a full circular touch target',
-      (await launcher.textContent())?.trim() === ''
+    check('Guide launcher is a labelled pill with a full touch target',
+      (await launcher.textContent())?.trim() === 'Guide'
       && await launcher.getAttribute('aria-label') === 'Open Guide'
-      && Boolean(launcherBox) && launcherBox.width >= 44 && launcherBox.height >= 44
-      && Math.abs(launcherBox.width - launcherBox.height) <= 1, JSON.stringify(launcherBox));
+      && Boolean(launcherBox) && launcherBox.width > launcherBox.height && launcherBox.height >= 44
+      && launcherBox.width <= 120, JSON.stringify(launcherBox));
     check('pre-action shell does not fetch the private drawer graph',
       !assistantAssets.some((path) => path === '/assets/assistant-drawer.js'
         || path === '/assets/assistant-drawer.css'
@@ -298,10 +298,11 @@ await withPreview({ port: 4404 }, async (baseURL) => {
 
     await input.fill('What is a square aspect?');
     await page.getByRole('button', { name: 'Close Guide', exact: true }).tap();
-    check('Hide dismisses Guide and restores the same icon launcher',
+    check('Hide dismisses Guide and restores the same labelled launcher',
       await page.locator('.zassistant').isHidden()
       && await launcher.evaluate((node) => document.activeElement === node)
-      && (await launcher.textContent())?.trim() === '');
+      && (await launcher.textContent())?.trim() === 'Guide'
+      && await launcher.getAttribute('aria-label') === 'Open Guide');
     await launcher.tap();
     await dialog.waitFor({ state: 'visible' });
     check('reopening keeps the draft without sending it or focusing the touch composer',

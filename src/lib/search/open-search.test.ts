@@ -1,6 +1,6 @@
 import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PENDING_NOTICE_MS, SEARCH_COPY, cycleFocus, offerGuide, searchStatus } from './open-search';
+import { PENDING_NOTICE_MS, SEARCH_COPY, SEARCH_STARTERS, cycleFocus, offerGuide, resultsFor, searchStatus } from './open-search';
 
 describe('search status by index state', () => {
   it('never says nothing matches, and offers no Guide hand-off, while the index is on its way', () => {
@@ -19,6 +19,18 @@ describe('search status by index state', () => {
     for (const state of ['idle', 'pending', 'ready'] as const) {
       expect(searchStatus(state, 'a', 0, true).text).toBe(SEARCH_COPY.hint);
     }
+  });
+
+  it('points an empty box at six starting places, with or without the index', () => {
+    expect(SEARCH_STARTERS.map((entry) => entry.title)).toEqual([
+      'Birth chart', 'Today’s sky', 'Compatibility', 'Mercury retrograde', 'Moon sign', 'Rising sign',
+    ]);
+    for (const state of ['idle', 'pending', 'ready', 'error'] as const) {
+      expect(resultsFor('', null, state)).toEqual(SEARCH_STARTERS);
+      expect(resultsFor(' a', null, state)).toHaveLength(6);
+    }
+    expect(resultsFor('saturn', null, 'pending')).toEqual([]);
+    expect(SEARCH_COPY.hint.match(/type to search/giu)).toHaveLength(1);
   });
 
   it('offers Try again on error, whatever was typed', () => {

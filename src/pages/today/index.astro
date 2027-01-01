@@ -967,7 +967,7 @@ const monthDay = (iso: string) => ({
   /* In the local faces of a first visit on a phone the reading face comes
      directly from the native stack. Routed through a local() @font-face it
      can settle one frame late on Linux and move the complete reading shell. */
-  :root[data-local-typography] .today-page { --today-face: Arial, 'Liberation Sans', system-ui, -apple-system, sans-serif; }
+  :root[data-local-typography] .today-page { --today-face: -apple-system, BlinkMacSystemFont, 'Segoe UI', Arial, 'Liberation Sans', system-ui, sans-serif; }
   .today-sec { padding-top: clamp(56px, 5.8vw, 84px); }
   .today-head { margin-bottom: clamp(24px, 3.4vw, 40px); }
   .today-head > div { max-width: 720px; }
@@ -1164,6 +1164,7 @@ const monthDay = (iso: string) => ({
     visibility: hidden;
   }
   .today-streak[data-ready] { visibility: visible; }
+  .today-streak[data-ready][data-first] { visibility: hidden; }
   /* The visit count is for a reader who has a sign or a saved chart; a first
      visit shows none. On a phone with a sign the cards' rings take its place. */
   :root:not([data-today-sun-sign]):not([data-today-saved-chart]) .today-streak[data-ready] { visibility: hidden; }
@@ -2145,20 +2146,21 @@ const monthDay = (iso: string) => ({
      the ending, with its button, is never the card that makes the row
      taller. Taller screens keep the cards as they are. */
   @media (max-width: 919.5px) and (max-height: 700px) {
-    .today-cards__card { --art-h: max(96px, min(clamp(128px, calc(46svh - 170px), 218px), calc(65vw - 56px), calc(100svh - 522px))); }
-    :root[data-edition-state="dated"] .today-cards__card { --art-h: max(80px, min(clamp(128px, calc(46svh - 170px), 218px), calc(65vw - 56px), calc(100svh - 556px))); }
-    .today-cards__end .today-cards__done { font-size: 1.75rem; }
-    .today-cards__part { margin-block: 16px 0; }
-    .today-cards__basis { margin-block: 8px 0; }
-    .today-cards__lead { margin-block: 10px 0; }
-    .today-cards__rest { margin-block: 9px 0; }
-    .today-cards__foot { margin-block: 8px 0; }
-    .today-cards__end .today-cards__part { margin-block: 12px 0; }
-    .today-cards__sendrow { margin-block: 12px 0; }
-    .today-lunation { margin-block: 10px 0; }
-    .today-lunation__count { margin-block: 10px 0; }
-    .today-cards__sky { margin-block: 12px 0; padding-block: 10px; }
-    .today-cards__fine { margin-block: 8px 0; }
+    .today-cards__card { --art-h: max(96px, min(clamp(128px, calc(46svh - 170px), 218px), calc(65vw - 56px), calc(100svh - 522px))); padding-bottom: 10px; }
+    :root[data-edition-state="dated"] .today-cards__card { --art-h: max(80px, min(clamp(128px, calc(46svh - 170px), 218px), calc(65vw - 56px), calc(100svh - 560px))); }
+    .today-cards__end .today-cards__done { font-size: 1.625rem; }
+    :root[data-edition-state="dated"] .today-cards__end .today-cards__done { font-size: 1.45rem; }
+    .today-cards__part { margin-block: 12px 0; }
+    .today-cards__basis { margin-block: 6px 0; }
+    .today-cards__lead { margin-block: 8px 0; }
+    .today-cards__rest { margin-block: 7px 0; line-height: 1.44; }
+    .today-cards__foot { margin-block: 6px 0; }
+    .today-cards__end .today-cards__part { margin-block: 10px 0; }
+    .today-cards__sendrow { margin-block: 10px 0; }
+    .today-lunation { margin-block: 8px 0; }
+    .today-lunation__count { margin-block: 8px 0; }
+    .today-cards__sky { margin-block: 10px 0; padding-block: 8px; }
+    .today-cards__fine { margin-block: 6px 0; }
   }
   /* The same on a narrow short phone (320 by 700 and the like, up to 349px
      wide): the line under the kicker takes two lines there and the reading

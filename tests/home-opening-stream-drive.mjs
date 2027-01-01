@@ -35,7 +35,7 @@ const VISITS = [
   { path: '/', visitor: 'first visit', storage: {}, skip: ['<astro-island', '</astro-island>'],
     shown: ['.hero__title', '.hero__sub', '.hero__ctas .btn--primary', '.hero__ghost', '.hero__trust', '.hero__ask', '.hero__signs li:last-child a', '.home-sky__link'] },
   { path: '/', visitor: 'saved chart', storage: SAVED_CHART, skip: ['<section class="container first-reading"', '</section>'],
-    shown: ['.hero__title', '.hero__sub', '.hero__ctas .btn--primary', '.hero__ghost', '.hero__trust', '.wb-chart .btn', '.home-sky__link'] },
+    shown: ['.hero__title', '.hero__sub', '.hero__ctas .hero__door--returning.btn--primary', '.hero__ghost-return', '.hero__trust--returning', '.wb-chart .btn', '.home-sky__link'] },
   ...['/es/', '/ru/'].map((path) => ({ path, visitor: 'first visit', storage: {},
     shown: ['.lhero__title', '.lhero__sub', '.lhero__ctas .btn--primary', '.lhero__ghost', '.lhero__trust', '.lhome-sky__link'] })),
 ];
@@ -147,7 +147,7 @@ async function streamOpening(browser, baseURL, { path, visitor, storage, skip, s
   const preview = await startStreamedPreview(baseURL, (url, source) => {
     if (new URL(url, baseURL).pathname !== path) return [];
     html = source;
-    firstButton = source.indexOf('</a>', source.search(/<div class="l?hero__ctas"/u)) + '</a>'.length;
+    firstButton = source.indexOf('</a>', source.search(/<div class="l?hero__ctas[" ]/u)) + '</a>'.length;
     return cutsOf(source, skip);
   }, async (cut) => {
     try {

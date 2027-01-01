@@ -534,7 +534,7 @@ describe('Guide typography boundary', () => {
     expect(proactiveSurfaces).not.toMatch(/['"](?:Instrument Sans|EB Garamond)['"]/u);
   });
 
-  it('keeps the icon launcher accessible with a full touch target on small viewports', async () => {
+  it('keeps the labelled launcher accessible with a full touch target on small viewports', async () => {
     const [drawerCss, shellCss, shellSource] = await Promise.all([
       readFile(new URL('./assistant.css', import.meta.url), 'utf8'),
       readFile(new URL('./guide-bootstrap.css', import.meta.url), 'utf8'),
@@ -546,12 +546,17 @@ describe('Guide typography boundary', () => {
     );
     expect(launcherRule).not.toContain('font-size: 0;');
     const collapse = shellCss.slice(shellCss.indexOf('@media (max-width: 560px)'));
-    expect(collapse).toContain('width: 44px;');
+    expect(collapse).toContain('height: 44px;');
     expect(collapse).toContain('min-height: 44px;');
-    expect(collapse).toContain('font-size: 12px;');
+    expect(collapse).toContain('font-size: 13px;');
     expect(collapse).not.toContain('font-size: 0;');
     expect(shellSource).toContain("launcher.setAttribute('aria-label', currentCopy().open);");
-    expect(shellSource).not.toContain("document.createElement('span')");
+    // The portrait carries a quiet visible name, hidden from the accessible
+    // name so it reads once as "Open Guide".
+    expect(shellSource).toContain("name.className = 'zguide-launcher__label';");
+    expect(shellSource).toContain("name.setAttribute('aria-hidden', 'true');");
+    expect(shellSource).toContain("name.textContent = 'Guide';");
+    expect(shellCss).toContain('.zguide-launcher__label { letter-spacing: 0.01em; white-space: nowrap; }');
     expect(drawerCss).toContain('@media (max-width: 560px)');
   });
 });

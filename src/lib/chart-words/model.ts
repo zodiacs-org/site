@@ -69,6 +69,11 @@ export interface ChartWordsModel {
   aspects: readonly { a: number; b: number; easy: boolean }[];
   /** What only a birth time would add. */
   missing: readonly SymbolId[];
+  /**
+   * Planets other than the Moon left out because they changed sign on the
+   * birth date (boundary.ts); the reader says so in one line.
+   */
+  boundaryOmitted: readonly SymbolId[];
   /** One line for the Sun, Moon and Rising signs, when the chart has all three. */
   signature: string | null;
 }
@@ -174,6 +179,7 @@ export function chartWordsModel(
         : [];
     }),
     missing,
+    boundaryOmitted: missing.filter((id) => id !== 'Rising' && id !== 'Moon'),
     signature: sun && moon && rising
       ? signature(SIGNS.map((row) => row.name), sun.sign, moon.sign, rising.sign)
       : null,

@@ -12,6 +12,7 @@ import { CheckOurMath, ResultOpening } from './ChartTrust';
  */
 import type { ComponentChildren } from 'preact';
 import { settledSignIndex } from '../lib/profile/settled-signs';
+import { sunNearSignChange } from '../lib/sun-reference';
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/hooks';
 import { fitPlaceList } from '../lib/geo/fit-place-list';
 import { BirthFields, birthDateForChart, calendarInPlay, loadBirthCalendar, type CalendarChoice } from './BirthFields';
@@ -3130,7 +3131,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                   ? 'Without a birth time, we show a reference position. Your Moon sign may be uncertain.'
                   : t(locale, 'chartTimeHelp')
                 : undefined}
-              placeHelp={t(locale, 'searchGeo')}
+              placeHelp={locale === 'en' ? 'Enter the city or town where you were born.' : t(locale, 'searchGeo')}
               fitPlaceList={fitPlaceList}
               dateError={fieldErrors.calendar ?? (fieldErrors.date === 'range'
                 ? t(locale, 'birthDateRange')
@@ -3156,12 +3157,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           <p class="calc__privacy">
             {subjectMode === 'other' ? otherSubjectCopy.privacy : t(locale, 'privacyDevice')}
           </p>
+          {/* The place index's attribution, kept whole but out of the reader's way. */}
+          {locale === 'en' && <p class="calc__credit">Place names: GeoNames (CC BY 4.0).</p>}
           {/* The birth chart pages draw the options after the button and the privacy line,
               so they follow them in the document too: a panel parsed before those rows
               would move down when they arrive, after the page has already been painted. */}
           {mode === 'full' && (
             <details class="calc__options">
-              <summary>{locale === 'en' ? 'Chart options' : t(locale, 'houseSystem')} <span>· {houseSystem === 'whole' ? t(locale, 'wholeSignDefault') : t(locale, 'placidus')}</span></summary>
+              <summary>{locale === 'en' ? 'Chart options' : t(locale, 'houseSystem')} <span>· {locale === 'en' ? (houseSystem === 'whole' ? 'Usual setting' : 'Placidus houses') : houseSystem === 'whole' ? t(locale, 'wholeSignDefault') : t(locale, 'placidus')}</span></summary>
               <div class="field">
                 <label class="field__label" for="house-system">{t(locale, 'houseSystem')}</label>
                 <select
@@ -3200,7 +3203,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
               </div>
             </details>
           )}
-          {locale === 'en' && <p class="calc__guide">Need a hand? <a href="/ask/" data-assistant-open>Ask Guide</a></p>}
+          {locale === 'en' && <p class="calc__guide">Need a hand? <a href="/ask/" data-assistant-open>Ask the Astrology Guide</a></p>}
           {error && <p class="calc__error" role="alert" tabIndex={-1} ref={errorRef} lang={birthDateRefusalLang(error)}>{error}</p>}
           <CalculationReload error={error} locale={locale} />
         </div>
@@ -3258,7 +3261,10 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
           ))}
           {chart.flags.includes('no-time') && (
             <p class="notice" role="status">
-              {t(locale, 'noTimeNotice')} {t(locale, 'unknownTimeSunReference')}
+              {t(locale, 'noTimeNotice')}
+              {/* Only a Sun a day's motion could carry into the next sign is worth a word;
+                  mid-sign, the Sun sign holds whatever the hour (settled-signs.ts). */}
+              {sunNearSignChange(chart) && ` ${t(locale, 'unknownTimeSunReference')}`}
               {/* Both signs of a date the Moon changed sign on were verified; only which held at birth is not. */}
               {moonAmbiguous && ` ${t(locale, moonNoticeKey(chart) ?? 'moonUnverifiedNotice')}`}
             </p>

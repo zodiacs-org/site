@@ -32,6 +32,16 @@ describe('seats for the symbols of one sign', () => {
     }
   });
 
+  it('keeps at least three units of clear sky between symbols in a crowded sign', () => {
+    for (let count = 4; count <= 11; count += 1) {
+      const { seats, scale } = seatsFor(count);
+      const points = seats.map((s) => point(s.offset, s.radius));
+      for (let i = 0; i < count; i += 1) {
+        for (let j = i + 1; j < count; j += 1) expect(apart(points[i], points[j]) - SYMBOL * scale, `${count}: ${i} and ${j}`).toBeGreaterThanOrEqual(3);
+      }
+    }
+  });
+
   it('keeps clear of the next sign, however many either holds', () => {
     for (let here = 1; here <= 11; here += 1) {
       for (let next = 1; next <= 11; next += 1) {

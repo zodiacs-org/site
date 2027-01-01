@@ -27,7 +27,10 @@ await withPreview({port:8911},async base=>{
    const box=await nav.boundingBox();
    const chip=page.locator('[data-nav] .nav__chip, [data-wnav] .wnav__chip');
    const chipBox=await chip.boundingBox();
-   if(!docked) assert(width < 920 ? chipBox.x+chipBox.width<=box.x+0.5 : box.x+box.width<=chipBox.x+0.5,'Mobile retains its order; desktop places Astrofolio last');
+   const isWing=/^\/(?:astrofolio|registry|sdk)\//.test(route);
+   if(width>=920||isWing) assert(chipBox,'Desktop and wing pages keep the Astrofolio chip in the bar');
+   else assert.equal(chipBox,null,'Consumer phone bars leave Astrofolio to the menu and footer');
+   if(!docked&&chipBox) assert(width < 920 ? chipBox.x+chipBox.width<=box.x+0.5 : box.x+box.width<=chipBox.x+0.5,'Mobile retains its order; desktop places Astrofolio last');
    const search=page.locator('[data-nav] .nav__search, [data-wnav] .wnav__search');
    if(!docked&&await search.isVisible()) {
      const rect=await search.boundingBox();
@@ -36,7 +39,7 @@ await withPreview({port:8911},async base=>{
    }
    const beforeChip=await search.isVisible()?search:docked?null:nav;
    if(width >= 920) assert((await beforeChip.boundingBox()).x+(await beforeChip.boundingBox()).width<=chipBox.x+0.5,'Desktop search stays left of the Astrofolio divider');
-   if(beforeChip){
+   if(beforeChip&&chipBox){
     await beforeChip.focus();await page.keyboard.press('Tab');
     assert(await chip.evaluate(node=>document.activeElement===node),'Matching keyboard order');
    }

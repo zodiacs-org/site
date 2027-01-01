@@ -80,8 +80,10 @@ tilted twelve-dot ring and ZODIACS · ORG. Its numbers live in
   formats scale from these.
 - Everywhere, the wing included: the desktop nav, the footers, the share
   pages, every share and export image, the OG cards, emails and the assistant
-  cards. Two exceptions, by the owner's choice: on phones the top bar keeps
-  ZODIACS | ASTROFOLIO, and the favicon, website install icons and the bio page's
+  cards. Two exceptions, by the owner's choice (updated 2027-01-01): on phones
+  the top bar keeps ZODIACS | ASTROFOLIO on wing routes while consumer astrology
+  pages show ZODIACS alone (keeping Astrofolio in the menu and footer), and the
+  favicon, website install icons and the bio page's
   orbit emblem keep the flat ring (`BrandMark.astro`), which reads better
   small. Cards already published under a pinned or dated name keep the
   design they were published with, and a new family takes the lockup: the

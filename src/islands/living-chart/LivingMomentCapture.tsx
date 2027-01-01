@@ -66,8 +66,8 @@ const REFLECTION_BY_ASPECT: Record<string, ReflectionPrompt> = {
     question: 'Which small opening is worth testing before you commit more?',
   },
   square: {
-    id: 'reflection:clear-step.v1',
-    question: 'Where would one clear boundary or next step reduce friction?',
+    id: 'reflection:next-step.v2',
+    question: 'What one small next step would make today easier?',
   },
   trine: {
     id: 'reflection:use-support.v1',

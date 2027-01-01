@@ -1,9 +1,8 @@
 {
   "version": 1,
-  "id": "mobile-tour-wheel-motion-2027-01-01",
-  "baseCommit": "5433ddac5d6424fc76cd4d49feb3c33ffa3dcde4",
+  "id": "newcomer-experience-polish-2027-01-01",
+  "baseCommit": "90f917aa9231534b1cdbe10dcfb468b73ecf807e",
   "protectedPaths": [
-    "public/assets/app.js",
-    "src/app.jsx"
+    "src/lib/i18n/ui/en.ts"
   ]
 }

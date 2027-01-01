@@ -132,6 +132,10 @@ const searchToolsLabel: Record<Locale, string> = {
   it: 'Cerca strumenti', ru: 'Поиск инструментов', 'zh-hans': '搜索工具', 'zh-hant': '搜尋工具',
 };
 const dockTabs = mobileDockTabs(locale, path);
+import { showsHeaderCollectionChip } from '../lib/trust-boundary';
+// Phones show ZODIACS alone in the bar on consumer pages; the wing keeps
+// ZODIACS | ASTROFOLIO. Astrofolio stays in the menu and the footer.
+const consumerBar = !showsHeaderCollectionChip(path);
 /** True when localizePath falls back to the canonical English route. */
 const englishOnlyHref = (href: string): boolean => Boolean(englishOnly) && localizePath(locale, href) === href;
 const toolNeedsEnglishCue = (tool: NavTool): boolean => englishOnlyHref(tool.href)
@@ -144,7 +148,7 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
 );
 ---
 <div class="nav-wrap">
-  <nav class:list={['nav', { 'nav--localized': locale !== 'en', 'nav--without-search': locale === 'ru', 'nav--with-today': links.some((link) => link.href === '/today/') }]} aria-label={t(locale, 'navPrimary')} data-nav>
+  <nav class:list={['nav', { 'nav--localized': locale !== 'en', 'nav--without-search': locale === 'ru', 'nav--with-today': links.some((link) => link.href === '/today/'), 'nav--consumer': consumerBar }]} aria-label={t(locale, 'navPrimary')} data-nav>
     <a {...homeEnglishOnly} class="nav__mark" href={localizePath(locale, '/')} aria-label="Zodiacs.org">
       <TiltedRing width={34} class="nav__ring" />
       <span class="nav__name" aria-hidden="true"><span class="nav__word">Zodiacs</span><span class="nav__sep">·</span><span class="nav__dim">org</span></span>
@@ -1091,6 +1095,23 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
       grid-template-columns: 44px minmax(0,1fr) calc(var(--nav-lockup) * 5.7 + 13px) calc(var(--nav-lockup) * 8.27 + 13px) minmax(0,1fr) 44px 44px;
     }
     :global(html:lang(en)) .nav__profile-icon { width:22px; height:22px; }
+    /* Consumer pages: the lockup stands alone, centred, and the chip's
+       track is gone. Astrofolio stays in the menu and the footer. Decided by
+       the server-rendered class, so the bar paints once in its final shape. */
+    :global(html[lang]) .nav-wrap .nav.nav--consumer {
+      grid-template-areas: 'menu . mark . search';
+      grid-template-columns: 44px minmax(0, 1fr) calc(var(--nav-lockup) * 5.9) minmax(0, 1fr) 44px;
+    }
+    :global(html[lang]) .nav-wrap .nav.nav--consumer.nav--without-search {
+      grid-template-areas: 'menu . mark . .';
+    }
+    :global(html:lang(en)) .nav-wrap .nav.nav--consumer {
+      grid-template-areas: 'menu . . mark . search profile';
+      grid-template-columns: 44px 44px minmax(0, 1fr) calc(var(--nav-lockup) * 5.9) minmax(0, 1fr) 44px 44px;
+    }
+    :global(html[lang]) .nav--consumer :is(.nav__mark) { padding-inline: 0.2em 0; }
+    :global(html[lang]) .nav--consumer :is(.nav__chip) { display: none; }
+
     :global(html:lang(en)) .mobile-dock { grid-template-columns:repeat(3,minmax(0,1fr)); }
     /* Both words share one size and tracking. The mark leads with the same
        0.2em that trails the last letter, and the hairline gets 13px of room
@@ -1166,6 +1187,15 @@ const englishOnlyLabel = (href: string, label: string): string | undefined => (
     :global(html:not(:lang(en))) .nav-wrap .nav--without-search {
       grid-template-areas: 'menu . mark chip . .';
     }
+    :global(html:not(:lang(en))) .nav-wrap .nav.nav--consumer {
+      grid-template-areas: 'menu . mark . search';
+      grid-template-columns: 44px minmax(0, 1fr) calc(var(--nav-lockup) * 5.9) minmax(0, 1fr) 44px;
+    }
+    :global(html:not(:lang(en))) .nav-wrap .nav.nav--consumer.nav--without-search {
+      grid-template-areas: 'menu . mark . .';
+    }
+    :global(html:not(:lang(en))) .nav--consumer :is(.nav__mark) { padding-inline: 0.2em 0; }
+    :global(html:not(:lang(en))) .nav--consumer :is(.nav__chip) { display: none; }
     :global(html:not(:lang(en))) .nav__profile-shortcut { display: none; }
     /* Both words share one size and tracking. The mark leads with the same
        0.2em that trails the last letter, and the hairline gets 13px of room

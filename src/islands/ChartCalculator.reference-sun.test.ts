@@ -52,12 +52,25 @@ describe('reference Sun downstream interpretation', () => {
     expect(t(locale, 'unknownTimeSunReference')).not.toBe('unknownTimeSunReference');
   });
 
-  it('states unverified whole-date Sun coverage without claiming a sign crossing', () => {
+  it('says calmly what noon means for the Sun, without claiming a sign crossing', () => {
     const copy = t('en', 'unknownTimeSunReference');
-    expect(copy).toContain('reference-moment positions');
-    expect(copy).toContain('has not been verified across the whole birth date');
-    expect(copy).not.toMatch(/changes|changed|both signs|all possible/i);
+    expect(copy).toContain('noon as a reference');
+    expect(copy).toContain('near a sign change may fall in the next sign');
+    expect(copy).not.toMatch(/changes|changed|both signs|all possible|verified/i);
+    expect(copy).not.toMatch(/[\u2013\u2014]/u);
     expect(source).toContain("t(locale, 'unknownTimeSunReference')");
+  });
+
+  it('names the Sun caveat only when the hour could change the Sun sign', async () => {
+    const { sunNearSignChange } = await import('../lib/sun-reference');
+    const at = (lon: number, timeKnown = false) => ({ input: { timeKnown }, bodies: [{ body: 'Sun', lon }] }) as never;
+    // 3 November: the Sun sits mid-Scorpio, so no hour of the day changes it.
+    expect(sunNearSignChange(at(220.9))).toBe(false);
+    // Within a day's motion of Sagittarius, the hour matters.
+    expect(sunNearSignChange(at(239.6))).toBe(true);
+    expect(sunNearSignChange(at(0.4))).toBe(true);
+    expect(sunNearSignChange(at(239.6, true))).toBe(false);
+    expect(source).toContain("{sunNearSignChange(chart) && ` ${t(locale, 'unknownTimeSunReference')}`}");
   });
 
   it('keeps earlier Russian automatic names recognizable beside the current form', () => {
