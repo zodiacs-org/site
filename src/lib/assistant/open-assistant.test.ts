@@ -991,29 +991,29 @@ describe('Guide in the page overlay stack', () => {
     });
 
     expect(launcherCoversAction(launcher as unknown as HTMLElement, page(() => body) as unknown as Document)).toBe(false);
-    const d = (22 - 4) * Math.SQRT1_2;
+    const d = (22 - 9) * Math.SQRT1_2;
     // A 3 by 3 grid drawn into the circle: its four corners become the
     // diagonal rim points, its edge midpoints and centre stay where they are.
     const expected: Array<[number, number]> = [
-      [322 - d, 722 - d], [322, 704], [322 + d, 722 - d],
-      [304, 722], [322, 722], [340, 722],
-      [322 - d, 722 + d], [322, 740], [322 + d, 722 + d],
+      [322 - d, 722 - d], [322, 709], [322 + d, 722 - d],
+      [309, 722], [322, 722], [335, 722],
+      [322 - d, 722 + d], [322, 735], [322 + d, 722 + d],
     ];
     expect(sampled).toHaveLength(expected.length);
     sampled.forEach(([x, y], i) => {
       expect(x).toBeCloseTo(expected[i][0], 9);
       expect(y).toBeCloseTo(expected[i][1], 9);
     });
-    // Every sample stays inside the circular rim (radius 22, inset 4).
-    for (const [x, y] of sampled) expect(Math.hypot(x - 322, y - 722)).toBeLessThanOrEqual(18 + 1e-9);
+    // Every sample stays inside the circular rim (radius 22, inset 9).
+    for (const [x, y] of sampled) expect(Math.hypot(x - 322, y - 722)).toBeLessThanOrEqual(13 + 1e-9);
     // A control under the middle of one side counts, which no diagonal sample reaches.
     expect(launcherCoversAction(
       launcher as unknown as HTMLElement,
-      page((x) => (x > 336 ? link : body)) as unknown as Document,
+      page((x) => (x > 333 ? link : body)) as unknown as Document,
     )).toBe(true);
     expect(launcherCoversAction(
       launcher as unknown as HTMLElement,
-      page((_x, y) => (y < 706 ? link : body)) as unknown as Document,
+      page((_x, y) => (y < 711 ? link : body)) as unknown as Document,
     )).toBe(true);
     // Text inside a link counts as the link.
     expect(launcherCoversAction(launcher as unknown as HTMLElement, page(() => linkText) as unknown as Document)).toBe(true);
@@ -1022,10 +1022,15 @@ describe('Guide in the page overlay stack', () => {
       launcher as unknown as HTMLElement,
       page((x, y) => (Math.abs(x - (322 + d)) < 1e-6 && Math.abs(y - (722 + d)) < 1e-6 ? link : body)) as unknown as Document,
     )).toBe(true);
+    // A neighbour link grazing only the outer 6px edge of the 44px circle (as on /learn/ at 360px 125% text) does not hide Guide.
+    expect(launcherCoversAction(
+      launcher as unknown as HTMLElement,
+      page((x) => (x < 306 ? link : body)) as unknown as Document,
+    )).toBe(false);
     // A neighbour link entering only the empty square corner outside the circle does not hide Guide.
     expect(launcherCoversAction(
       launcher as unknown as HTMLElement,
-      page((x, y) => (x < 309 && y < 709 ? link : body)) as unknown as Document,
+      page((x, y) => (x < 312 && y < 712 ? link : body)) as unknown as Document,
     )).toBe(false);
     // Only the topmost element beneath counts: a link under an opaque panel is not tappable there.
     const panel = element('div', false);
@@ -1047,12 +1052,12 @@ describe('Guide in the page overlay stack', () => {
     expect(launcherCoversAction(pill as unknown as HTMLElement, pillPage(() => body) as unknown as Document)).toBe(false);
     expect(pillSampled).toHaveLength(15);
     const xs = pillSampled.map(([x]) => x);
-    expect(Math.min(...xs)).toBeCloseTo(304, 9);
-    expect(Math.max(...xs)).toBeCloseTo(391, 9);
-    // Inside the pill: within 18px of the line between the centres of its two round ends.
+    expect(Math.min(...xs)).toBeCloseTo(309, 9);
+    expect(Math.max(...xs)).toBeCloseTo(386, 9);
+    // Inside the pill: within 13px of the line between the centres of its two round ends.
     for (const [x, y] of pillSampled) {
       const along = Math.min(373, Math.max(322, x));
-      expect(Math.hypot(x - along, y - 722)).toBeLessThanOrEqual(18 + 1e-9);
+      expect(Math.hypot(x - along, y - 722)).toBeLessThanOrEqual(13 + 1e-9);
     }
     // No two neighbouring samples in a row are more than 24px apart.
     for (let i = 1; i < 5; i += 1) expect(pillSampled[5 + i][0] - pillSampled[5 + i - 1][0]).toBeLessThanOrEqual(24);
@@ -1064,7 +1069,7 @@ describe('Guide in the page overlay stack', () => {
     // A link only in the empty corner beyond the pill's round end does not hide it.
     expect(launcherCoversAction(
       pill as unknown as HTMLElement,
-      pillPage((x, y) => (x > 388 && y < 708 ? link : body)) as unknown as Document,
+      pillPage((x, y) => (x > 387 && y < 712 ? link : body)) as unknown as Document,
     )).toBe(false);
     // A launcher with no box (hidden by a page rule) never steps aside.
     expect(launcherCoversAction({

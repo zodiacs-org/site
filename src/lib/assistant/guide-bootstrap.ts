@@ -56,8 +56,8 @@ let protectedActionsWired = false;
 const PROTECTED_ACTION = 'a, button, input, select, textarea, label, summary, [role=button], [role=link], [tabindex]:not([tabindex="-1"])';
 /** The wing pages' phone menu while it is open (scripts/wing-nav.mjs). */
 const WING_MENU_OPEN = '.wnav-menu.is-open';
-/** How far in from the launcher's rim its samples sit. */
-const AVOID_INSET_PX = 4;
+/** How far in from the launcher's rim its samples sit (matches the circle's ~13px inner reach while covering the wide pill). */
+const AVOID_INSET_PX = 9;
 /** The most room between two samples, so no control this wide or wider slips between them. */
 const SAMPLE_GAP_PX = 24;
 /** The scroll fallback where `scrollend` is missing. */
