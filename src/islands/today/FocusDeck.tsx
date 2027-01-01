@@ -151,7 +151,9 @@ export default function FocusDeck({ days, chartName, natal, places, placements, 
   const moon = moons.find((day) => day.date === date);
   const sign = moon && Number.isFinite(moon.lon) ? signIndex(moon.lon) : null;
   const place = sign !== null && places.rising !== null ? placeOf(sign, places.rising) : null;
-  const manner = sign === null ? '' : MANNERS[sign];
+  const rawManner = sign === null ? '' : MANNERS[sign];
+  // In "A fair day", "fair" reads as so-so; "balanced" keeps Libra's meaning without the misfire.
+  const manner = rawManner === 'fair' ? 'balanced' : rawManner;
   const about = place === null ? '' : (places.young && YOUNG_PLACES[place]) || PLACES[place - 1];
   const topic = place === null ? '' : (places.young && YOUNG_TOPICS[place]) || DIAL_TOPICS[place];
   const was = date === days[0].date ? 'is' : date < days[0].date ? 'was' : 'will be';

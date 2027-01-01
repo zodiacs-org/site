@@ -83,10 +83,10 @@ function ContactGroup({ group, contacts, timed, isToday }: { group: DayContact['
               </div>
               <p class="yd__line">{contactLine(contact)}</p>
               <p class="yd__when">{contactTiming(contact)}</p>
-              {/* The basis, quiet: the aspect, the orb it rests on and the reading confidence that follows from them. */}
+              {/* The basis, quiet: the aspect, the distance from exact it rests on and the reading confidence that follows from them. */}
               <p class="yd__details">
                 <span>{contact.title}</span>
-                <span>{contact.exactLocal ? 'exact that day' : contact.applying ? 'applying' : 'separating'} · {!timed ? `about ${contact.orb.toFixed(1)}° orb at midday` : `${contact.orb.toFixed(2)}° orb at midday`}</span>
+                <span>{contact.exactLocal ? 'exact that day' : contact.applying ? 'getting closer' : 'moving apart'} · {!timed ? `about ${contact.orb.toFixed(1)}° from exact at midday` : `${contact.orb.toFixed(2)}° from exact at midday`}</span>
                 <span class="yd__confidence">{contact.confidenceLabel}</span>
               </p>
             </li>
