@@ -309,6 +309,7 @@ astro-island:not(:has(+ *)) > .wb-greeting,
   color: var(--ink-2);
   text-shadow: 0 1px 14px rgba(6, 7, 9, 0.72);
 }
+.hero__trust > p { margin: 0; }
 
 /* The sky line under the hero starts inside a short first screen, so its
    homepage geometry lives here. */

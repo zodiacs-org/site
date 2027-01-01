@@ -423,7 +423,7 @@ export default function ChartShareDialog({
         )}
 
         <section class="calc-share-dialog__chart" aria-label={primaryTitle} data-share-primary={mode === 'full' ? 'sheet' : 'placement'}>
-          {previewUrl ? (
+          {mode === 'full' && previewUrl ? (
             <div class="calc-share-dialog__chart-wheel calc-share-dialog__chart-wheel--image">
               <img class="calc-share-dialog__preview" src={previewUrl} alt={primaryTitle} decoding="async" data-share-sheet-preview />
             </div>

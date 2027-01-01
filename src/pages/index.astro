@@ -270,7 +270,10 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
           <a class="btn btn--primary hero__door--returning" href="/today/"><span>See your sky today</span><ActionArrow /></a>
           <a class="btn btn--ghost hero__door--returning hero__ghost-return" href="/profile/"><span>Open my chart</span></a>
         </div>
-        <p class="hero__trust"><span class="hero__trust--first">Free · No signup · Calculated in your browser</span><span class="hero__trust--returning">Welcome back. Your chart is ready where you left it.</span></p>
+        <div class="hero__trust">
+          <p class="hero__trust--first">Free · No signup · Calculated in your browser</p>
+          <p class="hero__trust--returning">Welcome back. Your chart is ready where you left it.</p>
+        </div>
       </div>
       <span class="hero__credit">The zodiac band, from the Zodiacs hero film</span>
       <button class="hero-motion" type="button" data-hero-motion-toggle aria-pressed="false" aria-label="Pause motion">
@@ -1021,6 +1024,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
     color: var(--ink-2);
     text-shadow: 0 1px 14px rgba(6, 7, 9, 0.72);
   }
+  .hero__trust > p { margin: 0; }
 
   /* ── Liquid glass (homepage chrome) ──
      Everyone gets the frosted blur floor above — it renders on Safari/iOS via
