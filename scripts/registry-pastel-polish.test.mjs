@@ -31,30 +31,30 @@ function cssRule(source, selector) {
 }
 
 describe('registry pastel polish', () => {
-  it('uses the canonical pastel sign discs everywhere a sign is chosen', async () => {
+  it('draws every sign in its own hue where one is chosen', async () => {
     const [source, table, page] = await Promise.all([
       read('src/app.jsx'), read('src/zodiac-cup/table.mjs'), read('scripts/zodiac-cup-page.mjs'),
     ]);
-    const bag = source.slice(source.indexOf('    function CampaignBag('), source.indexOf('\n    const ASTROFOLIO_SHOP_PRODUCTS'));
-    expect(bag).toContain('src={`/assets/zodiac-icons/128/${sign.asset.sign}.webp`}');
+    const rail = source.slice(source.indexOf('    function SignRail('), source.indexOf('\n    function SignStage('));
+    expect(rail).toContain('<SignGlyph sign={item} />');
+    expect(rail).toContain("style={{ '--h': item.hue }}");
     expect(table).toContain('/assets/zodiac-icons/');
     expect(page).toContain('/assets/zodiac-icons/48/${slug}.webp');
-    // The gold artwork is for the twelve cards alone: the opening and the Cup
+    // The gold artwork is for each sign's card alone: the opening and the Cup
     // went without it in December 2026.
     for (const text of [table, page]) expect(text).not.toContain('/assets/sculptures/');
   });
 
   it('keeps the page dark, its chroma to the sign hues, and colors movement by direction', async () => {
-    const [css, html, cup] = await Promise.all([
+    const [css, html, cup, cards] = await Promise.all([
       read('src/terminal/split-styles.css'),
       read('public/astrofolio/index.html'),
       read('src/zodiac-cup/styles.css'),
+      read('src/zodiac-cup/cards.css'),
     ]);
     const campaign = css.slice(css.indexOf('/* Astrofolio · Campaign'));
-    expect(campaign).toContain('--campaign-up: #8dd9ad;');
-    expect(campaign).toContain('--campaign-down: #f28e87;');
-    expect(campaign).toContain('.campaign-bag__move.is-up { color: var(--campaign-up); }');
-    expect(campaign).toContain('.campaign-bag__move.is-down { color: var(--campaign-down); }');
+    expect(css).toContain('.consumer-registry .vitrine-price__movement.is-up { color: #8dd9ad; }');
+    expect(css).toContain('.consumer-registry .vitrine-price__movement.is-down { color: #f28e87; }');
     expect(cssRule(css, '.consumer-registry .astrofolio-lockup__avatar {')).toContain('radial-gradient(circle, #010204');
     expect(cssRule(html, '.static-astrofolio-lockup > img {')).toContain('radial-gradient(circle, #010204');
     expect(html).not.toContain('class="static-snapshot"');
@@ -62,51 +62,22 @@ describe('registry pastel polish', () => {
     expect(campaign).not.toContain('var(--gold-bright)');
     expect(campaign).not.toContain('var(--gold-deep)');
     expect(campaign).not.toMatch(/215, ?173, ?105/u);
-    // The Cup takes each sign's hue from its own row, never from a fixed colour.
-    expect(cup).toContain('var(--h)');
-    expect(cup).not.toMatch(/--gold|215, ?173, ?105|#d7ad69/iu);
-    // Nothing on it loops, glows or bounces.
-    expect(cup).not.toMatch(/\binfinite\b|@keyframes|text-shadow/u);
+    // Each sign's hue comes from its own row, never from a fixed colour.
+    for (const sheet of [cup, cards]) {
+      expect(sheet).toContain('var(--h)');
+      expect(sheet).not.toMatch(/--gold|215, ?173, ?105|#d7ad69/iu);
+      // Nothing on them loops, glows or bounces.
+      expect(sheet).not.toMatch(/\binfinite\b|@keyframes|text-shadow/u);
+    }
   });
 
-  it('keeps the shop pictures inside their frames', async () => {
-    const css = await read('src/terminal/split-styles.css');
-    const staticShopImage = cssRule(css, '.consumer-static .static-shop__image {');
-    const staticShopAsset = cssRule(css, '.consumer-static .static-shop__image img {');
-
-    expect(css).not.toContain('.consumer-registry .vitrine-disc-picker');
-    expect(css).not.toContain('.consumer-registry .vitrine-official-note');
-    expect(staticShopImage).toContain('width: 100%;');
-    expect(staticShopImage).toContain('max-width: 100%;');
-    expect(staticShopImage).toContain('overflow: hidden;');
-    expect(staticShopAsset).toContain('width: 100%;');
-    expect(staticShopAsset).toContain('height: auto;');
-  });
-
-  it('keeps the branded Fomo action', async () => {
-    const css = await read('src/terminal/split-styles.css');
-    const campaign = css.slice(css.indexOf('/* Astrofolio · Campaign'));
-    const fomo = cssRule(campaign, '.consumer-registry .btn.btn--fomo,');
-    const fomoIcon = cssRule(campaign, '.consumer-registry .btn--fomo img,');
-    expect(fomo).toContain('height: 48px;');
-    expect(fomo).toContain('justify-content: flex-start;');
-    expect(fomo).toContain('border: 1px solid rgba(255,255,255,.78);');
-    expect(fomo).toContain('border-radius: 999px;');
-    expect(fomo).toContain('#f1f0ec;');
-    expect(fomo).toContain('color: #111318;');
-    expect(fomo).not.toMatch(/--active-sign|--sign|215, 173, 105/u);
-    expect(fomoIcon).toContain('width: 34px;');
-    expect(fomoIcon).toContain('height: 34px;');
-    expect(css).toContain('.btn--fomo__arrow {');
-    expect(css).toContain('flex: 0 0 31px;');
-    expect(css).toContain('.btn--fomo__arrow { width: 31px; height: 31px; flex-basis: 31px; }');
-    expect(css).toContain('.btn--fomo__zodiac-emoji {');
-    expect(css).toContain('font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;');
-    expect(css).toContain('font-size: 14px;');
-    expect(css).toContain('filter: saturate(1.32) hue-rotate(-8deg) brightness(.78) contrast(1.8);');
-    expect(css).toContain('transform: translateY(-.5px);');
-    expect(css).toContain('@media (hover: hover) and (pointer: fine) {');
-    expect(campaign).toContain('.consumer-registry .vitrine-buy-options,');
+  it('makes one button the way to buy, white on the dark page', async () => {
+    const cards = await read('src/zodiac-cup/cards.css');
+    const buy = cssRule(cards, '.fomo-buy {');
+    expect(buy).toContain('min-height: 54px;');
+    expect(buy).toContain('border-radius: 999px;');
+    expect(buy).not.toMatch(/--h\b|--sign/u);
+    expect(cards).toContain('.fomo-buy:focus-visible');
   });
 
   it('pins the Campaign typography roles and removes consumer mono-caps labels', async () => {
@@ -126,11 +97,6 @@ describe('registry pastel polish', () => {
     expect(cssRule(phoneCaption, '.campaign-hero__caption > .campaign-hero__name {')).toContain('var(--serif)');
     expect(cssRule(phoneCaption, '.campaign-discover__pill {')).toContain('min-height: 44px;');
     expect(campaign).toContain('.campaign-hero__caption > .campaign-hero__name,\n    .campaign-discover { display: none; }');
-    const eyebrow = cssRule(campaign, '.consumer-campaign .consumer-eyebrow,');
-    expect(eyebrow).toContain('font: italic 400');
-    expect(eyebrow).toContain('var(--serif)');
-    expect(eyebrow).toContain('letter-spacing: 0;');
-    expect(eyebrow).toContain('text-transform: none;');
     expect(css).toContain('.consumer-registry .consumer-section-head__eyebrow { display: none; }');
   });
 
@@ -154,26 +120,26 @@ describe('registry pastel polish', () => {
   });
 
   it('pins the press responses and disables all consumer motion on request', async () => {
-    const css = await read('src/terminal/split-styles.css');
+    const [css, cards] = await Promise.all([read('src/terminal/split-styles.css'), read('src/zodiac-cup/cards.css')]);
     const campaign = css.slice(css.indexOf('/* Astrofolio · Campaign'));
     expect(campaign).toContain('.campaign-button:active { transform: scale(.98); }');
-    expect(campaign).toContain('.static-campaign .btn.btn--fomo:active { transform: scale(.975); transition-duration: 120ms; }');
+    expect(cards).toContain('.fomo-buy:active {\n  transform: scale(0.975);');
     expect(css).toContain('.consumer-registry .vrf__submit:active,');
     expect(css).toContain('.consumer-registry .vrf__example:active { transform: scale(.98); }');
     const consumerReduced = css.slice(css.indexOf('@media (prefers-reduced-motion: reduce) {\n      .wnav-tools,'));
     expect(consumerReduced).toContain('animation: none !important;');
     expect(consumerReduced).toContain('transition: none !important;');
     expect(consumerReduced).toContain('.consumer-registry .reveal { opacity: 1; }');
-    expect(consumerReduced).toContain('.consumer-registry .vrf__example:active,');
-    expect(consumerReduced).toContain('.consumer-registry .consumer-purpose__arrow { transform: none; }');
+    expect(consumerReduced).toContain('.consumer-registry .vrf__example:active { transform: none; }');
     const reducedRules = [];
     postcss.parse(campaign).walkAtRules('media', (rule) => { if (rule.params.includes('prefers-reduced-motion: reduce')) reducedRules.push(rule.toString()); });
     const campaignReduced = reducedRules.join('\n');
     expect(campaignReduced).toContain('.static-campaign *,');
     expect(campaignReduced).toContain('animation: none !important;');
     expect(campaignReduced).toContain('transition: none !important;');
-    expect(campaignReduced).toContain('.campaign-button:active,');
-    expect(campaignReduced).toContain('.consumer-registry .btn.btn--fomo:active,');
+    expect(campaignReduced).toContain('.campaign-button:active { transform: none; }');
+    const cardsReduced = cards.slice(cards.indexOf('@media (prefers-reduced-motion: reduce)'));
+    for (const part of ['.you__turn,', '.sign-sky :is(path, circle),', '.fomo-buy:is(:hover, :active) {']) expect(cardsReduced).toContain(part);
     // Reduced motion also keeps the film still.
     const stack = campaign.slice(campaign.indexOf('/* Phones: as the page moves on, the film stays in place and dims'), campaign.indexOf('@media (min-width: 601px) and (max-width: 900px)'));
     // The opening is one small-viewport screen tall, so the beats are set
@@ -186,7 +152,10 @@ describe('registry pastel polish', () => {
     // run on the stack's own view timeline.
     const supports = '@supports (view-timeline: --campaign-stack block) and (animation-range: 0% 100%) {';
     const beats = stack.slice(stack.indexOf(supports), stack.indexOf('@media (max-width: 900px) and (prefers-reduced-motion: reduce) {'));
-    expect(beats).toContain(`${supports}\n      @media (max-width: 900px) and (prefers-reduced-motion: no-preference) {\n        .campaign-stack { view-timeline: --campaign-stack block; }\n        .campaign-stack > .campaign-hero { position: sticky; top: 0; z-index: 0; }`);
+    expect(beats).toContain(`${supports}\n      @media (max-width: 900px) and (prefers-reduced-motion: no-preference) {\n        .campaign-stack { view-timeline: --campaign-stack block; }`);
+    // Padding would leave the film nowhere to hold: sticky stops at its parent's content.
+    expect(beats).toContain(".campaign-stack::after { content: ''; display: block; height: var(--stack-span); }");
+    expect(beats).toContain('.campaign-stack > .campaign-hero { position: sticky; top: 0; z-index: 0; }');
     expect(stack.slice(0, stack.indexOf(supports))).not.toContain('position: sticky');
     expect(beats).not.toContain('scroll(root)');
     expect(beats).toContain('animation: campaign-film-dim linear both;\n          animation-timeline: --campaign-stack;\n          animation-range: contain 0% contain calc(var(--stack-span) * .56);');
@@ -207,31 +176,8 @@ describe('registry pastel polish', () => {
     expect(source).toContain('return matchesMedia(CAMPAIGN_WIDE_QUERY) && !matchesMedia(CAMPAIGN_REDUCED_MOTION_QUERY);');
   });
 
-  it('changes sign from the bag on phones', async () => {
-    const campaign = await read('src/terminal/split-styles.css');
-    const sheet = campaign.slice(campaign.indexOf('/* The bag\'s sign opens a sheet of all twelve (phones). */'), campaign.indexOf('@media (min-width: 601px) and (max-width: 900px)'));
-    expect(sheet).toContain('.campaign-bag__pick {\n      min-height: 48px;');
-    // The picker remains beside long names instead of wrapping into a
-    // hidden line. Real geometry is covered by visual-consistency-drive.
-    expect(sheet).toContain('.campaign-bag__name { min-width: 0; height: 20px; display: flex; align-items: center; column-gap: 4px; }');
-    expect(sheet).toContain('.campaign-sheet__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }');
-    expect(sheet).toContain('.campaign-sheet__sign {\n      min-height: 84px;');
-    expect(sheet).toContain('.campaign-sheet__close {\n      width: 44px;\n      height: 44px;');
-    expect(sheet).toContain('.campaign-sheet[open] .campaign-sheet__panel { animation: campaign-sheet-up 420ms cubic-bezier(.16, 1, .3, 1); }');
-    expect(sheet).toContain('html.has-campaign-sheet { overflow: hidden; }');
-    expect(sheet).toContain('@media (prefers-reduced-motion: reduce) {\n      .campaign-sheet[open] .campaign-sheet__panel,\n      .campaign-sheet[open]::backdrop { animation: none; }');
-  });
-
-  it('uses deliberate hierarchy hairlines', async () => {
-    const [source, css] = await Promise.all([
-      read('src/app.jsx'),
-      read('src/terminal/split-styles.css'),
-    ]);
-    expect(source.slice(source.indexOf('    function CampaignApp('), source.indexOf('\n    function CampaignBag('))).toContain('data-vitrine-rule');
-    expect(source.slice(source.indexOf('    function ConsumerShop('), source.indexOf('\n    function ConsumerCabinet('))).toContain('data-vitrine-rule');
-    expect(source.slice(source.indexOf('    function ConsumerRegistryGuide('), source.indexOf('\n    function ConsumerStory('))).toContain('data-vitrine-rule');
-    expect(css).toContain('.consumer-registry > [data-vitrine-rule]::before {');
-    expect(css).toContain('height: 1px;');
+  it('keeps the sections plain and the gold out of the interface', async () => {
+    const css = await read('src/terminal/split-styles.css');
     const sections = cssRule(css, '.consumer-registry > .consumer-buy,');
     expect(sections).toContain('border: 0;');
     expect(sections).toContain('background: transparent;');
@@ -242,8 +188,6 @@ describe('registry pastel polish', () => {
     expect(css).not.toContain('outline-color: var(--active-sign');
     expect(css).not.toContain('min-height: clamp(520px, 50vw, 620px);');
     expect(css).toContain('.consumer-registry .ftr .mark .g { color: var(--ink-2); }');
-    expect(cssRule(css, '.consumer-registry .consumer-purpose__cta {')).toContain('border-radius: 999px;');
-    expect(cssRule(css, '.consumer-registry .consumer-purpose__arrow {')).toContain('border-radius: 50%;');
   });
 
   it('keeps the committed collection flag off and its generator slots inert', async () => {
@@ -293,7 +237,6 @@ describe('registry pastel polish', () => {
     expect(source).toContain('<div className="wnav-wrap" ref={wrapRef}>');
     const header = source.slice(source.indexOf('function Header() {'), source.indexOf('\n    function ', source.indexOf('function Header() {')));
     expect(header).toContain("wrap.classList.toggle('is-away', next);");
-    expect(header).toContain("|| root.classList.contains('has-campaign-sheet')");
     expect(siteNav).toContain(":global(html[lang]) .nav-wrap.is-away { transform: translateY(-100%); opacity: 0; }");
     // Site pages carry the phone tab bar, whose Me tab is the profile door, so
     // their top bar has no profile track: menu, the centred lockup, search.

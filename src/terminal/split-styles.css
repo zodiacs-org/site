@@ -415,73 +415,12 @@
     .consumer-registry .vitrine-price__movement.is-up { color: var(--market-up); }
     .consumer-registry .vitrine-price__movement.is-down { color: var(--vermilion); }
     .consumer-registry .vitrine-price__movement.is-flat { color: var(--market-flat); }
-    .btn--fomo__copy { min-width: 0; display: grid; gap: 2px; text-align: left; }
-    .btn--fomo__copy small {
-      overflow: hidden;
-      display: flex;
-      align-items: center;
-      gap: 3px;
-      color: rgba(17,19,24,.58);
-      font: 600 8.5px/1 var(--sans);
-      letter-spacing: .035em;
-      text-overflow: ellipsis;
-      white-space: nowrap;
-    }
-    .btn--fomo__zodiac-emoji {
-      flex: 0 0 auto;
-      font-family: "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
-      font-size: 14px;
-      line-height: 1;
-      letter-spacing: 0;
-      filter: saturate(1.32) hue-rotate(-8deg) brightness(.78) contrast(1.8);
-      transform: translateY(-.5px);
-      transform-origin: center;
-    }
-    .btn--fomo__copy strong { color: #111318; font: 650 12.5px/1 var(--sans); letter-spacing: -.015em; white-space: nowrap; }
-    .btn--fomo__arrow {
-      flex: 0 0 31px;
-      width: 31px;
-      height: 31px;
-      margin-left: auto;
-      display: grid;
-      place-items: center;
-      border-radius: 50%;
-      color: #fff;
-      background: #535ddd;
-      box-shadow: inset 0 1px 0 rgba(255,255,255,.24), 0 5px 12px -8px rgba(43,49,142,.92);
-      font: 650 14px/1 var(--sans);
-      transition: transform 160ms cubic-bezier(.23,1,.32,1), background-color 180ms cubic-bezier(.32,.72,0,1);
-    }
-    .consumer-registry .vitrine-buy-options,
-    .consumer-static .vitrine-buy-options {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px 7px;
-      align-items: baseline;
-      margin-top: 9px;
-      color: var(--ink-mute);
-      font: 500 11px/1.4 var(--sans);
-    }
-    .consumer-registry .vitrine-buy-options a,
-    .consumer-static .vitrine-buy-options a {
-      min-height: 32px;
-      display: inline-flex;
-      align-items: center;
-      color: var(--ink-2);
-      text-underline-offset: 4px;
-    }
 
     .consumer-registry > .consumer-buy,
-    .consumer-registry > .consumer-shop,
     .consumer-registry > .consumer-snapshot,
     .consumer-registry > .consumer-terminal-strip,
-    .consumer-registry > .consumer-cabinet-section,
-    .consumer-registry > .consumer-registry-guide,
-    .consumer-registry > .consumer-destinations,
     .consumer-registry > .consumer-how,
     .consumer-registry > .consumer-verify,
-    .consumer-registry > .consumer-purpose,
-    .consumer-registry > .consumer-faq,
     .consumer-registry > .ftr {
       width: min(calc(100% - 48px), 1180px);
       margin-inline: auto;
@@ -490,40 +429,16 @@
       box-shadow: none;
     }
     .consumer-registry > .consumer-buy,
-    .consumer-registry > .consumer-shop,
     .consumer-registry > .consumer-snapshot,
     .consumer-registry > .consumer-terminal-strip,
-    .consumer-registry > .consumer-cabinet-section,
-    .consumer-registry > .consumer-registry-guide,
-    .consumer-registry > .consumer-destinations,
     .consumer-registry > .consumer-how,
-    .consumer-registry > .consumer-verify,
-    .consumer-registry > .consumer-faq {
+    .consumer-registry > .consumer-verify {
       position: relative;
       padding: clamp(64px, 8vw, 108px) 0;
     }
-    .consumer-registry > [data-vitrine-rule]::before {
-      position: absolute;
-      z-index: auto;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 1px;
-      aspect-ratio: auto;
-      transform: none;
-      border: 0;
-      border-radius: 0;
-      background: var(--hair-2);
-      opacity: 1;
-      content: "";
-    }
     .consumer-registry .consumer-section-head { max-width: 790px; }
     .consumer-registry .consumer-section-head h2,
-    .consumer-registry .consumer-shop h2,
-    .consumer-registry .consumer-terminal-strip h2,
-    .consumer-registry .consumer-cabinet-section h2,
-    .consumer-registry .consumer-destinations h2,
-    .consumer-registry .consumer-purpose h2 {
+    .consumer-registry .consumer-terminal-strip h2 {
       max-width: 18ch;
       margin: 0;
       color: var(--ink);
@@ -651,51 +566,6 @@
       max-width: 800px;
       margin-top: 30px;
     }
-    .consumer-registry .consumer-disclosure {
-      border: 0;
-      background: transparent;
-    }
-    .consumer-registry .consumer-disclosure + .consumer-disclosure { margin-top: 3px; }
-    .consumer-registry .consumer-disclosure summary {
-      width: fit-content;
-      padding: 9px 0;
-      color: var(--ink-2);
-      font: 550 14px/1.35 var(--sans);
-      letter-spacing: 0;
-      text-transform: none;
-      cursor: pointer;
-    }
-    .consumer-registry .consumer-disclosure__body {
-      max-width: 68ch;
-      padding: 5px 0 22px;
-      color: var(--ink-dim);
-      font: 400 14px/1.65 var(--sans);
-    }
-    .consumer-registry .consumer-disclosure__body p { margin: 0 0 10px; }
-    .consumer-registry .consumer-disclosure__body a { color: var(--ink-2); }
-
-    .consumer-registry .consumer-eyebrow {
-      display: block;
-      margin: 0 0 16px;
-      color: color-mix(in srgb, var(--active-sign) 70%, var(--ink-2));
-      font: 600 10px/1 var(--mono);
-      letter-spacing: .15em;
-      text-transform: uppercase;
-    }
-
-    .consumer-registry > .consumer-shop {
-      display: grid;
-      grid-template-columns: minmax(280px, .72fr) minmax(0, 1.28fr);
-      gap: clamp(36px, 7vw, 92px);
-      align-items: center;
-    }
-    .consumer-registry .consumer-shop__copy > p {
-      max-width: 34ch;
-      margin: 22px 0 0;
-      color: var(--ink-2);
-      font: 400 16px/1.62 var(--sans);
-    }
-    .consumer-registry .consumer-shop__cta,
     .consumer-registry .consumer-terminal-strip__link {
       min-height: 52px;
       display: inline-flex;
@@ -712,7 +582,6 @@
       text-decoration: none;
       box-shadow: 0 18px 42px -28px rgba(0, 0, 0, .9);
     }
-    .consumer-registry .consumer-shop__cta > span:last-child,
     .consumer-registry .consumer-terminal-strip__link > span:last-child {
       width: 38px;
       height: 38px;
@@ -722,51 +591,6 @@
       color: #f5f2eb;
       background: #111318;
     }
-    .consumer-registry .consumer-shop__products {
-      min-height: 540px;
-      display: grid;
-      grid-template-columns: 1.08fr .92fr;
-      grid-template-rows: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-    }
-    .consumer-registry .consumer-shop__product {
-      position: relative;
-      min-height: 0;
-      overflow: hidden;
-      border: 1px solid var(--hair-2);
-      border-radius: 8px 22px 22px 22px;
-      background:
-        radial-gradient(circle at 50% 20%, rgba(255, 255, 255, .08), transparent 48%),
-        rgba(238, 241, 247, .024);
-      color: var(--ink);
-      text-decoration: none;
-    }
-    .consumer-registry .consumer-shop__product.is-featured { grid-row: 1 / span 2; border-radius: 22px 22px 7px 22px; }
-    .consumer-registry .consumer-shop__product img {
-      width: 100%;
-      height: 100%;
-      display: block;
-      object-fit: contain;
-      object-position: center;
-      padding: 14px 10px 48px;
-      filter: saturate(.88) contrast(1.02);
-      transition: transform 280ms ease;
-    }
-    .consumer-registry .consumer-shop__product span {
-      position: absolute;
-      right: 14px;
-      bottom: 13px;
-      left: 14px;
-      display: flex;
-      justify-content: space-between;
-      gap: 10px;
-      padding-top: 11px;
-      border-top: 1px solid var(--hair-2);
-      color: var(--ink-2);
-      font: 550 12px/1.3 var(--sans);
-    }
-    .consumer-registry .consumer-shop__product i { font-style: normal; }
-    .consumer-registry .consumer-shop__product:hover img { transform: scale(1.025); }
 
     .consumer-registry .consumer-snapshot__card {
       display: grid;
@@ -818,53 +642,19 @@
     .consumer-registry .consumer-terminal-strip p { max-width: 52ch; margin: 15px 0 0; color: var(--ink-dim); font: 400 14px/1.6 var(--sans); }
     .consumer-registry .consumer-terminal-strip__link { flex: 0 0 auto; margin: 0; }
 
-    .consumer-registry > .consumer-cabinet-section { padding-top: clamp(64px, 8vw, 108px); }
-    .consumer-registry .consumer-cabinet-section .consumer-collection {
-      overflow: hidden;
-      border: 1px solid var(--hair-2);
-      border-radius: 24px 24px 7px 24px;
-      background: rgba(15, 18, 26, .72);
-    }
-    .consumer-registry .consumer-cabinet-section .consumer-collection__link {
-      display: grid;
-      grid-template-columns: minmax(300px, .78fr) minmax(0, 1.22fr);
-      grid-template-areas: "copy art" "cta art";
-      color: inherit;
-      text-decoration: none;
-    }
-    .consumer-registry .consumer-cabinet-section .consumer-collection__copy { grid-area: copy; padding: clamp(34px, 5vw, 58px); }
-    .consumer-registry .consumer-cabinet-section .consumer-collection h2 { max-width: 10ch; }
-    .consumer-registry .consumer-cabinet-section .consumer-collection__art { grid-area: art; align-self: center; margin: 28px 28px 28px 0; }
-    .consumer-registry .consumer-cabinet-section .consumer-collection__cta { grid-area: cta; align-self: end; justify-self: start; margin: 0 0 clamp(34px, 5vw, 58px) clamp(34px, 5vw, 58px); }
-    .consumer-registry .consumer-cabinet-section .consumer-collection__preview {
-      grid-area: cta;
-      align-self: end;
-      justify-self: start;
-      margin: 0 0 clamp(34px, 5vw, 58px) clamp(34px, 5vw, 58px);
-      padding: 9px 13px;
-      border: 1px solid var(--hair-2);
-      border-radius: 999px;
-      color: var(--ink-mute);
-      font: 500 10px/1 var(--mono);
-      letter-spacing: .1em;
-      text-transform: uppercase;
-    }
-
     .consumer-registry .consumer-registry-guide__grid {
       display: grid;
       grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr);
       gap: 12px;
       margin-top: clamp(40px, 6vw, 68px);
     }
-    .consumer-registry .consumer-registry-guide__record,
-    .consumer-registry .consumer-verify.is-embedded {
+    .consumer-registry .consumer-registry-guide__record {
       min-width: 0;
       padding: clamp(24px, 4vw, 38px);
       border: 1px solid var(--hair-2);
       border-radius: 24px 24px 7px 24px;
       background: rgba(238, 241, 247, .018);
     }
-    .consumer-registry .consumer-verify.is-embedded { border-radius: 7px 24px 24px 24px; }
     .consumer-registry .consumer-registry-guide__sign { display: flex; gap: 17px; align-items: center; }
     .consumer-registry .consumer-registry-guide__sign img { width: 64px; height: 64px; border-radius: 50%; box-shadow: 0 16px 36px -25px color-mix(in srgb, var(--record-sign) 80%, transparent); }
     .consumer-registry .consumer-registry-guide__sign span { display: grid; gap: 5px; }
@@ -877,10 +667,6 @@
     .consumer-registry .consumer-registry-guide__record code { font: 500 12px/1.3 var(--mono); }
     .consumer-registry .consumer-registry-guide__record > a { display: inline-flex; gap: 8px; margin-top: 24px; color: var(--ink); font: 550 13px/1.4 var(--sans); text-decoration-color: var(--hair-3); text-underline-offset: 5px; }
     .consumer-registry .consumer-registry-guide__record > details { margin-top: 18px; }
-    .consumer-registry .consumer-verify.is-embedded .consumer-section-head h3 { margin: 0; color: var(--ink); font: 500 clamp(30px, 3vw, 42px)/.98 var(--serif); letter-spacing: -.025em; }
-    .consumer-registry .consumer-verify.is-embedded .consumer-verify__intro { margin-top: 18px; }
-    .consumer-registry .consumer-verify.is-embedded .vrf { grid-template-columns: minmax(0, 1fr); margin-top: 24px; }
-    .consumer-registry .consumer-verify.is-embedded .vrf__submit { width: 100%; }
 
     .consumer-registry .consumer-snapshot__rows {
       display: grid;
@@ -933,68 +719,6 @@
       text-align: right;
     }
     .consumer-registry .consumer-snapshot__details { margin-top: 36px; }
-
-    .consumer-destinations__grid {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: 12px;
-      margin-top: clamp(38px, 5vw, 62px);
-    }
-    .consumer-destinations__card {
-      min-width: 0;
-      min-height: 250px;
-      display: flex;
-      flex-direction: column;
-      align-items: flex-start;
-      padding: clamp(26px, 4vw, 40px);
-      border: 1px solid var(--hair-2);
-      border-radius: 24px 24px 6px 24px;
-      background: rgba(238, 241, 247, .018);
-      box-shadow: inset 0 1px rgba(255, 255, 255, .025);
-    }
-    .consumer-destinations__card + .consumer-destinations__card { border-radius: 6px 24px 24px 24px; }
-    .consumer-static .static-shop__image {
-      display: block;
-      width: 100%;
-      max-width: 100%;
-      overflow: hidden;
-      border-radius: 16px;
-    }
-    .consumer-static .static-shop__image img {
-      display: block;
-      width: 100%;
-      max-width: 100%;
-      height: auto;
-    }
-    .consumer-destinations__eyebrow {
-      color: var(--ink-mute);
-      font: italic 400 15px/1.3 var(--serif);
-    }
-    .consumer-destinations__card h3 {
-      margin: 18px 0 0;
-      color: var(--ink);
-      font: 500 clamp(32px, 4vw, 46px)/.96 var(--serif);
-      letter-spacing: -.025em;
-    }
-    .consumer-destinations__card p {
-      max-width: 44ch;
-      margin: 18px 0 30px;
-      color: var(--ink-2);
-      font: 400 14px/1.6 var(--sans);
-    }
-    .consumer-destinations__link {
-      display: inline-flex;
-      align-items: center;
-      gap: 7px;
-      min-height: 44px;
-      margin-top: auto;
-      color: var(--ink);
-      font: 550 14px/1.4 var(--sans);
-      text-decoration: underline;
-      text-decoration-color: var(--hair-3);
-      text-underline-offset: 5px;
-    }
-    .consumer-destinations__link:hover { text-decoration-color: currentColor; }
 
     .consumer-registry .consumer-how__intro {
       max-width: 68ch;
@@ -1182,82 +906,6 @@
       font-family: var(--sans);
     }
     .consumer-registry .vrf__result .mono { font-family: var(--sans); }
-
-    .consumer-registry > .consumer-purpose {
-      display: grid;
-      grid-template-columns: minmax(0, 1.06fr) minmax(0, .94fr);
-      gap: clamp(18px, 3vw, 34px);
-      align-items: stretch;
-      padding: clamp(64px, 8vw, 110px) 0 clamp(78px, 10vw, 130px);
-    }
-    .consumer-registry > .consumer-purpose:not(:has(.consumer-collection)) { grid-template-columns: minmax(0, 1fr); }
-    .consumer-registry .consumer-collection {
-      min-width: 0;
-      overflow: hidden;
-      padding: 0;
-      border: 1px solid var(--hair-2);
-      border-radius: 6px 24px 24px 24px;
-      background: rgba(15, 18, 26, .74);
-      box-shadow: 0 28px 70px -58px rgba(0, 0, 0, .9);
-    }
-    .consumer-registry .consumer-collection__link {
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      color: inherit;
-      text-decoration: none;
-    }
-    .consumer-registry .consumer-purpose__essay {
-      flex: 1;
-      padding: clamp(22px, 3vw, 32px);
-    }
-    .consumer-registry .consumer-purpose__essay h2 {
-      max-width: 13ch;
-      margin: 0;
-      color: var(--ink);
-      font: 500 clamp(31px, 3.5vw, 44px)/.96 var(--serif);
-      letter-spacing: -.025em;
-    }
-    .consumer-registry .consumer-purpose__essay p {
-      max-width: 48ch;
-      margin: 16px 0 0;
-      color: var(--ink-2);
-      font: 400 14px/1.58 var(--sans);
-    }
-    .consumer-registry .consumer-purpose__cta {
-      min-height: 52px;
-      display: inline-flex;
-      align-items: center;
-      gap: 15px;
-      margin: 28px 0 0;
-      padding: 5px 6px 5px 20px;
-      border: 1px solid rgba(255, 255, 255, .36);
-      border-radius: 999px;
-      color: #111318;
-      background: #f0eee8;
-      font: 600 13px/1.3 var(--sans);
-      box-shadow: 0 18px 42px -26px rgba(0, 0, 0, .9);
-      transition: transform 80ms ease;
-    }
-    .consumer-registry .consumer-purpose__arrow {
-      width: 40px;
-      height: 40px;
-      display: grid;
-      place-items: center;
-      border-radius: 50%;
-      color: #f5f2eb;
-      background: #111318;
-      font-size: 17px;
-      transition: none;
-    }
-    .consumer-registry .consumer-collection__link:hover .consumer-purpose__cta,
-    .consumer-registry .consumer-collection__link:active .consumer-purpose__cta,
-    .consumer-registry .consumer-collection__link:focus-visible .consumer-purpose__cta,
-    .consumer-registry .consumer-collection__link:visited .consumer-purpose__cta { color: #111318; }
-    .consumer-registry .consumer-collection__link:active .consumer-purpose__cta { transform: scale(.98); }
-    .consumer-registry .consumer-collection__link:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
-
-    .consumer-registry .consumer-collection__copy { padding: clamp(22px, 3vw, 32px); }
     .consumer-registry .consumer-collection__eyebrow {
       display: block;
       margin-bottom: 13px;
@@ -1266,24 +914,6 @@
       letter-spacing: .14em;
       text-transform: uppercase;
     }
-    .consumer-registry .consumer-collection h3 {
-      max-width: 13ch;
-      margin: 0;
-      color: var(--ink);
-      font: 500 clamp(31px, 3.5vw, 44px)/.96 var(--serif);
-      letter-spacing: -.025em;
-    }
-    .consumer-registry .consumer-collection p { max-width: 48ch; margin: 16px 0 0; color: var(--ink-2); font: 400 14px/1.58 var(--sans); }
-    .consumer-registry .consumer-collection__art {
-      position: relative;
-      margin: auto 18px 0;
-      padding: 9px;
-      border: 1px solid color-mix(in srgb, var(--active-sign) 42%, var(--hair-2));
-      border-radius: 12px 12px 3px 12px;
-      background: rgba(6, 7, 9, .76);
-      box-shadow: inset 0 0 0 4px rgba(198, 204, 218, .025), 0 20px 44px -34px rgba(0, 0, 0, .95);
-    }
-    .consumer-registry .consumer-collection__cta { margin: 18px 24px 24px; align-self: flex-start; }
     .consumer-registry .consumer-cabinet {
       background:
         radial-gradient(90% 70% at 50% 0%, color-mix(in srgb, var(--active-sign) 8%, transparent), transparent 70%),
@@ -1311,48 +941,6 @@
     .consumer-registry .consumer-cabinet__count { bottom: 4px; }
     .consumer-registry .consumer-cabinet__plaque { border-color: color-mix(in srgb, var(--active-sign) 28%, var(--hair-2)); }
     .consumer-registry .consumer-cabinet__plaque strong { color: var(--ink-2); }
-    .consumer-registry .consumer-collection__link:hover .consumer-collection__art { border-color: color-mix(in srgb, var(--active-sign) 52%, var(--hair-2)); }
-
-    .consumer-registry .consumer-faq__list {
-      display: grid;
-      grid-template-columns: minmax(0, 1fr);
-      gap: 0;
-      max-width: 900px;
-      margin: clamp(45px, 6vw, 74px) 0 0;
-      padding: 0;
-      border-top: 1px solid var(--hair-2);
-    }
-    .consumer-registry .consumer-faq__item {
-      display: block;
-      padding: 0;
-      border: 0;
-      border-bottom: 1px solid var(--hair-2);
-    }
-    .consumer-registry .consumer-faq__item summary {
-      position: relative;
-      padding: 21px 46px 21px 0;
-      color: var(--ink);
-      font: 550 16px/1.4 var(--sans);
-      list-style: none;
-      cursor: pointer;
-    }
-    .consumer-registry .consumer-faq__item summary::-webkit-details-marker { display: none; }
-    .consumer-registry .consumer-faq__item summary::after {
-      position: absolute;
-      top: 50%;
-      right: 2px;
-      color: var(--ink-mute);
-      font: 400 20px/1 var(--sans);
-      content: "+";
-      transform: translateY(-50%);
-    }
-    .consumer-registry .consumer-faq__item[open] summary::after { content: "−"; }
-    .consumer-registry .consumer-faq__item > p {
-      max-width: 68ch;
-      margin: -4px 0 21px;
-      color: var(--ink-dim);
-      font: 400 14px/1.65 var(--sans);
-    }
 
     .consumer-registry > .ftr { font-family: var(--sans); }
     .consumer-registry .ftr .mark .g { color: var(--ink-2); }
@@ -1371,50 +959,23 @@
       text-transform: none;
     }
 
-    @media (max-width: 1020px) {
-      .consumer-registry > .consumer-purpose { grid-template-columns: minmax(0, 1fr); }
-      .consumer-registry .consumer-collection { border-radius: 22px 22px 5px 22px; }
-      .consumer-registry > .consumer-shop { grid-template-columns: minmax(250px, .78fr) minmax(0, 1.22fr); gap: 40px; }
-      .consumer-registry .consumer-shop__products { min-height: 480px; }
-    }
-
     @media (max-width: 899px) {
       .consumer-registry > .consumer-buy,
-    .consumer-registry > .consumer-shop,
     .consumer-registry > .consumer-snapshot,
     .consumer-registry > .consumer-terminal-strip,
-    .consumer-registry > .consumer-cabinet-section,
-    .consumer-registry > .consumer-registry-guide,
-    .consumer-registry > .consumer-destinations,
     .consumer-registry > .consumer-how,
     .consumer-registry > .consumer-verify,
-    .consumer-registry > .consumer-purpose,
-    .consumer-registry > .consumer-faq,
     .consumer-registry > .ftr { width: min(calc(100% - 32px), 620px); }
       .consumer-registry .consumer-buy__opening { grid-template-columns: minmax(0, 1fr); align-items: start; }
-      .consumer-registry > .consumer-shop,
       .consumer-registry .consumer-registry-guide__grid { grid-template-columns: minmax(0, 1fr); }
-      .consumer-registry > .consumer-shop { gap: 38px; }
-      .consumer-registry .consumer-shop__copy > p { max-width: 48ch; }
-      .consumer-registry .consumer-shop__products { min-height: 520px; }
       .consumer-registry .consumer-snapshot__card { grid-template-columns: minmax(0, 1fr); }
       .consumer-registry .consumer-snapshot__metrics > div:first-child { border-left: 0; }
       .consumer-registry > .consumer-terminal-strip { flex-direction: column; align-items: flex-start; }
-      .consumer-registry .consumer-cabinet-section .consumer-collection__link {
-        grid-template-columns: minmax(0, 1fr);
-        grid-template-areas: "copy" "art" "cta";
-      }
-      .consumer-registry .consumer-cabinet-section .consumer-collection__art { margin: 0 22px; }
-      .consumer-registry .consumer-cabinet-section .consumer-collection__cta,
-      .consumer-registry .consumer-cabinet-section .consumer-collection__preview { margin: 26px 0 34px 26px; }
       .consumer-registry .consumer-registry-guide__grid { gap: 12px; }
-      .consumer-registry .consumer-verify.is-embedded { border-radius: 22px 22px 6px 22px; }
       .consumer-registry .consumer-buy__selection { width: fit-content; min-width: 0; }
       .consumer-registry .consumer-buy__steps,
-      .consumer-registry .consumer-snapshot__rows,
-      .consumer-destinations__grid,
-      .consumer-registry .consumer-steps,
-      .consumer-registry .consumer-faq__list { grid-template-columns: minmax(0, 1fr); }
+    .consumer-registry .consumer-snapshot__rows,
+    .consumer-registry .consumer-steps { grid-template-columns: minmax(0, 1fr); }
       .consumer-registry .consumer-buy__steps { padding: 6px; }
       .consumer-registry .consumer-buy__steps li { padding: 22px 18px; }
       .consumer-registry .consumer-buy__steps li + li::before {
@@ -1429,42 +990,19 @@
       .consumer-registry .consumer-steps > li { min-height: 236px; }
       .consumer-registry .consumer-proof { grid-template-columns: minmax(0, 1fr); }
       .consumer-registry .consumer-proof span + span { border-top: 1px solid var(--hair); border-left: 0; }
-      .consumer-registry .consumer-purpose__essay { padding: 24px 22px; }
-      .consumer-registry .consumer-collection__art { margin-inline: 12px; }
-      .consumer-registry .consumer-collection__cta { margin-inline: 20px; }
-      .consumer-destinations__card,
-      .consumer-destinations__card + .consumer-destinations__card { min-height: 220px; border-radius: 20px 20px 5px 20px; }
     }
 
     @media (max-width: 480px) {
       .consumer-registry .astrofolio-lockup { gap: 10px; margin-bottom: 11px; }
       .consumer-registry .astrofolio-lockup__avatar { width: 52px; height: 52px; flex-basis: 52px; }
       .consumer-registry .astrofolio-lockup__copy small { font-size: 10px; }
-      .consumer-registry > .consumer-shop,
-    .consumer-registry > .consumer-snapshot,
-    .consumer-registry > .consumer-cabinet-section,
-    .consumer-registry > .consumer-registry-guide,
-    .consumer-registry > .consumer-faq { padding-block: 38px; }
-      .consumer-registry .consumer-shop__products {
-        min-height: 720px;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        grid-template-rows: minmax(0, 1.45fr) minmax(0, 1fr);
-      }
-      .consumer-registry .consumer-shop__product.is-featured { grid-row: 1; grid-column: 1 / -1; }
+      .consumer-registry > .consumer-snapshot { padding-block: 38px; }
       .consumer-registry .consumer-snapshot__metrics { grid-template-columns: minmax(0, 1fr); }
       .consumer-registry .consumer-snapshot__metrics > div,
       .consumer-registry .consumer-snapshot__metrics > div:first-child { padding: 14px 0; border-top: 1px solid var(--hair-2); border-left: 0; }
       .consumer-registry .consumer-snapshot__metrics > div:first-child { margin-top: 8px; }
-      .consumer-registry .consumer-cabinet-section .consumer-collection__copy { padding: 28px 22px; }
-      .consumer-registry .consumer-cabinet-section .consumer-collection__art { margin-inline: 12px; }
-      .consumer-registry .consumer-cabinet-section .consumer-collection__cta,
-      .consumer-registry .consumer-cabinet-section .consumer-collection__preview { margin: 22px 0 28px 22px; }
-      .consumer-registry .consumer-registry-guide__record,
-      .consumer-registry .consumer-verify.is-embedded { padding: 24px 20px; }
+      .consumer-registry .consumer-registry-guide__record { padding: 24px 20px; }
       .consumer-registry .consumer-snapshot__rows li { grid-template-columns: minmax(114px, 1fr) auto; }
-      .btn--fomo__arrow { width: 31px; height: 31px; flex-basis: 31px; }
-      .consumer-registry .consumer-purpose__cta { min-height: 50px; padding-left: 18px; }
-      .consumer-registry .consumer-purpose__arrow { width: 38px; height: 38px; }
       .consumer-registry .vrf { grid-template-columns: minmax(0, 1fr); }
       .consumer-registry .vrf__submit { width: 100%; }
     }
@@ -1508,9 +1046,7 @@
       }
       .consumer-registry .reveal { opacity: 1; }
       .consumer-registry .vrf__submit:active,
-      .consumer-registry .vrf__example:active,
-      .consumer-registry .consumer-collection__link:active .consumer-purpose__cta,
-      .consumer-registry .consumer-purpose__arrow { transform: none; }
+    .consumer-registry .vrf__example:active { transform: none; }
     }
 
     /* Astrofolio · Campaign
@@ -1519,100 +1055,14 @@
        not move when the application takes over. The scroll-driven stage
        (the pinned film) exists only on wide screens with motion allowed;
        phones, reduced motion, and the static shell read the same markup as a
-       still film. The Cup, the buying steps and the thesis graphic below it
-       have their own sheet (src/zodiac-cup/styles.css). */
+       still film. Everything below it has
+       its own sheet (src/zodiac-cup/styles.css and cards.css). */
     .consumer-campaign,
     .static-campaign {
       --sans: 'Instrument Sans', system-ui, -apple-system, 'Segoe UI', sans-serif;
       --campaign-gutter: clamp(16px, 4vw, 56px);
-      --campaign-up: #8dd9ad;
-      --campaign-down: #f28e87;
     }
     .static-campaign { position: relative; z-index: var(--z-base); color: var(--ink); font-family: var(--sans); }
-    .consumer-campaign .consumer-eyebrow,
-    .static-campaign .consumer-eyebrow {
-      display: block;
-      margin: 0 0 14px;
-      color: var(--ink-2);
-      font: italic 400 clamp(17px, 1.5vw, 21px)/1.2 var(--serif);
-      letter-spacing: 0;
-      text-transform: none;
-    }
-
-    /* The approved Fomo control, unchanged wherever the Campaign places it. */
-    .consumer-registry .btn.btn--fomo,
-    .static-campaign .btn.btn--fomo {
-      flex: 0 0 auto;
-      height: 48px;
-      min-height: 48px;
-      gap: 8px;
-      padding: 4px 7px 4px 5px;
-      justify-content: flex-start;
-      border: 1px solid rgba(255,255,255,.78);
-      border-radius: 999px;
-      color: #111318;
-      background:
-        linear-gradient(180deg, rgba(255,255,255,.96), rgba(229,228,224,.98)),
-        #f1f0ec;
-      box-shadow:
-        inset 0 1px 0 #fff,
-        inset 0 -1px 0 rgba(17,19,24,.1),
-        0 0 0 1px rgba(83,93,221,.12),
-        0 16px 34px -22px rgba(0,0,0,.95);
-      font: 550 13px/1 var(--sans);
-      letter-spacing: 0;
-      text-decoration: none;
-      text-transform: none;
-      transition: transform 120ms cubic-bezier(.23,1,.32,1), border-color 180ms cubic-bezier(.32,.72,0,1), background-color 180ms cubic-bezier(.32,.72,0,1);
-    }
-    .consumer-registry .btn.btn--fomo::before,
-    .consumer-registry .btn.btn--fomo::after,
-    .static-campaign .btn.btn--fomo::before,
-    .static-campaign .btn.btn--fomo::after { display: none; }
-    .consumer-registry .btn--fomo img,
-    .static-campaign .btn--fomo img {
-      flex: 0 0 34px;
-      width: 34px;
-      height: 34px;
-      border-radius: 10px;
-      box-shadow: 0 0 0 1px rgba(17,19,24,.08), 0 5px 12px -7px rgba(0,0,0,.82);
-    }
-    @media (hover: hover) and (pointer: fine) {
-      .consumer-registry .btn.btn--fomo:hover,
-      .static-campaign .btn.btn--fomo:hover {
-        transform: translateY(-1px);
-        border-color: #fff;
-        color: #111318;
-        background-color: #f8f7f4;
-      }
-      .consumer-registry .btn.btn--fomo:hover .btn--fomo__arrow,
-      .static-campaign .btn.btn--fomo:hover .btn--fomo__arrow {
-        transform: translate(1px, -1px);
-        background-color: #626ce9;
-      }
-    }
-    .consumer-registry .btn.btn--fomo:active,
-    .static-campaign .btn.btn--fomo:active { transform: scale(.975); transition-duration: 120ms; }
-    .consumer-registry .btn.btn--fomo:focus-visible,
-    .static-campaign .btn.btn--fomo:focus-visible { outline: 2px solid #7f88ff; outline-offset: 3px; }
-    .consumer-registry .vitrine-buy-options,
-    .static-campaign .vitrine-buy-options {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 4px 7px;
-      align-items: baseline;
-      margin: 6px 0 0;
-      color: var(--ink-mute);
-      font: 500 11px/1.4 var(--sans);
-    }
-    .consumer-registry .vitrine-buy-options a,
-    .static-campaign .vitrine-buy-options a {
-      min-height: 32px;
-      display: inline-flex;
-      align-items: center;
-      color: var(--ink-2);
-      text-underline-offset: 4px;
-    }
 
     /* ── Opening: Astro [film] folio ─────────────────────────────── */
     .campaign-hero { position: relative; height: 230vh; }
@@ -1713,7 +1163,6 @@
       position: absolute;
       z-index: 3;
       right: var(--campaign-gutter);
-      /* Clears the bag's row at the bottom of the screen. */
       bottom: clamp(100px, 12vh, 124px);
       left: var(--campaign-gutter);
       max-width: 980px;
@@ -1816,130 +1265,9 @@
       }
     }
 
-    /* ── The bag: the selected sign, ready to buy ────────────────── */
-    .campaign-bag {
-      position: fixed;
-      z-index: 45;
-      bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-      left: 50%;
-      width: min(440px, calc(100% - 24px));
-      min-height: 62px;
-      max-width: calc(100% - 24px);
-      display: grid;
-      grid-template-columns: minmax(0, 1fr) 180px;
-      align-items: center;
-      gap: 10px;
-      padding: 6px 6px 6px 8px;
-      border: 1px solid var(--hair-2);
-      border-radius: 999px;
-      background: rgba(10,12,17,.8);
-      -webkit-backdrop-filter: blur(18px) saturate(1.2);
-      backdrop-filter: blur(18px) saturate(1.2);
-      box-shadow: 0 24px 60px -24px rgba(0,0,0,.95);
-      transform: translate(-50%, 0);
-      transition: transform 480ms var(--ease), opacity 360ms ease, visibility 0s linear 0s;
-    }
-    .campaign-bag.is-hidden {
-      visibility: hidden;
-      opacity: 0;
-      transform: translate(-50%, 140%);
-      transition: transform 480ms var(--ease), opacity 360ms ease, visibility 0s linear 480ms;
-    }
-    .campaign-bag__who { min-width: 0; display: flex; align-items: center; gap: 8px; padding-right: 2px; }
-    .campaign-bag > .btn--fomo { width: 100%; }
-    .campaign-bag__who img {
-      width: 40px;
-      height: 40px;
-      flex: 0 0 40px;
-      border-radius: 50%;
-      filter: drop-shadow(0 6px 14px color-mix(in srgb, var(--sign) 36%, transparent));
-    }
-    .campaign-bag__who > span { min-width: 0; display: grid; gap: 4px; }
-    .campaign-bag__who strong { color: var(--ink); font: 400 20px/1 var(--serif); letter-spacing: -.01em; }
-    .campaign-bag__who small {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 1px 7px;
-      color: var(--ink-dim);
-      font: 500 11.5px/1.2 var(--mono);
-      font-variant-numeric: tabular-nums;
-      white-space: nowrap;
-    }
-    .campaign-bag__who strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-    .campaign-bag__move.is-up { color: var(--campaign-up); }
-    .campaign-bag__move.is-down { color: var(--campaign-down); }
-    /* Without the application, the season's bag waits in the flow after the
-       opening rather than over the first screen. */
-    .campaign-bag.campaign-bag--static {
-      position: relative;
-      right: auto;
-      bottom: auto;
-      left: auto;
-      width: min(440px, calc(100% - 24px));
-      margin: clamp(20px, 3vw, 32px) auto;
-      transform: none;
-    }
-    .static-campaign ~ .zfooter { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
-    /* On narrow desktops the closed film's foot keeps only its cue, so the
-       centred bag never meets the copy. */
-    @media (min-width: 901px) and (max-width: 1120px) {
-      .campaign-hero__foot p { display: none; }
-    }
-
     /* The opening carries its own clearance for the floating navigation, so a
        link to it lands exactly where it pins. */
     .campaign-hero { scroll-margin-top: 0; }
-
-    /* ── What is Astrofolio? ──────────────────────────────────────── */
-    /* Under the Cup, three plain answers in the order a newcomer asks,
-       then one line on risk. A row of three on wide screens, a ruled
-       column on phones. */
-    .consumer-registry > .campaign-about {
-      position: relative;
-      width: min(calc(100% - 48px), 1180px);
-      margin-inline: auto;
-      padding: clamp(72px, 9vw, 128px) 0 clamp(8px, 2vw, 24px);
-    }
-    .consumer-campaign .campaign-about h2,
-    .static-campaign .campaign-about h2 {
-      margin: 0;
-      color: var(--ink);
-      font: 400 clamp(40px, 5vw, 72px)/.95 var(--serif);
-      letter-spacing: -.03em;
-      text-wrap: balance;
-    }
-    .campaign-about__answers {
-      display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-      gap: clamp(28px, 4vw, 64px);
-      margin-top: clamp(32px, 4vw, 56px);
-      padding-top: clamp(24px, 3vw, 36px);
-      border-top: 1px solid var(--hair-2);
-    }
-    .consumer-campaign .campaign-about__answer h3,
-    .static-campaign .campaign-about__answer h3 {
-      margin: 0;
-      color: var(--ink);
-      font: 400 24px/1.15 var(--serif);
-      letter-spacing: -.01em;
-    }
-    .consumer-campaign .campaign-about__answer p,
-    .static-campaign .campaign-about__answer p { max-width: 38ch; margin: 12px 0 0; color: var(--ink-2); font: 400 16px/1.6 var(--sans); }
-    .campaign-about__answer a {
-      color: var(--ink);
-      text-decoration: underline;
-      text-decoration-color: var(--hair-3);
-      text-underline-offset: 3px;
-    }
-    .campaign-about__answer a:hover { text-decoration-color: currentColor; }
-    .consumer-campaign .campaign-about__risk,
-    .static-campaign .campaign-about__risk { max-width: 60ch; margin: clamp(28px, 3vw, 40px) 0 0; color: var(--ink-dim); font: 400 13px/1.55 var(--sans); }
-    @media (max-width: 900px) {
-      .consumer-registry > .campaign-about { width: calc(100% - 32px); padding-top: 64px; padding-bottom: 8px; }
-      .campaign-about__answers { grid-template-columns: minmax(0, 1fr); gap: 0; padding-top: 0; }
-      .campaign-about__answer { padding: 22px 0; border-bottom: 1px solid var(--hair-2); }
-      .campaign-about__answer:last-child { border-bottom: 0; padding-bottom: 0; }
-    }
 
     /* ── In the Fomo app ─────────────────────────────────────────── */
     .campaign-store { display: inline-flex; border: 0; border-radius: 8px; line-height: 0; }
@@ -1972,113 +1300,6 @@
     }
     .campaign-phone__screen[data-playing="true"] .campaign-phone__video { opacity: 1; }
 
-    /* ── The record ──────────────────────────────────────────────── */
-    .campaign-record__identity { margin-top: clamp(28px, 4vw, 44px); }
-    .campaign-record__label { display: flex; align-items: center; gap: 10px; margin: 0; color: var(--ink-dim); font: 500 13.5px/1.3 var(--sans); }
-    .campaign-record__label img { width: 28px; height: 28px; border-radius: 50%; }
-    .campaign-record__address { margin: 16px 0 0; }
-    .campaign-record__address code {
-      display: block;
-      color: var(--ink);
-      font: 300 clamp(18px, 2.9vw, 44px)/1.15 var(--mono);
-      letter-spacing: -.03em;
-      overflow-wrap: anywhere;
-    }
-    .campaign-record__address span { color: var(--record-sign); }
-    .campaign-record__meta { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 18px 0 0; color: var(--ink-mute); font: 500 13.5px/1.4 var(--sans); }
-    .campaign-record__meta code { color: var(--ink-2); font: 500 12.5px/1.4 var(--mono); }
-    .campaign-record__meta a { color: var(--ink-2); text-decoration-color: var(--hair-3); text-underline-offset: 4px; }
-    .campaign-record__grid {
-      display: grid;
-      grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
-      gap: clamp(32px, 6vw, 96px);
-      align-items: start;
-      margin-top: clamp(40px, 6vw, 64px);
-    }
-    .campaign-record__copy > p { max-width: 44ch; margin: 0 0 12px; color: var(--ink-2); font: 400 17px/1.6 var(--sans); }
-
-    /* ── Wear your sign ──────────────────────────────────────────── */
-    .consumer-campaign > .consumer-shop { display: block; }
-    .consumer-campaign .consumer-shop__copy {
-      display: grid;
-      grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-      column-gap: 40px;
-      align-items: end;
-    }
-    .consumer-campaign .consumer-shop__copy > .consumer-eyebrow { grid-column: 1; grid-row: 1; }
-    .consumer-campaign .consumer-shop__copy > h2 {
-      grid-column: 1;
-      grid-row: 2 / 4;
-      max-width: 9ch;
-      font: 400 clamp(56px, 8vw, 132px)/.9 var(--serif);
-      letter-spacing: -.04em;
-    }
-    .consumer-campaign .consumer-shop__copy > p { grid-column: 2; grid-row: 2; align-self: end; margin: 0; }
-    .consumer-campaign .consumer-shop__copy > .consumer-shop__cta { grid-column: 2; grid-row: 3; justify-self: start; margin-top: 22px; }
-    .consumer-campaign .consumer-shop__products {
-      min-height: 0;
-      display: grid;
-      grid-template-columns: 5fr 4fr 4fr;
-      grid-template-rows: none;
-      align-items: end;
-      gap: 16px;
-      margin-top: clamp(36px, 5vw, 56px);
-    }
-    .consumer-campaign .consumer-shop__product,
-    .consumer-campaign .consumer-shop__product.is-featured {
-      grid-row: auto;
-      display: grid;
-      gap: 14px;
-      overflow: visible;
-      border: 0;
-      border-radius: 0;
-      background: none;
-    }
-    .consumer-campaign .consumer-shop__product img {
-      width: 100%;
-      height: auto;
-      aspect-ratio: 4 / 5;
-      padding: 8%;
-      border: 1px solid var(--hair-2);
-      border-radius: 26px;
-      background:
-        radial-gradient(circle at 50% 30%, rgba(255,255,255,.08), transparent 55%),
-        rgba(238,241,247,.024);
-      transition: transform 260ms cubic-bezier(.23,1,.32,1);
-    }
-    .consumer-campaign .consumer-shop__product.is-featured img { aspect-ratio: 4 / 5.4; }
-    .consumer-campaign .consumer-shop__product span {
-      position: static;
-      padding: 0;
-      border: 0;
-      color: var(--ink-2);
-      font: 500 15px/1.3 var(--sans);
-    }
-    .consumer-campaign .consumer-shop__product:hover img { transform: scale(1.02) rotate(-1deg); }
-
-    /* Desktop reads both sections as headline, then pictures, then action:
-       the Fomo description and store buttons close their section under the
-       phones, and "View the collection" sits under the merchandise. Phones
-       keep the stacked order above. */
-    @media (min-width: 901px) {
-
-      .consumer-campaign > .consumer-shop {
-        display: grid;
-        grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
-        gap: 0 40px;
-        align-items: end;
-      }
-      .consumer-campaign .consumer-shop__copy { display: contents; }
-      .consumer-campaign .consumer-shop__copy > h2 { grid-row: 2; }
-      .consumer-campaign .consumer-shop__products { grid-column: 1 / -1; grid-row: 3; }
-      .consumer-campaign .consumer-shop__copy > .consumer-shop__cta {
-        grid-column: 1 / -1;
-        grid-row: 4;
-        justify-self: center;
-        margin-top: clamp(40px, 5vw, 64px);
-      }
-    }
-
     @media (max-width: 900px) {
       .campaign-hero { height: auto; }
       .campaign-hero__pin { position: relative; height: 100svh; min-height: 560px; }
@@ -2106,7 +1327,6 @@
       .campaign-hero__foot { display: none; }
       .campaign-hero__caption {
         right: 16px;
-        /* Clears the bag and, above its right end, the lifted Guide launcher. */
         bottom: calc(150px + env(safe-area-inset-bottom, 0px));
         left: 16px;
         opacity: 1;
@@ -2166,56 +1386,26 @@
       .campaign-discover:focus-visible .campaign-discover__pill { outline: 2px solid var(--ink); outline-offset: 3px; }
       .campaign-discover__cue { width: 18px; height: 18px; animation: campaign-discover-cue 1.8s ease-in-out infinite; }
       .static-campaign__nav { padding-top: 14px; }
-
-      .campaign-bag {
-        right: 12px;
-        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
-        left: 12px;
-        width: auto;
-        max-width: none;
-        justify-content: space-between;
-        transform: none;
-      }
-      .campaign-bag.is-hidden { transform: translateY(140%); }
-      .campaign-bag__who small > span:only-child { white-space: normal; }
-      .campaign-record__grid { grid-template-columns: minmax(0, 1fr); }
-
-      .consumer-campaign .consumer-shop__copy { grid-template-columns: minmax(0, 1fr); }
-      .consumer-campaign .consumer-shop__copy > h2,
-      .consumer-campaign .consumer-shop__copy > p,
-      .consumer-campaign .consumer-shop__copy > .consumer-shop__cta { grid-column: 1; grid-row: auto; }
-      .consumer-campaign .consumer-shop__copy > p { margin-top: 18px; }
-      .consumer-campaign .consumer-shop__products { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .consumer-campaign .consumer-shop__product.is-featured { grid-column: 1 / -1; }
-    }
-    /* The site-wide Guide launcher shares the bottom-right corner with the
-       bag on phones and tablets; it rises above the bag while the bag shows
-       and settles back when the bag rests. */
-    @media (max-width: 900px) {
-      body .zguide-launcher {
-        transition: opacity 180ms ease, transform 180ms ease, translate 320ms var(--ease);
-      }
-      body:has(.campaign-bag:not(.is-hidden)) .zguide-launcher {
-        translate: 0 -78px;
-      }
     }
     /* Phones: as the page moves on, the film stays in place and dims, its
-       caption lifts away and fades, and the Cup comes up over it. All of it
-       is a scroll-driven animation on the page's own scroll, so the browser
-       runs it with the scroll itself and it never waits on script or drifts
-       from the thumb. Every beat runs on the stack's own view timeline, and
-       the opening is one small-viewport screen tall (at least 560px), so the
-       Cup covers it over the stack's first --stack-span of scroll; svh stays
-       put while a phone's toolbar comes and goes. With reduced motion, or in
-       a browser without scroll-driven animations, the opening simply scrolls
-       away. It sticks only inside .campaign-stack, so it is the backdrop of
-       the Cup and never of later sections. */
+       caption lifts away and fades, and the chosen sign comes up over it. All
+       of it is a scroll-driven animation on the page's own scroll, so the
+       browser runs it with the scroll itself and it never waits on script or
+       drifts from the thumb. The stack is one --stack-span taller than the
+       opening (one small-viewport screen, at least 560px) and the section
+       after it is pulled up by the same amount, so the film stays exactly as
+       long as it takes to be covered; svh stays put while a phone's toolbar
+       comes and goes. With reduced motion, or in a browser without
+       scroll-driven animations, the opening simply scrolls away. */
     @media (max-width: 900px) {
       .campaign-stack { position: relative; --stack-span: max(100svh, 560px); }
     }
     @supports (view-timeline: --campaign-stack block) and (animation-range: 0% 100%) {
       @media (max-width: 900px) and (prefers-reduced-motion: no-preference) {
         .campaign-stack { view-timeline: --campaign-stack block; }
+        /* A block, not padding: a sticky film holds only within its parent's content. */
+        .campaign-stack::after { content: ''; display: block; height: var(--stack-span); }
+        .campaign-stack + .your-sign { margin-top: calc(-1 * max(100svh, 560px)); }
         .campaign-stack > .campaign-hero { position: sticky; top: 0; z-index: 0; }
         .campaign-stack .campaign-hero__pin::after {
           position: absolute;
@@ -2242,120 +1432,6 @@
     @keyframes campaign-film-dim { from { opacity: 0; } to { opacity: .9; } }
     @keyframes campaign-caption-fade { from { opacity: 1; } to { opacity: 0; } }
     @keyframes campaign-caption-lift { from { transform: none; } to { transform: translateY(-30vh); } }
-    /* The bag's sign opens a sheet of all twelve (phones). */
-    .campaign-bag__pick {
-      min-height: 48px;
-      padding: 0;
-      border: 0;
-      border-radius: 999px;
-      background: none;
-      color: inherit;
-      font: inherit;
-      text-align: left;
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .campaign-bag__pick:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-    /* Keep the sign picker visible beside every name, including Sagittarius. */
-    .campaign-bag__name { min-width: 0; height: 20px; display: flex; align-items: center; column-gap: 4px; }
-    .campaign-bag__name strong { min-width: 0; }
-    .campaign-bag__caret { flex: 0 0 12px; color: var(--ink-dim); }
-    .campaign-sheet {
-      width: min(100%, 560px);
-      max-width: 100%;
-      max-height: 100%;
-      margin: auto auto 0;
-      padding: 0;
-      overflow: visible;
-      border: 0;
-      background: none;
-      color: var(--ink);
-    }
-    .campaign-sheet::backdrop {
-      background: rgba(6,7,9,.62);
-      -webkit-backdrop-filter: blur(4px);
-      backdrop-filter: blur(4px);
-    }
-    .campaign-sheet__panel {
-      padding: 16px 14px calc(18px + env(safe-area-inset-bottom, 0px));
-      border: 1px solid var(--hair-2);
-      border-bottom: 0;
-      border-radius: 26px 26px 0 0;
-      background: #0c0e14;
-      box-shadow: 0 -24px 60px -24px rgba(0,0,0,.9);
-    }
-    .campaign-sheet[open] .campaign-sheet__panel { animation: campaign-sheet-up 420ms cubic-bezier(.16, 1, .3, 1); }
-    .campaign-sheet[open]::backdrop { animation: campaign-sheet-fade 300ms ease; }
-    @keyframes campaign-sheet-up { from { transform: translateY(100%); } to { transform: none; } }
-    @keyframes campaign-sheet-fade { from { opacity: 0; } to { opacity: 1; } }
-    .campaign-sheet__head {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-      padding: 0 4px 10px;
-    }
-    .campaign-sheet__head h2 { margin: 0; color: var(--ink); font: 400 26px/1.1 var(--serif); letter-spacing: -.01em; }
-    .campaign-sheet__close {
-      width: 44px;
-      height: 44px;
-      display: grid;
-      place-items: center;
-      padding: 0;
-      border: 1px solid var(--hair-2);
-      border-radius: 50%;
-      background: none;
-      color: var(--ink-2);
-      cursor: pointer;
-    }
-    .campaign-sheet__grid { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; }
-    .campaign-sheet__sign {
-      min-height: 84px;
-      display: grid;
-      justify-items: center;
-      align-content: center;
-      gap: 6px;
-      padding: 8px 2px;
-      border: 1px solid transparent;
-      border-radius: 16px;
-      background: none;
-      color: var(--ink-2);
-      font: 500 12.5px/1.2 var(--sans);
-      cursor: pointer;
-      -webkit-tap-highlight-color: transparent;
-    }
-    .campaign-sheet__sign img { width: 44px; height: 44px; display: block; border-radius: 50%; }
-    .campaign-sheet__sign[aria-pressed="true"] {
-      border-color: color-mix(in srgb, var(--sign) 60%, transparent);
-      background: color-mix(in srgb, var(--sign) 10%, transparent);
-      color: var(--ink);
-    }
-    .campaign-sheet__sign:focus-visible,
-    .campaign-sheet__close:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-    html.has-campaign-sheet { overflow: hidden; }
-    @media (prefers-reduced-motion: reduce) {
-      .campaign-sheet[open] .campaign-sheet__panel,
-      .campaign-sheet[open]::backdrop { animation: none; }
-    }
-    @media (min-width: 601px) and (max-width: 900px) {
-      .campaign-bag { right: auto; left: 50%; width: min(560px, calc(100% - 24px)); transform: translateX(-50%); }
-      .campaign-bag.is-hidden { transform: translate(-50%, 140%); }
-    }
-    @media (max-width: 600px) {
-      .campaign-bag { min-height: 74px; }
-      body:has(.campaign-bag:not(.is-hidden)) .zguide-launcher { translate: 0 -90px; }
-      .campaign-bag__who strong { font-size: 18px; }
-      /* Both the price and daily movement retain their own line. Reserve the
-         same space while loading, unavailable, or displaying sign dates. */
-      .campaign-bag__who small { display: grid; min-height: 28px; align-content: center; gap: 1px; }
-    }
-    @media (max-width: 380px) {
-      .campaign-bag__who img { display: none; }
-    }
-    @media (max-width: 340px) {
-      .campaign-bag { grid-template-columns: minmax(0, 1fr) 178px; column-gap: 8px; }
-      .campaign-bag__who strong { font-size: 16px; }
-    }
     @media (min-width: 901px) and (prefers-reduced-motion: reduce) {
       .campaign-hero { height: auto; }
       .campaign-hero__pin { position: relative; }
@@ -2383,10 +1459,7 @@
         scroll-behavior: auto !important;
         transition: none !important;
       }
-      .campaign-button:active,
-    .consumer-registry .btn.btn--fomo:active,
-    .static-campaign .btn.btn--fomo:active,
-    .consumer-campaign .consumer-shop__product:hover img { transform: none; }
+      .campaign-button:active { transform: none; }
     }
 
     .campaign-motion { position: absolute; right: 14px; bottom: 14px; z-index: 5; min-height: 44px; padding: 0 14px; border: 1px solid var(--hair-2); border-radius: 999px; background: rgba(8,9,12,.9); color: var(--ink); font: 500 12px var(--sans); cursor: pointer; }

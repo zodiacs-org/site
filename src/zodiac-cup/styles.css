@@ -1,5 +1,5 @@
 /*
- * The Zodiac Cup, the twelve cards, the thesis graphic and the one-screen buying steps of
+ * The Zodiac Cup, the chosen sign, the table of twelve and the buying steps of
  * /astrofolio/. Bundled by scripts/build-zodiac-cup.mjs to
  * public/assets/zodiac-cup.css. The page's own tokens (--ink, --bg, --serif,
  * --sans, --ease) come from public/astrofolio/index.html.
@@ -519,7 +519,6 @@
 .cup:empty {
   min-height: max(100svh, 780px);
 }
-#the-twelve,
 #zodiac-cup {
   position: relative;
   scroll-margin-top: 0;
@@ -620,460 +619,118 @@
   }
 }
 
-/* ── "It has outlived everything that carried it" ────────────── */
-.outlived {
-  --h: #c6ccda;
-  position: relative;
-  background: var(--bg);
-  color: var(--ink);
-  border-top: 1px solid rgba(198, 204, 218, 0.14);
-}
-.outlived p,
-.outlived ol {
-  margin: 0;
-  padding: 0;
-}
-.outlived.runs {
-  height: 500svh;
-}
-.outlived__pin {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1.12fr);
-  min-height: 100svh;
-}
-.runs .outlived__pin {
-  position: sticky;
-  top: 0;
-  height: 100svh;
-  min-height: 0;
-  overflow: hidden;
-}
-.outlived__tell {
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  padding: 88px clamp(28px, 5vw, 84px) 32px max(24px, calc(50vw - 680px));
-}
-.outlived h2 {
-  margin: 8px 0 clamp(16px, 3svh, 30px);
-  font: 500 clamp(36px, min(4.6vw, 7.6svh), 68px)/1.01 var(--serif);
-  letter-spacing: -0.02em;
-  text-wrap: balance;
-}
-.outlived__forms {
-  list-style: none;
-}
-.outlived__forms li {
-  display: grid;
-  grid-template-columns: 7.2em 1fr;
-  gap: 0 16px;
-  padding: clamp(4px, 0.95svh, 10px) 0;
-  color: var(--ink-mute);
-  transition: color 0.44s var(--ease);
-}
-.outlived__forms b {
-  font: 400 20px/1.3 var(--serif);
-}
-.outlived__forms span {
-  font: 400 16px/1.45 var(--sans);
-}
-.outlived__forms li.on {
-  color: var(--ink);
-}
-.runs .outlived__forms li.on b {
-  color: var(--h);
-}
-.outlived__ticks {
-  display: none;
-  gap: 6px;
-}
-.outlived__ticks i {
-  flex: 1;
-  height: 2px;
-  background: rgba(198, 204, 218, 0.24);
-  transition: background-color 0.44s;
-}
-.outlived__ticks i.on {
-  background: var(--h);
-}
-.outlived__foot {
-  margin-top: clamp(16px, 3svh, 28px) !important;
-}
-.outlived__fine {
-  font: 400 13.5px/1.5 var(--sans);
-  color: var(--ink-dim);
-  margin-top: 14px !important;
-  max-width: 52ch;
-}
-.outlived__matter {
-  position: relative;
-  overflow: hidden;
-  container-type: size;
-  background: #0a0c11;
-}
-.outlived .layer {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-}
-.outlived .layer img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  display: block;
-}
-.outlived .gl {
-  position: absolute;
-  left: 50%;
-  top: 50%;
-  width: 34cqmax;
-  height: 34cqmax;
-  transform: translate(-50%, -50%);
-  overflow: visible;
-}
-.outlived .l-clay .gl {
-  fill: #000;
-  filter: url(#f-clay);
-}
-.outlived .l-papyrus .gl {
-  fill: #2a1d12;
-  filter: url(#f-ink);
-  opacity: 0.86;
-  mix-blend-mode: multiply;
-}
-.outlived .l-vellum .gl {
-  fill: #6d2413;
-  filter: url(#f-ink);
-  opacity: 0.9;
-  mix-blend-mode: multiply;
-}
-.outlived .l-almanac .gl {
-  fill: #1a1510;
-  filter: url(#f-press);
-  mix-blend-mode: multiply;
-}
-.outlived .l-newsprint .gl {
-  fill: url(#p-half);
-  mix-blend-mode: multiply;
-}
-.outlived .l-crt .gl {
-  fill: #9dffc0;
-}
-.outlived .l-phone .gl {
-  fill: #fff;
-  width: 27cqmax;
-  height: 27cqmax;
-}
-.outlived .l-token .gl {
-  fill: #0b0d13;
-}
-.outlived .l-token {
-  background: var(--bg);
-}
-.outlived .coin {
-  position: absolute;
-  inset: 0;
-  background: var(--h);
-}
-.outlived .edge {
-  position: absolute;
-  inset: 0 auto 0 0;
-  width: 2px;
-  margin-left: -1px;
-  background: #fff6e0;
-  opacity: 0;
-}
-.outlived.runs .layer:not(:first-of-type) {
-  visibility: hidden;
-}
-.outlived.spread .outlived__pin {
-  display: block;
-  min-height: 0;
-}
-.outlived.spread .outlived__tell {
-  width: min(1360px, 100% - 48px);
-  margin: auto;
-  padding: 88px 0;
-}
-.outlived.spread .outlived__matter {
-  position: absolute;
-  width: 0;
-  height: 0;
-}
-.outlived.spread .outlived__forms {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 28px 20px;
-}
-.outlived.spread .outlived__forms li {
-  display: block;
-  padding: 0;
-  color: var(--ink);
-}
-.outlived.spread .outlived__forms b {
-  display: block;
-  margin-top: 12px;
-}
-.outlived.spread .layer {
-  position: relative;
-  aspect-ratio: 1;
-  container-type: size;
-}
-.outlived.spread .coin {
-  clip-path: circle(33% at 50% 50%);
-}
-@media (max-width: 1380px) and (min-width: 901px) {
-  .outlived__tell {
-    padding-bottom: 104px;
-  }
-}
-@media (min-width: 901px) and (max-height: 800px) {
-  .outlived__tell {
-    padding-top: 78px;
-  }
-  .outlived__forms span {
-    font-size: 15px;
-  }
-  .outlived__fine {
-    display: none;
-  }
-}
-@media (max-width: 900px) {
-  .outlived__pin {
-    grid-template-columns: minmax(0, 1fr);
-    grid-template-rows: auto minmax(0, 1fr);
-  }
-  .outlived__tell {
-    padding: 76px 20px 18px;
-    justify-content: start;
-  }
-  .outlived h2 {
-    font-size: clamp(31px, 8.6vw, 54px);
-    margin: 4px 0 12px;
-  }
-  .outlived__matter {
-    order: 2;
-  }
-  .runs .outlived__forms {
-    display: grid;
-  }
-  .runs .outlived__forms li {
-    grid-area: 1 / 1;
-    display: block;
-    padding: 0;
-    opacity: 0;
-    transition: opacity 0.3s;
-  }
-  .runs .outlived__forms li.on {
-    opacity: 1;
-  }
-  .outlived__forms b {
-    display: block;
-    font-size: 24px;
-  }
-  .runs .outlived__ticks {
-    display: flex;
-    margin-top: 10px;
-  }
-  .outlived__foot {
-    margin-top: 14px !important;
-  }
-  .outlived__fine {
-    font-size: 13px;
-    margin-top: 10px !important;
-  }
-  .outlived.spread .outlived__forms {
-    grid-template-columns: 1fr 1fr;
-  }
-  .outlived.spread .outlived__tell {
-    width: calc(100% - 32px);
-    padding: 72px 0;
-  }
-}
-
-/* Before its script arrives, and if it never does, the section is its headline and link. */
-.outlived:not(.runs, .spread) .outlived__pin {
-  grid-template-columns: minmax(0, 1fr);
-  min-height: 0;
-}
-.outlived:not(.runs, .spread) .outlived__matter {
-  display: none;
-}
-
-.outlived * {
-  box-sizing: border-box;
-}
-.outlived :focus-visible {
-  outline: 2px solid #fff;
-  outline-offset: 3px;
-}
-
-/* Buying, on one screen */
+/* Buying: three rows, the app, and every other way in */
 .taps {
-  box-sizing: border-box;
-  width: min(1180px, 100% - 48px);
-  margin: 0 auto;
-  padding: clamp(48px, 5vw, 72px) 0;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
-  gap: clamp(32px, 7vw, 112px);
+  gap: 9vw;
   align-items: center;
-  position: relative;
+  box-sizing: border-box;
+  padding: clamp(84px, 9vw, 130px) max(20px, calc(50vw - 640px));
+  scroll-margin-top: 90px;
 }
-.taps__at {
-  position: absolute;
-  top: 84px;
-  left: 0;
-}
-@media (max-width: 900px) {
-  .taps {
-    width: calc(100% - 32px);
-  }
-  .taps__at {
-    top: 56px;
-  }
-}
-.taps *,
-.taps *::before {
+.taps :is(*, *::before) {
   box-sizing: border-box;
 }
-.taps p,
-.taps ol,
-.taps h3,
-.taps figure {
+.taps :is(h2, h3, p, ol, figure) {
   margin: 0;
   padding: 0;
 }
 .taps h2 {
-  margin: 6px 0 clamp(20px, 3svh, 32px);
   color: var(--ink);
-  font: 500 clamp(36px, 4vw, 58px)/1.02 var(--serif);
+  font: 500 clamp(36px, 4.6vw, 66px)/1.04 var(--serif);
   letter-spacing: -0.02em;
   text-wrap: balance;
 }
 .taps__steps {
+  display: grid;
+  gap: 24px;
+  margin: 40px 0 34px !important;
   list-style: none;
-  counter-reset: step;
 }
 .taps__steps li {
-  counter-increment: step;
-  position: relative;
-  padding: 16px 0 16px 52px;
-  border-top: 1px solid rgba(198, 204, 218, 0.16);
-}
-.taps__steps li::before {
-  content: counter(step);
-  position: absolute;
-  left: 0;
-  top: 13px;
-  font: 400 30px/1.1 var(--serif);
-  color: var(--ink-dim);
+  display: grid;
+  grid-template-columns: 190px minmax(0, 1fr);
+  gap: 24px;
+  padding-bottom: 24px;
+  border-bottom: 1px solid rgba(198, 204, 218, 0.16);
 }
 .taps h3 {
-  font: 500 23px/1.2 var(--serif);
   color: var(--ink);
+  font: 500 26px/1.15 var(--serif);
+  letter-spacing: -0.01em;
 }
 .taps li p {
-  margin-top: 4px;
-  max-width: 54ch;
-  font: 400 16px/1.5 var(--sans);
-  color: var(--ink-2);
+  color: #c6ccda;
+  font: 400 17px/1.55 var(--sans);
 }
-.taps__stores {
+.taps__act {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 10px 14px;
-  margin-top: 14px;
+  gap: 12px 14px;
 }
-.taps a:not(.campaign-store) {
-  color: var(--ink);
+.taps__more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 28px;
+  margin-top: 16px !important;
+}
+.taps__more a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #c6ccda;
+  font: 400 16px/1.3 var(--sans);
   text-decoration: underline;
   text-decoration-color: rgba(198, 204, 218, 0.4);
   text-underline-offset: 4px;
 }
-.taps a:not(.campaign-store):hover {
-  text-decoration-color: currentColor;
-}
-.taps__web {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font: 500 15px/1.3 var(--sans);
-}
-.taps__more {
-  padding-top: 16px !important;
-  border-top: 1px solid rgba(198, 204, 218, 0.16);
-  max-width: none !important;
-  font: 400 14px/1.55 var(--sans);
-  color: var(--ink-dim);
-}
-.taps__more a {
-  white-space: nowrap;
+.taps__more a:hover {
+  color: #fff;
 }
 .taps__phone {
-  width: clamp(236px, min(26vw, 35svh), 320px);
+  width: clamp(236px, min(26vw, 42svh), 320px);
 }
 .taps__phone figcaption {
   margin-top: 12px;
-  font: 400 13px/1.4 var(--sans);
   color: var(--ink-dim);
+  font: 400 13px/1.4 var(--sans);
   text-align: center;
   text-wrap: balance;
 }
 .taps a:focus-visible {
   outline: 2px solid #fff;
   outline-offset: 3px;
-  border-radius: 4px;
 }
-@media (max-width: 760px) {
+@media (max-width: 900px) {
   .taps {
     grid-template-columns: minmax(0, 1fr);
-    gap: 24px;
-    padding: 44px 0 0;
+    gap: 50px;
+    padding-bottom: 0;
+    scroll-margin-top: 60px;
   }
   .taps__steps li {
-    padding-left: 30px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
   }
-  .taps__steps li::before {
-    font-size: 27px;
-  }
-  .taps__stores {
-    gap: 4px 8px;
-  }
-  .taps__stores .campaign-store--apple img {
-    height: 44px;
-  }
-  .taps__stores .campaign-store--google img {
-    height: 65.5px;
-    margin: -10.75px;
-  }
-  .taps__web {
-    flex-basis: 100%;
-  }
+  /* The app rises out of the section's own bottom edge. */
   .taps__phone {
-    width: min(280px, 78vw);
-    margin: 0 auto !important;
     display: flex;
     flex-direction: column-reverse;
+    width: 290px;
+    justify-self: center;
   }
   .taps__phone figcaption {
-    margin: 0 0 12px;
+    margin: 0 0 18px;
   }
   .taps__phone .campaign-phone__screen {
     aspect-ratio: auto;
-    height: 216px;
-    border-radius: 40px 40px 0 0;
+    height: 350px;
     padding-bottom: 0;
+    border-radius: 40px 40px 0 0;
   }
-  .taps__phone .campaign-phone__screen img {
-    height: 610px;
+  .taps__phone .campaign-phone__screen :is(img, video) {
+    height: 580px;
   }
-  .taps__phone .campaign-phone__video {
-    height: 610px;
-  }
-}
-
-.outlived .campaign-button--light {
-  color: #111318;
 }

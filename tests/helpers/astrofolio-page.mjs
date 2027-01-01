@@ -1,5 +1,5 @@
-// Shallow-render the shipped app and read what it hands to the Cup, the bag
-// and the thesis. Mount effects run once so the actual midnight timers and
+// Shallow-render the shipped app and read what it hands to the rail, the
+// sign's stage, the Cup, the buying steps and the table. Mount effects run once so the actual midnight timers and
 // access subscription can refresh the view while selections and the opening
 // sign retain their state.
 import { readFile } from 'node:fs/promises';
@@ -27,7 +27,7 @@ function mountPage(bundle, window, document, fetch) {
   const state = [];
   const effects = [];
   const cleanup = [];
-  let slot, root, cup, bag, story;
+  let slot, root, cup, rail, stage, followers;
   let mounted = false;
 
   function render() {
@@ -35,8 +35,15 @@ function mountPage(bundle, window, document, fetch) {
     const tree = root();
     const component = (name) => findElement(tree, (el) => el.type.name === name);
     cup = component('CampaignCup');
-    bag = component('CampaignBag');
-    story = component('ConsumerStory');
+    rail = component('SignRail');
+    stage = component('SignStage');
+    followers = [rail, stage, cup, ...['SignStars', 'CampaignApp', 'TwelveTable', 'AstrofolioFacts'].map(component)];
+  }
+
+  // One part of the page drawn on its own, with state nothing else shares.
+  function draw(el, props) {
+    slot = state.length;
+    return el.type({ ...el.props, ...props });
   }
 
   vm.runInNewContext(bundle, {
@@ -74,9 +81,9 @@ function mountPage(bundle, window, document, fetch) {
 
   return {
     render,
-    // The one sign the whole page is on: the Cup, the bag and the thesis agree.
+    // The one sign the whole page is on: every part of it agrees.
     active() {
-      const signs = [cup, bag, story].map((part) => part.props.sign.asset.sign);
+      const signs = followers.map((part) => part.props.sign.asset.sign);
       expect(new Set(signs).size).toBe(1);
       return signs[0];
     },
@@ -84,7 +91,7 @@ function mountPage(bundle, window, document, fetch) {
     // The one market read behind every price on the page.
     market() {
       render();
-      expect(bag.props.batch).toBe(cup.props.batch);
+      expect(stage.props.batch).toBe(cup.props.batch);
       return cup.props.batch;
     },
     // The page's next market read, two minutes on.
@@ -94,21 +101,22 @@ function mountPage(bundle, window, document, fetch) {
       await vi.waitFor(() => expect(this.market().refreshing).toBe(false), { timeout: 10_000 });
       return this.market();
     },
-    // The words beside the bag's button, for a given market read.
-    bagPrice(batch) {
+    // The price above the sign's button, for a given market read.
+    stagePrice(batch) {
       render();
-      const small = findElement(bag.type({ ...bag.props, batch }), (el) => el.type === 'small');
+      const { sign } = stage.props;
+      const price = findElement(draw(stage, { batch }), (el) => el.type.name === 'VitrinePrice');
       const words = (node) => (React.isValidElement(node)
         ? React.Children.toArray(node.props.children).flatMap(words)
         : [String(node)]);
-      return words(small);
+      return words(draw(price, { sign, batch }));
     },
     selectCup(sign) {
       cup.props.onPick(sign);
       render();
     },
-    selectBag(sign) {
-      bag.props.onPick(sign.toUpperCase());
+    selectRail(sign) {
+      findElement(draw(rail), (el) => el.props['data-rail-sign'] === sign).props.onClick();
       render();
     },
     unmount() { for (const release of cleanup) release(); },

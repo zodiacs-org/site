@@ -1061,11 +1061,6 @@
       return `${date(range.sm, range.sd)} – ${date(range.em, range.ed)}`;
     }
 
-    function zodiacEmoji(sign) {
-      const symbol = String(sign?.symbol || '').replace(/[\uFE0E\uFE0F]/gu, '');
-      return symbol ? `${symbol}\uFE0F` : '';
-    }
-
     const ZODIAC_MARKET_PAIRS = {
       aries: {
         chainId: 'solana',
@@ -1809,7 +1804,6 @@
         };
         const held = () => menusRef.current
           || root.style.overflow === 'hidden'
-          || root.classList.contains('has-campaign-sheet')
           || document.body.classList.contains('registry-trade-open')
           || !!wrap.querySelector(':focus-visible');
         const tick = () => {
@@ -4794,7 +4788,7 @@
     // ──────────────────────────────────────────────────────────────
     // Astrofolio · Campaign
     // The Astrofolio film opens inside the wordmark (owner-selected layout,
-    // 2026-09-23), the twelve cards follow it, and Fomo is the store. Prices
+    // 2026-09-23), one sign at a time follows it, and Fomo is the store. Prices
     // are the one batched live read; the Cup's points come from the committed
     // daily record. Nothing on the page is invented.
     // ──────────────────────────────────────────────────────────────
@@ -4815,7 +4809,6 @@
     const FOMO_APP_STORE_URL = 'https://apps.apple.com/us/app/fomo-never-miss-out/id6741115427';
     const FOMO_PLAY_URL = 'https://play.google.com/store/apps/details?id=family.fomo.app';
     const CAMPAIGN_WIDE_QUERY = '(min-width: 901px)';
-    const CAMPAIGN_PHONE_QUERY = '(max-width: 900px)';
     const CAMPAIGN_REDUCED_MOTION_QUERY = '(prefers-reduced-motion: reduce)';
     const clampUnit = (value) => Math.min(1, Math.max(0, value));
     const easeOutCubic = (value) => 1 - ((1 - value) ** 3);
@@ -4826,23 +4819,6 @@
       } catch {
         return false;
       }
-    }
-
-    function useMediaMatch(query) {
-      const [matches, setMatches] = useState(() => matchesMedia(query));
-      useEffect(() => {
-        let list = null;
-        try {
-          list = window.matchMedia(query);
-        } catch {
-          return undefined;
-        }
-        const update = () => setMatches(list.matches);
-        update();
-        list.addEventListener?.('change', update);
-        return () => list.removeEventListener?.('change', update);
-      }, [query]);
-      return matches;
     }
 
     // The scroll-driven stage (the pinned opening) runs only on wide screens
@@ -4936,19 +4912,17 @@
       return playing;
     }
 
-    function FomoBuyButton({ item, source }) {
+    function FomoBuyButton({ item, source, short = false }) {
       return (
         <a
-          className="btn btn--fomo"
+          className={'fomo-buy' + (short ? ' fomo-buy--short' : '')}
           href={fomoBuyPath(item)}
           rel="external nofollow"
-          aria-label={`Open Fomo to buy ${item.name}`}
+          aria-label={short ? `Buy ${item.name} with Fomo` : undefined}
           data-fomo-buy={item.asset.sign}
           onClick={() => trackAnalytics('astrofolio_fomo_open', { sign: item.asset.sign, source })}
         >
-          <img src="/assets/venues/fomo-official.svg" width="34" height="34" alt="" />
-          <span className="btn--fomo__copy"><small>{item.name} <span className="btn--fomo__zodiac-emoji" aria-hidden="true">{zodiacEmoji(item)}</span></small><strong>Buy with Fomo</strong></span>
-          <span className="btn--fomo__arrow" aria-hidden="true">↗</span>
+          {short ? 'Buy' : `Buy ${item.name} with Fomo`}
         </a>
       );
     }
@@ -5081,237 +5055,233 @@
       );
     }
 
-    // ── The twelve cards ───────────────────────────────────────────
-    // Each sign is a card: its figure on the front, and on the back the story
-    // that made it a sign, who tells it, and the way to own it. The words live
-    // in src/astrofolio-cards.mjs and are written in by scripts/build-app.mjs.
+    // What the page knows from the daily record written into it: the month's
+    // table, each sign's last close, and how many wallets hold it.
+    const ORDINALS = ['First', 'Second', 'Third', 'Fourth', 'Fifth', 'Sixth', 'Seventh', 'Eighth', 'Ninth', 'Tenth', 'Eleventh', 'Twelfth'];
+    let dailyRecord;
+    function readDailyRecord() {
+      if (dailyRecord !== undefined) return dailyRecord;
+      try {
+        const record = JSON.parse(document.getElementById('zodiac-cup-record').textContent);
+        const day = (time, month = 'long') => new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month, timeZone: 'UTC' });
+        const bySign = (values) => Object.fromEntries(record.signs.map((slug, i) => [slug, toFiniteNumber(values?.[i])]));
+        const scored = `${record.scoredTo}T00:00:00Z`;
+        dailyRecord = {
+          month: new Date(`${record.month}-01`).toLocaleDateString('en-GB', { month: 'long', timeZone: 'UTC' }),
+          scored: record.days.length > 0,
+          scoredOn: day(scored),
+          closedOn: day(scored, 'short'),
+          closes: bySign(record.days.at(-1)?.closes ?? record.opening),
+          points: bySign(record.signs.map((slug, i) => record.days.reduce((sum, { points }) => sum + points[i], 0))),
+          holders: bySign(record.crowd?.holders),
+          countedOn: record.crowd ? day(record.crowd.readAt) : null,
+        };
+      } catch {
+        dailyRecord = null;
+      }
+      return dailyRecord;
+    }
+
+    function recordedHoldersFor(sign) {
+      const record = readDailyRecord();
+      const count = record?.holders[sign.asset.sign];
+      return count ? { count: count.toLocaleString('en-US'), day: record.countedOn } : null;
+    }
+
+    // Both price services can leave a sign out. Its last daily close stands in.
+    function recordedCloseFor(sign) {
+      const record = readDailyRecord();
+      const price = record?.closes[sign.asset.sign];
+      return price ? { price, day: record.closedOn } : null;
+    }
+
+    const formatCupPoints = (value) => (Math.round(value * 2) / 2).toLocaleString('en-US');
+
+    // Where a sign stands in the month's Cup, or null before a day is scored.
+    function cupStandingFor(sign) {
+      const record = readDailyRecord();
+      if (!record?.scored) return null;
+      const points = record.points[sign.asset.sign];
+      const all = Object.values(record.points);
+      const top = Math.max(...all);
+      const ahead = all.filter((value) => value > points).length;
+      const joint = all.filter((value) => value === points).length > 1;
+      const leaders = SIGNS.filter((item) => record.points[item.asset.sign] === top);
+      return {
+        place: joint ? `Joint ${ORDINALS[ahead].toLowerCase()}` : ORDINALS[ahead],
+        title: joint ? `Joint ${ORDINALS[ahead].toLowerCase()} in ${record.month}.` : `${ORDINALS[ahead]} place in ${record.month}.`,
+        detail: `${sign.name} has ${formatCupPoints(points)} points, ${
+          points < top ? `${formatCupPoints(top - points)} behind ${leaders.length > 1 ? 'the lead' : leaders[0].name}` : joint ? 'level at the top' : 'more than any other sign'
+        }, counted to ${record.scoredOn}.`,
+      };
+    }
+
+    // ── Your sign ──────────────────────────────────────────────────
+    // One sign at a time: its figure and its pride, the story on the back of
+    // the card, its stars, its month in the Cup, and how to own it. The rail
+    // of twelve stays on top and every part follows it. The words live in
+    // src/astrofolio-cards.mjs and the stars in public/assets/constellations/;
+    // scripts/build-app.mjs writes both in.
     function cardFor(item) {
       return ASTROFOLIO_CARDS.find((card) => card.sign === item.asset.sign);
     }
 
-    // How many wallets hold a sign, from the record already in the page.
-    let recordedCrowd;
-    function recordedHoldersFor(sign) {
-      if (recordedCrowd === undefined) {
-        try {
-          const { signs, crowd } = JSON.parse(document.getElementById('zodiac-cup-record').textContent);
-          recordedCrowd = {
-            day: new Date(crowd.readAt).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', timeZone: 'UTC' }),
-            bySign: Object.fromEntries(signs.map((slug, i) => [slug, crowd.holders[i]])),
-          };
-        } catch {
-          recordedCrowd = null;
-        }
-      }
-      const count = toFiniteNumber(recordedCrowd?.bySign[sign.asset.sign]);
-      return count ? { count: count.toLocaleString('en-US'), day: recordedCrowd.day } : null;
+    function SignGlyph({ sign }) {
+      return <svg className="sign-glyph" viewBox="0 0 100 100" aria-hidden="true" focusable="false"><path d={ASTROFOLIO_GLYPHS[sign.asset.sign]} /></svg>;
     }
 
-    function CardFace({ item, mark }) {
-      const card = cardFor(item);
+    function SignRail({ sign, onPick, still }) {
+      const railRef = useRef(null);
+      const settledRef = useRef(false);
+      useEffect(() => {
+        const rail = railRef.current;
+        const on = rail?.querySelector('[aria-pressed="true"]');
+        if (!on) return;
+        rail.scrollTo({
+          left: on.offsetLeft - rail.clientWidth / 2 + on.clientWidth / 2,
+          behavior: settledRef.current && !still() ? 'smooth' : 'instant',
+        });
+        settledRef.current = true;
+      }, [sign]);
       return (
-        <span className="zcard__face">
-          <span className="zcard__top" aria-hidden="true">
-            <span className="zcard__numeral">{card.numeral}</span>
-            {mark && <span className="zcard__mark">{mark}</span>}
-          </span>
-          <img
-            className="zcard__figure"
-            src={`/assets/sculptures/512/${card.sign}.webp`}
-            srcSet={`/assets/sculptures/512/${card.sign}.webp 512w, /assets/sculptures/768/${card.sign}.webp 768w`}
-            sizes="(max-width: 700px) 46vw, 300px"
-            width="768"
-            height="768"
-            alt=""
-            loading="lazy"
-            decoding="async"
-          />
-          <span className="zcard__words">
-            <span className="zcard__name">{item.name}</span>
-            <span className="zcard__dates">{card.dates}</span>
-            <span className="zcard__pride">{card.pride}</span>
-          </span>
-        </span>
-      );
-    }
-
-    function CardBack({ item, batch, onClose }) {
-      const card = cardFor(item);
-      const held = recordedHoldersFor(item);
-      return (
-        <div className="zcard__back">
-          <button type="button" className="zcard__close" aria-label="Turn the card back" onClick={onClose}>
-            <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false"><path d="M3 3l8 8M11 3l-8 8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" /></svg>
-          </button>
-          <div className="zcard__read" tabIndex={0} role="region" aria-labelledby="zcard-name">
-            <img className="zcard__map" src={`/assets/constellations/${card.sign}.svg`} width="720" height="460" alt={`The stars of ${item.name}, drawn from a star catalogue`} decoding="async" />
-            <p className="zcard__who"><span>{card.numeral}</span><strong id="zcard-name">{item.name}</strong><span>{card.dates}</span></p>
-            <h3>{card.pride}</h3>
-            <p className="zcard__story">{card.story}</p>
-            <figure className="zcard__quote">
-              <blockquote>“{card.quote}”</blockquote>
-              <figcaption>{card.by}{card.from && <span>Story from {card.from}</span>}</figcaption>
-            </figure>
-            <dl className="zcard__facts">
-              <div><dt>Its star</dt><dd>{card.star.name}<small>{card.star.away}</small></dd></div>
-              {held && <div><dt>Held by</dt><dd>{held.count} wallets<small>counted {held.day}</small></dd></div>}
-            </dl>
-            <p className="zcard__links">
-              <a href={howToBuyPath(item)}>Other ways to buy</a>
-              {/* The Terminal's venue route, behind its own flag. */}
-              {REGISTRY_EXCHANGE_ENABLED && <a href={`${REGISTRY_EXCHANGE_PATH}#${card.sign}`} onClick={() => trackAnalytics('astrofolio_venue_route_open', { sign: card.sign })}>Trade {item.name}</a>}
-              <a href={registryProfilePath(item)}>{item.name} token record</a>
-              <a href={`/${card.sign}/`}>Free {item.name} guide</a>
-            </p>
-          </div>
-          <div className="zcard__own">
-            <VitrinePrice sign={item} batch={batch} />
-            <FomoBuyButton item={item} source="card" />
-            <p>You buy the {item.name} token, not the figure, in Fomo, a free trading app. Prices can swing sharply and may fall to zero. Buy only what you can afford to lose.</p>
-          </div>
+        <div className="sign-rail" role="group" aria-label="Choose your sign" ref={railRef}>
+          {SIGNS.map((item) => (
+            <button
+              key={item.ticker}
+              type="button"
+              data-rail-sign={item.asset.sign}
+              aria-pressed={item === sign}
+              style={{ '--h': item.hue }}
+              onClick={() => onPick(item, 'consumer_rail')}
+            >
+              <SignGlyph sign={item} />
+              <span>{item.name}</span>
+            </button>
+          ))}
         </div>
       );
     }
 
-    const CARD_EASE = 'cubic-bezier(.3, .7, .2, 1)';
-    const CARD_REST = 'translate(0px, 0px) scale(1, 1) rotateY(180deg)';
+    const figureSources = (slug) => ({
+      src: `/assets/sculptures/768/${slug}.webp`,
+      srcSet: [512, 768, 1024].map((size) => `/assets/sculptures/${size}/${slug}.webp ${size}w`).join(', '),
+      sizes: '(max-width: 900px) 304px, 460px',
+    });
 
-    // A card is picked up off the page: it travels from its place in the grid
-    // to the middle of the screen while it turns over, and goes back the same
-    // way. With reduced motion it only fades.
-    function ZodiacCards({ batch, savedTicker, onPick, openRef, motionPaused }) {
-      const reveal = useReveal();
-      const season = useCurrentSeason()?.sign;
-      const [ticker, setTicker] = useState(null);
-      const dialogRef = useRef(null);
-      const turnRef = useRef(null);
-      const gridRef = useRef(null);
-      const openerRef = useRef(null);
-      const busyRef = useRef(false);
-      const item = SIGNS.find((sign) => sign.ticker === ticker) ?? null;
-      const still = () => motionPaused || matchesMedia(CAMPAIGN_REDUCED_MOTION_QUERY);
-      const placeOf = (sign) => gridRef.current?.querySelector(`[data-card="${sign}"]`);
-
-      const animate = async (frames, duration, easing = CARD_EASE) => {
-        const turn = turnRef.current;
-        if (!turn?.animate) return;
-        busyRef.current = true;
-        try {
-          await turn.animate(frames, { duration, easing, fill: 'both' }).finished.then((run) => run.cancel());
-        } catch { /* the card was put away mid-turn */ }
-        busyRef.current = false;
-      };
-      // Where the card lies on the page, as seen from the middle of the screen.
-      const lying = (place) => {
-        const from = place.getBoundingClientRect();
-        const to = turnRef.current.parentElement.getBoundingClientRect();
-        return `translate(${from.left + from.width / 2 - to.left - to.width / 2}px, ${from.top + from.height / 2 - to.top - to.height / 2}px) scale(${from.width / to.width}, ${from.height / to.height}) rotateY(0deg)`;
-      };
-      const fade = (from, to) => animate([{ opacity: from, transform: CARD_REST }, { opacity: to, transform: CARD_REST }], 180, 'ease');
-
-      const open = (next, opener) => {
-        if (busyRef.current || !next) return;
-        openerRef.current = opener;
-        setTicker(next.ticker);
-      };
-      const close = async () => {
-        const dialog = dialogRef.current;
-        if (busyRef.current || !dialog?.open) return;
-        dialog.classList.add('is-closing');
-        const place = openerRef.current?.dataset.card ? placeOf(item.asset.sign) : null;
-        if (place && !still()) {
-          place.scrollIntoView({ block: 'nearest', behavior: 'instant' });
-          await animate([{ transform: CARD_REST }, { transform: lying(place) }], 520);
-        } else await fade(1, 0);
-        dialog.close();
-      };
-      const turnTo = async (step) => {
-        if (busyRef.current || !item) return;
-        const next = SIGNS[(SIGNS.indexOf(item) + step + SIGNS.length) % SIGNS.length];
-        const edge = (degrees) => `translate(0px, 0px) scale(1, 1) rotateY(${degrees}deg)`;
-        const show = () => {
-          setTicker(next.ticker);
-          onPick(next.ticker);
-          dialogRef.current?.querySelector('.zcard__read')?.scrollTo(0, 0);
-        };
-        if (still()) { show(); return; }
-        await animate([{ transform: edge(180) }, { transform: edge(180 + 90 * step) }], 170, 'ease-in');
-        show();
-        await animate([{ transform: edge(180 - 90 * step) }, { transform: edge(180) }], 260, 'ease-out');
-      };
+    // When the sign changes the card turns edge-on, the picture is fetched,
+    // and the new sign turns in. A quick second choice drops the first. With
+    // motion off the sign simply changes.
+    function SignStage({ sign, batch, still }) {
+      const [shown, setShown] = useState(sign);
+      const [open, setOpen] = useState(false);
+      const cardRef = useRef(null);
+      const wordsRef = useRef(null);
+      const landingRef = useRef(false);
       useLayoutEffect(() => {
-        const dialog = dialogRef.current;
-        if (!item || !dialog || dialog.open) return;
-        dialog.classList.remove('is-closing');
-        dialog.showModal();
-        document.documentElement.classList.add('has-campaign-sheet');
-        const place = openerRef.current?.dataset.card ? placeOf(item.asset.sign) : null;
-        if (place && !still()) animate([{ transform: lying(place) }, { transform: CARD_REST }], 760);
-        else fade(0, 1);
-      }, [item]);
-      openRef.current = (slug) => open(SIGNS.find((sign) => sign.asset.sign === slug), document.activeElement);
+        const card = cardRef.current;
+        const words = wordsRef.current;
+        if (sign === shown) {
+          if (!landingRef.current) return undefined;
+          landingRef.current = false;
+          card.animate([{ transform: 'rotateY(-90deg) scale(.94)' }, { transform: 'rotateY(0)' }], { duration: 620, easing: 'cubic-bezier(.2,.9,.3,1)' });
+          words.animate([{ opacity: 0, transform: 'translateY(16px)' }, { opacity: 1, transform: 'none' }], { duration: 600, easing: 'cubic-bezier(.23,1,.32,1)' });
+          return undefined;
+        }
+        const swap = () => { setOpen(false); setShown(sign); };
+        if (still() || !card.animate) { swap(); return undefined; }
+        let dropped = false;
+        const leaving = [
+          card.animate([{ transform: 'rotateY(0)' }, { transform: 'rotateY(90deg) scale(.94)' }], { duration: 300, easing: 'cubic-bezier(.5,0,.9,.4)', fill: 'forwards' }),
+          words.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 260, fill: 'forwards' }),
+        ];
+        const picture = Object.assign(new Image(), figureSources(sign.asset.sign));
+        const ready = Promise.race([
+          picture.decode().catch(() => { /* the card still turns without its picture */ }),
+          new Promise((done) => { window.setTimeout(done, 900); }),
+        ]);
+        Promise.all([ready, ...leaving.map((motion) => motion.finished)]).then(() => {
+          if (dropped) return;
+          landingRef.current = true;
+          swap();
+        }).catch(() => { /* another sign was chosen first */ });
+        return () => {
+          dropped = true;
+          leaving.forEach((motion) => motion.cancel());
+        };
+      }, [sign, shown]);
 
-      const index = item ? SIGNS.indexOf(item) : 0;
-      const before = SIGNS[(index + 11) % 12];
-      const after = SIGNS[(index + 1) % 12];
+      const card = cardFor(shown);
+      const held = recordedHoldersFor(shown);
+      const turn = () => setOpen((value) => !value);
       return (
-        <section ref={reveal} id="the-twelve" className="deck" aria-labelledby="deck-title">
-          <span id="consumer-sign-preview" className="terminal-compat-target" aria-hidden="true" />
-          <header className="deck__head">
-            <h2 id="deck-title">{ASTROFOLIO_CARDS_TITLE}</h2>
-            <p>{ASTROFOLIO_CARDS_LEDE}</p>
-          </header>
-          <ol className="deck__grid" ref={gridRef}>
-            {SIGNS.map((sign) => (
-              <li key={sign.ticker}>
-                <button
-                  type="button"
-                  className="zcard"
-                  data-card={sign.asset.sign}
-                  aria-haspopup="dialog"
-                  aria-label={`${sign.name}, ${cardFor(sign).dates}. ${cardFor(sign).pride} Turn the card over.`}
-                  style={{ '--sign': sign.hue, visibility: item === sign ? 'hidden' : undefined }}
-                  onClick={(event) => { open(sign, event.currentTarget); onPick(sign.ticker); }}
-                >
-                  <CardFace item={sign} mark={sign.ticker === savedTicker ? 'Your sign' : sign.ticker === season?.ticker ? 'In season' : null} />
-                </button>
-              </li>
-            ))}
-          </ol>
-          <dialog
-            ref={dialogRef}
-            className="zcard-stage"
-            aria-labelledby="zcard-name"
-            onCancel={(event) => { event.preventDefault(); close(); }}
-            onClick={(event) => { if (event.target === event.currentTarget) close(); }}
-            onKeyDown={(event) => {
-              if (event.key === 'ArrowRight') turnTo(1);
-              else if (event.key === 'ArrowLeft') turnTo(-1);
-            }}
-            onClose={() => {
-              const opener = openerRef.current?.dataset.card && item ? placeOf(item.asset.sign) : openerRef.current;
-              document.documentElement.classList.remove('has-campaign-sheet');
-              busyRef.current = false;
-              setTicker(null);
-              window.requestAnimationFrame(() => opener?.focus({ preventScroll: true }));
-            }}
-          >
-            {item && (
-              <div className="zcard-stage__set" style={{ '--sign': item.hue }}>
-                <div className="zcard-stage__card">
-                  <div className="zcard-turn" ref={turnRef}>
-                    <div className="zcard zcard--front" aria-hidden="true"><CardFace item={item} /></div>
-                    <CardBack item={item} batch={batch} onClose={close} />
-                  </div>
+        <section className="you" aria-labelledby="you-title" data-stage-sign={shown.asset.sign} style={{ '--h': shown.hue }}>
+          <div className="you__stage">
+            <div className="you__card" ref={cardRef} onClick={turn}>
+              <div className={'you__turn' + (open ? ' is-open' : '')} key={shown.ticker}>
+                <div className="you__front" aria-hidden={open}>
+                  <img {...figureSources(card.sign)} width="1024" height="1024" alt={`${shown.name}, as a gold figure`} decoding="async" />
+                  <p className="you__name">{shown.name}<small>{card.dates}</small></p>
                 </div>
-                <nav className="zcard-stage__nav" aria-label="Other cards">
-                  <button type="button" onClick={() => turnTo(-1)}><span aria-hidden="true">←</span> {before.name}</button>
-                  <button type="button" onClick={() => turnTo(1)}>{after.name} <span aria-hidden="true">→</span></button>
-                </nav>
+                <div className="you__back" id="you-story" aria-hidden={!open} inert={open ? undefined : ''}>
+                  <SignGlyph sign={shown} />
+                  <p className="you__story">{card.story}</p>
+                  <figure className="you__quote">
+                    <blockquote>“{card.quote}”</blockquote>
+                    <figcaption>{card.by}{card.from && <span>Story from {card.from}</span>}</figcaption>
+                  </figure>
+                </div>
               </div>
-            )}
-          </dialog>
+            </div>
+          </div>
+          <div className="you__words" ref={wordsRef}>
+            <h2 id="you-title" tabIndex={-1}>{card.pride}</h2>
+            {held && <p className="you__held"><strong>{held.count} wallets</strong> held {shown.name} on {held.day}.</p>}
+            <VitrinePrice sign={shown} batch={batch} />
+            <p className="you__act">
+              <FomoBuyButton item={shown} source="stage" />
+              <button type="button" className="you__turner" aria-expanded={open} aria-controls="you-story" onClick={turn}>{open ? 'Back to the figure' : 'Read its story'}</button>
+            </p>
+            <p className="you__risk">You buy the {shown.name} token, not the figure, in Fomo, a free trading app. Prices can swing sharply and may fall to zero. Buy only what you can afford to lose.</p>
+          </div>
         </section>
+      );
+    }
+
+    // The sign's own stars. They draw themselves when they come into view.
+    function SignStars({ sign, still }) {
+      const mapRef = useRef(null);
+      const [waiting, setWaiting] = useState(() => !still() && 'IntersectionObserver' in window);
+      const card = cardFor(sign);
+      const sky = ASTROFOLIO_SKIES[card.sign];
+      useEffect(() => {
+        if (!waiting) return undefined;
+        const watch = new IntersectionObserver(([entry]) => { if (entry.isIntersecting) setWaiting(false); }, { threshold: 0.3 });
+        watch.observe(mapRef.current);
+        return () => watch.disconnect();
+      }, [waiting]);
+      return (
+        <section className="sign-sky" aria-labelledby="sky-title">
+          <svg ref={mapRef} className={waiting ? 'is-waiting' : undefined} viewBox={sky.box} role="img" aria-label={`The stars of ${sign.name}, drawn from a star catalogue`}>
+            {sky.lines.map((d, i) => <path key={d} d={d} pathLength="1" style={{ '--i': i }} />)}
+            {sky.stars.map(([x, y, r], i) => <circle key={`${x} ${y}`} cx={x} cy={y} r={r} style={{ '--i': i }} />)}
+            <circle className="sign-sky__ring" cx={sky.ring[0]} cy={sky.ring[1]} r="14" style={{ '--i': sky.lines.length }} />
+          </svg>
+          <div className="sign-sky__words">
+            <h2 id="sky-title">{card.star.name}</h2>
+            <p>The ringed {card.star.kind ?? 'star'} in {sign.name}, {card.star.away} from you.</p>
+            <p className="sign-sky__links"><a href={`/${card.sign}/`}>Free {sign.name} guide</a><a href="/assets/constellations/ATTRIBUTION.txt">Star positions: HYG Database</a></p>
+          </div>
+        </section>
+      );
+    }
+
+    function CupStanding({ sign }) {
+      const standing = cupStandingFor(sign);
+      return (
+        <header className="standing">
+          <h2>{standing?.title ?? 'The Zodiac Cup'}</h2>
+          <p>Every month the twelve signs play for one trophy. {standing?.detail}</p>
+        </header>
       );
     }
 
@@ -5357,81 +5327,59 @@
       useEffect(() => { cupRef.current?.update(state); });
       return (
         <section id="zodiac-cup" className="cup-wrap" aria-label="The Zodiac Cup">
+          <CupStanding sign={sign} />
           <span id="market-snapshot" className="terminal-compat-target" aria-hidden="true" />
           <span id="market-layer" className="terminal-compat-target" aria-hidden="true" />
           <span id="terminal" className="terminal-compat-target" aria-hidden="true" />
           {failed ? (
             <div className="cup-plain">
-              <h2>The Zodiac Cup</h2>
-              <p>The stadium could not load just now. Every sign, with its price and its button, is on <a href="#the-twelve">the twelve cards</a>.</p>
+              <p>The stadium could not load just now. Every sign and its place is in <a href="#all-twelve">the table of all twelve</a>.</p>
             </div>
           ) : <div className="cup" ref={rootRef} />}
         </section>
       );
     }
 
-    function CampaignAbout() {
-      const reveal = useReveal();
-      return (
-        <section ref={reveal} id="about" className="campaign-about reveal" aria-labelledby="campaign-about-title">
-          <h2 id="campaign-about-title">What is Astrofolio?</h2>
-          <div className="campaign-about__answers">
-            <div className="campaign-about__answer">
-              <h3>Twelve tokens, one for each sign.</h3>
-              <p>Each Zodiac is a crypto token on the Solana blockchain, with a matching version on Base. You can buy, hold and sell it like other crypto.</p>
-            </div>
-            <div className="campaign-about__answer">
-              <h3>Why the zodiac?</h3>
-              <p>Everyone is born under one of the twelve signs, and people have passed them down for 2,400 years, from clay tablets to your phone’s keyboard. A Zodiac makes your sign something you can own, give a friend on their birthday, and keep. <a href="/thesis/">How is this different from other memecoins? <span aria-hidden="true">→</span></a></p>
-            </div>
-            <div className="campaign-about__answer">
-              <h3>How do I get one?</h3>
-              <p>Pick your sign and tap Buy with Fomo. <a href="#buy">Fomo</a> is a free app for iPhone, Android and the web.</p>
-            </div>
-          </div>
-          <p className="campaign-about__risk">Zodiacs.org runs Astrofolio. We hold some of these coins and take no fee when you buy one. They are thinly traded and can fall to zero, so buy only what you can afford to lose. The astrology tools and guides stay free whether you buy or not.</p>
-        </section>
-      );
-    }
-
-    // Buying, on one screen: three steps, the app buttons inside the first,
-    // and one phone. `#buy` sits a little lower than the section's edge so a
-    // jump lands with the whole of it in view under the top bar.
+    // Buying: three steps, the app, and every other way in.
     function CampaignApp({ sign }) {
       const reveal = useReveal();
       const stageRef = useRef(null);
       const videoRef = useRef(null);
       const playing = useCampaignFilm(videoRef, stageRef, 0.25);
       return (
-        <section ref={reveal} className="taps reveal" aria-labelledby="campaign-app-title" data-vitrine-rule>
-          <span id="buy" className="taps__at" aria-hidden="true" />
+        <section ref={reveal} id="buy" className="taps reveal" aria-labelledby="campaign-app-title">
           <div className="taps__tell">
-            <span className="consumer-eyebrow">In the Fomo app</span>
-            <h2 id="campaign-app-title">Buy yours in a few&nbsp;taps.</h2>
+            <h2 id="campaign-app-title">Make {sign.name} yours.</h2>
             <ol className="taps__steps">
               <li>
                 <h3>Get the app</h3>
-                <p>Fomo is a free trading app. Sign in with an email address or Apple ID.</p>
-                <div className="taps__stores">
-                  <a className="campaign-store campaign-store--apple" href={FOMO_APP_STORE_URL} rel="external nofollow noopener">
-                    <img src="/assets/badges/app-store-en.svg" width="144" height="48" alt="Download on the App Store" loading="lazy" decoding="async" />
-                  </a>
-                  <a className="campaign-store campaign-store--google" href={FOMO_PLAY_URL} rel="external nofollow noopener">
-                    <img src="/assets/badges/google-play-en.png" width="185" height="71" alt="Get it on Google Play" loading="lazy" decoding="async" />
-                  </a>
-                  <a className="taps__web" href={FOMO_WEB_URL} rel="external nofollow noopener">Use it on a computer</a>
-                </div>
+                <p>Fomo is a free trading app for iPhone, Android and the web. Sign in with an email address or Apple ID.</p>
               </li>
               <li>
                 <h3>Add funds</h3>
                 <p>Use Apple Pay where it is offered, or send money from a wallet or exchange you already have. Start small.</p>
               </li>
               <li>
-                <h3>Open your sign</h3>
-                <p>Buy with Fomo takes you straight to {sign.name}. Read the screen, then buy.</p>
+                <h3>Open {sign.name}</h3>
+                <p>The button takes you straight to {sign.name}. Read the screen, then buy. Nobody ever needs your recovery phrase.</p>
               </li>
             </ol>
-            <p className="taps__more">You can also follow friends and get alerts when your sign moves. Nobody ever needs your recovery phrase. <a href="/fomo/">Zodiacs on Fomo</a></p>
+            <div className="taps__act">
+              <FomoBuyButton item={sign} source="steps" />
+              <a className="campaign-store campaign-store--apple" href={FOMO_APP_STORE_URL} rel="external nofollow noopener">
+                <img src="/assets/badges/app-store-en.svg" width="144" height="48" alt="Download on the App Store" loading="lazy" decoding="async" />
+              </a>
+              <a className="campaign-store campaign-store--google" href={FOMO_PLAY_URL} rel="external nofollow noopener">
+                <img src="/assets/badges/google-play-en.png" width="185" height="71" alt="Get it on Google Play" loading="lazy" decoding="async" />
+              </a>
+            </div>
+            <p className="taps__more">
+              <a href={FOMO_WEB_URL} rel="external nofollow noopener">Use it on a computer</a>
+              <a href={howToBuyPath(sign)}>Other ways to buy</a>
+              {/* The Terminal's venue route, behind its own flag. */}
+              {REGISTRY_EXCHANGE_ENABLED && <a href={`${REGISTRY_EXCHANGE_PATH}#${sign.asset.sign}`} onClick={() => trackAnalytics('astrofolio_venue_route_open', { sign: sign.asset.sign })}>Trade {sign.name}</a>}
+              <a href="/fomo/">Zodiacs on Fomo</a>
+            </p>
           </div>
           <figure className="taps__phone" ref={stageRef}>
             <div className="campaign-phone__screen" data-playing={playing ? 'true' : 'false'}>
@@ -5460,24 +5408,51 @@
       );
     }
 
-    // Both price services can leave a sign out. The Cup's record, already in
-    // the page, still has that sign's last daily close.
-    let recordedCloses;
-    function recordedCloseFor(sign) {
-      if (recordedCloses === undefined) {
-        try {
-          const record = JSON.parse(document.getElementById('zodiac-cup-record').textContent);
-          const closes = record.days.at(-1)?.closes ?? record.opening;
-          recordedCloses = {
-            day: new Date(`${record.scoredTo}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' }),
-            bySign: Object.fromEntries(record.signs.map((slug, i) => [slug, closes[i]])),
-          };
-        } catch {
-          recordedCloses = null;
-        }
-      }
-      const price = toFiniteNumber(recordedCloses?.bySign[sign.asset.sign]);
-      return price ? { price, day: recordedCloses.day } : null;
+    // All twelve, side by side: what each costs, who holds it, how its month is
+    // going, and the one address that is really it.
+    function TwelveTable({ sign, batch, onPick }) {
+      const reveal = useReveal();
+      const record = readDailyRecord();
+      return (
+        <section ref={reveal} id="all-twelve" className="twelve reveal" aria-labelledby="twelve-title">
+          <span id="registry" className="terminal-compat-target" aria-hidden="true" />
+          <span id="identity" className="terminal-compat-target" aria-hidden="true" />
+          <header>
+            <h2 id="twelve-title">All twelve, side by side.</h2>
+            <p>Names can be copied. The address is what makes a Zodiac the real one.{record?.countedOn && ` Wallets were counted on ${record.countedOn}.`}</p>
+          </header>
+          <table role="table">
+            <thead role="rowgroup">
+              <tr role="row">
+                <th role="columnheader" scope="col">Sign</th>
+                <th role="columnheader" scope="col">Price</th>
+                <th role="columnheader" scope="col">Wallets</th>
+                <th role="columnheader" scope="col">In the Cup</th>
+                <th role="columnheader" scope="col">Official address on Solana</th>
+                <th role="columnheader" scope="col"><span className="sr-only">Buy</span></th>
+              </tr>
+            </thead>
+            <tbody role="rowgroup">
+              {SIGNS.map((item) => {
+                const { price, when } = priceReading(item, batch);
+                const address = item.representations.solana.address;
+                return (
+                  <tr key={item.ticker} role="row" data-table-sign={item.asset.sign} aria-current={item === sign ? 'true' : undefined} style={{ '--h': item.hue }}>
+                    <th role="rowheader" scope="row">
+                      <button type="button" onClick={() => onPick(item)}><SignGlyph sign={item} />{item.name}</button>
+                    </th>
+                    <td role="cell" data-label="Price">{price}{when && <small>{when}</small>}</td>
+                    <td role="cell" data-label="Wallets">{recordedHoldersFor(item)?.count ?? 'Not counted'}</td>
+                    <td role="cell" data-label="In the Cup">{cupStandingFor(item)?.place ?? 'Not scored yet'}</td>
+                    <td role="cell" data-label="Address"><CopyChip text={address} display={truncateAddress(address, 6, 6)} /></td>
+                    <td role="cell"><FomoBuyButton item={item} source="table" short /></td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
+      );
     }
 
     // When a price that is no longer live was read, on the visitor's clock: the
@@ -5487,199 +5462,6 @@
       return at.toDateString() === new Date().toDateString()
         ? `at ${at.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })}`
         : at.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-    }
-
-    // The bag follows the selected sign. It rests while the opening film and
-    // the cards hold the screen (each card has its own price and button) and
-    // over the closing notice and footer. On phones its sign opens a sheet of
-    // all twelve. It is measured before the first paint, so it never shows on
-    // the opening and then slides away.
-    function CampaignBag({ sign, batch, onPick }) {
-      const [shown, setShown] = useState(false);
-      const phone = useMediaMatch(CAMPAIGN_PHONE_QUERY);
-      const sheetRef = useRef(null);
-      const openerRef = useRef(null);
-      useLayoutEffect(() => {
-        let frame = 0;
-        const paint = () => {
-          frame = 0;
-          const viewport = window.innerHeight;
-          const cards = document.getElementById('the-twelve')?.getBoundingClientRect();
-          const ending = document.querySelector('.consumer-campaign > .ftr') ?? document.querySelector('#main ~ .zfooter');
-          let next = true;
-          if (cards && cards.bottom > viewport * 0.45) next = false;
-          if (ending && ending.getBoundingClientRect().top < viewport - 24) next = false;
-          setShown(next);
-        };
-        const schedule = () => {
-          if (!frame) frame = window.requestAnimationFrame(paint);
-        };
-        paint();
-        window.addEventListener('scroll', schedule, { passive: true });
-        window.addEventListener('resize', schedule);
-        return () => {
-          window.cancelAnimationFrame(frame);
-          window.removeEventListener('scroll', schedule);
-          window.removeEventListener('resize', schedule);
-        };
-      }, []);
-      // The sheet closes itself if the bag rests (the footer came into view).
-      useEffect(() => {
-        if (!shown && sheetRef.current?.open) sheetRef.current.close();
-      }, [shown]);
-      const openSheet = () => {
-        const sheet = sheetRef.current;
-        if (!sheet || sheet.open || typeof sheet.showModal !== 'function') return;
-        sheet.showModal();
-        document.documentElement.classList.add('has-campaign-sheet');
-        window.requestAnimationFrame(() => {
-          sheet.querySelector('.campaign-sheet__sign[aria-pressed="true"]')?.focus({ preventScroll: true });
-        });
-      };
-      const closeSheet = () => sheetRef.current?.close();
-      const quote = batch.status === 'ok' ? batch.quotes[sign.asset.sign] : null;
-      const waiting = batch.status === 'loading' || batch.status === 'idle';
-      const recorded = quote || waiting ? null : recordedCloseFor(sign);
-      const change = quote ? toFiniteNumber(quote.priceChange24h) : null;
-      const direction = change === null ? 'flat' : change > 0 ? 'up' : change < 0 ? 'down' : 'flat';
-      const who = (
-        <>
-          <img src={`/assets/zodiac-icons/128/${sign.asset.sign}.webp`} width="40" height="40" alt="" decoding="async" />
-          <span>
-            {phone ? (
-              <span className="campaign-bag__name">
-                <strong>{sign.name}</strong>
-                <svg className="campaign-bag__caret" width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">
-                  <path d="M3 4.5l3 3 3-3" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-                </svg>
-              </span>
-            ) : <strong>{sign.name}</strong>}
-            <small>
-              {quote ? (
-                <>
-                  <span>{formatPriceUsd(quote.priceUsd)}</span>
-                  {batch.stale || quote.kept
-                    ? <span>{readWhen(quote.readAt ?? batch.observedAt)}</span>
-                    : change !== null && <span className={`campaign-bag__move is-${direction}`}>{formatPercent(change)}</span>}
-                </>
-              ) : recorded ? (
-                <><span>{formatPriceUsd(recorded.price)}</span><span>{recorded.day}</span></>
-              ) : <span>{batch.status === 'ok' ? 'Price not indexed' : batch.status === 'unavailable' ? 'Price unavailable' : 'Reading price…'}</span>}
-            </small>
-          </span>
-        </>
-      );
-      return (
-        <>
-          <aside
-            className={'campaign-bag' + (shown ? '' : ' is-hidden')}
-            aria-label={`Buy ${sign.name}`}
-            aria-hidden={shown ? undefined : 'true'}
-            inert={shown ? undefined : ''}
-            data-campaign-bag={sign.asset.sign}
-            style={{ '--sign': sign.hue }}
-          >
-            {phone ? (
-              <button
-                ref={openerRef}
-                type="button"
-                className="campaign-bag__who campaign-bag__pick"
-                aria-haspopup="dialog"
-                aria-label={`${sign.name}. Change sign`}
-                onClick={openSheet}
-              >
-                {who}
-              </button>
-            ) : <span className="campaign-bag__who">{who}</span>}
-            <FomoBuyButton item={sign} source="bag" />
-          </aside>
-          {phone && (
-            <dialog
-              ref={sheetRef}
-              className="campaign-sheet"
-              aria-labelledby="campaign-sheet-title"
-              onClick={(event) => { if (event.target === event.currentTarget) closeSheet(); }}
-              onClose={() => {
-                document.documentElement.classList.remove('has-campaign-sheet');
-                openerRef.current?.focus({ preventScroll: true });
-              }}
-            >
-              <div className="campaign-sheet__panel">
-                <div className="campaign-sheet__head">
-                  <h2 id="campaign-sheet-title">Choose a sign</h2>
-                  <button type="button" className="campaign-sheet__close" aria-label="Close" onClick={closeSheet}>
-                    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true" focusable="false">
-                      <path d="M3 3l8 8M11 3l-8 8" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
-                    </svg>
-                  </button>
-                </div>
-                <div className="campaign-sheet__grid">
-                  {SIGNS.map((item) => (
-                    <button
-                      key={item.ticker}
-                      type="button"
-                      className="campaign-sheet__sign"
-                      data-sheet-sign={item.asset.sign}
-                      aria-pressed={item.ticker === sign.ticker}
-                      style={{ '--sign': item.hue }}
-                      onClick={() => {
-                        onPick(item.ticker);
-                        closeSheet();
-                      }}
-                    >
-                      <img src={`/assets/zodiac-icons/128/${item.asset.sign}.webp`} width="44" height="44" alt="" loading="lazy" decoding="async" />
-                      <span>{item.name}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </dialog>
-          )}
-        </>
-      );
-    }
-
-    // The hoodie leads the lookbook (owner-approved Campaign order).
-    const ASTROFOLIO_SHOP_PRODUCTS = Object.freeze([
-      {
-        name: 'Astrofolio Hoodie',
-        image: '/assets/astrofolio/merch/hoodie-800.webp',
-        href: 'https://shop.app/products/9654762504535/astrofolio-hoodie',
-      },
-      {
-        name: 'Astrofolio Cap',
-        image: '/assets/astrofolio/merch/cap-800.webp',
-        href: 'https://shop.app/products/9654676455767/astrofolio-cap',
-      },
-      {
-        name: 'Astrofolio T-shirt',
-        image: '/assets/astrofolio/merch/t-shirt-800.webp',
-        href: 'https://shop.app/products/9655740694871/astrofolio-t-shirt',
-      },
-    ]);
-
-    function ConsumerShop() {
-      const reveal = useReveal();
-      return (
-        <section ref={reveal} id="shop" className="consumer-shop reveal" aria-labelledby="consumer-shop-title" data-vitrine-rule>
-          <div className="consumer-shop__copy">
-            <span className="consumer-eyebrow">Official merchandise</span>
-            <h2 id="consumer-shop-title">Wear your sign.</h2>
-            <p>Everyday Astrofolio pieces made for the whole collection.</p>
-            <a className="consumer-shop__cta" href="https://shop.app/m/41mzeq7f2h" rel="noopener noreferrer external">
-              <span>View the collection</span><span aria-hidden="true">↗</span>
-            </a>
-          </div>
-          <div className="consumer-shop__products" aria-label="Featured Astrofolio merchandise">
-            {ASTROFOLIO_SHOP_PRODUCTS.map((product, index) => (
-              <a key={product.name} className={'consumer-shop__product' + (index === 0 ? ' is-featured' : '')} href={product.href} rel="noopener noreferrer external">
-                <img src={product.image} width="800" height="892" alt={product.name} loading="lazy" decoding="async" />
-                <span>{product.name}<i aria-hidden="true">↗</i></span>
-              </a>
-            ))}
-          </div>
-        </section>
-      );
     }
 
     function ProMasthead({ batch }) {
@@ -6641,32 +6423,39 @@
       );
     }
 
-    function VitrinePrice({ sign, batch }) {
+    // One sign's price as the page says it, wherever it came from: the live
+    // read, an older one with its time, or the last daily close with its day.
+    function priceReading(sign, batch) {
       const quote = batch.status === 'ok' ? batch.quotes[sign.asset.sign] : null;
-      const waiting = batch.status === 'loading' || batch.status === 'idle';
+      if (!quote) {
+        if (batch.status === 'loading' || batch.status === 'idle') return { price: 'Loading price…', movement: '', direction: 'flat', pending: true };
+        const recorded = recordedCloseFor(sign);
+        return recorded
+          ? { price: formatPriceUsd(recorded.price), movement: `closing price on ${recorded.day}`, when: recorded.day, direction: 'flat' }
+          : { price: 'Price unavailable', movement: 'Movement unavailable', direction: 'flat', pending: true };
+      }
+      const price = formatPriceUsd(quote.priceUsd);
       // The daily change is as old as the price, so once neither is live the
       // time it was read takes its place.
-      const old = quote && (batch.stale || quote.kept);
-      const change = quote && !old ? toFiniteNumber(quote.priceChange24h) : null;
-      const direction = change === null ? 'flat' : change > 0 ? 'up' : change < 0 ? 'down' : 'flat';
-      const recorded = quote || waiting ? null : recordedCloseFor(sign);
-      const price = quote ? formatPriceUsd(quote.priceUsd) : waiting ? 'Loading price…' : recorded ? formatPriceUsd(recorded.price) : 'Price unavailable';
-      const movement = old ? `last read ${readWhen(quote.readAt ?? batch.observedAt)}` : quote ? plainMarketMovement(change) : waiting ? '' : recorded ? `closing price on ${recorded.day}` : 'Movement unavailable';
+      if (batch.stale || quote.kept) {
+        const when = readWhen(quote.readAt ?? batch.observedAt);
+        return { price, movement: `last read ${when}`, when, direction: 'flat' };
+      }
+      const change = toFiniteNumber(quote.priceChange24h);
+      return { price, movement: plainMarketMovement(change), direction: change > 0 ? 'up' : change < 0 ? 'down' : 'flat' };
+    }
+
+    function VitrinePrice({ sign, batch }) {
+      const { price, movement, direction, pending } = priceReading(sign, batch);
       return (
-        <p
-          className={'vitrine-price' + (quote || recorded ? '' : ' is-pending')}
-          role="status"
-          aria-live="polite"
-          aria-atomic="true"
-        >
+        <p className={'vitrine-price' + (pending ? ' is-pending' : '')} role="status" aria-live="polite" aria-atomic="true">
           <span className="vitrine-price__figure">{price}</span>
-          {quote && <span aria-hidden="true">·</span>}
           <span className={`vitrine-price__movement is-${direction}`}>{movement}</span>
         </p>
       );
     }
 
-    function ConsumerVerifier({ embedded = false }) {
+    function ConsumerVerifier() {
       const reveal = useReveal();
       const [input, setInput] = useState('');
       const [result, setResult] = useState(null);
@@ -6688,225 +6477,68 @@
           : { state: 'not-found', queried: query });
       };
       const networkLabel = result?.network === 'base' ? 'Base' : 'Solana';
-      const Wrapper = embedded ? 'div' : 'section';
       return (
-        <Wrapper ref={reveal} id="verify" className={'consumer-verify reveal' + (embedded ? ' is-embedded' : '')} aria-labelledby="consumer-verify-title">
-          <header className="consumer-section-head">
-            {embedded && <span className="consumer-eyebrow">Address checker</span>}
-            {embedded
-              ? <h3 id="consumer-verify-title">Verify an address</h3>
-              : <h2 id="consumer-verify-title">Check a Zodiac token address</h2>}
-          </header>
-          <p className="consumer-verify__intro">Paste the token address shown where you found it. We&rsquo;ll tell you whether it appears in the verified list. Never paste a recovery phrase.</p>
-          <p className="consumer-verify__distinction">This checks a token address, not a personal account.</p>
-          <form className="vrf" onSubmit={onSubmit}>
-            <label className="sr-only" htmlFor="consumer-vrf-input">Zodiac mint or contract address</label>
-            <input
-              id="consumer-vrf-input"
-              className="vrf__input"
-              type="text"
-              autoComplete="off"
-              spellCheck={false}
-              inputMode="text"
-              placeholder="Mint or contract address"
-              value={input}
-              onChange={(event) => {
-                setInput(event.target.value);
-                if (result) setResult(null);
-              }}
-            />
-            <button type="submit" className="vrf__submit">Check address</button>
-          </form>
-          {result && (
-            <div className={'vrf__result vrf__result--' + result.state} role="status" aria-live="polite" data-verifier-state={result.state}>
-              {result.state === 'official' && (
-                <>
-                  <div className="vrf__result-head"><span className="vrf__tick" aria-hidden="true">✓</span><span>{`Official ${result.sign.name} address on ${networkLabel}.`}</span></div>
-                  <VrfResultBody sign={result.sign} network={result.network} queried={result.queried} />
-                </>
-              )}
-              {result.state === 'not-found' && (
-                <div className="vrf__result-head"><span className="vrf__cross" aria-hidden="true">×</span><span>This address isn&rsquo;t in the official Zodiac list.</span></div>
-              )}
-              {result.state === 'invalid' && (
-                <div className="vrf__result-head"><span className="vrf__cross" aria-hidden="true">×</span><span>That doesn&rsquo;t look like a complete token address.</span></div>
-              )}
-            </div>
-          )}
-        </Wrapper>
-      );
-    }
-
-    function ConsumerRegistryGuide({ sign }) {
-      const reveal = useReveal();
-      const origin = sign.representations.solana.address;
-      const counterpart = sign.representations.base.address;
-      return (
-        <section ref={reveal} id="registry" className="consumer-registry-guide campaign-record reveal" aria-labelledby="consumer-registry-title" data-vitrine-rule style={{ '--record-sign': sign.hue }}>
-          <header className="consumer-section-head">
-            <span className="consumer-eyebrow">The official record</span>
-            <h2 id="consumer-registry-title">Check the address, not the name.</h2>
-          </header>
-          <div id="identity" className="campaign-record__identity">
-            <p className="campaign-record__label">
-              <img src={`/assets/zodiac-icons/48/${sign.asset.sign}.webp`} width="28" height="28" alt="" loading="lazy" decoding="async" />
-              <span>{sign.name} · Solana origin</span>
-            </p>
-            <p className="campaign-record__address"><code>{origin.slice(0, 4)}<span>{origin.slice(4, -4)}</span>{origin.slice(-4)}</code></p>
-            <p className="campaign-record__meta">
-              <span>Base counterpart <code>{truncateAddress(counterpart, 6, 4)}</code></span>
-              <a href={registryProfilePath(sign)}>Open the complete {sign.name} record <span aria-hidden="true">→</span></a>
-            </p>
-          </div>
-          <div className="campaign-record__grid">
-            <div className="campaign-record__copy">
-              <p>Names and tickers can be copied. The Registry identifies each Zodiac by its complete address: a Solana origin and an official Base counterpart, 24 in all. Paste one here to compare.</p>
-              <details className="consumer-disclosure">
-                <summary>Why the address matters</summary>
-                <div className="consumer-disclosure__body">
-                  <p>A familiar name or ticker is not enough. Verification compares the complete address with the published Registry.</p>
-                  <a href="/registry/technical/#records-networks">See how records work</a>
-                </div>
-              </details>
-            </div>
-            <ConsumerVerifier embedded />
-          </div>
-        </section>
-      );
-    }
-
-    // "It has outlived everything that carried it": the thesis as a picture.
-    // The visitor's symbol stays put while its carriers change behind it
-    // (src/zodiac-cup/relay.mjs). The headline and the link stand on their own
-    // until, and unless, that arrives.
-    function ConsumerStory({ sign }) {
-      const sectionRef = useRef(null);
-      const slug = sign.asset.sign;
-      const slugRef = useRef(slug);
-      slugRef.current = slug;
-      useEffect(() => {
-        let leave = null;
-        let gone = false;
-        loadZodiacCup().then((bundle) => {
-          if (gone) return;
-          bundle.carry(slugRef.current);
-          leave = bundle.relay(sectionRef.current);
-        }).catch(() => { /* the headline and the link remain */ });
-        return () => { gone = true; leave?.(); };
-      }, []);
-      useEffect(() => { loadZodiacCup().then((bundle) => bundle.carry(slug)).catch(() => {}); }, [slug]);
-      return (
-        <section id="thesis" className="outlived" aria-labelledby="consumer-story-title" ref={sectionRef}>
-          <div className="outlived__pin">
-            <div className="outlived__tell">
-              <span className="consumer-eyebrow">The story behind the collection</span>
-              <h2 id="consumer-story-title">It has outlived everything that carried&nbsp;it.</h2>
-              <ol className="outlived__forms" />
-              <div className="outlived__ticks" aria-hidden="true" />
-              <p className="outlived__foot"><a className="campaign-button campaign-button--light" href="/thesis/"><span>Read the story</span><span aria-hidden="true">→</span></a></p>
-              <p className="outlived__fine">Today’s symbol is drawn on all eight so you can follow it. The oldest forms were written differently.</p>
-            </div>
-            <div className="outlived__matter" role="img" aria-label="Your sign’s symbol pressed in clay, inked on papyrus, painted on vellum, printed in an almanac and a newspaper, lit on a computer and a phone, and last of all as a token." />
-          </div>
-        </section>
-      );
-    }
-
-    function ConsumerCabinet() {
-      const reveal = useReveal();
-      const cabinetSample = Object.freeze({
-        aries: { finish: 'crown', numeral: 'V', count: '×12' },
-        cancer: { finish: 'pastel', numeral: 'I' },
-        leo: { finish: 'bronze', numeral: 'II' },
-        scorpio: { finish: 'silver', numeral: 'III' },
-        aquarius: { finish: 'gold', numeral: 'IV', count: '×3' },
-      });
-      const CabinetSurface = REGISTRY_AURA_ENABLED ? 'a' : 'div';
-      return (
-        <section ref={reveal} id="cabinet" className="consumer-cabinet-section reveal" aria-labelledby="consumer-cabinet-title">
-          <article className="consumer-collection" data-registry-collection>
-            <CabinetSurface className="consumer-collection__link" {...(REGISTRY_AURA_ENABLED ? { href: REGISTRY_AURA_PATH } : {})}>
-              <div className="consumer-collection__copy">
-                <small className="consumer-eyebrow">A public collection</small>
-                <h2 id="consumer-cabinet-title">Cabinet of Twelve</h2>
-                <p>See which signs a public address holds. No wallet connection is required.</p>
+        <section ref={reveal} id="verify" className="facts reveal" aria-labelledby="consumer-verify-title">
+          <h2 id="consumer-verify-title">Check a Zodiac token address</h2>
+          <div>
+            <p>Paste the token address shown where you found it. We&rsquo;ll tell you whether it appears in the verified list. This checks a token address, not a personal account. Never paste a recovery phrase.</p>
+            <form className="vrf" onSubmit={onSubmit}>
+              <label className="sr-only" htmlFor="consumer-vrf-input">Zodiac mint or contract address</label>
+              <input
+                id="consumer-vrf-input"
+                className="vrf__input"
+                type="text"
+                autoComplete="off"
+                spellCheck={false}
+                inputMode="text"
+                placeholder="Mint or contract address"
+                value={input}
+                onChange={(event) => {
+                  setInput(event.target.value);
+                  if (result) setResult(null);
+                }}
+              />
+              <button type="submit" className="vrf__submit">Check address</button>
+            </form>
+            {result && (
+              <div className={'vrf__result vrf__result--' + result.state} role="status" aria-live="polite" data-verifier-state={result.state}>
+                {result.state === 'official' && (
+                  <>
+                    <div className="vrf__result-head"><span className="vrf__tick" aria-hidden="true">✓</span><span>{`Official ${result.sign.name} address on ${networkLabel}.`}</span></div>
+                    <VrfResultBody sign={result.sign} network={result.network} queried={result.queried} />
+                  </>
+                )}
+                {result.state === 'not-found' && (
+                  <div className="vrf__result-head"><span className="vrf__cross" aria-hidden="true">×</span><span>This address isn&rsquo;t in the official Zodiac list.</span></div>
+                )}
+                {result.state === 'invalid' && (
+                  <div className="vrf__result-head"><span className="vrf__cross" aria-hidden="true">×</span><span>That doesn&rsquo;t look like a complete token address.</span></div>
+                )}
               </div>
-              <div className="consumer-collection__art" aria-hidden="true">
-                <div className="consumer-cabinet">
-                  <div className="consumer-cabinet__seats">
-                    {SIGNS.map((item, index) => {
-                      const edition = cabinetSample[item.asset.sign];
-                      const occupied = Boolean(edition);
-                      const goldArtwork = edition?.finish === 'gold' || edition?.finish === 'crown';
-                      const imagePath = goldArtwork
-                        ? `/assets/cabinet-materials/gold/${item.asset.sign}`
-                        : `/assets/zodiac-icons/128/${item.asset.sign}`;
-                      return (
-                        <span
-                          key={item.ticker}
-                          className={'consumer-cabinet__seat' + (occupied ? ` is-filled is-${edition.finish}` : ' is-empty')}
-                          style={{ '--seat-i': index }}
-                          data-cabinet-sample-finish={edition?.finish}
-                        >
-                          <span className="consumer-cabinet__number">{String(index + 1).padStart(2, '0')}</span>
-                          {occupied ? (
-                            <>
-                              <picture>
-                                <source srcSet={`${imagePath}.avif`} type="image/avif" />
-                                <img src={`${imagePath}.webp`} width="128" height="128" alt="" loading="lazy" decoding="async" />
-                              </picture>
-                              <span className="consumer-cabinet__edition">{edition.numeral}</span>
-                              {edition.count && <span className="consumer-cabinet__count">{edition.count}</span>}
-                            </>
-                          ) : <span className="consumer-cabinet__glyph">{item.symbol}</span>}
-                        </span>
-                      );
-                    })}
-                  </div>
-                  <span className="consumer-cabinet__plaque"><strong>5 / 12</strong><span>Curator&rsquo;s sample</span></span>
-                </div>
-              </div>
-              {REGISTRY_AURA_ENABLED
-                ? <span className="consumer-purpose__cta consumer-collection__cta"><span>Open the Cabinet</span><span className="consumer-purpose__arrow" aria-hidden="true">→</span></span>
-                : <span className="consumer-collection__preview">Collection preview</span>}
-            </CabinetSurface>
-          </article>
+            )}
+          </div>
         </section>
       );
     }
 
-    // Only questions the sections above don't already answer: what Astrofolio
-    // is, official addresses, Solana and Base, and merchandise each have their
-    // own section on the page.
-    const CONSUMER_FAQS = [
-      {
-        q: 'Do I need a wallet to browse?',
-        a: 'No. You can browse the collection, see market context, and verify addresses without connecting a wallet.'
-      },
-      {
-        q: 'What are the risks?',
-        a: 'Zodiac tokens are speculative and can be volatile or hard to sell. Prices can fall to zero, and wallet mistakes or scams can cause permanent loss.'
-      },
-      {
-        q: 'What is the Terminal?',
-        a: 'The Terminal is the market view for all twelve Zodiacs, with live prices, charts, and liquidity side by side. It shows market data only.'
-      }
-    ];
-
-    function ConsumerFaq() {
+    // What this is and who runs it, and where the rest of it lives. Old links
+    // into the sections this page used to have land here.
+    function AstrofolioFacts({ sign }) {
       const reveal = useReveal();
       return (
-        <section ref={reveal} id="faq" className="consumer-faq reveal" aria-labelledby="consumer-faq-title">
-          <header className="consumer-section-head">
-            <h2 id="consumer-faq-title">Questions</h2>
-          </header>
-          <div className="consumer-faq__list">
-            {CONSUMER_FAQS.map(item => (
-              <details className="consumer-faq__item" key={item.q}>
-                <summary>{item.q}</summary>
-                <p>{item.a}</p>
-              </details>
-            ))}
+        <section ref={reveal} id="about" className="facts reveal" aria-labelledby="facts-title">
+          {['story', 'thesis', 'shop', 'collection', 'cabinet', 'faq'].map((id) => <span key={id} id={id} className="terminal-compat-target" aria-hidden="true" />)}
+          <h2 id="facts-title">The plain facts</h2>
+          <div>
+            <p>Each Zodiac is a crypto token on the Solana blockchain, with a matching version on Base. You can buy, hold and sell it like other crypto.</p>
+            <p>Zodiacs.org runs Astrofolio. We hold some of these coins and take no fee when you buy one. They are thinly traded and can fall to zero, so buy only what you can afford to lose. The astrology tools and guides stay free whether you buy or not.</p>
+            <nav className="facts__links" aria-label="More about Astrofolio">
+              <a href="/thesis/">The 2,400 year story</a>
+              <a href={registryProfilePath(sign)}>{sign.name} token record</a>
+              <a href="/registry/">All official addresses</a>
+              {REGISTRY_AURA_ENABLED && <a href={REGISTRY_AURA_PATH}>See what an address holds</a>}
+              <a href="https://shop.app/m/41mzeq7f2h" rel="noopener noreferrer external">Hoodie, cap and T-shirt</a>
+            </nav>
           </div>
         </section>
       );
@@ -7209,8 +6841,8 @@
         () => SIGNS.find(s => s.ticker === activeTicker) ?? SIGNS[0],
         [activeTicker]
       );
-      // The cards, the Cup and the bag's sheet choose a sign; the whole page
-      // follows it without moving, and the address bar keeps it for sharing.
+      // The rail, the Cup and the table choose a sign; the whole page follows
+      // it without moving, and the address bar keeps it for sharing.
       const pickSign = useCallback((next, source) => {
         if (!next) return;
         setActiveTicker(next.ticker);
@@ -7221,14 +6853,14 @@
         } catch { /* malformed URL: the choice still stands */ }
         trackAnalytics('registry_sign_selected', { sign: next.asset.sign, source });
       }, []);
-      // A row of the Cup's table opens that sign's card.
-      const openCardRef = useRef(null);
-      const pickFromCards = useCallback((ticker) => pickSign(SIGNS.find((item) => item.ticker === ticker), 'consumer_card'), [pickSign]);
-      const pickFromCup = useCallback((slug) => {
-        pickSign(SIGNS.find((item) => item.asset.sign === slug), 'consumer_cup');
-        openCardRef.current?.(slug);
-      }, [pickSign]);
-      const pickFromBag = useCallback((ticker) => pickSign(SIGNS.find((item) => item.ticker === ticker), 'consumer_bag'), [pickSign]);
+      const pickFromCup = useCallback((slug) => pickSign(SIGNS.find((item) => item.asset.sign === slug), 'consumer_cup'), [pickSign]);
+      const still = () => motionPaused || matchesMedia(CAMPAIGN_REDUCED_MOTION_QUERY);
+      // A name in the table of twelve goes back up to that sign.
+      const pickFromTable = (next) => {
+        pickSign(next, 'consumer_table');
+        document.getElementById('the-twelve')?.scrollIntoView({ block: 'start', behavior: still() ? 'instant' : 'smooth' });
+        document.getElementById('you-title')?.focus({ preventScroll: true });
+      };
       const proMarket = useTwelveQuotes(pro);
       const consumerMarket = useTwelveQuotes(!technical && !pro, 0, loadAstrofolioQuotes);
 
@@ -7499,29 +7131,24 @@
           <main id="main" className="zd consumer-registry consumer-campaign">
             <div className="campaign-stack">
               <CampaignHero motionPaused={motionPaused} setMotionPaused={setMotionPaused} />
-              <CampaignBag sign={sign} batch={consumerMarket} onPick={pickFromBag} />
-              <ZodiacCards
+            </div>
+            <div id="the-twelve" className="your-sign" style={{ '--h': sign.hue }}>
+              <span id="consumer-sign-preview" className="terminal-compat-target" aria-hidden="true" />
+              <SignRail sign={sign} onPick={pickSign} still={still} />
+              <SignStage sign={sign} batch={consumerMarket} still={still} />
+              <SignStars key={sign.ticker} sign={sign} still={still} />
+              <CampaignCup
+                sign={sign}
+                chosen={Boolean(pickedTicker || openingTicker || savedSign)}
+                onPick={pickFromCup}
                 batch={consumerMarket}
-                savedTicker={validTerminalSign(savedSign)?.ticker}
-                onPick={pickFromCards}
-                openRef={openCardRef}
                 motionPaused={motionPaused}
               />
+              <CampaignApp sign={sign} />
             </div>
-            <CampaignAbout />
-            <CampaignApp sign={sign} />
-            <ConsumerStory sign={sign} />
-            <CampaignCup
-              sign={sign}
-              chosen={Boolean(pickedTicker || openingTicker || savedSign)}
-              onPick={pickFromCup}
-              batch={consumerMarket}
-              motionPaused={motionPaused}
-            />
-            <ConsumerShop />
-            <ConsumerCabinet />
-            <ConsumerRegistryGuide sign={sign} />
-            <ConsumerFaq />
+            <TwelveTable sign={sign} batch={consumerMarket} onPick={pickFromTable} />
+            <ConsumerVerifier />
+            <AstrofolioFacts sign={sign} />
             <span id="market" className="terminal-compat-target" aria-hidden="true" />
             <span id="briefing" className="terminal-compat-target" aria-hidden="true" />
             <span id="research" className="terminal-compat-target" aria-hidden="true" />

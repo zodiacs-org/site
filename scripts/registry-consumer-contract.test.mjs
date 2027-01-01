@@ -12,30 +12,6 @@ const SIGNS = [
   'aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo',
   'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces',
 ];
-const SHOP_IMAGE_PATHS = [
-  '/assets/astrofolio/merch/hoodie-800.webp',
-  '/assets/astrofolio/merch/cap-800.webp',
-  '/assets/astrofolio/merch/t-shirt-800.webp',
-];
-// Trimmed 2026-10-09 (owner request): questions already answered by the
-// page's own sections (what Astrofolio is, official addresses, Solana and
-// Base, merchandise) left the list.
-const EXPECTED_FAQS = [
-  {
-    q: 'Do I need a wallet to browse?',
-    a: 'No. You can browse the collection, see market context, and verify addresses without connecting a wallet.',
-  },
-  {
-    q: 'What are the risks?',
-    a: 'Zodiac tokens are speculative and can be volatile or hard to sell. Prices can fall to zero, and wallet mistakes or scams can cause permanent loss.',
-  },
-  {
-    // The answer describes the Terminal; the trading sentence it used to
-    // repeat stays in the market and venue notice directly below the FAQ.
-    q: 'What is the Terminal?',
-    a: 'The Terminal is the market view for all twelve Zodiacs, with live prices, charts, and liquidity side by side. It shows market data only.',
-  },
-];
 function functionBlock(source, name) {
   const start = source.indexOf(`    function ${name}(`);
   expect(start, `${name} exists`).toBeGreaterThanOrEqual(0);
@@ -123,15 +99,13 @@ function staticConsumerCopy(html) {
   return normalizedText([title, ...metadata, ...attributes, normalizedText(visibleBody), ...schemaCopy].join(' '));
 }
 
-// "What is Astrofolio?": the three answers and the risk line, the same in
-// the no-JS shell and the app.
-const ABOUT_ASTROFOLIO = [
-  'What is Astrofolio?',
-  'Twelve tokens, one for each sign. Each Zodiac is a crypto token on the Solana blockchain, with a matching version on Base. You can buy, hold and sell it like other crypto.',
-  'Why the zodiac? Everyone is born under one of the twelve signs, and people have passed them down for 2,400 years, from clay tablets to your phone’s keyboard. A Zodiac makes your sign something you can own, give a friend on their birthday, and keep. How is this different from other memecoins? →',
-  'How do I get one? Pick your sign and tap Buy with Fomo. Fomo is a free app for iPhone, Android and the web.',
+// What this is and who runs it: the same in the no-JS shell and the app.
+const PLAIN_FACTS = [
+  'Each Zodiac is a crypto token on the Solana blockchain, with a matching version on Base. You can buy, hold and sell it like other crypto.',
   'Zodiacs.org runs Astrofolio. We hold some of these coins and take no fee when you buy one. They are thinly traded and can fall to zero, so buy only what you can afford to lose. The astrology tools and guides stay free whether you buy or not.',
 ];
+// Old links into the page land on the part that took their place.
+const MOVED = { 'the-twelve': ['consumer-sign-preview'], 'zodiac-cup': ['market-snapshot', 'market-layer', 'terminal'], 'all-twelve': ['registry'], about: ['story', 'thesis', 'shop', 'collection', 'cabinet', 'faq'] };
 
 describe('Astrofolio consumer and Terminal market-desk split', () => {
   it('pins the indexed routes and their owner-directed names', async () => {
@@ -179,28 +153,28 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
   it('keeps the no-JS Astrofolio journey complete and in the locked order', async () => {
     const html = await read('public/astrofolio/index.html');
     ordered(html, [
-      // The film opens the page (owner, 2026-12), then the twelve cards. The
-      // Zodiac Cup comes after the story (owner, 2027-01: one Cup film, and a
-      // card for each sign).
+      // The film opens the page (owner, 2026-12). Below it, one sign at a time
+      // and then all twelve in one table (owner, 2027-01).
       'id="official-twelve"',
-      'astrofolio-season-bag:start',
       'astrofolio-cards:start',
       'id="the-twelve"',
       'id="consumer-sign-preview"',
       'astrofolio-cards:end',
-      'id="about"',
-      'id="buy"',
-      'id="story"',
       'zodiac-cup:start',
       'id="zodiac-cup"',
       'id="market-snapshot"',
       'id="market-layer"',
       'id="terminal"',
       'zodiac-cup:end',
-      'id="shop"',
-      'id="collection"',
+      'id="buy"',
+      'astrofolio-addresses:start',
+      'id="all-twelve"',
       'id="registry"',
+      'astrofolio-addresses:end',
       'id="verify"',
+      'id="about"',
+      'id="story"',
+      'id="shop"',
       'id="faq"',
       'data-terminal-market-notice',
       // The Cup's record sits outside the application's root, so mounting
@@ -208,8 +182,8 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
       'zodiac-cup-record:start',
     ]);
 
-    // The film and its caption hold the page's one h1; the season bag carries
-    // the first Fomo action after it; the cards carry all twelve.
+    // The film and its caption hold the page's one h1; the cards after it
+    // carry a Fomo action for all twelve.
     expect(html.match(/<h1\b/gu)).toHaveLength(1);
     expect(html).not.toContain('id="edition"');
     const opening = section(html, 'official-twelve');
@@ -236,12 +210,6 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     expect(opening).not.toContain('href="/terminal/');
     expect(opening).not.toMatch(/aggregate|market cap|indexed liquidity|volume|tape/iu);
 
-    const bag = html.slice(html.indexOf('<!-- astrofolio-season-bag:start -->'), html.indexOf('<!-- astrofolio-season-bag:end -->'));
-    expect(bag).toContain('<aside class="campaign-bag campaign-bag--static" aria-label="Buy Leo" data-campaign-bag="leo"');
-    expect(bag).toContain('href="https://fomo.family/coin?address=8Cd7wXoPb5Yt9cUGtmHNqAEmpMDrhfcVqnGbLC48b8Qm&amp;chainId=1399811149"');
-    expect(bag).toContain('src="/assets/venues/fomo-official.svg"');
-    expect(bag).toContain('data-fomo-buy="leo"');
-
     // The cards: held to their renderer and their sources in
     // astrofolio-cards.test.mjs. Here, that every sign can still be bought,
     // read about and checked.
@@ -263,62 +231,39 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     expect(html).not.toMatch(/href="[^"]*jup\.ag/iu);
 
     expect(html.match(/href="\/astrofolio\/how-to-buy\/[a-z]+\/"/gu)).toHaveLength(12);
-    expect(html.match(/data-fomo-buy="[a-z]+"/gu)).toHaveLength(13);
-    expect(html.match(/href="https:\/\/fomo\.family\/coin\?address=[^"&]+&amp;chainId=1399811149"/gu)).toHaveLength(13);
-    expect(bag.match(/<small>Leo <span class="btn--fomo__zodiac-emoji" aria-hidden="true">♌️<\/span><\/small><strong>Buy with Fomo<\/strong>/gu)).toHaveLength(1);
-
-    // A newcomer's three questions come before buying, in the app's words.
-    const about = section(html, 'about');
-    for (const line of ABOUT_ASTROFOLIO) expect(normalizedText(about)).toContain(line);
-    expect(about).toContain('<a href="/thesis/">How is this different from other memecoins? <span aria-hidden="true">→</span></a>');
-    expect(about).toContain('<a href="#buy">Fomo</a>');
+    expect(html.match(/data-fomo-buy="[a-z]+"/gu)).toHaveLength(12);
+    expect(html.match(/href="https:\/\/fomo\.family\/coin\?address=[^"&]+&amp;chainId=1399811149"/gu)).toHaveLength(12);
 
     const buy = section(html, 'buy');
-    expect(normalizedText(buy)).toContain('In the Fomo app Buy yours in a few&nbsp;taps.');
+    expect(normalizedText(buy)).toContain('Make your sign yours.');
     expect(buy).toContain('href="https://apps.apple.com/us/app/fomo-never-miss-out/id6741115427" rel="external nofollow noopener"');
     expect(buy).toContain('href="https://play.google.com/store/apps/details?id=family.fomo.app" rel="external nofollow noopener"');
     expect(buy).toContain('href="https://fomo.family/" rel="external nofollow noopener"');
     expect(buy).toContain('href="/fomo/">Zodiacs on Fomo');
-    // One screen: three steps in order, the app buttons inside the first.
-    ordered(buy, [
-      '<h3>Get the app</h3>', 'class="taps__stores"', '<h3>Add funds</h3>', '<h3>Open your sign</h3>', 'class="taps__phone"',
-    ]);
+    ordered(buy, ['<h3>Get the app</h3>', '<h3>Add funds</h3>', '<h3>Open your sign</h3>', 'class="taps__phone"']);
     expect(buy.match(/<li>/gu)).toHaveLength(3);
     expect(normalizedText(buy)).toContain('Nobody ever needs your recovery phrase.');
     expect(normalizedText(buy)).toContain('Values have changed since.');
     expect(html).not.toMatch(/href="\/terminal\/\?sign=[a-z]+#selected"/gu);
-
-    // The thesis in words: the headline, the eight carriers and the link.
-    const story = section(html, 'story');
-    expect(normalizedText(story)).toContain('It has outlived everything that carried&nbsp;it.');
-    expect(story.match(/<li><b>/gu)).toHaveLength(8);
-    expect(story).toContain('href="/thesis/"><span>Read the story</span>');
     expect(html).not.toContain('See market details');
     expect(html).not.toContain('class="static-terminal-gateway"');
-    const shop = section(html, 'shop');
-    for (const href of [
-      'https://shop.app/m/41mzeq7f2h',
-      'https://shop.app/products/9655740694871/astrofolio-t-shirt',
-      'https://shop.app/products/9654676455767/astrofolio-cap',
-      'https://shop.app/products/9654762504535/astrofolio-hoodie',
-    ]) {
-      expect(shop).toContain(`href="${href}"`);
-    }
-    for (const image of SHOP_IMAGE_PATHS) {
-      expect(shop).toContain(`src="${image}"`);
-      await expect(access(resolve(root, `public${image}`))).resolves.toBeUndefined();
-    }
-    ordered(shop, SHOP_IMAGE_PATHS.map((image) => `src="${image}"`));
-    expect(shop).not.toContain('cdn.shopify.com');
     expect(html).not.toContain('data-terminal-preference-banner');
 
-    const registry = section(html, 'registry');
-    expect(normalizedText(registry)).toContain('Names and symbols can be copied. The Registry identifies each official Zodiac by its complete token address.');
-    expect(normalizedText(registry)).toContain("Open the verified list, then use your browser's Find command to search for the complete address. Never paste a recovery phrase.");
-    expect(registry).toContain('id="verify"');
-    expect(registry).toContain('class="consumer-destinations__card static-verifier"');
-    expect(registry).toContain('href="/registry/">Browse all twelve records');
-    expect(registry).toContain('href="/registry/zodiacs.registry.json">Open the verified address list');
+    // The one official address of each sign, whole, so it can be found and copied.
+    const { assets } = JSON.parse(await read('public/registry/zodiacs.registry.json'));
+    const table = section(html, 'all-twelve');
+    expect(table.match(/<tr role="row" data-table-sign="[a-z]+"/gu)).toHaveLength(12);
+    for (const asset of assets) expect(table).toContain(`<code>${asset.native.address}</code>`);
+    expect(normalizedText(table)).toContain('Names can be copied. The address is what makes a Zodiac the real one.');
+
+    const verify = section(html, 'verify');
+    expect(normalizedText(verify)).toContain('Open the verified list, then use your browser’s Find command to search for the complete address. Never paste a recovery phrase.');
+    expect(verify).toContain('href="/registry/zodiacs.registry.json">Open the verified address list');
+
+    const facts = section(html, 'about');
+    for (const line of PLAIN_FACTS) expect(normalizedText(facts)).toContain(line);
+    for (const href of ['/thesis/', '/registry/', 'https://shop.app/m/41mzeq7f2h']) expect(facts).toContain(`href="${href}"`);
+    for (const [id, moved] of Object.entries(MOVED)) for (const old of moved) expect(section(html, id)).toContain(`id="${old}"`);
   });
 
   it('pins the hydrated consumer composition in the same order', async () => {
@@ -326,17 +271,19 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     const start = source.indexOf('<main id="main" className="zd consumer-registry consumer-campaign">');
     const mounted = source.slice(start, source.indexOf('</main>', start));
     ordered(mounted, [
+      '<div className="campaign-stack">',
       '<CampaignHero ',
-      '<CampaignBag sign={sign} batch={consumerMarket} onPick={pickFromBag} />',
-      '<ZodiacCards',
-      '<CampaignAbout />',
-      '<CampaignApp sign={sign} />',
-      '<ConsumerStory sign={sign} />',
+      '</div>',
+      '<div id="the-twelve" className="your-sign"',
+      '<SignRail sign={sign} onPick={pickSign} still={still} />',
+      '<SignStage sign={sign} batch={consumerMarket} still={still} />',
+      '<SignStars key={sign.ticker} sign={sign} still={still} />',
       '<CampaignCup',
-      '<ConsumerShop />',
-      '<ConsumerCabinet />',
-      '<ConsumerRegistryGuide sign={sign} />',
-      '<ConsumerFaq />',
+      '<CampaignApp sign={sign} />',
+      '</div>',
+      '<TwelveTable sign={sign} batch={consumerMarket} onPick={pickFromTable} />',
+      '<ConsumerVerifier />',
+      '<AstrofolioFacts sign={sign} />',
       '<MarketVenueNotice />',
     ]);
     expect(source.slice(source.indexOf('</main>', start))).toContain(
@@ -350,14 +297,13 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     expect(mounted).not.toMatch(/ConsumerExplorer|ConsumerMarketSnapshot|ConsumerTerminalStrip|ConsumerMarketSection|ConsumerMarketBriefing|MarketTape|CampaignEdition|CampaignRunway|ConsumerMarketGateway|StandingsSection|PulseSection|ProMarketsGateway/gu);
   });
 
-  it('builds the opening, the Cup and the bag as accessible, motion-aware controls', async () => {
+  it('builds the opening, the stage and the Cup as accessible, motion-aware controls', async () => {
     const source = await read('src/app.jsx');
     const hero = functionBlock(source, 'CampaignHero');
     const film = functionBlock(source, 'useCampaignFilm');
     const cup = functionBlock(source, 'CampaignCup');
-    const cards = functionBlock(source, 'ZodiacCards');
-    const back = functionBlock(source, 'CardBack');
-    const bag = functionBlock(source, 'CampaignBag');
+    const rail = functionBlock(source, 'SignRail');
+    const stage = functionBlock(source, 'SignStage');
     const button = functionBlock(source, 'FomoBuyButton');
 
     expect(normalizedText(hero)).toContain('Astrofolio {season.name} Season Twelve signs. Twelve tokens.');
@@ -378,83 +324,53 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     expect(hero).toContain('preload="none"');
     expect(hero).toContain('<source data-src={CAMPAIGN_FILM.av1}');
 
-    // Every card's back carries its story's source, its price, its button, the
-    // risk and its links, and the button never scrolls out of reach.
+    // Every sign is in reach from the rail, which stays on top.
+    for (const needle of ['aria-label="Choose your sign"', '{SIGNS.map((item) => (', 'aria-pressed={item === sign}', "onPick(item, 'consumer_rail')"]) expect(rail).toContain(needle);
+    // The stage carries the sign's price, its button and the risk in view, and
+    // its story on the back of the card.
+    ordered(stage, [
+      '{card.story}', '{card.quote}', '{card.by}', '{card.pride}', '<VitrinePrice sign={shown} batch={batch} />',
+      '<FomoBuyButton item={shown} source="stage" />', 'aria-expanded={open} aria-controls="you-story"', 'Buy only what you can afford to lose.',
+    ]);
+    expect(stage).toContain("inert={open ? undefined : ''}");
+    // Nothing turns for someone who asked for stillness, and a quick second
+    // choice drops the first.
+    expect(stage).toContain('if (still() || !card.animate) { swap(); return undefined; }');
+    expect(stage).toContain('leaving.forEach((motion) => motion.cancel());');
+    expect(functionBlock(source, 'SignStars')).toContain("useState(() => !still() && 'IntersectionObserver' in window)");
+    const app = functionBlock(source, 'CampaignApp');
     for (const needle of [
-      '{card.story}', '{card.quote}', '{card.by}', 'Buy only what you can afford to lose.',
-      '<VitrinePrice sign={item} batch={batch} />', '<FomoBuyButton item={item} source="card" />',
-      'href={howToBuyPath(item)}', 'href={registryProfilePath(item)}', 'href={`/${card.sign}/`}',
-      'REGISTRY_EXCHANGE_ENABLED && <a href={`${REGISTRY_EXCHANGE_PATH}#${card.sign}`}',
-      "trackAnalytics('astrofolio_venue_route_open', { sign: card.sign })",
-    ]) expect(back).toContain(needle);
-    ordered(back, ['className="zcard__read"', 'className="zcard__own"', '<FomoBuyButton']);
-    // A card is a button that opens a dialog, and nothing turns for someone
-    // who asked for stillness.
-    expect(cards).toContain('aria-haspopup="dialog"');
-    expect(cards).toContain('dialog.showModal();');
-    expect(cards).toContain('const still = () => motionPaused || matchesMedia(CAMPAIGN_REDUCED_MOTION_QUERY);');
-    expect(cards).toContain('opener?.focus({ preventScroll: true })');
+      '<FomoBuyButton item={sign} source="steps" />', 'href={howToBuyPath(sign)}',
+      'REGISTRY_EXCHANGE_ENABLED && <a href={`${REGISTRY_EXCHANGE_PATH}#${sign.asset.sign}`}',
+      "trackAnalytics('astrofolio_venue_route_open', { sign: sign.asset.sign })",
+    ]) expect(app).toContain(needle);
     // The Cup is its own script, asked for once, and the section says where
     // the prices and buttons are when it cannot load.
     expect(functionBlock(source, 'loadZodiacCup')).toContain("zodiacCupRequest ??= import('/assets/zodiac-cup.js')");
     expect(cup).toContain('id="zodiac-cup"');
     expect(cup).toContain('aria-label="The Zodiac Cup"');
     expect(cup).toContain('.catch(() => { if (!gone) setFailed(true); });');
-    expect(cup).toContain('<a href="#the-twelve">the twelve cards</a>');
+    expect(cup).toContain('<a href="#all-twelve">the table of all twelve</a>');
     // A choice anywhere moves the whole page and the address bar, and is counted once.
     const page = functionBlock(source, 'Zodiacs');
     expect(page).toContain("url.searchParams.set('sign', next.asset.sign)");
     expect(page).toContain("window.history.replaceState(null, '', `${url.pathname}?${url.searchParams}${url.hash}`)");
     expect(page).toContain("trackAnalytics('registry_sign_selected', { sign: next.asset.sign, source });");
-    expect(page).toContain("'consumer_card')");
+    expect(page).toContain("'consumer_table')");
+    expect(page).toContain('const still = () => motionPaused || matchesMedia(CAMPAIGN_REDUCED_MOTION_QUERY);');
     expect(page).toContain("'consumer_cup')");
-    expect(page).toContain("'consumer_bag')");
     // Nothing is written to the visitor's device by a choice.
-    for (const file of ['cup', 'dom', 'index', 'relay', 'stake', 'table', 'trophy']) {
+    for (const file of ['cup', 'dom', 'index', 'stake', 'table', 'trophy']) {
       expect(await read(`src/zodiac-cup/${file}.mjs`), file).not.toMatch(/localStorage|sessionStorage|indexedDB|document\.cookie|sendBeacon/u);
     }
-    expect(source).toContain("const CAMPAIGN_PHONE_QUERY = '(max-width: 900px)';");
-    // The opening sticks only behind the cards, inside one stack.
-    ordered(source, [
-      '<div className="campaign-stack">',
-      '<CampaignHero ',
-      '<CampaignBag sign={sign} batch={consumerMarket} onPick={pickFromBag} />',
-      '<ZodiacCards',
-      '</div>',
-      '<CampaignAbout />',
-      '<CampaignApp sign={sign} />',
-    ]);
-    // Phones: the bag's sign opens a sheet of all twelve. A sign picked there
-    // changes the page without moving it.
-    expect(bag).toContain('const phone = useMediaMatch(CAMPAIGN_PHONE_QUERY);');
-    expect(bag).toContain('aria-haspopup="dialog"');
-    expect(bag).toContain('className="campaign-sheet"');
-    expect(bag).toContain('aria-labelledby="campaign-sheet-title"');
-    expect(bag).toContain('sheet.showModal();');
-    expect(bag).toContain('aria-pressed={item.ticker === sign.ticker}');
-    expect(bag).toContain('onPick(item.ticker);');
-    expect(bag).toContain("openerRef.current?.focus({ preventScroll: true });");
     expect(button).toContain('href={fomoBuyPath(item)}');
-    expect(button).toContain('/assets/venues/fomo-official.svg');
-    expect(button).toContain('<small>{item.name} <span className="btn--fomo__zodiac-emoji" aria-hidden="true">{zodiacEmoji(item)}</span></small><strong>Buy with Fomo</strong>');
+    expect(button).toContain("{short ? 'Buy' : `Buy ${item.name} with Fomo`}");
+    expect(button).toContain('aria-label={short ? `Buy ${item.name} with Fomo` : undefined}');
     expect(button).toContain("trackAnalytics('astrofolio_fomo_open', { sign: item.asset.sign, source })");
-    expect(button).not.toContain(' selected</small>');
-    expect(functionBlock(source, 'zodiacEmoji')).toContain("`${symbol}\\uFE0F`");
-
-    expect(bag).toContain('<FomoBuyButton item={sign} source="bag" />');
-    // The bag rests over the opening and the Cup, which has its own prices and
-    // button. It is measured before the first paint, so it never shows over
-    // the opening and then slides away.
-    expect(bag).toContain('const [shown, setShown] = useState(false);');
-    expect(bag).toContain('useLayoutEffect(() => {');
-    expect(bag).toContain('if (cards && cards.bottom > viewport * 0.45) next = false;');
     // A sign the market feed leaves out shows its last recorded close, dated.
-    expect(bag).toContain('const recorded = quote || waiting ? null : recordedCloseFor(sign);');
-    expect(bag).toContain('<span>{recorded.day}</span>');
-    expect(bag).not.toContain("hero.dataset.caption");
-    expect(bag).toContain("inert={shown ? undefined : ''}");
-    expect(bag).toContain("aria-hidden={shown ? undefined : 'true'}");
-    expect(bag).toContain("document.querySelector('.consumer-campaign > .ftr')");
+    const price = functionBlock(source, 'priceReading');
+    expect(price).toContain('const recorded = recordedCloseFor(sign);');
+    expect(price).toContain('movement: `closing price on ${recorded.day}`');
     expect(source).not.toContain('function terminalMarketPath(');
     expect(source).not.toContain('function zodiacMarketsPath(');
   });
@@ -484,7 +400,7 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
       }
       page.selectCup('taurus');
       expect(page.active()).toBe('taurus');
-      page.selectBag('aries');
+      page.selectRail('aries');
       expect(page.active()).toBe('aries');
       expect(page.chosen()).toBe(true);
       for (const store of [local, session]) {
@@ -598,14 +514,14 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
       const after = await page.refreshMarket();
       expect(Date.parse(after.observedAt) - Date.parse(before.observedAt)).toBeGreaterThan(120_000);
       expect(after.stale).toBe(false);
-      page.selectBag('leo');
+      page.selectRail('leo');
       expect(after.quotes.leo).toMatchObject({ kept: true, readAt: before.quotes.leo.readAt });
-      expect(page.bagPrice(after)).toEqual(['$0.0000267', expect.stringMatching(/^(at \d\d:\d\d|\d+ Dec)$/u)]);
-      page.selectBag('aries');
-      expect(page.bagPrice(after)).toEqual(['$0.00003', '+1.50%']);
+      expect(page.stagePrice(after)).toEqual(['$0.0000267', expect.stringMatching(/^last read (at \d\d:\d\d|\d+ Dec)$/u)]);
+      page.selectRail('aries');
+      expect(page.stagePrice(after)).toEqual(['$0.00003', 'up 1.50% today']);
       refused = false;
-      page.selectBag('leo');
-      expect(page.bagPrice(await page.refreshMarket())).toEqual(['$0.0000267', '-0.69%']);
+      page.selectRail('leo');
+      expect(page.stagePrice(await page.refreshMarket())).toEqual(['$0.0000267', 'down 0.69% today']);
     });
 
     it('is not asked about when DexScreener lists all twelve', async () => {
@@ -650,31 +566,30 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     });
   });
 
-  it('says when the price in the bag was read, once it is no longer live', async () => {
+  it('says when the price by the button was read, once it is no longer live', async () => {
     const { page } = await openAstrofolio({ search: '?sign=leo' });
-    const read = (stale, observedAt) => page.bagPrice({
+    const read = (stale, observedAt) => page.stagePrice({
       status: 'ok', stale, observedAt, quotes: { leo: { priceUsd: '0.0000267', priceChange24h: '-0.686' } },
     });
     const now = new Date();
     const clock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
-    expect(read(false, now.toISOString())).toEqual(['$0.0000267', '-0.69%']);
+    expect(read(false, now.toISOString())).toEqual(['$0.0000267', 'down 0.69% today']);
     // The daily change is as old as the price, so the time takes its place.
-    expect(read(true, now.toISOString())).toEqual(['$0.0000267', `at ${clock}`]);
+    expect(read(true, now.toISOString())).toEqual(['$0.0000267', `last read at ${clock}`]);
     // A page left open overnight: an hour alone would read as today's.
-    expect(read(true, new Date(2026, 11, 19, 12).toISOString())).toEqual(['$0.0000267', '19 Dec']);
+    expect(read(true, new Date(2026, 11, 19, 12).toISOString())).toEqual(['$0.0000267', 'last read 19 Dec']);
   });
 
-  it('uses one market read shared by the bag, the cards and the Cup', async () => {
+  it('uses one market read shared by the stage, the Cup and the table', async () => {
     const source = await read('src/app.jsx');
     const rootBlock = functionBlock(source, 'Zodiacs');
     const cup = functionBlock(source, 'CampaignCup');
-    const bag = functionBlock(source, 'CampaignBag');
     expect(rootBlock.match(/const consumerMarket = useTwelveQuotes\(!technical && !pro, 0, loadAstrofolioQuotes\);/gu)).toHaveLength(1);
     expect(rootBlock.match(/batch=\{consumerMarket\}/gu)).toHaveLength(3);
-    for (const block of [cup, bag, functionBlock(source, 'ZodiacCards')]) expect(block).not.toContain('useTwelveQuotes(');
+    for (const block of [cup, functionBlock(source, 'SignStage'), functionBlock(source, 'TwelveTable')]) expect(block).not.toContain('useTwelveQuotes(');
     // The Cup reads no market of its own: only the record beside it, and that
     // only when the page did not already carry it.
-    const files = await Promise.all(['cup', 'dom', 'index', 'relay', 'stake', 'table', 'trophy'].map((file) => read(`src/zodiac-cup/${file}.mjs`)));
+    const files = await Promise.all(['cup', 'dom', 'index', 'stake', 'table', 'trophy'].map((file) => read(`src/zodiac-cup/${file}.mjs`)));
     expect(files.join('\n').match(/fetch\(/gu)).toHaveLength(1);
     expect(files.join('\n')).not.toMatch(/dexscreener\.com|geckoterminal\.com|jup\.ag/u);
     expect(source).not.toContain('function ConsumerMarketSnapshot(');
@@ -686,7 +601,7 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     expect(movement).toContain("return 'unchanged today'");
     expect(movement).toContain("return 'movement unavailable'");
     const vitrinePrice = functionBlock(source, 'VitrinePrice');
-    expect(vitrinePrice).toContain("change > 0 ? 'up' : change < 0 ? 'down' : 'flat'");
+    expect(functionBlock(source, 'priceReading')).toContain("change > 0 ? 'up' : change < 0 ? 'down' : 'flat'");
     expect(vitrinePrice).toContain('className={`vitrine-price__movement is-${direction}`}');
 
     const fallback = await read('public/astrofolio/index.html');
@@ -715,7 +630,7 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     expect(fallback).not.toContain('href="https://astrofolio.xyz/"');
   });
 
-  it('keeps the collection story, Shop, Registry guide, and FAQs exact', async () => {
+  it('keeps the opening, the buying steps, the table, the address check and the facts exact', async () => {
     const source = await read('src/app.jsx');
     expect(source).not.toContain('function ConsumerIntroduction(');
     const hero = functionBlock(source, 'CampaignHero');
@@ -734,46 +649,28 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     expect(hero).toContain('<a className="campaign-button" href="#buy"><span>How buying works</span></a>');
     const app = functionBlock(source, 'CampaignApp');
     ordered(app, [
-      '<h3>Get the app</h3>', 'className="taps__stores"', '<h3>Add funds</h3>', '<h3>Open your sign</h3>', 'className="taps__phone"',
+      '<h3>Get the app</h3>', '<h3>Add funds</h3>', '<h3>Open {sign.name}</h3>', 'className="taps__act"', 'className="taps__phone"',
     ]);
     expect(normalizedText(app)).toContain('Nobody ever needs your recovery phrase.');
-    const about = functionBlock(source, 'CampaignAbout');
-    expect(about).toContain('id="about" className="campaign-about reveal" aria-labelledby="campaign-about-title"');
-    for (const line of ABOUT_ASTROFOLIO) expect(normalizedText(about)).toContain(line);
-    expect(about).toContain('<a href="/thesis/">How is this different from other memecoins? <span aria-hidden="true">→</span></a>');
-    expect(about).toContain('<a href="#buy">Fomo</a>');
-    expect(app).toContain('<span id="buy" className="taps__at" aria-hidden="true" />');
-    expect(app).toContain('<h2 id="campaign-app-title">Buy yours in a few&nbsp;taps.</h2>');
+    expect(app).toContain('id="buy" className="taps reveal" aria-labelledby="campaign-app-title"');
+    expect(app).toContain('<h2 id="campaign-app-title">Make {sign.name} yours.</h2>');
     expect(app).toContain('href={FOMO_APP_STORE_URL} rel="external nofollow noopener"');
     expect(app).toContain('href={FOMO_PLAY_URL} rel="external nofollow noopener"');
     expect(app).toContain('<a href="/fomo/">Zodiacs on Fomo');
     expect(app).not.toContain('/terminal/');
 
-    const story = functionBlock(source, 'ConsumerStory');
-    expect(story).toContain('id="thesis" className="outlived"');
-    expect(story).toContain('<h2 id="consumer-story-title">It has outlived everything that carried&nbsp;it.</h2>');
-    expect(story).toContain('href="/thesis/"><span>Read the story</span>');
-    expect(story).toContain('Today’s symbol is drawn on all eight so you can follow it. The oldest forms were written differently.');
+    const table = functionBlock(source, 'TwelveTable');
+    expect(table).toContain('id="all-twelve" className="twelve reveal" aria-labelledby="twelve-title"');
+    expect(table).toContain('<p>Names can be copied. The address is what makes a Zodiac the real one.');
+    ordered(table, ['>Sign</th>', '>Price</th>', '>Wallets</th>', '>In the Cup</th>', '>Official address on Solana</th>']);
+    expect(table).toContain('const address = item.representations.solana.address;');
+    expect(table).toContain('<CopyChip text={address} display={truncateAddress(address, 6, 6)} />');
+    expect(table).toContain('<FomoBuyButton item={item} source="table" short />');
 
-    const shop = functionBlock(source, 'ConsumerShop');
-    expect(shop).toContain('id="shop" className="consumer-shop reveal"');
-    expect(shop).toContain('<h2 id="consumer-shop-title">Wear your sign.</h2>');
-    expect(shop).toContain('href="https://shop.app/m/41mzeq7f2h" rel="noopener noreferrer external"');
-    expect(shop).toContain('{ASTROFOLIO_SHOP_PRODUCTS.map((product, index) =>');
-    const shopProductsStart = source.indexOf('    const ASTROFOLIO_SHOP_PRODUCTS = Object.freeze([');
-    const shopProducts = source.slice(shopProductsStart, source.indexOf('\n    function ConsumerShop(', shopProductsStart));
-    for (const href of [
-      'https://shop.app/products/9655740694871/astrofolio-t-shirt',
-      'https://shop.app/products/9654676455767/astrofolio-cap',
-      'https://shop.app/products/9654762504535/astrofolio-hoodie',
-    ]) {
-      expect(shopProducts).toContain(`href: '${href}'`);
-    }
-    for (const image of SHOP_IMAGE_PATHS) {
-      expect(shopProducts).toContain(`image: '${image}'`);
-    }
-    ordered(shopProducts, SHOP_IMAGE_PATHS.map((image) => `image: '${image}'`));
-    expect(shopProducts).not.toContain('cdn.shopify.com');
+    const facts = functionBlock(source, 'AstrofolioFacts');
+    for (const line of PLAIN_FACTS) expect(facts).toContain(`<p>${line}</p>`);
+    expect(facts).toContain(`{[${MOVED.about.map((id) => `'${id}'`).join(', ')}].map((id) =>`);
+    expect(facts).toContain('<a href="https://shop.app/m/41mzeq7f2h" rel="noopener noreferrer external">');
 
     expect(source).not.toContain('function ConsumerTerminalStrip(');
     expect(functionBlock(source, 'FomoBuyButton')).toContain('href={fomoBuyPath(item)}');
@@ -793,63 +690,14 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
     const marketParser = functionBlock(source, 'parseMarketContextPayload');
     expect(marketParser).not.toContain('|| pairs[0]');
 
-    const cabinet = functionBlock(source, 'ConsumerCabinet');
-    expect(cabinet).toContain('id="cabinet" className="consumer-cabinet-section reveal"');
-    expect(cabinet).toContain('<h2 id="consumer-cabinet-title">Cabinet of Twelve</h2>');
-    expect(cabinet).toContain('<span>Open the Cabinet</span><span className="consumer-purpose__arrow"');
-    expect(cabinet).toContain('{SIGNS.map((item, index) =>');
-    expect(cabinet).toContain("aries: { finish: 'crown', numeral: 'V', count: '×12' }");
-    expect(cabinet).toContain("aquarius: { finish: 'gold', numeral: 'IV', count: '×3' }");
-
     const verifier = functionBlock(source, 'ConsumerVerifier');
-    expect(verifier).toContain('function ConsumerVerifier({ embedded = false })');
-    expect(verifier).toContain("const Wrapper = embedded ? 'div' : 'section'");
-    expect(verifier).toContain("(embedded ? ' is-embedded' : '')");
-    expect(verifier).toContain('<h3 id="consumer-verify-title">Verify an address</h3>');
-    expect(verifier).toContain('Check a Zodiac token address');
-    expect(verifier).toContain('Paste the token address shown where you found it. We&rsquo;ll tell you whether it appears in the verified list. Never paste a recovery phrase.');
-    expect(verifier).toContain('This checks a token address, not a personal account.');
+    expect(verifier).toContain('<h2 id="consumer-verify-title">Check a Zodiac token address</h2>');
+    expect(verifier).toContain('Paste the token address shown where you found it. We&rsquo;ll tell you whether it appears in the verified list. This checks a token address, not a personal account. Never paste a recovery phrase.');
     expect(verifier).not.toContain('This checker only shows information. It cannot move money or approve anything.');
     expect(verifier).not.toContain('vrf__examples');
     expect(verifier).not.toContain('mono');
-    const registry = functionBlock(source, 'ConsumerRegistryGuide');
-    expect(registry).toContain('id="registry" className="consumer-registry-guide campaign-record reveal"');
-    expect(registry).toContain('<h2 id="consumer-registry-title">Check the address, not the name.</h2>');
-    expect(registry).toContain('<code>{origin.slice(0, 4)}<span>{origin.slice(4, -4)}</span>{origin.slice(-4)}</code>');
-    expect(registry).toContain('Base counterpart <code>{truncateAddress(counterpart, 6, 4)}</code>');
-    expect(registry).toContain('<ConsumerVerifier embedded />');
-    expect(registry).toContain('Open the complete {sign.name} record');
-    const faqStart = source.indexOf('    const CONSUMER_FAQS = [');
-    const faqSource = source.slice(faqStart, source.indexOf('    function ConsumerFaq(', faqStart));
-    expect(faqSource.match(/\n\s*q:/gu)).toHaveLength(EXPECTED_FAQS.length);
-    ordered(faqSource, [
-      "q: 'Do I need a wallet to browse?'",
-      "q: 'What are the risks?'",
-      "q: 'What is the Terminal?'",
-    ]);
-    const fallback = await read('public/astrofolio/index.html');
-    const staticFaq = section(fallback, 'faq');
-    expect(staticFaq.match(/<details\s+class="consumer-faq__item">/gu)).toHaveLength(EXPECTED_FAQS.length);
-    ordered(staticFaq, [
-      '<summary>Do I need a wallet to browse?</summary>',
-      '<summary>What are the risks?</summary>',
-      '<summary>What is the Terminal?</summary>',
-    ]);
-    for (const item of EXPECTED_FAQS) {
-      expect(faqSource).toContain(`q: '${item.q}'`);
-      expect(faqSource).toContain(`a: '${item.a}'`);
-      expect(normalizedText(staticFaq)).toContain(`${item.q} ${item.a}`);
-    }
-    const schemaDocuments = [...fallback.matchAll(/<script type="application\/ld\+json">\s*([\s\S]*?)<\/script>/gu)]
-      .map((match) => JSON.parse(match[1]));
-    const schemaFaq = schemaDocuments
-      .flatMap((document) => document['@graph'] ?? [document])
-      .find((node) => node['@type'] === 'FAQPage');
-    expect(schemaFaq.mainEntity.map((item) => ({
-      q: item.name,
-      a: item.acceptedAnswer.text,
-    }))).toEqual(EXPECTED_FAQS);
 
+    const fallback = await read('public/astrofolio/index.html');
     expect(source).not.toContain('function ConsumerClosing(');
     expect(fallback).not.toContain('<section class="static-astrofolio-closing"');
     expect(functionBlock(source, 'TerminalViewLink')).toContain("{pro ? 'Open the Terminal' : 'Astrofolio'}");

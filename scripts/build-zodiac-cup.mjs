@@ -1,4 +1,4 @@
-// Bundles the Zodiac Cup and the thesis graphic of /astrofolio/ to
+// Bundles the Zodiac Cup and the styles of /astrofolio/ to
 // public/assets/zodiac-cup.js and public/assets/zodiac-cup.css.
 //
 //   node scripts/build-zodiac-cup.mjs

@@ -1,5 +1,5 @@
 /**
- * The Zodiac Cup and the thesis graphic on /astrofolio/.
+ * The Zodiac Cup on /astrofolio/.
  *
  * Bundled by scripts/build-zodiac-cup.mjs to public/assets/zodiac-cup.js and
  * loaded by loadZodiacCup() in src/app.jsx, which owns the page: the chosen
@@ -9,7 +9,6 @@
 import { dayAfter, dayBefore, utcDay } from '../../scripts/zodiac-cup-lib.mjs';
 import { mountCup } from './cup.mjs';
 import { readCup } from './record.mjs';
-import { carry, mountRelay } from './relay.mjs';
 
 const FILE = '/assets/data/zodiac-cup.v1.json';
 
@@ -43,5 +42,3 @@ export async function cup(root, page) {
   if (!record) throw new Error('There is no Zodiac Cup record to show.');
   return mountCup(root, page, record);
 }
-
-export { mountRelay as relay, carry };

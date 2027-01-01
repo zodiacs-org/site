@@ -58,8 +58,8 @@ describe('the twelve cards', () => {
   it('is the same in the script and in the page without JavaScript', () => {
     expect(stampCards(html, registry)).toBe(html);
     expect(bundle).toContain(`const ASTROFOLIO_CARDS=Object.freeze(${JSON.stringify(ASTROFOLIO_CARDS)});`);
-    // The risk sits beside the button on every card.
-    const back = app.slice(app.indexOf('function CardBack('), app.indexOf('function ZodiacCards('));
-    expect(back).toContain(RISK);
+    // The risk sits under the button of every sign.
+    const stage = app.slice(app.indexOf('function SignStage('), app.indexOf('function SignStars('));
+    expect(stage).toContain(RISK);
   });
 });
