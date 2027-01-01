@@ -1,0 +1,479 @@
+/* Zodiacs.org — canonical site ending.
+   The Celestial Colophon is shared by Astro pages and the static Registry
+   wing. Page-specific notices may sit above it; this is always the final
+   visual section. */
+
+.zfooter {
+  --zf-bg: #0a0c11;
+  --zf-surface: #0f121a;
+  --zf-text: #eef1f7;
+  --zf-text-2: #c6ccda;
+  --zf-muted: #8e96ab;
+  /* Small labels and colophon copy must remain AA-legible even on wing pages
+     whose legacy --ink-mute token is intentionally dimmer. */
+  --zf-faint: #7a8397;
+  --zf-hair: rgba(198, 204, 218, 0.1);
+  --zf-hair-2: rgba(198, 204, 218, 0.16);
+  --zf-serif: 'EB Garamond', Georgia, serif;
+  --zf-sans: 'Instrument Sans', system-ui, sans-serif;
+  --zf-mono: 'JetBrains Mono', ui-monospace, monospace;
+  margin-top: clamp(64px, 10vw, 112px);
+  border-top: 1px solid var(--zf-hair);
+  background: var(--zf-bg);
+  color: var(--zf-text);
+  font-family: var(--zf-sans);
+  text-align: start;
+  content-visibility: auto;
+  contain-intrinsic-size: auto 900px;
+}
+
+/* base.css hides a footer Base.astro holds until these styles apply; show it
+   in the same style pass as its layout. */
+:root[data-footer-styles-pending] .zfooter { visibility: visible; }
+
+/* Russian routes already preload their metric-matched Cyrillic families.
+   Reuse them in the colophon so Latin-only footer faces cannot compete with
+   the above-the-fold poster or chart UI during a cold navigation. */
+:root[lang='ru'] .zfooter {
+  --zf-serif: 'EB Garamond Cyrillic', Georgia, serif;
+  --zf-sans: 'Golos Text', system-ui, sans-serif;
+  --zf-mono: 'JetBrains Mono Cyrillic', ui-monospace, monospace;
+}
+
+.zfooter *,
+.zfooter *::before,
+.zfooter *::after { box-sizing: border-box; }
+
+.zfooter__inner {
+  width: min(100%, 1220px);
+  margin-inline: auto;
+  padding-inline: max(20px, env(safe-area-inset-left)) max(20px, env(safe-area-inset-right));
+  padding-block: clamp(40px, 6vw, 64px) max(34px, env(safe-area-inset-bottom));
+}
+
+.zfooter__lead {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 340px);
+  align-items: start;
+  gap: 28px;
+  padding-bottom: clamp(34px, 5vw, 44px);
+}
+
+.zfooter__brand {
+  direction: ltr;
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  gap: 0;
+  color: var(--zf-text);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+/* The brand lockup (DESIGN.md, "Brand Lockup") at the footer's 16px: the
+   tilted ring, then ZODIACS · ORG in EB Garamond capitals at 0.2em tracking,
+   the dot muted and centred, ORG a step dimmer. */
+.zfooter__brand-mark {
+  display: block;
+  align-self: center;
+  flex: 0 0 auto;
+  width: 42px;
+  height: 24px;
+  margin-inline-end: 12px;
+  overflow: visible;
+}
+
+.zfooter__brand-name {
+  font-family: 'EB Garamond', var(--zf-serif);
+  font-size: 16px;
+  font-weight: 400;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  line-height: 1;
+}
+
+.zfooter__brand-sep {
+  margin: 0 0.2em;
+  color: var(--zf-muted);
+}
+
+.zfooter__brand-tld {
+  color: var(--zf-text-2);
+  font-weight: 500;
+}
+
+.zfooter__tag {
+  max-width: 38ch;
+  margin: 13px 0 0;
+  color: var(--zf-muted);
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
+}
+
+.zfooter__guide {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  gap: 10px;
+  padding: 5px 15px 5px 6px;
+  border: 1px solid var(--zf-hair-2);
+  border-radius: 999px;
+  background: var(--zf-surface);
+  color: var(--zf-text-2);
+  font: 550 13px/1 var(--zf-sans);
+  cursor: pointer;
+}
+
+.zfooter__guide img {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--zf-hair-2);
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.zfooter__guide:hover { border-color: rgba(198, 204, 218, 0.28); color: var(--zf-text); }
+.zfooter__guide:focus-visible,
+.zfooter a:focus-visible { outline: 2px solid var(--zf-text-2); outline-offset: 3px; }
+
+.zfooter__help { min-width: 0; padding-inline-start: 28px; border-inline-start: 1px solid var(--zf-hair); }
+.zfooter__help .zfooter__guide { width: 100%; padding: 0; gap: 12px; border: 0; border-radius: 4px; background: transparent; color: var(--zf-text); font-size: 16px; text-align: start; }
+.zfooter__help .zfooter__guide img { width: 36px; height: 36px; }
+.zfooter__guide-arrow { margin-inline-start: auto; padding-inline-end: 4px; color: var(--zf-muted); transition: transform 160ms ease; }
+.zfooter__help-description { margin: 10px 0 0; max-width: 40ch; color: var(--zf-muted); font-size: 14px; line-height: 1.6; text-wrap: pretty; }
+@media (hover: hover) { .zfooter__guide:hover .zfooter__guide-arrow { transform: translateX(3px); } }
+
+.zfooter__directory {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 32px clamp(36px, 7vw, 92px);
+  padding-block: 32px 38px;
+  border-top: 1px solid var(--zf-hair);
+}
+
+.zfooter__group { min-width: 0; }
+
+.zfooter__label {
+  display: block;
+  margin: 0 0 13px;
+  color: var(--zf-faint);
+  font: 500 12px/12.5px var(--zf-sans);
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.zfooter__links {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+}
+
+.zfooter__links a,
+.zfooter__links button {
+  color: var(--zf-text-2);
+  font: 400 14px/1.4 var(--zf-sans);
+  text-decoration: none;
+}
+
+.zfooter__links a:hover,
+.zfooter__links button:hover { color: var(--zf-text); }
+
+.zfooter__note {
+  display: block;
+  max-width: 38ch;
+  margin-top: 14px;
+  color: var(--zf-faint);
+  font-size: 11px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.zfooter__twelve { grid-column: 1 / -1; }
+.zfooter__twelve .zfooter__label { margin-bottom: 9px; }
+
+.zfooter__signs {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+}
+
+.zfooter__sign {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-radius: 12px;
+  color: var(--zf-muted);
+  text-decoration: none;
+}
+
+.zfooter__sign img {
+  display: block;
+  width: 25px;
+  height: 25px;
+  object-fit: contain;
+  opacity: 0.82;
+  transition: opacity 160ms ease, transform 160ms ease;
+}
+
+.zfooter__sign:hover { border-color: var(--zf-hair); background: var(--zf-surface); }
+.zfooter__sign:hover img { opacity: 1; transform: translateY(-1px); }
+
+.zfooter__language {
+  display: grid;
+  grid-template-columns: 122px minmax(0, 1fr);
+  align-items: center;
+  gap: 18px;
+  padding-block: 22px;
+  border-block: 1px solid var(--zf-hair);
+}
+
+.zfooter__language .zfooter__label { margin: 0; }
+
+.zfooter__locales {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 25px;
+}
+
+.zfooter__locale {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  border-bottom: 2px solid transparent;
+  color: var(--zf-muted);
+  font: 400 14px/1.25 var(--zf-sans);
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.zfooter__locale:hover { color: var(--zf-text-2); }
+.zfooter__locale[aria-current='page'] {
+  border-bottom-color: currentColor;
+  color: var(--zf-text-2);
+}
+
+.zfooter__colophon {
+  display: grid;
+  grid-template-columns: minmax(150px, 0.8fr) minmax(140px, 0.7fr) minmax(120px, 0.6fr) minmax(280px, 1.4fr);
+  gap: 26px 38px;
+  padding-top: 26px;
+  color: var(--zf-faint);
+  font-size: 12px;
+  line-height: 1.65;
+}
+
+.zfooter__copyright {
+  margin: 0;
+  color: var(--zf-muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.zfooter__meta .zfooter__label { margin-bottom: 10px; }
+
+.zfooter__meta-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px 16px;
+}
+
+.zfooter__meta a {
+  color: var(--zf-muted);
+  text-decoration: none;
+}
+
+.zfooter__meta a:hover { color: var(--zf-text-2); }
+
+.zfooter__credits {
+  display: grid;
+  gap: 5px;
+}
+
+.zfooter__credits p { margin: 0; }
+.zfooter__credits a {
+  text-decoration: underline;
+  text-decoration-color: var(--zf-hair-2);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 3px;
+}
+
+.zfooter__visually-hidden {
+  position: absolute !important;
+  width: 1px !important;
+  height: 1px !important;
+  padding: 0 !important;
+  margin: -1px !important;
+  overflow: hidden !important;
+  clip: rect(0, 0, 0, 0) !important;
+  white-space: nowrap !important;
+  border: 0 !important;
+}
+
+@media (max-width: 900px) {
+  .zfooter__colophon {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 24px;
+  }
+
+  .zfooter__copyright,
+  .zfooter__credits { grid-column: 1 / -1; }
+}
+
+@media (max-width: 760px) {
+  .zfooter__inner {
+    padding-bottom: max(88px, calc(54px + env(safe-area-inset-bottom)));
+  }
+
+  .zfooter__lead { grid-template-columns: 1fr; }
+  .zfooter__help { padding-inline-start: 0; padding-top: 24px; border-inline-start: 0; border-top: 1px solid var(--zf-hair); }
+  .zfooter__guide { justify-self: start; }
+
+  .zfooter__directory {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 30px 22px;
+  }
+
+  .zfooter__group--wide,
+  .zfooter__twelve { grid-column: 1 / -1; }
+
+  .zfooter__signs { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 6px 4px; }
+  .zfooter__sign { min-height: 44px; }
+
+  .zfooter__language {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    padding-block: 24px;
+  }
+
+  .zfooter__locales {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 18px;
+  }
+
+  .zfooter__locale { width: fit-content; }
+
+  .zfooter__colophon {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 28px 20px;
+  }
+
+  .zfooter__copyright,
+  .zfooter__credits { grid-column: 1 / -1; }
+
+  /* The fixed Guide portrait occupies the lower-right safe-area corner.
+     Credits stay clear even if JavaScript cannot fade that launcher. */
+  .zfooter__credits { padding-right: 72px; min-height: 58px; }
+}
+
+@media (max-width: 390px) {
+  .zfooter__inner {
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+  .zfooter__locales { column-gap: 12px; }
+  .zfooter__colophon { column-gap: 14px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .zfooter__sign img, .zfooter__guide-arrow { transition: none; }
+}
+
+@media (any-pointer: coarse) {
+  .zfooter__brand { min-height: 44px; }
+
+  .zfooter__links a,
+  .zfooter__links button,
+  .zfooter__meta a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 44px;
+  }
+}
+
+/* First-paint/no-JS fallback used before the Registry React shell mounts.
+   It keeps the same type, color, spacing, and hierarchy in a compact form. */
+.zfooter--compact {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 18px;
+  width: min(100%, 1220px);
+  margin-inline: auto;
+  padding: 34px max(20px, env(safe-area-inset-right)) max(40px, env(safe-area-inset-bottom)) max(20px, env(safe-area-inset-left));
+  background: transparent;
+  color: var(--zf-faint);
+  font: 400 12px/1.65 var(--zf-sans);
+}
+
+.zfooter--compact > span:first-child {
+  grid-column: 1;
+  color: var(--zf-text-2);
+  font: 500 16px/1.4 var(--zf-serif);
+}
+
+.zfooter--compact > .zfooter__guide {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.zfooter--compact > nav {
+  grid-column: 1 / -1;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px 22px;
+  padding-block: 16px;
+  border-block: 1px solid var(--zf-hair);
+}
+
+.zfooter--compact > nav a,
+.zfooter--compact > a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: var(--zf-text-2);
+  text-decoration: none;
+}
+
+.zfooter--compact > nav a:hover,
+.zfooter--compact > a:hover { color: var(--zf-text); }
+
+.zfooter--compact > p,
+.zfooter--compact > aside {
+  grid-column: 1 / -1;
+}
+
+.zfooter--compact > p {
+  margin: 14px 0 0;
+  color: var(--zf-faint);
+}
+
+@media (max-width: 760px) {
+  .zfooter--compact {
+    padding-right: 72px;
+    padding-bottom: max(88px, calc(54px + env(safe-area-inset-bottom)));
+  }
+}
+
+/* A compact mobile directory with native, keyboard-accessible groups. */
+.zfooter__fold { width: 100%; }
+.zfooter__fold > summary { cursor: pointer; list-style: none; }
+.zfooter__fold > summary::-webkit-details-marker { display: none; }
+@media (max-width: 620px) {
+  .zfooter__fold > summary { display: flex; align-items: center; justify-content: space-between; min-height: 44px; margin: 0; }
+  .zfooter__fold > summary::after { content: '+'; font: 400 18px var(--zf-sans); }
+  .zfooter__fold[open] > summary::after { content: '−'; }
+  .zfooter__fold .zfooter__links { padding-bottom: 12px; }
+  .zfooter__group--wide { grid-column: auto; }
+  /* The 44px summary row spaces the folded label; open columns keep the
+     label's own gap above their first link. */
+  .zfooter__fold > summary .zfooter__label { margin-bottom: 0; }
+}
