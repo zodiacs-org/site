@@ -47,7 +47,7 @@
   .opt .rail button { min-width: 74px; }
   .you { grid-template-columns: 1fr; gap: 34px; padding-top: 28px; padding-bottom: 70px; }
   .opt .card { width: min(100%, 330px); }
-  .card__name { display: grid; gap: 8px; justify-items: start; }
+  .card__name { display: grid; gap: 8px; text-align: left; }
   .night { min-height: 0; }
   .night > * { grid-area: auto; }
   .night__sky { height: 320px; width: 100%; margin: 0 0 24px; }
