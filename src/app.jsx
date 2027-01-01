@@ -4794,7 +4794,7 @@
     // ──────────────────────────────────────────────────────────────
     // Astrofolio · Campaign
     // The Astrofolio film opens inside the wordmark (owner-selected layout,
-    // 2026-09-23), the Zodiac Cup follows it, and Fomo is the store. Prices
+    // 2026-09-23), the twelve cards follow it, and Fomo is the store. Prices
     // are the one batched live read; the Cup's points come from the committed
     // daily record. Nothing on the page is invented.
     // ──────────────────────────────────────────────────────────────

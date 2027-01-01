@@ -1,4 +1,4 @@
-/* Generated from src/app.jsx by scripts/build-app.mjs — source-sha256:635ee78b02a7dbacb9864175f8ed68671edc1f210f61c869643c2be5a0088736 — do not edit directly. */
+/* Generated from src/app.jsx by scripts/build-app.mjs — source-sha256:7f44be13f52bb7b4c653345fed305f4798af3b85228b54fe0c7750e4f78e67e8 — do not edit directly. */
 const PROFILE_SUN_SIGN_KEY="zodiacs:today-sun-sign:v1";const readProfileSunSign=function readProfileSunSign(canRead, isSign) {
   try {
     if (canRead() !== true) return null;
