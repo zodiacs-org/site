@@ -1,4 +1,4 @@
-/** Regression coverage for the owner-reported mobile spacing and changing buy bar. */
+/** Regression coverage for the owner-reported mobile spacing and a buy area that moves as prices load. */
 import assert from 'node:assert/strict';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium, webkit } from 'playwright-core';
@@ -30,21 +30,7 @@ const pairs = registry.assets.map((asset, index) => ({
 await mkdir(out, { recursive: true });
 
 // A sign the market feed leaves out shows its last recorded close and its day.
-const RECORDED_CLOSE = /^\$\S+\s*\d{1,2} [A-Z][a-z]{2,3}$/u;
-
-async function revealBag(page) {
-  await page.locator('.campaign-bag:not(.campaign-bag--static)').waitFor({ state: 'attached' });
-  // The bag rests over the opening film and the twelve cards, which have their
-  // own prices and buttons, and follows the page from the section after them.
-  await page.locator('#the-twelve .zcard').first().waitFor({ state: 'attached' });
-  await page.evaluate(() => {
-    const after = document.getElementById('about');
-    window.scrollTo({ top: after.getBoundingClientRect().top + window.scrollY, behavior: 'instant' });
-  });
-  const bag = page.locator('.campaign-bag:not(.campaign-bag--static):not(.is-hidden)');
-  await bag.waitFor();
-  return bag;
-}
+const RECORDED_CLOSE = /^closing price on \d{1,2} [A-Z][a-z]{2,3}$/u;
 
 async function settleFooter(page) {
   // content-visibility can replace its intrinsic placeholder after the first
@@ -120,101 +106,66 @@ await withPreview({ port: 8787 }, async baseURL => {
         if (width === 390) await page.locator('.zfooter__brand').screenshot({ path: `${out}/${engine}-wordmark.png` });
         for (const phase of ['pending', 'unavailable', 'quoted', 'partial']) {
           state = phase;
-          let first;
           for (const asset of registry.assets) {
             await page.goto(`${baseURL}/astrofolio/?sign=${asset.sign}`, { waitUntil: 'domcontentloaded' });
-            const bag = await revealBag(page);
+            const stage = page.locator(`.you[data-stage-sign="${asset.sign}"]`);
+            await stage.waitFor();
             await page.evaluate(() => document.fonts.ready);
-            if (phase === 'partial' && asset.sign === 'sagittarius') await bag.locator('small').filter({ hasText: RECORDED_CLOSE }).waitFor();
-            else if (phase === 'quoted' || phase === 'partial') await bag.locator('.campaign-bag__move').waitFor();
-            const geometry = await bag.evaluate(el => {
-              const box = el.getBoundingClientRect();
-              const cta = el.querySelector('.btn--fomo').getBoundingClientRect();
-              const who = el.querySelector('.campaign-bag__who').getBoundingClientRect();
-              const name = el.querySelector('strong');
-              const caret = el.querySelector('.campaign-bag__caret')?.getBoundingClientRect();
-              return { width: box.width, height: box.height, x: box.x, right: box.right,
-                ctaWidth: cta.width, gap: cta.left - who.right,
-                nameClipped: name.scrollWidth > name.clientWidth + 1,
-                caretVisible: !caret || caret.right <= who.right + 1 && caret.bottom <= who.bottom + 1 };
+            const movement = stage.locator('.vitrine-price__movement');
+            if (phase === 'partial' && asset.sign === 'sagittarius') await movement.filter({ hasText: RECORDED_CLOSE }).waitFor();
+            else if (phase === 'quoted' || phase === 'partial') await movement.filter({ hasText: /(?:up|down) [\d.]+%/u }).waitFor();
+            const geometry = await stage.evaluate(el => {
+              const top = el.getBoundingClientRect().top;
+              const at = selector => {
+                const { left, right, top: y, height } = el.querySelector(selector).getBoundingClientRect();
+                return { left, right, y: y - top, height };
+              };
+              const name = el.querySelector('.you__name');
+              return { card: at('.you__card'), price: at('.vitrine-price'), buy: at('.fomo-buy'), turner: at('.you__turner'), risk: at('.you__risk'),
+                height: el.getBoundingClientRect().height, nameClipped: name.scrollWidth > name.clientWidth + 1 };
             });
-            first ??= geometry;
-            assert.ok(geometry.x >= 10 && geometry.right <= width - 10);
-            assert.ok(geometry.gap >= 8, `${engine}/${width}/${asset.sign}: touching purchase controls`);
-            assert.ok(!geometry.nameClipped && geometry.caretVisible, `${engine}/${width}/${asset.sign}: clipped name or picker`);
-            assert.ok(Math.abs(geometry.width - first.width) < 1 && Math.abs(geometry.height - first.height) < 1, `${engine}/${width}/${phase}/${asset.sign}: sign selection resized the bar ${JSON.stringify({ first, geometry })}`);
-            assert.ok(Math.abs(geometry.ctaWidth - first.ctaWidth) < 1);
+            const at = `${engine}/${width}/${phase}/${asset.sign}`;
+            for (const part of ['card', 'price', 'buy', 'turner', 'risk']) assert.ok(geometry[part].left >= 10 && geometry[part].right <= width - 10, `${at}: ${part} leaves the page margins ${JSON.stringify(geometry[part])}`);
+            assert.ok(geometry.buy.height >= 48 && geometry.turner.height >= 44, `${at}: a control lost its target size`);
+            assert.ok(!geometry.nameClipped, `${at}: clipped name`);
+            const reference = results.find(row => row.engine === engine && row.viewportWidth === width && row.sign === asset.sign);
+            if (reference) {
+              assert.ok(Math.abs(geometry.height - reference.height) < 1 && Math.abs(geometry.buy.y - reference.buy.y) < 1, `${at}: the price moved the buy button ${JSON.stringify({ reference, geometry })}`);
+            }
+            const sibling = results.find(row => row.engine === engine && row.viewportWidth === width);
+            if (sibling) assert.ok(Math.abs(geometry.card.right - geometry.card.left - sibling.card.right + sibling.card.left) < 1 && Math.abs(geometry.card.height - sibling.card.height) < 1, `${at}: sign selection resized the card`);
             results.push({ engine, viewportWidth: width, phase, sign: asset.sign, ...geometry });
-            if (width === 390 && phase === 'quoted' && ['leo', 'sagittarius'].includes(asset.sign)) await bag.screenshot({ path: `${out}/${engine}-bag-${asset.sign}.png` });
+            if (width === 390 && phase === 'quoted' && ['leo', 'sagittarius'].includes(asset.sign)) await stage.screenshot({ path: `${out}/${engine}-stage-${asset.sign}.png` });
             release.forEach(resolve => resolve()); release = [];
-          }
-          const reference = results.find(row => row.engine === engine && row.viewportWidth === width);
-          assert.ok(Math.abs(first.height - reference.height) < 1, `${engine}/${width}: market loading changed bar height`);
-        }
-        if (width === 390) {
-          let reference;
-          for (const sign of ['leo', 'sagittarius', 'capricorn']) {
-            await page.locator('.campaign-bag__pick').click();
-            await page.locator(`[data-sheet-sign="${sign}"]`).click();
-            const bag = page.locator(`.campaign-bag[data-campaign-bag="${sign}"]:not(.is-hidden)`);
-            await bag.waitFor();
-            const box = await bag.boundingBox();
-            reference ??= box;
-            assert.equal(box.width, reference.width, `${engine}: picker changes bar width`);
-            assert.equal(box.height, reference.height, `${engine}: picker changes bar height`);
-            const guide = await page.locator('.zguide-launcher').boundingBox();
-            assert.ok(guide && box.y - guide.y - guide.height >= 12, `${engine}: Guide overlaps the purchase bar`);
           }
         }
         await context.close();
       }
-      for (const reducedMotion of ['no-preference', 'reduce']) {
-        const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion, serviceWorkers: 'block' });
+      {
+        // The Guide launcher rests in its corner over the film and steps aside
+        // wherever it would cover the button that buys.
+        const context = await browser.newContext({ viewport: { width: 390, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
         await context.route('https://*.supabase.co/**', route => route.abort());
         await context.route(/^https:\/\/api\.(?:dexscreener|geckoterminal)\.com\//, route => route.fulfill({ status: 503, body: 'Fixture unavailable' }));
         const page = await context.newPage();
         await page.goto(`${baseURL}/astrofolio/?sign=leo`, { waitUntil: 'load' });
-        // The first screen is the film: no purchase bar, and the Guide
-        // launcher rests in its own corner.
         await page.locator('#campaign-hero-title').waitFor();
-        assert.equal(await page.locator('.campaign-bag').getAttribute('aria-hidden'), 'true', `${engine}: the bag rests over the film`);
-        await revealBag(page);
         await page.locator('.zguide-launcher').waitFor();
-        await page.locator('.campaign-bag small').filter({ hasText: RECORDED_CLOSE }).waitFor();
-        // The launcher mounts asynchronously. Begin only when its initial
-        // translated position has settled, then sample the native transition
-        // clock so a busy WebKit runner cannot substitute delayed frames.
+        await page.locator('.you .vitrine-price__movement').filter({ hasText: RECORDED_CLOSE }).waitFor();
+        await page.locator('.you__turner').evaluate(el => {
+          const guide = document.querySelector('.zguide-launcher').getBoundingClientRect();
+          const box = el.getBoundingClientRect();
+          window.scrollTo({ top: scrollY + box.top + box.height / 2 - guide.top - guide.height / 2, behavior: 'instant' });
+        });
         await page.waitForFunction(() => {
           const guide = document.querySelector('.zguide-launcher');
-          return guide && getComputedStyle(guide).translate === '0px -90px';
+          const box = guide.getBoundingClientRect();
+          const covers = [...document.querySelectorAll('.you a, .you button')].some(el => {
+            const r = el.getBoundingClientRect();
+            return r.left < box.right && r.right > box.left && r.top < box.bottom && r.bottom > box.top;
+          });
+          return !covers || guide.hasAttribute('data-guide-avoid');
         });
-        const movement = await page.evaluate(async () => {
-          const guide = document.querySelector('.zguide-launcher');
-          const before = guide.getBoundingClientRect().y;
-          document.querySelector('.campaign-bag').classList.add('is-hidden');
-          guide.getBoundingClientRect(); // Commit the real CSS state change.
-          const transition = guide.getAnimations().find(animation => animation.transitionProperty === 'translate');
-          if (!transition) {
-            const end = guide.getBoundingClientRect().y;
-            return { before, first: end, middle: end, end, transition: false };
-          }
-          transition.pause();
-          await transition.ready;
-          transition.currentTime = 0;
-          const first = guide.getBoundingClientRect().y;
-          transition.currentTime = 120;
-          const middle = guide.getBoundingClientRect().y;
-          transition.finish();
-          return { before, first, middle, end: guide.getBoundingClientRect().y, transition: true };
-        });
-        await writeFile(`${out}/${engine}-${reducedMotion}-guide-movement.json`, JSON.stringify(movement, null, 2));
-        assert.ok(Math.abs(movement.end - movement.before - 90) < 1, `${engine}: Guide return distance changed ${JSON.stringify(movement)}`);
-        assert.equal(movement.transition, reducedMotion === 'no-preference', `${engine}: Guide must honor motion preference`);
-        if (reducedMotion === 'reduce') assert.ok(Math.abs(movement.first - movement.end) < 1, `${engine}: reduced motion must return immediately`);
-        else {
-          assert.ok(movement.first - movement.before < 45, `${engine}: Guide snaps on its first frame`);
-          assert.ok(movement.middle > movement.first + 1 && movement.middle < movement.end - 1, `${engine}: Guide needs a smooth return`);
-        }
         await context.close();
       }
       const context = await browser.newContext({ viewport: { width: 320, height: 844 }, reducedMotion: 'reduce', serviceWorkers: 'block' });
@@ -250,4 +201,4 @@ await withPreview({ port: 8787 }, async baseURL => {
   }
 });
 await writeFile(`${out}/results.json`, JSON.stringify(results, null, 2));
-console.log(`PASS ${results.length} purchase-bar measurements, clear Open Today spacing, and brand alignment in Chromium and WebKit.`);
+console.log(`PASS ${results.length} buy-area measurements, clear Open Today spacing, and brand alignment in Chromium and WebKit.`);
