@@ -5167,7 +5167,7 @@
           <div className="zcard__own">
             <VitrinePrice sign={item} batch={batch} />
             <FomoBuyButton item={item} source="card" />
-            <p>Prices can swing sharply and may fall to zero. Buy only what you can afford to lose.</p>
+            <p>You buy the {item.name} token, not the figure, in Fomo, a free trading app. Prices can swing sharply and may fall to zero. Buy only what you can afford to lose.</p>
           </div>
         </div>
       );

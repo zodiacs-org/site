@@ -625,7 +625,7 @@ try {
     const cardBuy = stage.locator('.btn--fomo');
     assert.equal(await cardBuy.getAttribute('href'), 'https://fomo.family/coin?address=3JsSsmGzjWDNe9XCw2L9vznC5JU9wSqQeB6ns5pAkPeE&chainId=1399811149');
     assert.ok((await cardBuy.boundingBox()).height >= 48, 'the buy button keeps a 48px target');
-    assert.match(await stage.locator('.zcard__own').innerText(), /Prices can swing sharply and may fall to zero\. Buy only what you can afford to lose\./u);
+    assert.match(await stage.locator('.zcard__own').innerText(), /You buy the \w+ token, not the figure, in Fomo, a free trading app\. Prices can swing sharply and may fall to zero\. Buy only what you can afford to lose\./u);
     assert.deepEqual(await stage.locator('.zcard__links a').evaluateAll((links) => links.map((link) => link.getAttribute('href'))), ['/astrofolio/how-to-buy/pisces/', '/registry/pisces/', '/pisces/']);
     await stage.locator('.zcard__links a').last().scrollIntoViewIfNeeded();
     const inReach = await stage.evaluate((node) => {

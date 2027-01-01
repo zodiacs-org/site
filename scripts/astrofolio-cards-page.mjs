@@ -43,7 +43,7 @@ export function renderStaticCards(registry) {
     '  <div class="deck__open">',
     ...cards,
     '  </div>',
-    `  <p class="deck__risk">${RISK}</p>`,
+    `  <p class="deck__risk">You buy the token, not the figure, in Fomo, a free trading app. ${RISK}</p>`,
     '</section>',
   ].join('\n');
 }

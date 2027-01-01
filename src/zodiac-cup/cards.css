@@ -241,7 +241,7 @@ button.zcard:focus-visible {
   width: 100%;
   height: clamp(150px, 25dvh, 220px);
   object-fit: contain;
-  clip-path: inset(0 0 9%);
+  clip-path: inset(0 0 11%);
 }
 .zcard__close {
   position: absolute;
@@ -309,7 +309,7 @@ button.zcard:focus-visible {
   border-block: 1px solid rgba(198, 204, 218, 0.16);
 }
 .zcard__facts dt {
-  color: var(--ink-dim);
+  color: var(--ink-2);
   font: 400 14px/1.4 var(--sans);
 }
 .zcard__facts dd {
@@ -447,6 +447,20 @@ button.zcard:focus-visible {
   }
   .zcard {
     border-radius: 14px;
+  }
+  /* The words keep their size on a small card, so the figure stands clear of them. */
+  .zcard__figure {
+    left: 9%;
+    width: 82%;
+  }
+  .zcard__words {
+    padding-inline: 3cqw;
+  }
+}
+@media (max-width: 400px) {
+  .zcard__figure {
+    left: 13%;
+    width: 74%;
   }
 }
 @media (prefers-reduced-motion: reduce) {

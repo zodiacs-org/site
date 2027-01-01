@@ -251,7 +251,7 @@ describe('Astrofolio consumer and Terminal market-desk split', () => {
       for (const path of [`/astrofolio/how-to-buy/${sign}/`, `/registry/${sign}/`, `/${sign}/`]) expect(cards).toContain(`href="${path}"`);
     }
     expect(cards).toContain('href="https://fomo.family/coin?address=GhFiFrExPY3proVF96oth1gESWA5QPQzdtb8cy8b1YZv&amp;chainId=1399811149"');
-    expect(cards).toContain('Prices can swing sharply and may fall to zero. Buy only what you can afford to lose.');
+    expect(cards).toContain('You buy the token, not the figure, in Fomo, a free trading app. Prices can swing sharply and may fall to zero. Buy only what you can afford to lose.');
 
     // The Cup: its content is held to its renderer in zodiac-cup-page.test.mjs.
     const cup = section(html, 'zodiac-cup');
