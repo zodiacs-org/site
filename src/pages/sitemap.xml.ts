@@ -1282,15 +1282,16 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
       // The pages that are not dated with each edition also take the day the sign's painting last changed its words
       // (SIGN_PAINTING_LASTMOD: the Libra painting shows scales alone since 2026-12-09), and so do their localized copies.
       const reading = (date: string) => withSignPainting(sign.slug, laterDate(date, SHARED_HOROSCOPE_TEMPLATE_LASTMOD));
+      // The weekly and yearly pages embed the current month's summary card, so a new monthly horoscope updates them too.
       return [
         { loc: root, priority: 0.8, lastmod: horoscopeProgram.anchorDate },
         { loc: `${root}tomorrow/`, priority: 0.72, lastmod: horoscopeProgram.anchorDate },
-        { loc: `${root}weekly/`, priority: 0.74, lastmod: reading(signProgram.readings.weekly.period.from) },
+        { loc: `${root}weekly/`, priority: 0.74, lastmod: reading(laterDate(signProgram.readings.weekly.period.from, monthlyLastmod)) },
         { loc: `${root}monthly/`, priority: 0.72, lastmod: reading(monthlyLastmod) },
         { loc: `${root}love/`, priority: 0.7, lastmod: horoscopeProgram.anchorDate },
         { loc: `${root}career/`, priority: 0.7, lastmod: horoscopeProgram.anchorDate },
-        { loc: `${root}2026/`, priority: 0.66, lastmod: reading(YEARLY_2026_HOROSCOPE_LASTMOD) },
-        { loc: `${root}2027/`, priority: 0.68, lastmod: reading(YEARLY_HOROSCOPE_LASTMOD) },
+        { loc: `${root}2026/`, priority: 0.66, lastmod: reading(laterDate(YEARLY_2026_HOROSCOPE_LASTMOD, monthlyLastmod)) },
+        { loc: `${root}2027/`, priority: 0.68, lastmod: reading(laterDate(YEARLY_HOROSCOPE_LASTMOD, monthlyLastmod)) },
       ];
     }),
     ...pairs.map((p) => ({

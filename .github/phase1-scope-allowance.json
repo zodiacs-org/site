@@ -1,7 +1,7 @@
 {
   "version": 1,
-  "id": "mobile-tour-wheel-motion-2026-12-31",
-  "baseCommit": "b7749aba6136fa7d68994a11238670c847b2dba4",
+  "id": "mobile-tour-wheel-motion-2027-01-01",
+  "baseCommit": "5433ddac5d6424fc76cd4d49feb3c33ffa3dcde4",
   "protectedPaths": [
     "public/assets/app.js",
     "src/app.jsx"

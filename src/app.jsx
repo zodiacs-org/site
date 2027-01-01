@@ -1764,14 +1764,8 @@
     // has settled and the scroll has been still this long, so a tap aimed at
     // the page beneath it is not caught by the bar.
     const PHONE_BAR_SETTLE_MS = 250;
-    // Phones put Search before Profile, as the main site's English bar does
-    // (src/components/SiteNav.astro), at the same 22px glyph. Desktop keeps
-    // Profile, Search | Astrofolio. The shared wing bar (scripts/wing-nav.mjs)
-    // is untouched; this applies to this app's pages only.
-    const PHONE_BAR_ORDER_CSS = `@media (max-width: 919.5px) {
-      html body .wnav-wrap .wnav[data-wnav-phone-order='search-first'] { grid-template-areas: 'menu . mark chip . search profile'; }
-      .wnav[data-wnav-phone-order='search-first'] .wnav__profile-icon { width: 22px; height: 22px; }
-    }`;
+    // Phones keep the wing bars' established order, Profile then Search, the
+    // same in the page and in the keyboard's order (scripts/wing-nav.mjs).
 
     function Header() {
       const [menuOpen, setMenuOpen] = useState(false);
@@ -2046,9 +2040,8 @@
       };
       return (
         <>
-          <style>{PHONE_BAR_ORDER_CSS}</style>
           <div className="wnav-wrap" ref={wrapRef}>
-            <nav className="wnav" aria-label="Primary" data-wnav="" data-wnav-phone-order="search-first">
+            <nav className="wnav" aria-label="Primary" data-wnav="">
                 <a className="wnav__mark" href="/" aria-label="Zodiacs.org">
                   <BrandRing className="wnav__ring" width={34} />
                   <span className="wnav__name" aria-hidden="true">Zodiacs<span className="wnav__sep">·</span><span className="wnav__dim">org</span></span>

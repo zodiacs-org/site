@@ -127,7 +127,7 @@ jobs:
             [ -z "$other" ]
           }
           if [ "$(edition_of "$base")" != "$edition" ]; then
-            if git diff --name-only "$base" "$head" | grep -qx '.github/phase1-scope-allowance.json'; then
+            if [ "$(package_extras "$base" "$head")" = .github/phase1-scope-allowance.json ]; then
               node scripts/sitemap-daily-allowance.mjs "$base" "$head"
             fi
             if daily_only "$base" "$head"; then
@@ -207,11 +207,13 @@ jobs:
           if ! grep -q '/_vercel/insights/script\.js' scripts/check-dist.mjs; then
             export PUBLIC_VERCEL_WEB_ANALYTICS=0
           fi
-          # A recovery repairs an edition that check-dist may refuse, as it refused 25 December 2026's. Only that edition's
-          # pages are wanted here, to compare with. The head, which is what gets published, passed check-dist above.
+          # A recovery repairs an edition that check-dist or month-rollover freshness may refuse (as check-dist refused
+          # 25 December 2026's, and verify-horoscope-freshness refuses the pre-repair base on a new month's first day).
+          # Only that edition's pages are wanted here, to compare with. The head, which is what gets published, passed both above.
           if [ "$RECOVERY" = true ]; then
-            echo "::notice::Building the edition as it was before its repair, without check-dist. The repaired head passed it."
+            echo "::notice::Building the edition as it was before its repair, without check-dist or monthly freshness. The repaired head passed both."
             : > scripts/check-dist.mjs
+            : > scripts/verify-horoscope-freshness.mjs
           fi
           NODE_OPTIONS="--import=$TOOLS/frozen-clock.mjs" npm run build
           node "$TOOLS/sitemap-rendered-changes.mjs" fingerprint dist "$TOOLS/base.json"
