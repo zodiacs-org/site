@@ -4,6 +4,7 @@ import { chromium } from 'playwright-core';
 import { REGISTRY_AURA_ENTRY_COPY, injectRegistryAuraLanding } from '../src/lib/registry-aura-entry.mjs';
 import { resolveAstrofolioSeasonUtc, seasonsFromRegistry } from '../scripts/astrofolio-season.mjs';
 import { consumerizeRegistryCollection } from '../scripts/registry-consumer-entry.mjs';
+import { ASTROFOLIO_CARDS } from '../src/astrofolio-cards.mjs';
 import { EXCHANGE_POOLS } from '../src/exchange/pools.mjs';
 import { readCup } from '../src/zodiac-cup/record.mjs';
 import { SIGNS } from '../src/zodiac-cup/signs.mjs';
@@ -18,7 +19,7 @@ const cup = readCup(JSON.parse(await readFile(new URL('../public/assets/data/zod
 const monthOrder = cup.order.map((i) => SIGNS[i].name);
 const WSOL_MINT = 'So11111111111111111111111111111111111111112';
 const ABOUT_ANSWERS = ['Twelve tokens, one for each sign.', 'Why the zodiac?', 'How do I get one?'];
-const ABOUT_RISK = 'The astrology tools and guides stay free whether you buy or not. Prices can swing sharply and may fall to zero. Buy only what you can afford to lose.';
+const ABOUT_RISK = 'Zodiacs.org runs Astrofolio. We hold some of these coins and take no fee when you buy one. They are thinly traded and can fall to zero, so buy only what you can afford to lose. The astrology tools and guides stay free whether you buy or not.';
 
 function fixturePair({ mint, pairAddress, index, canonical = false }) {
   const libra = mint === '7Zt2KUh5mkpEpPGcNcFy51aGkh9Ycb5ELcqRH1n2GmAe';
@@ -203,9 +204,9 @@ async function waitForCup(page) {
 
 /** Brings the Cup into view and skips its film, so the table is there to read. */
 async function openTable(page) {
-  await scrollToId(page, 'the-twelve');
-  await page.locator('#the-twelve .pass').click({ timeout: 5_000 }).catch(() => {});
-  await page.waitForFunction(() => document.querySelector('#the-twelve .arena')?.classList.contains('is-set'), null, { timeout: 15_000 });
+  await scrollToId(page, 'zodiac-cup');
+  await page.locator('#zodiac-cup .pass').click({ timeout: 5_000 }).catch(() => {});
+  await page.waitForFunction(() => document.querySelector('#zodiac-cup .arena')?.classList.contains('is-set'), null, { timeout: 15_000 });
 }
 
 async function scrollToId(page, id, block = 'start') {
@@ -362,42 +363,56 @@ async function assertStaticFirstScreen(page, { width, height, slug }) {
   const order = await page.evaluate(() => ({
     openingEnd: document.getElementById('official-twelve').getBoundingClientRect().bottom + window.scrollY,
     bagTop: document.querySelector('.campaign-bag--static').getBoundingClientRect().top + window.scrollY,
-    cupTop: document.getElementById('the-twelve').getBoundingClientRect().top + window.scrollY,
+    cardsTop: document.getElementById('the-twelve').getBoundingClientRect().top + window.scrollY,
     position: getComputedStyle(document.querySelector('.campaign-bag--static')).position,
   }));
   assert.equal(order.position, 'relative', 'the no-JavaScript bag sits in the flow, not over the first screen');
-  assert.ok(order.bagTop >= order.openingEnd - 1 && order.cupTop >= order.bagTop, `the no-JavaScript bag stands between the opening and the Cup (${JSON.stringify(order)})`);
+  assert.ok(order.bagTop >= order.openingEnd - 1 && order.cardsTop >= order.bagTop, `the no-JavaScript bag stands between the opening and the cards (${JSON.stringify(order)})`);
   await page.locator('.campaign-bag--static').evaluate((node) => node.scrollIntoView({ block: 'center', behavior: 'instant' }));
   await assertBuyActionInView(page, '.campaign-bag--static', { width, height }, 'no-JavaScript bag');
 }
 
-// "Which stand is yours?": all twelve signs, whole and touch-safe, one chosen.
-async function assertSignPicker(page, { width, height }) {
+// "Which one is yours?": all twelve cards, whole and touch-safe.
+async function assertCards(page, { width, height }) {
   assert.deepEqual(page.viewportSize(), { width, height });
-  const choices = await page.locator('.pick button').evaluateAll((nodes) => nodes.map((node) => {
+  const cards = await page.locator('button.zcard').evaluateAll((nodes) => nodes.map((node) => {
     const box = node.getBoundingClientRect();
-    const image = node.querySelector('img');
+    const words = node.querySelector('.zcard__words').getBoundingClientRect();
     return {
+      slug: node.dataset.card,
       width: box.width,
-      height: box.height,
       left: box.left,
       right: box.right,
-      filter: getComputedStyle(image).filter,
-      pressed: node.getAttribute('aria-pressed'),
-      clipped: [...node.querySelectorAll('b, .cost')].some((text) => text.scrollWidth > text.clientWidth + 1),
-      name: node.querySelector('b').textContent,
+      clipped: words.top < box.top + box.height * 0.4
+        || [...node.querySelectorAll('.zcard__name, .zcard__dates, .zcard__pride')].some((text) => text.scrollWidth > text.clientWidth + 1),
+      name: node.querySelector('.zcard__name').textContent,
     };
   }));
-  assert.deepEqual(choices.map(({ name }) => name), SIGNS.map(({ name }) => name));
-  assert.ok(choices.every((choice) => choice.width >= 44 && choice.height >= 44), `every sign remains touch-safe at ${width}x${height}`);
-  assert.ok(choices.every((choice) => choice.left >= -1 && choice.right <= width + 1), `every sign is fully exposed at ${width}x${height}`);
-  assert.ok(choices.every((choice) => !choice.clipped), `every name and price fits at ${width}x${height}`);
-  assert.ok(choices.every(({ filter }) => filter === 'none'), 'all twelve discs stay pastel');
-  assert.equal(choices.filter((choice) => choice.pressed === 'true').length, 1, 'exactly one sign is chosen');
+  assert.deepEqual(cards.map(({ name }) => name), SIGNS.map(({ name }) => name));
+  assert.ok(cards.every((card) => card.width >= 130), `every card keeps a readable width at ${width}x${height}`);
+  assert.ok(cards.every((card) => card.left >= -1 && card.right <= width + 1), `every card is fully exposed at ${width}x${height}`);
+  assert.deepEqual(cards.filter((card) => card.clipped).map(({ slug }) => slug), [], `every card's words fit under its figure at ${width}x${height}`);
+}
+
+/** Once the card on the stage has stopped moving. */
+const cardAtRest = (page) => page.waitForFunction(() => {
+  const turn = document.querySelector('.zcard-stage[open] .zcard-turn');
+  return turn && turn.getAnimations().length === 0;
+});
+
+async function openCard(page, slug) {
+  await page.locator(`[data-card="${slug}"]`).click();
+  await cardAtRest(page);
+  return page.locator('.zcard-stage');
+}
+
+async function closeCard(page) {
+  await page.keyboard.press('Escape');
+  await page.waitForFunction(() => !document.querySelector('.zcard-stage').open);
 }
 
 /** The names in the Cup's table, top to bottom. */
-const tableOrder = (page) => page.locator('#the-twelve .rows b').allTextContents();
+const tableOrder = (page) => page.locator('#zodiac-cup .rows b').allTextContents();
 
 async function assertFomoBranding(action) {
   const style = await action.evaluate((node) => {
@@ -561,7 +576,7 @@ try {
     await page.setViewportSize({ width: 390, height: 844 });
 
     // The month's table: the record's own order, and the visitor's sign marked.
-    const board = page.locator('#the-twelve');
+    const board = page.locator('#zodiac-cup');
     await openTable(page);
     assert.deepEqual(await tableOrder(page), monthOrder);
     assert.equal(await board.locator('.rows li.mine b').innerText(), 'Pisces');
@@ -596,43 +611,66 @@ try {
     await page.keyboard.press('Home');
     assert.deepEqual(await tableOrder(page), monthOrder);
 
-    // The visitor's own stand: price, button, rival and links for one sign.
-    const stand = page.locator('#your-stand');
-    await scrollToId(page, 'your-stand');
-    assert.match(await stand.locator('.who').innerText(), /^Pisces, \w+ of twelve$/u);
-    assert.match(await stand.locator('.price').innerText(), /\$0\.000012[\s\S]*−11\.5% in 24 hours\. Live price\./u);
-    assert.equal(await stand.locator('.price em').evaluate((node) => node.className), 'down');
-    const standBuy = stand.locator('a.go');
-    assert.equal(await standBuy.getAttribute('href'), 'https://fomo.family/coin?address=3JsSsmGzjWDNe9XCw2L9vznC5JU9wSqQeB6ns5pAkPeE&chainId=1399811149');
-    assert.equal(await standBuy.innerText(), 'Buy Pisces with Fomo');
-    assert.ok((await standBuy.boundingBox()).height >= 48, 'the buy button keeps a 48px target');
-    assert.match(await stand.locator('.get').innerText(), /Prices can swing sharply and may fall to zero\. Buy only what you can afford to lose\./u);
-    assert.deepEqual(await stand.locator('.more a').evaluateAll((links) => links.map((link) => link.getAttribute('href'))), ['/astrofolio/how-to-buy/pisces/', '/registry/pisces/', '/pisces/']);
-    await assertSignPicker(page, { width: 390, height: 844 });
-    assert.match(await stand.locator('.asof').innerText(), /^Live prices\./u);
-
-    // Choosing a sign hands the stand, the table, the bag, the record and the
-    // address bar the choice, and writes nothing to the device.
+    // The twelve cards. One turned over has its story and where it comes from,
+    // and keeps the price, the button and the risk in reach while it scrolls.
+    await scrollToId(page, 'the-twelve');
+    await assertCards(page, { width: 390, height: 844 });
     const stored = () => page.evaluate(() => JSON.stringify([Object.keys(localStorage).sort(), Object.keys(sessionStorage).sort()]));
     const storedBefore = await stored();
-    await page.locator('#sign-aquarius').click();
+    const stage = await openCard(page, 'pisces');
+    const words = ASTROFOLIO_CARDS.find((card) => card.sign === 'pisces');
+    assert.equal(await stage.locator('h3').innerText(), words.pride);
+    for (const line of [words.story, words.quote, words.by, words.star.name]) assert.ok((await stage.locator('.zcard__read').innerText()).includes(line), line);
+    assert.match(await stage.locator('.zcard__own').innerText(), /\$0\.000012[\s\S]*down 11\.50?% today/u);
+    const cardBuy = stage.locator('.btn--fomo');
+    assert.equal(await cardBuy.getAttribute('href'), 'https://fomo.family/coin?address=3JsSsmGzjWDNe9XCw2L9vznC5JU9wSqQeB6ns5pAkPeE&chainId=1399811149');
+    assert.ok((await cardBuy.boundingBox()).height >= 48, 'the buy button keeps a 48px target');
+    assert.match(await stage.locator('.zcard__own').innerText(), /Prices can swing sharply and may fall to zero\. Buy only what you can afford to lose\./u);
+    assert.deepEqual(await stage.locator('.zcard__links a').evaluateAll((links) => links.map((link) => link.getAttribute('href'))), ['/astrofolio/how-to-buy/pisces/', '/registry/pisces/', '/pisces/']);
+    await stage.locator('.zcard__links a').last().scrollIntoViewIfNeeded();
+    const inReach = await stage.evaluate((node) => {
+      const inside = (element) => {
+        const box = element.getBoundingClientRect();
+        return box.top >= 0 && box.bottom <= window.innerHeight && box.left >= 0 && box.right <= window.innerWidth;
+      };
+      return ['.btn--fomo', '.zcard__close', '.zcard-stage__nav'].map((selector) => inside(node.querySelector(selector)));
+    });
+    assert.deepEqual(inReach, [true, true, true], 'buying, closing and the next card stay on the screen');
+    // Closing puts the card back and the focus on it.
+    await closeCard(page);
+    await page.waitForFunction(() => document.activeElement?.dataset.card === 'pisces');
+
+    // Turning a card over hands the table, the bag, the record and the
+    // address bar the choice, and writes nothing to the device.
+    await openCard(page, 'aquarius');
     assert.equal(new URL(page.url()).searchParams.get('sign'), 'aquarius');
     assert.equal(new URL(page.url()).searchParams.get('rank'), 'liquidity', 'the rest of the address is kept');
     assert.equal(await page.locator('.campaign-bag').getAttribute('data-campaign-bag'), 'aquarius');
-    assert.match(await stand.locator('.who').innerText(), /^Aquarius, /u);
     assert.equal(await board.locator('.rows li.mine b').textContent(), 'Aquarius');
-    assert.equal(await page.locator('#sign-aquarius').getAttribute('aria-pressed'), 'true');
+    // The arrow keys and the two buttons go round the twelve.
+    await page.keyboard.press('ArrowRight');
+    await page.waitForFunction(() => document.querySelector('#zcard-name')?.textContent === 'Pisces');
+    await cardAtRest(page);
+    await stage.locator('.zcard-stage__nav button').last().click();
+    await page.waitForFunction(() => document.querySelector('#zcard-name')?.textContent === 'Aries');
+    await cardAtRest(page);
+    assert.equal(new URL(page.url()).searchParams.get('sign'), 'aries');
+    await closeCard(page);
+    await page.waitForFunction(() => document.activeElement?.dataset.card === 'aries');
     assert.equal(await stored(), storedBefore, 'a choice writes nothing to the device');
-    // A row in the table does the same and brings the stand into view.
-    await scrollToId(page, 'the-twelve');
+    // A row in the Cup's table opens that sign's card.
+    await openTable(page);
     await board.locator('.rows li[data-i="4"] button').click();
+    await cardAtRest(page);
+    assert.equal(await page.locator('#zcard-name').innerText(), 'Leo');
     assert.equal(new URL(page.url()).searchParams.get('sign'), 'leo');
-    await page.waitForFunction(() => Math.abs(document.querySelector('#your-stand').getBoundingClientRect().top) < 120, null, { timeout: 5_000 });
-    await page.locator('#sign-pisces').click();
+    await closeCard(page);
     await page.setViewportSize({ width: 320, height: 844 });
-    await assertSignPicker(page, { width: 320, height: 844 });
+    await assertCards(page, { width: 320, height: 844 });
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth), 'no horizontal overflow at 320px');
     await page.setViewportSize({ width: 390, height: 844 });
+    await openCard(page, 'pisces');
+    await closeCard(page);
 
     assert.equal(await page.locator('.consumer-shop a[href="https://shop.app/m/41mzeq7f2h"]').count(), 1);
     assert.equal(await page.locator('.consumer-shop a[href^="https://shop.app/products/"]').count(), 3);
@@ -646,7 +684,7 @@ try {
     assert.equal(await page.locator('.campaign-hero [data-terminal-view-link="pro"]').count(), 0);
     assert.equal(await page.locator('.taps a[href="https://apps.apple.com/us/app/fomo-never-miss-out/id6741115427"]').count(), 1);
     assert.equal(await page.locator('.taps a[href="https://play.google.com/store/apps/details?id=family.fomo.app"]').count(), 1);
-    // Under the Cup, three short answers tell a newcomer what Astrofolio is
+    // Under the cards, three short answers tell a newcomer what Astrofolio is
     // before the page turns to buying.
     assert.equal(await page.locator('#about h2').innerText(), 'What is Astrofolio?');
     assert.deepEqual(await page.locator('#about h3').allInnerTexts(), ABOUT_ANSWERS);
@@ -659,16 +697,16 @@ try {
     assert.equal(counts.wallet, 0);
 
     // Phones: as the page moves on, the film stays in place and dims, the
-    // caption lifts away and fades, and the Cup comes up over it. Every beat
+    // caption lifts away and fades, and the cards come up over it. Every beat
     // is a scroll-driven animation on the page's own scroll, so the script
-    // writes nothing per frame. Discover more lands the Cup at the top.
+    // writes nothing per frame. Discover more lands the cards at the top.
     const readStack = () => page.evaluate(() => {
       const hero = document.getElementById('official-twelve');
       const caption = hero.querySelector('.campaign-hero__caption');
       return {
         heroPosition: getComputedStyle(hero).position,
         heroTop: Math.round(hero.getBoundingClientRect().top),
-        cupTop: Math.round(document.getElementById('the-twelve').getBoundingClientRect().top),
+        cardsTop: Math.round(document.getElementById('the-twelve').getBoundingClientRect().top),
         inline: hero.style.getPropertyValue('--stack'),
         dim: Number.parseFloat(getComputedStyle(hero.querySelector('.campaign-hero__pin'), '::after').opacity),
         captionTop: Math.round(caption.getBoundingClientRect().top),
@@ -690,7 +728,7 @@ try {
     const stackStartY = await stackOffset(page);
     await scrollPageTo(stackStartY);
     const stackStart = await readStack();
-    assert.equal(stackStart.heroPosition, 'sticky', 'the film stays behind the Cup');
+    assert.equal(stackStart.heroPosition, 'sticky', 'the film stays behind the cards');
     assert.deepEqual(stackStart.timelines, [
       'campaign-caption-fade ViewTimeline',
       'campaign-caption-lift ViewTimeline',
@@ -701,9 +739,9 @@ try {
     assert.equal(stackStart.captionOpacity, 1);
     await scrollPageTo(stackStartY + 422);
     const stackMiddle = await readStack();
-    assert.ok(Math.abs(stackMiddle.heroTop) <= 1, 'the film stays in place while the Cup rises over it');
-    assert.ok(Math.abs(stackMiddle.cupTop - 422) <= 2, 'the Cup is halfway up the screen');
-    assert.ok(stackMiddle.dim > 0.6, `the film dims as the Cup covers it (${stackMiddle.dim})`);
+    assert.ok(Math.abs(stackMiddle.heroTop) <= 1, 'the film stays in place while the cards rise over it');
+    assert.ok(Math.abs(stackMiddle.cardsTop - 422) <= 2, 'the cards are halfway up the screen');
+    assert.ok(stackMiddle.dim > 0.6, `the film dims as the cards cover it (${stackMiddle.dim})`);
     assert.ok(stackMiddle.captionTop < stackStart.captionTop - 60, 'the caption rises as the page moves on');
     assert.ok(stackMiddle.captionOpacity < 0.3, `the caption fades as it rises (${stackMiddle.captionOpacity})`);
     await scrollPageTo(stackStartY);
@@ -715,7 +753,7 @@ try {
     await page.mouse.wheel(0, 60);
     await page.waitForFunction(() => (document.getElementById('the-twelve')?.getBoundingClientRect().top ?? 0) < -20);
 
-    // The bag rests over the film and the Cup, then follows the page. Its
+    // The bag rests over the film and the cards, then follows the page. Its
     // sign opens a sheet of all twelve; a pick moves the whole page to that
     // sign without moving the scroll, and focus returns to the bag.
     await bagResting(page);
@@ -757,7 +795,7 @@ try {
     await page.waitForFunction(() => document.querySelector('.campaign-sheet')?.open === false);
     await page.waitForFunction(() => document.querySelector('.campaign-bag')?.dataset.campaignBag === 'leo');
     assert.equal(new URL(page.url()).searchParams.get('sign'), 'leo');
-    await page.waitForFunction(() => document.getElementById('sign-leo')?.getAttribute('aria-pressed') === 'true');
+    await page.waitForFunction(() => document.querySelector('#zodiac-cup .rows li.mine b')?.textContent === 'Leo');
     assert.match(await page.locator('.taps').innerText(), /straight to Leo\./u);
     assert.ok(Math.abs(await aboutTop() - pickFrom) <= 2, 'a pick never moves the page');
     assert.ok(await page.evaluate(() => document.activeElement?.classList.contains('campaign-bag__pick')), 'focus returns to the bag');
@@ -793,8 +831,8 @@ try {
     assert.ok(hydratedShopImages.every((image) => image.sameOrigin && image.naturalWidth > 0 && image.naturalHeight > 0 && image.width > 0 && image.height > 0), 'every hydrated merchandise image loads visibly from the site origin');
     if (OUT) await page.screenshot({ path: `${OUT}/astrofolio-merch-mobile.png`, fullPage: false });
     await page.setViewportSize({ width: 768, height: 1024 });
-    await scrollToId(page, 'your-stand');
-    await assertSignPicker(page, { width: 768, height: 1024 });
+    await scrollToId(page, 'the-twelve');
+    await assertCards(page, { width: 768, height: 1024 });
     const tabletOverflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
     assert.ok(tabletOverflow <= 0, 'the tablet layout has no horizontal overflow');
     assert.deepEqual(errors, []);
@@ -864,24 +902,26 @@ try {
     desktopPage.on('request', (request) => requested.push(new URL(request.url()).pathname));
     await openTable(desktopPage);
     assert.deepEqual(await tableOrder(desktopPage), monthOrder);
-    assert.equal(await desktopPage.locator('#the-twelve .rows li.mine b').innerText(), 'Leo');
+    assert.equal(await desktopPage.locator('#zodiac-cup .rows li.mine b').innerText(), 'Leo');
     const arena = await desktopPage.evaluate(() => {
-      const box = document.querySelector('#the-twelve .arena').getBoundingClientRect();
-      const table = document.querySelector('#the-twelve .board').getBoundingClientRect();
+      const box = document.querySelector('#zodiac-cup .arena').getBoundingClientRect();
+      const table = document.querySelector('#zodiac-cup .board').getBoundingClientRect();
       return { height: box.height, tableTop: table.top - box.top, tableBottom: table.bottom - box.top };
     });
     assert.ok(arena.height <= 900 * 1.2 && arena.tableTop >= 0 && arena.tableBottom <= arena.height + 1, `the stadium and its table share about one screen ${JSON.stringify(arena)}`);
     if (OUT) await desktopPage.screenshot({ path: `${OUT}/astrofolio-1440x900-cup.png`, fullPage: false });
-    await scrollToId(desktopPage, 'your-stand');
-    await assertSignPicker(desktopPage, { width: 1440, height: 900 });
-    // Choosing a sign plays that sign's own film once, and only that one.
-    await desktopPage.locator('#sign-virgo').click();
-    await desktopPage.waitForFunction(() => /\/film\/virgo-tall\.mp4$/u.test(document.querySelector('#your-stand .show video')?.getAttribute('src') ?? ''));
+    await scrollToId(desktopPage, 'the-twelve');
+    await assertCards(desktopPage, { width: 1440, height: 900 });
+    if (OUT) await desktopPage.screenshot({ path: `${OUT}/astrofolio-1440x900-cards.png`, fullPage: false });
+    await openCard(desktopPage, 'virgo');
     assert.equal(new URL(desktopPage.url()).searchParams.get('sign'), 'virgo');
     assert.equal(await desktopPage.locator('.campaign-bag').getAttribute('data-campaign-bag'), 'virgo');
+    if (OUT) await desktopPage.screenshot({ path: `${OUT}/astrofolio-1440x900-card.png`, fullPage: false });
+    await closeCard(desktopPage);
+    // One Cup film on the page: the leader's.
     const films = new Set(requested.filter((path) => path.startsWith('/assets/zodiac-cup/') && path.endsWith('.mp4')));
-    assert.ok([...films].every((path) => path.endsWith(`/${SIGNS[cup.order[0]].slug}.mp4`) || path.endsWith('/virgo-tall.mp4')), `only the leader's film and the chosen sign's are loaded (${[...films].join(', ')})`);
-    if (OUT) await desktopPage.screenshot({ path: `${OUT}/astrofolio-1440x900-stand.png`, fullPage: false });
+    assert.ok([...films].every((path) => path.endsWith(`/${SIGNS[cup.order[0]].slug}.mp4`)), `only the leader's film is loaded (${[...films].join(', ')})`);
+    assert.equal(await desktopPage.locator('#zodiac-cup video').count(), 1);
     await assertStepsOneScreen(desktopPage, '1440px');
     await bagShown(desktopPage);
     await assertBuyActionInView(desktopPage, '.campaign-bag', { width: 1440, height: 900 }, 'desktop bag');
@@ -901,8 +941,8 @@ try {
       }));
       assert.ok(geometry.scroll <= geometry.client, `${width}px desktop has no horizontal overflow`);
       assert.ok(geometry.astroLeft >= 0 && geometry.folioRight <= geometry.client, `${width}px keeps the wordmark inside the screen: ${JSON.stringify(geometry)}`);
-      await scrollToId(desktopPage, 'your-stand');
-      await assertSignPicker(desktopPage, { width, height });
+      await scrollToId(desktopPage, 'the-twelve');
+      await assertCards(desktopPage, { width, height });
     }
     assert.deepEqual(desktopErrors, []);
     await desktop.close();
@@ -919,8 +959,9 @@ try {
     await waitForConsumerQuote(frenchPage, 'aries');
     await waitForCup(frenchPage);
     // Prices keep one format whatever the browser's language.
-    assert.match(await frenchPage.locator('#your-stand .price').innerText(), /\$1,234\.50[\s\S]*\+0\.5% in 24 hours/u);
-    assert.equal(await frenchPage.locator('#sign-aries .cost').innerText(), '$1,234.50');
+    await openCard(frenchPage, 'aries');
+    assert.match(await frenchPage.locator('.zcard__own').innerText(), /\$1,234\.50[\s\S]*up 0\.50?% today/u);
+    await closeCard(frenchPage);
     await scrollToId(frenchPage, 'about');
     await bagShown(frenchPage);
     assert.match(await frenchPage.locator('.campaign-bag').innerText(), /\$1,234\.50[\s\S]*\+0\.50%/u);
@@ -930,21 +971,21 @@ try {
     // Missing pictures and films never remove a price or a way to buy.
     const failedArtwork = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await installNetworkHarness(failedArtwork);
-    await failedArtwork.route('**/assets/zodiac-cup/v1/**', (route) => route.abort());
+    await failedArtwork.route(/\/assets\/(?:zodiac-cup\/v1|sculptures|constellations)\//u, (route) => route.abort());
     const failedArtworkPage = await failedArtwork.newPage();
     await failedArtworkPage.goto(`${baseURL}/astrofolio/?sign=leo`, { waitUntil: 'load' });
     await waitForTerminal(failedArtworkPage, '#campaign-hero-title');
     await waitForCup(failedArtworkPage);
     await openTable(failedArtworkPage);
     assert.deepEqual(await tableOrder(failedArtworkPage), monthOrder);
-    await failedArtworkPage.locator('#sign-virgo').click();
-    assert.match(await failedArtworkPage.locator('#your-stand .who').innerText(), /^Virgo, /u);
-    assert.match(await failedArtworkPage.locator('#your-stand .price b').innerText(), /^\$/u);
-    assert.equal(await failedArtworkPage.locator('#your-stand a.go').isVisible(), true, 'a missing picture never removes the way to buy');
+    await openCard(failedArtworkPage, 'virgo');
+    assert.equal(await failedArtworkPage.locator('#zcard-name').innerText(), 'Virgo');
+    assert.match(await failedArtworkPage.locator('.zcard__own').innerText(), /\$/u);
+    assert.equal(await failedArtworkPage.locator('.zcard__own .btn--fomo').isVisible(), true, 'a missing picture never removes the way to buy');
     await failedArtwork.close();
 
-    // Without its script the Cup is a plain list: twelve signs, each with its
-    // price, its button and its links.
+    // Without the Cup's script the page says so and points to the cards, which
+    // need none of it.
     const failedScript = await browser.newContext({ viewport: { width: 390, height: 844 } });
     await installNetworkHarness(failedScript);
     await failedScript.route('**/assets/zodiac-cup.js*', (route) => route.abort());
@@ -952,11 +993,10 @@ try {
     await failedScriptPage.goto(`${baseURL}/astrofolio/?sign=leo`, { waitUntil: 'load' });
     await waitForTerminal(failedScriptPage, '#campaign-hero-title');
     await failedScriptPage.locator('.cup-plain').waitFor({ state: 'attached' });
-    assert.equal(await failedScriptPage.locator('.cup-plain .btn--fomo').count(), 12);
-    for (const { slug } of SIGNS) {
-      assert.equal(await failedScriptPage.locator(`.cup-plain a[href="/registry/${slug}/"]`).count(), 1);
-      assert.equal(await failedScriptPage.locator(`.cup-plain a[href="/astrofolio/how-to-buy/${slug}/"]`).count(), 1);
-    }
+    assert.equal(await failedScriptPage.locator('.cup-plain a[href="#the-twelve"]').count(), 1);
+    await openCard(failedScriptPage, 'leo');
+    assert.equal(await failedScriptPage.locator('.zcard__own .btn--fomo').isVisible(), true);
+    await closeCard(failedScriptPage);
     assert.ok(await failedScriptPage.evaluate(() => document.documentElement.scrollWidth <= document.documentElement.clientWidth));
     await failedScript.close();
 
@@ -968,8 +1008,9 @@ try {
     await silentPage.goto(`${baseURL}/astrofolio/?sign=leo`, { waitUntil: 'load' });
     await waitForTerminal(silentPage, '#campaign-hero-title');
     await waitForCup(silentPage);
-    await silentPage.waitForFunction(() => /Closing price on \d+ \w+\./u.test(document.querySelector('#your-stand .price')?.textContent ?? ''), null, { timeout: 30_000 });
-    assert.match(await silentPage.locator('#your-stand .price b').innerText(), /^\$/u);
+    await openCard(silentPage, 'leo');
+    await silentPage.waitForFunction(() => /\$\S+\s*closing price on \d+ \w+/u.test(document.querySelector('.zcard__own')?.textContent ?? ''), null, { timeout: 30_000 });
+    await closeCard(silentPage);
     assert.match(await silentPage.locator('.campaign-bag__who small').textContent(), /\$[\s\S]*\d+ \w{3}/u);
     await silent.close();
 
@@ -1000,9 +1041,11 @@ try {
     await filledPage.goto(`${baseURL}/astrofolio/?sign=leo`, { waitUntil: 'load' });
     await waitForTerminal(filledPage, '#campaign-hero-title');
     await waitForCup(filledPage);
-    await filledPage.waitForFunction(() => /Live price\./u.test(document.querySelector('#your-stand .price')?.textContent ?? ''), null, { timeout: 30_000 });
-    assert.match(await filledPage.locator('#your-stand .price').innerText(), /\$0\.0000267[\s\S]*0\.7% in 24 hours\. Live price\./u);
-    assert.equal(await filledPage.locator('#your-stand .asof').textContent(), 'Live prices.');
+    await waitForConsumerQuote(filledPage, 'leo');
+    await openCard(filledPage, 'leo');
+    assert.match(await filledPage.locator('.zcard__own').innerText(), /\$0\.0000267[\s\S]*down 0\.69% today/u);
+    if (OUT) await filledPage.locator('.zcard-stage').screenshot({ path: `${OUT}/astrofolio-390-filled-prices.png` });
+    await closeCard(filledPage);
     assert.match(await filledPage.locator('.campaign-bag__who small').textContent(), /^\$0\.0000267-0\.69%$/u);
     await filledPage.locator('#cup-tab-buys').click();
     const buys = await filledPage.locator('#cup-panel li').evaluateAll((rows) => rows.map((row) => [row.querySelector('b').textContent, row.querySelector('.val').textContent]));
@@ -1010,7 +1053,6 @@ try {
     assert.ok(buys.every(([, value]) => /^\d/u.test(value)), `every sign has a count (${JSON.stringify(buys)})`);
     assert.equal(asked.length, 1, 'the missing signs are read in one request');
     assert.deepEqual(new URL(asked[0]).pathname.split('/').at(-1).split(','), gaps.map((sign) => EXCHANGE_POOLS[sign]));
-    if (OUT) await filledPage.locator('#your-stand').screenshot({ path: `${OUT}/astrofolio-390-filled-prices.png` });
     // A refused refresh keeps the last price, no longer called live. After ten
     // minutes of refusals the sign goes back to its recorded close.
     const bar = (width) => filledPage.setViewportSize({ width, height: 844 }).then(() => filledPage.evaluate(() => {
@@ -1032,8 +1074,7 @@ try {
     const liveBar = await measure();
     refused = true;
     await filledPage.clock.fastForward(125_000);
-    await filledPage.waitForFunction(() => /Read on \d+ \w+\./u.test(document.querySelector('#your-stand .price')?.textContent ?? ''));
-    assert.match(await filledPage.locator('#your-stand .price b').innerText(), /^\$0\.0000267$/u);
+    await filledPage.waitForFunction(() => /at \d\d:\d\d$/u.test(document.querySelector('.campaign-bag__who small')?.textContent ?? ''));
     assert.match(await filledPage.locator('#cup-panel ~ .under .note').innerText(), /Last read at \d\d:\d\d\./u);
     // The buy bar says when, in the place of the daily change, at every width.
     (await measure()).forEach((row, i) => {
@@ -1041,23 +1082,25 @@ try {
       assert.equal(row.cut, false, `${widths[i]}: the time fits`);
       assert.equal(row.height, liveBar[i].height, `${widths[i]}: the time does not resize the bar`);
     });
-    const readOn = `Read on ${local({ day: 'numeric', month: 'long' })}.`;
-    assert.ok((await filledPage.locator('#your-stand .price').innerText()).includes(readOn), `the panel is on the same day as the bar: ${readOn}`);
+    const aged = await openCard(filledPage, 'leo');
+    assert.match(await aged.locator('.vitrine-price').innerText(), new RegExp(`^\\$0\\.0000267[\\s\\S]*last read at ${local({ hour: '2-digit' })}:\\d\\d$`, 'u'), 'the card dates its price as the bar does');
+    await closeCard(filledPage);
     if (OUT) {
       await scrollToId(filledPage, 'about');
       await bagShown(filledPage);
       await filledPage.locator('.campaign-bag').screenshot({ path: `${OUT}/astrofolio-390-bar-read-at.png` });
     }
     // DexScreener answered that refresh, so the signs it lists are still live.
-    await filledPage.locator('.pick button', { hasText: 'Aries' }).click();
+    await openCard(filledPage, 'aries');
     await filledPage.waitForFunction(() => document.querySelector('.campaign-bag').dataset.campaignBag === 'aries');
     assert.match(await filledPage.locator('.campaign-bag__who small').textContent(), /^\$\S+%$/u, 'a fresh price keeps its daily change and no time');
-    assert.match(await filledPage.locator('#your-stand .price').innerText(), /in 24 hours\. Live price\./u);
-    await filledPage.locator('.pick button', { hasText: 'Leo' }).click();
+    assert.match(await filledPage.locator('.zcard__own').innerText(), /(?:up|down) \S+% today/u);
+    await closeCard(filledPage);
+    await openCard(filledPage, 'leo');
     await filledPage.waitForFunction(() => document.querySelector('.campaign-bag').dataset.campaignBag === 'leo');
     await filledPage.clock.fastForward(600_000);
-    await filledPage.waitForFunction(() => /Closing price on \d+ \w+\./u.test(document.querySelector('#your-stand .price')?.textContent ?? ''));
-    assert.match(await filledPage.locator('#your-stand .asof').textContent(), /^Live prices\. Leo and Virgo show their close on \d+ \w+\.$/u);
+    await filledPage.waitForFunction(() => /closing price on \d+ \w+$/u.test(document.querySelector('.zcard__own .vitrine-price')?.textContent ?? ''));
+    await closeCard(filledPage);
     assert.equal(asked.length, 3, 'each refresh asks once');
     assert.deepEqual(filledErrors, []);
     await filled.close();
@@ -1101,14 +1144,17 @@ try {
     });
     assert.notEqual(reducedStack.heroPosition, 'sticky', 'reduced motion lets the opening scroll away');
     assert.ok(reducedStack.heroTop <= -420, `the opening moves up with the page (${reducedStack.heroTop})`);
-    // The Cup opens on its finished table, and a choice plays no film.
+    // The Cup opens on its finished table, and a card fades in already turned.
     await waitForCup(reducedPage);
-    assert.equal(await reducedPage.locator('#the-twelve .arena').evaluate((node) => node.classList.contains('is-set')), true, 'reduced motion shows the table at once');
-    await scrollToId(reducedPage, 'your-stand');
-    await reducedPage.locator('#sign-virgo').click();
-    await reducedPage.waitForTimeout(400);
-    assert.deepEqual(await reducedPage.locator('#the-twelve video').evaluateAll((films) => films.map((film) => film.getAttribute('src'))), [null, null], 'reduced motion loads neither film');
+    assert.equal(await reducedPage.locator('#zodiac-cup .arena').evaluate((node) => node.classList.contains('is-set')), true, 'reduced motion shows the table at once');
+    await scrollToId(reducedPage, 'the-twelve');
+    await reducedPage.locator('[data-card="virgo"]').click();
+    const turning = await reducedPage.evaluate(() => document.querySelector('.zcard-turn').getAnimations().flatMap((run) => run.effect.getKeyframes().map((frame) => frame.transform)));
+    assert.equal(new Set(turning).size <= 1, true, `reduced motion never turns a card (${turning.join(', ')})`);
+    await cardAtRest(reducedPage);
     if (OUT) await reducedPage.screenshot({ path: `${OUT}/astrofolio-390x844-reduced-motion.png`, fullPage: false });
+    await closeCard(reducedPage);
+    assert.equal(await reducedPage.locator('#zodiac-cup video').getAttribute('src'), null, 'reduced motion loads no Cup film');
     await reducedPage.setViewportSize({ width: 1440, height: 900 });
     await reducedPage.evaluate(() => window.scrollTo({ top: 0, behavior: 'instant' }));
     const reducedDesktop = await reducedPage.evaluate(() => ({
@@ -1211,9 +1257,9 @@ try {
     assert.equal(await noJsPage.locator('#static-astrofolio-title').textContent(), 'Twelve signs. Twelve tokens.');
     assert.equal(await noJsPage.locator('.static-astrofolio-kicker').innerText(), 'Astrofolio');
     assert.equal(await noJsPage.locator('.static-astrofolio-lockup small').innerText(), `${expectedSeason.displayName} Season`);
-    assert.deepEqual(await noJsPage.locator('#the-twelve .cup-static__row b').allInnerTexts(), monthOrder, 'the no-JavaScript table is the newest one');
-    assert.equal(await noJsPage.locator('#the-twelve .cup-static__row.is-season').count(), 1);
-    assert.equal(await noJsPage.locator('#the-twelve .cup-static__row.is-season').getAttribute('data-static-sign'), expectedSeason.sign, 'the release marks the real season');
+    assert.deepEqual(await noJsPage.locator('#zodiac-cup .cup-static__row b').allInnerTexts(), monthOrder, 'the no-JavaScript table is the newest one');
+    assert.equal(await noJsPage.locator('#zodiac-cup .cup-static__row.is-season').count(), 1);
+    assert.equal(await noJsPage.locator('#zodiac-cup .cup-static__row.is-season').getAttribute('data-static-sign'), expectedSeason.sign, 'the release marks the real season');
     assert.equal(await noJsPage.locator('#market-snapshot').count(), 1);
     assert.equal(await noJsPage.locator('#consumer-sign-preview').count(), 1);
     assert.equal(await noJsPage.locator('.static-snapshot').count(), 0);
@@ -1228,7 +1274,7 @@ try {
     assert.equal(await noJsPage.locator('a[href^="/astrofolio/how-to-buy/"]').count(), 12);
     assert.equal(await noJsPage.locator('a[href="/astrofolio/how-to-buy/aries/"]').count(), 1);
     assert.equal(await noJsPage.locator('#the-twelve [data-fomo-buy]').count(), 12);
-    assert.equal(await noJsPage.locator('[data-fomo-buy]').count(), 13, 'twelve rows and the season bag');
+    assert.equal(await noJsPage.locator('[data-fomo-buy]').count(), 13, 'twelve cards and the season bag');
     assert.equal(await noJsPage.locator(`.campaign-bag--static [data-fomo-buy="${expectedSeason.sign}"]`).count(), 1);
     assert.equal(await noJsPage.locator('#the-twelve [data-fomo-buy="aries"]').getAttribute('href'), 'https://fomo.family/coin?address=GhFiFrExPY3proVF96oth1gESWA5QPQzdtb8cy8b1YZv&chainId=1399811149');
     assert.equal(await noJsPage.locator('#the-twelve [data-fomo-buy="aries"]').innerText(), 'Buy Aries with Fomo');
@@ -1238,12 +1284,13 @@ try {
     assert.equal(await noJsPage.locator('#about h2').innerText(), 'What is Astrofolio?');
     assert.deepEqual(await noJsPage.locator('#about h3').allInnerTexts(), ABOUT_ANSWERS);
     assert.equal(await noJsPage.locator('#about .campaign-about__risk').innerText(), ABOUT_RISK);
-    assert.deepEqual(await noJsPage.locator('#the-twelve, #about, #buy').evaluateAll((nodes) => nodes.map((node) => node.id)), ['the-twelve', 'about', 'buy']);
-    assert.equal(await noJsPage.locator('#the-twelve a[href="/registry/technical/#market-transparency"]').count(), 1);
-    assert.equal(await noJsPage.locator('#the-twelve a[href="/terminal/?rank=marketCap"]').count(), 1);
-    const staticCup = await noJsPage.locator('#the-twelve').evaluate((node) => ({
-      links: [...node.querySelectorAll('.cup-static__links a')].map((link) => link.getBoundingClientRect().height),
-      icons: [...node.querySelectorAll('.cup-static__row img')].map((image) => image.getBoundingClientRect().width),
+    assert.deepEqual(await noJsPage.locator('#the-twelve, #about, #buy, #zodiac-cup').evaluateAll((nodes) => nodes.map((node) => node.id)), ['the-twelve', 'about', 'buy', 'zodiac-cup']);
+    assert.deepEqual(await noJsPage.locator('#the-twelve .zcard__story').allInnerTexts(), ASTROFOLIO_CARDS.map((card) => card.story), 'every story can be read without JavaScript');
+    assert.equal(await noJsPage.locator('#zodiac-cup a[href="/registry/technical/#market-transparency"]').count(), 1);
+    assert.equal(await noJsPage.locator('#zodiac-cup a[href="/terminal/?rank=marketCap"]').count(), 1);
+    const staticCup = await noJsPage.evaluate(() => ({
+      links: [...document.querySelectorAll('#the-twelve .zcard__links a')].map((link) => link.getBoundingClientRect().height),
+      icons: [...document.querySelectorAll('.cup-static__row img')].map((image) => image.getBoundingClientRect().width),
     }));
     assert.ok(staticCup.links.every((height) => height >= 44), `every no-JavaScript link keeps a 44px target (${Math.min(...staticCup.links)})`);
     assert.ok(staticCup.icons.every((width) => width >= 34));
@@ -1380,10 +1427,10 @@ try {
     assert.equal(await storyAction.locator('span').first().innerText(), 'Read the story');
     assert.ok((await storyAction.boundingBox()).height >= 44, 'the thesis link keeps a 44px target');
     await collectionPage.setViewportSize({ width: 1280, height: 900 });
-    const storyOrder = await collectionPage.locator('#official-twelve, #the-twelve, #about, #buy, #thesis, #shop, #cabinet, #registry, #faq').evaluateAll((nodes) => (
+    const storyOrder = await collectionPage.locator('#official-twelve, #the-twelve, #about, #buy, #thesis, #zodiac-cup, #shop, #cabinet, #registry, #faq').evaluateAll((nodes) => (
       nodes.map((node) => node.id)
     ));
-    assert.deepEqual(storyOrder, ['official-twelve', 'the-twelve', 'about', 'buy', 'thesis', 'shop', 'cabinet', 'registry', 'faq']);
+    assert.deepEqual(storyOrder, ['official-twelve', 'the-twelve', 'about', 'buy', 'thesis', 'zodiac-cup', 'shop', 'cabinet', 'registry', 'faq']);
     assert.equal(
       await collectionPage.locator('a[href^="/terminal/markets/"]').count(),
       0,
@@ -1399,16 +1446,17 @@ try {
     await flaggedPage.goto(`${baseURL}/astrofolio/?sign=leo`, { waitUntil: 'load' });
     await waitForTerminal(flaggedPage, '#campaign-hero-title');
     // Owner addendum 2026-08-31: flag-on Astrofolio carries the marker and
-    // one venue-route entry beside the leaderboard, for the sign on show; the
+    // one venue-route entry, on the card that is open; the
     // pro gateway stays off this surface and the full-market handoff remains.
     assert.equal(await flaggedPage.locator('meta[name="zodiacs-registry-exchange-enabled"][content="1"]').count(), 1);
     assert.equal(await flaggedPage.locator('[data-pro-markets-gateway]').count(), 0);
     await waitForCup(flaggedPage);
     await openTable(flaggedPage);
-    await flaggedPage.locator('#the-twelve [data-mode="cap"]').click();
-    assert.equal(await flaggedPage.locator('#the-twelve a[href="/terminal/?rank=marketCap"]').count(), 1);
+    await flaggedPage.locator('#zodiac-cup [data-mode="cap"]').click();
+    assert.equal(await flaggedPage.locator('#zodiac-cup a[href="/terminal/?rank=marketCap"]').count(), 1);
+    await openCard(flaggedPage, 'leo');
     assert.equal(await flaggedPage.locator('a[href^="/terminal/markets/"]').count(), 1);
-    const consumerVenueEntry = flaggedPage.locator('#the-twelve a[href="/terminal/markets/#leo"]');
+    const consumerVenueEntry = flaggedPage.locator('.zcard__links a[href="/terminal/markets/#leo"]');
     assert.equal(await consumerVenueEntry.count(), 1);
     assert.equal(await consumerVenueEntry.innerText(), 'Trade Leo');
     const consumerProvidersBefore = { jupiter: counts.jupiter, wallet: counts.wallet };

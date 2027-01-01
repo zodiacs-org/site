@@ -34,9 +34,9 @@ const RECORDED_CLOSE = /^\$\S+\s*\d{1,2} [A-Z][a-z]{2,3}$/u;
 
 async function revealBag(page) {
   await page.locator('.campaign-bag:not(.campaign-bag--static)').waitFor({ state: 'attached' });
-  // The bag rests over the opening film and the Zodiac Cup, which has its own
-  // prices and button, and follows the page from the section after them.
-  await page.locator('#your-stand').waitFor({ state: 'attached' });
+  // The bag rests over the opening film and the twelve cards, which have their
+  // own prices and buttons, and follows the page from the section after them.
+  await page.locator('#the-twelve .zcard').first().waitFor({ state: 'attached' });
   await page.evaluate(() => {
     const after = document.getElementById('about');
     window.scrollTo({ top: after.getBoundingClientRect().top + window.scrollY, behavior: 'instant' });

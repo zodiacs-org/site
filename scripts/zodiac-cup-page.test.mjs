@@ -12,7 +12,7 @@ import { build } from 'esbuild';
 import {
   RISK, RULE, countedTo, cupYear, formatPoints, readCup,
 } from '../src/zodiac-cup/record.mjs';
-import { boast, stake } from '../src/zodiac-cup/boast.mjs';
+import { stake } from '../src/zodiac-cup/stake.mjs';
 import { MEDIA, SIGNS } from '../src/zodiac-cup/signs.mjs';
 import { CUP_SIGNS, addDay, dayAfter, openCup } from './zodiac-cup-lib.mjs';
 import {
@@ -21,24 +21,12 @@ import {
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (path) => readFile(resolve(root, path), 'utf8');
-const [html, registry, record] = await Promise.all([
+const [html, record] = await Promise.all([
   read('public/astrofolio/index.html'),
-  read('public/registry/zodiacs.registry.json').then(JSON.parse),
   read('public/assets/data/zodiac-cup.v1.json').then(JSON.parse),
 ]);
 const committed = recordIn(html);
 const text = (value) => value.replace(/<[^>]+>/gu, ' ').replace(/\s+/gu, ' ').trim();
-
-describe('what a sign can be proud of', () => {
-  it('counts a shared first place as a day won, as the countback does', () => {
-    // Capricorn shares first on every day with Pisces, then Aquarius, then Pisces. Nobody else wins twice as often.
-    const top = (partner) => CUP_SIGNS.map((sign, i) => (sign === 'capricorn' || sign === partner ? 11.5 : 1 + (i % 10)));
-    const daily = [top('pisces'), top('aquarius'), top('pisces')];
-    const cup = { daily, total: Array(12).fill(20), month: 'January', final: false, order: CUP_SIGNS.map((_, i) => i), crowd: null };
-    cup.total[0] = 30; cup.total[1] = 29; cup.total[2] = 28;
-    expect(boast(cup, CUP_SIGNS.indexOf('capricorn'))).toBe('More days won than anyone in January: 3.');
-  });
-});
 
 describe('where the race stands', () => {
   // An invented cup from 1 November. Never the live record: the daily job adds to that, and a test that expects a date would fail once it is past.
@@ -83,21 +71,12 @@ describe('where the race stands', () => {
   });
 });
 
-describe('the risk line', () => {
-  it('stands beside the buy buttons when the stadium cannot load', async () => {
-    const app = await read('src/app.jsx');
-    const plain = app.slice(app.indexOf('function CampaignCupPlain'), app.indexOf('function CampaignCup('));
-    expect(plain).toContain('<FomoBuyButton');
-    expect(plain).toContain(RISK);
-  });
-});
-
 describe('the Cup without JavaScript', () => {
   it('is exactly what the renderer writes for the record the page carries', () => {
-    expect(stampZodiacCup(html, { record: committed, registry, season: 'leo' })).toBe(html);
+    expect(stampZodiacCup(html, { record: committed, season: 'leo' })).toBe(html);
   });
 
-  it('lists the twelve signs once, in order of points, each with a price-free way to buy, read and check', () => {
+  it('lists the twelve signs once, in order of points, and leaves the buying to the cards', () => {
     const cup = readCup(committed);
     const region = regionOf(html, CUP_REGION);
     const rows = region.match(/<li class="cup-static__row[\s\S]*?<\/li>/gu);
@@ -105,8 +84,8 @@ describe('the Cup without JavaScript', () => {
     let last = Infinity;
     for (const [at, row] of rows.entries()) {
       const { slug, name } = SIGNS[cup.order[at]];
-      const { address } = registry.assets.find((item) => item.sign === slug).representations.find((item) => item.chain === 'solana');
-      expect(row).toContain(`href="https://fomo.family/coin?address=${address}&amp;chainId=1399811149" rel="external nofollow" data-fomo-buy="${slug}">Buy ${name} with Fomo</a>`);
+      expect(row).toContain(`<b>${name}</b>`);
+      expect(row).not.toContain('<a ');
       expect(row).toContain(`/assets/zodiac-icons/48/${slug}.webp`);
       expect(row).toContain(`${formatPoints(cup.total[cup.order[at]])} points`);
       expect(cup.total[cup.order[at]]).toBeLessThanOrEqual(last);
@@ -121,13 +100,13 @@ describe('the Cup without JavaScript', () => {
 
   it('carries on without a wallet count and refuses a record that does not add up', () => {
     const { crowd: _, ...uncounted } = committed;
-    const without = renderStaticCup(uncounted, registry, 'leo');
+    const without = renderStaticCup(uncounted, 'leo');
     expect(without).not.toContain('wallets fill the stands');
     expect(without).toContain('<p>One trophy a month.</p>');
     const altered = structuredClone(committed);
     altered.days[0].points[0] += 1;
     expect(readCup(altered)).toBeNull();
-    expect(() => renderStaticCup(altered, registry, 'leo')).toThrow('does not follow');
+    expect(() => renderStaticCup(altered, 'leo')).toThrow('does not follow');
     expect(() => regionOf('<h1>Terminal</h1>', CUP_REGION)).toThrow('no zodiac-cup region');
   });
 });
@@ -171,7 +150,7 @@ describe('the Cup as shipped', () => {
 
   it('has a film and a still of its own for every sign, wide and tall, and nothing left over', async () => {
     const dir = resolve(root, `public${MEDIA}film`);
-    const expected = CUP_SIGNS.flatMap((sign) => ['.mp4', '.webp', '-tall.mp4', '-tall.webp', '-stand.webp'].map((end) => sign + end));
+    const expected = CUP_SIGNS.flatMap((sign) => ['.mp4', '.webp', '-tall.mp4', '-tall.webp'].map((end) => sign + end));
     expect((await readdir(dir)).sort()).toEqual(expected.sort());
   });
 
