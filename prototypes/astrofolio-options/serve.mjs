@@ -7,13 +7,12 @@
  *   http://localhost:4392/yours/  /ring/  /atlas/
  */
 import { createReadStream } from 'node:fs';
-import { readFile, stat } from 'node:fs/promises';
+import { stat } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build } from 'esbuild';
+import { bundle, page } from './pages.mjs';
 
-const HERE = fileURLToPath(new URL('.', import.meta.url));
 const PUBLIC = fileURLToPath(new URL('../../public/', import.meta.url));
 const PORT = Number(process.env.PORT ?? 4392);
 const OPTIONS = ['yours', 'ring', 'atlas'];
@@ -22,22 +21,6 @@ const TYPES = {
   '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.avif': 'image/avif', '.png': 'image/png',
   '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.woff2': 'font/woff2',
 };
-
-async function bundle(file) {
-  const { outputFiles } = await build({
-    entryPoints: [join(HERE, file)], bundle: true, write: false, format: 'esm', target: 'es2022',
-    external: ['/assets/*', '/fonts/*'], logLevel: 'silent',
-  });
-  return outputFiles[0].text;
-}
-
-async function page(option) {
-  const html = await readFile(join(PUBLIC, 'astrofolio/index.html'), 'utf8');
-  return html
-    .replace('<head>', '<head><meta name="robots" content="noindex">')
-    .replace('</head>', `<link rel="stylesheet" href="/options/${option}.css"></head>`)
-    .replace('</body>', `<script type="module" src="/options/${option}.mjs"></script></body>`);
-}
 
 createServer(async (request, response) => {
   const path = normalize(decodeURIComponent(new URL(request.url, 'http://x').pathname));
