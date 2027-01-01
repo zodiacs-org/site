@@ -1209,6 +1209,30 @@ async function checkMobileExplorer({ browser, baseURL }) {
     tourShareDownload.suggestedFilename() === 'zodiacs-chart-sheet.png'
     && (await mob.locator('[data-share-dialog]').count()) === 0
     && (await mob.locator('[data-tour-card]').count()) === 1);
+  // Short landscape (568x320): side sheet keeps head, scrolling body, and nav on screen.
+  await mob.setViewportSize({ width: 568, height: 320 });
+  await wait(150);
+  check('mobile landscape 568x320: tour side sheet keeps head and nav on screen without clipping', await mob.evaluate(() => {
+    const card = document.querySelector('[data-tour-card]');
+    const head = card?.querySelector('.insp__head');
+    const body = card?.querySelector('.insp__body');
+    const nav = card?.querySelector('.tour__nav');
+    const prev = card?.querySelector('[data-tour-prev]');
+    const next = card?.querySelector('[data-tour-next]');
+    if (!card || !head || !body || !nav || !prev || !next) return false;
+    const h = head.getBoundingClientRect();
+    const b = body.getBoundingClientRect();
+    const n = nav.getBoundingClientRect();
+    const p = prev.getBoundingClientRect();
+    const x = next.getBoundingClientRect();
+    return h.height > 0 && h.bottom <= b.top + 1
+      && b.height > 0 && b.bottom <= n.top + 1
+      && n.top >= 0 && n.bottom <= 320.5
+      && p.top >= 0 && p.bottom <= 320.5 && p.height >= 44
+      && x.top >= 0 && x.bottom <= 320.5 && x.height >= 44;
+  }));
+  await mob.setViewportSize({ width: 390, height: 844 });
+  await wait(150);
   await mob.locator('[data-tour-exit]').click();
   check('mobile: tour exit closes the sheet and restores wheel actions',
     (await mob.locator('[data-tour-card]').count()) === 0

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { OVERLAY_ATTRIBUTE, overlayState, resetOverlays } from '../../../lib/overlay-stack';
+import { OVERLAY_ATTRIBUTE, overlayState, popLayer, pushLayer, resetOverlays } from '../../../lib/overlay-stack';
 import { TOUR_BUTTON_GUARD_MS, bindTourLayer, createButtonGuard, inertOutside, openTourLayer } from './tour-layer';
 
 /* A small stand-in for the page: enough tree for inert, keys and the root's style. */
@@ -176,12 +176,15 @@ describe('the tour on the overlay stack', () => {
     expect(p.nav.inert || p.footer.inert || p.form.inert).toBe(false);
     expect(overlayState().layers.map((layer) => [layer.id, layer.modal])).toEqual([['tour', false]]);
 
-    // Rotate back to phone width.
+    // Rotate back to phone width while Search sits above the tour: stack order stays intact.
+    pushLayer({ id: 'search', modal: true, onEscape: () => {} });
     matches = true;
     for (const listener of changeListeners) listener({ matches: true });
     expect(root.style.overflow).toBe('hidden');
     expect(p.nav.inert && p.footer.inert && p.form.inert).toBe(true);
-    expect(overlayState().layers.map((layer) => [layer.id, layer.modal])).toEqual([['tour', true]]);
+    expect(overlayState().layers.map((layer) => [layer.id, layer.modal])).toEqual([['tour', true], ['search', true]]);
+    popLayer('search', { focus: false });
+    expect(root.style.overflow).toBe('hidden');
 
     close();
     expect(changeListeners.size).toBe(0);

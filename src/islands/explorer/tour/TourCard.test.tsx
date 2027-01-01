@@ -124,6 +124,8 @@ describe('the tour sheet on a phone', () => {
     expect(side).toContain('width: min(50vw, 420px);');
     expect(side).toContain('--tour-h: 100dvh;');
     expect(side).toContain('inset-inline: auto 0;');
+    expect(side).toContain('grid-template-rows: auto minmax(0, 1fr) auto;');
+    expect(side).not.toContain('grid-template-rows: 0 ');
     expect(side).toContain('.tour > .insp__handle { display: none; }');
     expect(side).toContain('width: min(50vw, 100dvh - 16px);');
   });

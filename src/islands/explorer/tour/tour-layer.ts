@@ -10,7 +10,7 @@
  * the stack without the lock. Either way Escape ends it from any focus, even
  * after a tap on the wheel, because the stack's one listener owns the key.
  */
-import { popLayer, pushLayer } from '../../../lib/overlay-stack';
+import { overlayState, popLayer, pushLayer } from '../../../lib/overlay-stack';
 
 export const TOUR_PHONE_QUERY = '(max-width: 959.5px)';
 /** A second press of Back or Next sooner than this is the same press. */
@@ -101,20 +101,56 @@ export function openTourLayer({ card, onEscape, onReset, opener = null, phone }:
   };
 }
 
-/** Keeps the tour layer aligned with TOUR_PHONE_QUERY across viewport/orientation changes. */
+/** Keeps the tour layer aligned with TOUR_PHONE_QUERY across viewport/orientation changes without reordering the stack. */
 export function bindTourLayer({ card, onEscape, onReset, opener = null }: Omit<TourLayerOptions, 'phone'>): () => void {
   const mq = globalThis.matchMedia?.(TOUR_PHONE_QUERY) ?? null;
   let phone = Boolean(mq?.matches);
-  let close = openTourLayer({ card, phone, opener, onEscape, onReset });
+  const explorer = card.closest('.xplr') ?? card;
+  let restoreInert: (() => void) | null = null;
+  const syncInert = (modal: boolean) => {
+    if (modal && !restoreInert && typeof document !== 'undefined') {
+      restoreInert = inertOutside(document.body, explorer);
+    } else if (!modal && restoreInert) {
+      const undo = restoreInert;
+      restoreInert = null;
+      undo();
+    }
+  };
+  syncInert(phone);
+  pushLayer({
+    id: 'tour',
+    modal: phone,
+    onEscape,
+    opener,
+    onReset: () => {
+      syncInert(false);
+      onReset?.();
+    },
+  });
   const onChange = (event: { matches: boolean }) => {
     if (event.matches === phone) return;
     phone = event.matches;
-    close();
-    close = openTourLayer({ card, phone, opener, onEscape, onReset });
+    const state = overlayState();
+    const layer = state.layers.find((entry) => entry.id === 'tour');
+    if (!layer) return;
+    const hadModal = state.layers.some((entry) => entry.modal);
+    layer.modal = phone;
+    const hasModal = state.layers.some((entry) => entry.modal);
+    if (typeof document !== 'undefined') {
+      if (!hadModal && hasModal) {
+        state.savedOverflow = document.documentElement.style.overflow;
+        document.documentElement.style.overflow = 'hidden';
+      } else if (hadModal && !hasModal) {
+        document.documentElement.style.overflow = state.savedOverflow ?? '';
+        state.savedOverflow = null;
+      }
+    }
+    syncInert(phone);
   };
   mq?.addEventListener?.('change', onChange);
   return () => {
     mq?.removeEventListener?.('change', onChange);
-    close();
+    syncInert(false);
+    popLayer('tour', { focus: false });
   };
 }
