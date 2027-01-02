@@ -30,6 +30,13 @@ describe('what the dial says about a sign', () => {
     }
   });
 
+  it('keeps the opening passage’s own citation order even when program.evidence is ordered differently', () => {
+    const reversed = { ...program, evidence: [...program.evidence].reverse() } as HoroscopeProgram;
+    for (const sign of SIGNS) {
+      expect(dialReading(reversed, sign.slug)).toEqual(dialReading(program, sign.slug));
+    }
+  });
+
   it('shows the reading without a topic when it records no starting place', () => {
     const bare = { ...program, evidence: program.evidence.filter((receipt) => receipt.kind !== 'solar-house') } as HoroscopeProgram;
     expect(dialReading(bare, 'leo')).toEqual({ topic: null, line: dialReading(program, 'leo').line, why: null });

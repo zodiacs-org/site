@@ -52,14 +52,19 @@ function shingleSimilarity(left: string, right: string): number {
   return union === 0 ? 1 : intersection / union;
 }
 
-// The receipts as the page cites them: planet events at NASA's instant.
+// The receipts as the page cites them: planet events at NASA's instant, in passage citation order.
 function directEvidence(surface: 'today' | 'tomorrow') {
   const reading = program.signs.find(({ sign }) => sign === 'aries')?.readings[surface];
-  const references = new Set(reading?.passages.flatMap((passage) => passage.evidenceRefs) ?? []);
   const cited = evidenceMap(program);
-  return program.evidence
-    .filter((receipt) => references.has(receipt.id))
-    .map((receipt) => cited.get(receipt.id) ?? receipt);
+  const seen = new Set<string>();
+  return (reading?.passages.flatMap((passage) => passage.evidenceRefs) ?? [])
+    .filter((id) => {
+      if (seen.has(id)) return false;
+      seen.add(id);
+      return true;
+    })
+    .map((id) => cited.get(id))
+    .filter((receipt): receipt is HoroscopeEvidenceReceipt => Boolean(receipt));
 }
 
 // A fixed edition, 13 November 2026, whose Aries reading cites the noon Moon
@@ -359,10 +364,28 @@ describe('horoscope page sky strip', () => {
     expect(new Set(teasers.map(({ text }) => text))).toHaveLength(12);
     expect(teasers.every(({ text }) => text.length <= 177)).toBe(true);
 
-    for (let left = 0; left < teasers.length; left += 1) {
-      for (let right = left + 1; right < teasers.length; right += 1) {
-        const a = teasers[left];
-        const b = teasers[right];
+    // On sky-first days (SKY_FIRST_FROM), all twelve signs intentionally open
+    // section 0 with the same sky-event sentence before branching into each
+    // sign's houses; the Moon-led sign opening sits in section 1.
+    const openingClauses = program.signs.map(({ sign }) => {
+      const body = pageReadingFromProgram(program, sign, 'today').sections[0]?.body ?? '';
+      return body.split(/(?<=[.!?])\s+/u, 1)[0].replace(new RegExp(`^${sign},\\s+`, 'iu'), '');
+    });
+    const skyFirstDay = new Set(openingClauses).size === 1;
+    const distinctTeasers = skyFirstDay
+      ? program.signs.map(({ sign }) => {
+          const reading = pageReadingFromProgram(program, sign, 'today');
+          return {
+            sign,
+            text: horoscopeHubTeaser(reading.sections[1]?.body ?? reading.intro),
+          };
+        })
+      : teasers;
+
+    for (let left = 0; left < distinctTeasers.length; left += 1) {
+      for (let right = left + 1; right < distinctTeasers.length; right += 1) {
+        const a = distinctTeasers[left];
+        const b = distinctTeasers[right];
         const similarity = shingleSimilarity(a.text, b.text);
         expect(
           similarity,

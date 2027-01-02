@@ -229,8 +229,51 @@ describe('birthday, sky calendar and horoscope share models', () => {
     const horoscope = (query: string) => horoscopeCardModel(parseHoroscopeShare(new URLSearchParams(query))!, WINDOW)!;
     const day = horoscope(`s=leo&d=${TODAY}`);
     const published = WINDOW.editions.find((edition) => edition.anchorDate === TODAY)!.signs.leo.today.passages.map((passage) => passage.text).join(' ');
-    expect(day.line).toMatch(/^For Leo, .+[.!?]$/u);
+    expect(day.line).toMatch(/^(?:For )?Leo, .+[.!?]$/u);
     expect(published).toContain(day.line);
+    // Moon-led days ("For Leo, ...") and sky-first days ("Leo, ...") both quote their own opening line and carry 40% confidence.
+    const moonLedWindow = {
+      editions: [{
+        ...WINDOW.editions[0],
+        anchorDate: '2027-01-01',
+        signs: {
+          ...WINDOW.editions[0].signs,
+          leo: {
+            ...WINDOW.editions[0].signs.leo,
+            today: {
+              ...WINDOW.editions[0].signs.leo.today,
+              status: 'publishable' as const,
+              passages: [{ text: 'Today, start early. For Leo, presence is strongest when the point is clearer than the performance.', evidenceRefs: [] }],
+            },
+          },
+        },
+      }],
+    };
+    const skyFirstWindow = {
+      editions: [{
+        ...WINDOW.editions[0],
+        anchorDate: '2027-01-02',
+        signs: {
+          ...WINDOW.editions[0].signs,
+          leo: {
+            ...WINDOW.editions[0].signs.leo,
+            today: {
+              ...WINDOW.editions[0].signs.leo.today,
+              status: 'publishable' as const,
+              passages: [{ text: 'Leo, set the budget now, tomorrow wants dessert twice. The reason is Venus and Jupiter at odds.', evidenceRefs: [] }],
+            },
+          },
+        },
+      }],
+    };
+    expect(horoscopeCardModel(parseHoroscopeShare(new URLSearchParams('s=leo&d=2027-01-01'))!, moonLedWindow)).toMatchObject({
+      line: 'For Leo, presence is strongest when the point is clearer than the performance.',
+      confidence: 'Reading confidence 40%',
+    });
+    expect(horoscopeCardModel(parseHoroscopeShare(new URLSearchParams('s=leo&d=2027-01-02'))!, skyFirstWindow)).toMatchObject({
+      line: 'Leo, set the budget now, tomorrow wants dessert twice.',
+      confidence: 'Reading confidence 40%',
+    });
     expect(day.kicker).toMatch(/^Horoscope for [A-Z][a-z]+day \d{1,2} [A-Z][a-z]+$/u);
     expect(day.heading).toBe(`Leo ${day.kicker.charAt(0).toLowerCase()}${day.kicker.slice(1)}`);
     expect(horoscope(`s=leo&d=${TODAY}&f=love`).kicker).toMatch(/^Love horoscope for /u);
