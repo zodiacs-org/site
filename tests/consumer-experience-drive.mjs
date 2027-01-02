@@ -185,6 +185,12 @@ async function readInPlainWords(page, engine, { cards, unknown = false }) {
       await card.locator('[data-chart-words-turn]').tap();
       await shot(page, `${engine}-reader${unknown ? '-unknown-time' : ''}-card`);
     }
+    if (index === cards - 1) {
+      check(`${name} offers the recap on the last card read, before any answer`, await card.locator('[data-chart-words-recap]').evaluate(node => {
+        const box = node.getBoundingClientRect();
+        return node.textContent.trim() === 'See your recap' && box.height >= 44 && box.right <= innerWidth;
+      }));
+    }
     if (index === 2) {
       const upright = page.viewportSize();
       const turned = [];
@@ -211,13 +217,21 @@ async function readInPlainWords(page, engine, { cards, unknown = false }) {
   check(`${name} keeps what fitted lit on the chart`, await lit() === cards - 1, String(await lit()));
   check(`${name} offers a birth time only to a chart without one`,
     await page.locator('[data-chart-words]').getByRole('button', { name: 'Add a birth time', exact: true }).isVisible() === unknown);
+  check(`${name} keeps one card the reader recognized`, await page.evaluate(() => {
+    const lead = document.querySelector('[data-chart-words-lead]');
+    return lead.querySelector('.cw-k')?.textContent === 'One thing you recognized in yourself' && lead.querySelector('.cw-q')?.textContent.length > 20;
+  }));
+  // The reader's own chart: keep it first, then its card, and the test stays on offer.
+  check(`${name} offers to keep the chart, its card and the test`, JSON.stringify(await page.evaluate(() =>
+    ['go', 'more', 'also'].map(key => document.querySelector(`[data-chart-words-${key}]`).textContent.trim())))
+    === JSON.stringify(['Save on this device', 'Preview my card', 'Test yourself']));
   // The last thing a finger touches after a reading. The page behind has to be where it was.
   const behind = await page.evaluate(() => scrollY);
   await page.mouse.move(page.viewportSize().width / 2, 500);
   // WebKit in phone mode has no wheel.
   if (page.context().browser().browserType().name() !== 'webkit') await page.mouse.wheel(0, 400);
-  // Without a birth time the white button is the test, and the way out is at the top.
-  const leave = page.locator('[data-chart-words]').getByRole('button', { name: unknown ? 'Close' : 'Done', exact: true });
+  // The recap's buttons keep the chart, show its card and the test: the way out is at the top.
+  const leave = page.locator('[data-chart-words]').getByRole('button', { name: 'Close', exact: true });
   await leave.tap();
   await page.locator('dialog[data-chart-words]').waitFor({ state: 'hidden' });
   check(`${name} closes by touch, with the page where it was`, await page.evaluate(y => Math.abs(scrollY - y) < 2, behind));
@@ -254,8 +268,9 @@ async function readInPlainWords(page, engine, { cards, unknown = false }) {
   await page.locator('[data-chart-words-close]').tap();
   await page.locator('dialog[data-chart-words]').waitFor({ state: 'hidden' });
   check(`${name} goes back to the symbol that opened it`, await page.locator('[data-chart-plain] .cw-symbol').nth(2).evaluate(node => document.activeElement === node));
-  // The phone's button speaks of the cards ("Open your reading cards"), so it offers them again in the plural.
-  check(`${name} can be read again`, (await open.textContent()).trim() === 'Read them again');
+  // The phone's button speaks of the cards ("Open your reading cards"), so it offers them again with what fitted.
+  check(`${name} can be read again, with what fitted`, (await open.textContent()).trim() === `${cards - 1} of ${cards} fit · Read cards again`,
+    (await open.textContent()).trim());
   check(`${name} keeps nothing it was told`, await page.evaluate(() =>
     !/sound|chart-words|cw-/iu.test(JSON.stringify({ ...localStorage, ...sessionStorage }))));
 }
@@ -411,7 +426,8 @@ async function readBesideTheChart(page, engine) {
   await reader.waitFor({ state: 'hidden' });
   await page.waitForFunction(() => document.activeElement?.matches('[data-chart-words-invite]'), undefined, { timeout: 5_000 }).catch(() => {});
   const left = await invite.evaluate(node => [document.activeElement === node, node.textContent.trim()]);
-  check(`${name} gives the focus back to its button, which knows every card was read`, left.join() === 'true,Read it again', left.join());
+  check(`${name} gives the focus back to its button, which knows every card was read`,
+    left[0] === true && /^(\d+ of \d+ fit · Read cards again|See your recap)$/u.test(left[1]), left.join());
 }
 
 /** A chart with house cusps of its own: its places do not end where the signs do, and each card still points at its own. */
@@ -445,11 +461,14 @@ async function readOwnCusps(page, engine) {
     await card.locator('[data-chart-words-turn]').click();
   }
   await page.locator('[data-chart-words-whole]').click();
-  // Once every card is read, the test is the first way on and Done stands beside it.
-  const testYourself = page.locator('[data-chart-words-go]');
-  check(`${engine}: wide reader: once every card is read, the test comes first`,
-    (await testYourself.textContent())?.trim() === 'Test yourself'
-    && (await page.locator('[data-chart-words-more]').textContent())?.trim() === 'Done');
+  // Once every card is read, the reader's own chart is kept first, then its card, and the test stays on offer.
+  const testYourself = page.locator('[data-chart-words-also]');
+  check(`${engine}: wide reader: once every card is read, the recap offers keeping the chart, its card and the test`,
+    (await page.locator('[data-chart-words-go]').textContent())?.trim() === 'Save on this device'
+    && (await page.locator('[data-chart-words-more]').textContent())?.trim() === 'Preview my card'
+    && (await testYourself.textContent())?.trim() === 'Test yourself');
+  check(`${engine}: wide reader: read without answers, the recap quotes what the chart says`, await page.evaluate(() =>
+    document.querySelector('[data-chart-words-lead] .cw-k')?.textContent === 'One thing your chart says'));
   await testYourself.click();
   await here(0);
   await page.locator('[data-chart-words] .cw-symbol').nth(6).click();

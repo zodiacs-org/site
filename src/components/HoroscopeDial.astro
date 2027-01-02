@@ -24,7 +24,6 @@ import { SIGN_ART_AVIF_MEDIA, SIGN_ART_SIZE, signArtAvifSrcset, signArtSrcset } 
 import { signDateRange } from '../lib/sign-display';
 import { longDate } from '../lib/today-sky';
 import { SIGNS } from '../lib/signs';
-import { SUN_SIGN_READING_CONFIDENCE_LABEL } from '../lib/sun-sign-reading-confidence';
 
 interface Props {
   program: HoroscopeProgram;
@@ -34,7 +33,7 @@ interface Props {
 
 const { program, season } = Astro.props;
 const editionDate = program.anchorDate;
-/** Until the day's own edition is out this one is named by its date, and shortly: a label can stand beside it. */
+/** Until the day's own edition is out this one is named by its date, and shortly. */
 const monthDay = longDate(editionDate).split(', ')[1];
 const cards = SIGNS.map((sign) => ({ sign, ...dialReading(program, sign.slug) }));
 // Every reading says what it starts from; if one ever does not, the line goes for all twelve.
@@ -150,7 +149,7 @@ const slugs = SIGNS.map((sign) => sign.slug);
           <a href={`/horoscopes/${sign.slug}/love/`}>Love</a>
         </nav>
         <p class="horo-dial__why">
-          {topics && <EditionText current={why!} editionDate={editionDate} />} <span>{SUN_SIGN_READING_CONFIDENCE_LABEL}.</span><wbr />
+          {topics && <EditionText current={why!} editionDate={editionDate} />}<wbr />
         </p>
       </div>
     ))}
@@ -677,27 +676,24 @@ const slugs = SIGNS.map((sign) => sign.slug);
     @media (hover: hover) and (pointer: fine) {
       .horo-dial__sign nav a:hover { border-color: var(--hair-3); color: var(--ink-0); }
     }
-    /* The label first: the reason after it takes one line or two, by the sign and by the face, and then moves nothing. */
+    /* Where the topic comes from takes one line or two, by the sign and by the face, and then moves nothing. */
     .horo-dial__why { grid-row: 5; display: grid; align-content: start; max-width: 52ch; margin: 18px 0 0; color: var(--ink-2); font-size: 0.875rem; line-height: 1.5; text-wrap: pretty; }
-    .horo-dial__why > span:last-of-type { order: -1; }
     .horo-dial__why > wbr { display: none; }
     /* A chosen sign's words come in once, as the rest of the site's do. */
     .horo-dial[data-turned] .horo-dial__sign[data-on] > * { animation: horo-dial-in 440ms cubic-bezier(0.23, 1, 0.32, 1) both; }
     .horo-dial[data-turned] .horo-dial__sign[data-on] > :is(.horo-dial__line, .btn, nav, .horo-dial__why) { animation-delay: 70ms; }
     @keyframes horo-dial-in { from { opacity: 0; transform: translateY(9px); } }
   }
-  /* A lower window: of the last lines only how much birth detail the reading used, and then closer together. */
+  /* A lower window leaves out the last line, where the topic comes from. */
   @media screen and (min-width: 919.51px) and (max-height: 860px) {
-    .horo-dial__why { margin-top: 8px; }
-    .horo-dial__why > :global([data-edition-text]) { display: none; }
+    .horo-dial__why { display: none; }
   }
   @media screen and (min-width: 919.51px) and (max-height: 800px) {
     .horo-dial { padding-top: calc(var(--nav-space) + 3.125rem); }
   }
-  /* Lower still, the raised disc of the first signs would stand on that line: it moves up beside "Today is about". */
+  /* Lower still, the row of discs keeps more room above the reading, so a raised disc stands on none of its words. */
   @media screen and (min-width: 919.51px) and (max-height: 760px) {
     .horo-dial { --beside: 11.5rem; padding-bottom: calc(var(--row) + 40px); }
-    .horo-dial__why { grid-row: 2; margin: calc(var(--air-2) + 0.3rem) 0 0 var(--beside); }
   }
   @media screen and (min-width: 919.51px) and (prefers-reduced-motion: reduce) {
     .horo-dial[data-turned] .horo-dial__sign[data-on] > * { animation: none; }

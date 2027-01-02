@@ -9,16 +9,3 @@ export function showsCollectionNavigation(path: string): boolean {
   const consumer = path.replace(/^\/(?:en|es|pt|fr|it|ru|zh-hans|zh-hant)(?=\/)/, '');
   return /^\/profile\/?$/.test(consumer) || !isAstrologyToolPath(path);
 }
-
-/**
- * The wing routes, where the header bar keeps its ASTROFOLIO chip beside the
- * lockup: every route whose footer carries the wing's acquisition disclosure
- * (footer-boundary.mjs), /disclosure/ included, and the developer and Fomo
- * pages. On every consumer astrology page the phone bar shows the lockup
- * alone; Astrofolio stays in the menu there, and in the footer on the pages
- * that are not tools (showsCollectionNavigation).
- */
-export function showsHeaderCollectionChip(path: string): boolean {
-  const consumer = path.replace(/^\/(?:en|es|pt|fr|it|ru|zh-hans|zh-hant)(?=\/)/, '');
-  return /^\/(?:astrofolio|registry|terminal|sdk|thesis|archive|disclosure|developers|fomo)(?:\/|$)/.test(consumer);
-}

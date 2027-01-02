@@ -23,13 +23,18 @@ interface Props {
   trust: string;
   /** The English home's doors for a visitor with a saved chart, shown in place of the first pair by the same classes. */
   returning?: { primary: string; secondary: string; trust: string };
+  /** The English home's line from a sample chart, between the words and the doors: its label, then the line. */
+  example?: { label: string; line: string };
 }
 
-const { block, title, sub, primary, secondary, trust, returning } = Astro.props;
+const { block, title, sub, primary, secondary, trust, returning, example } = Astro.props;
 ---
 <div class={`${block}__measure`} aria-hidden="true">
   <span class={`${block}__title`} data-label={title}></span>
   <span class={`${block}__sub`} data-label={sub}></span>
+  {example && (
+    <span class={`${block}__example`}><span class={`${block}__example-k`} data-label={example.label}></span><span class={`${block}__example-line`} data-label={example.line}></span></span>
+  )}
   {returning ? (
     <>
       <span class={`${block}__ctas`}>

@@ -253,15 +253,21 @@ describe('ChartTour wiring', () => {
   it('says the steps in plain words in every tour language, with no dashes, urgency or counts', async () => {
     const { tourText } = await import('./copy');
     for (const locale of ['en', 'es', 'pt', 'fr', 'it', 'ru'] as const) {
-      for (const key of ['finaleLabel', 'finaleSave', 'finaleSaved', 'finaleTomorrow', 'finaleCompare'] as const) {
+      for (const key of ['finaleLabel', 'finaleSave', 'finaleSaved', 'finaleToday', 'finaleCompare'] as const) {
         const text = tourText(locale, key);
         expect(text, `${locale} ${key}`).toBeTruthy();
         expect(text, `${locale} ${key}`).not.toMatch(/[\u2013\u2014!\d]|now|today only|hurry|limited/iu);
       }
     }
-    expect(['finaleSave', 'finaleTomorrow', 'finaleCompare'].map((key) => tourText('en', key as 'finaleSave'))).toEqual([
-      'Save on this device', 'See your sky tomorrow', 'Compare with a friend',
+    expect(['finaleSave', 'finaleToday', 'finaleCompare'].map((key) => tourText('en', key as 'finaleSave'))).toEqual([
+      'Save on this device', "See today's sky", 'Compare with a friend',
     ]);
+  });
+
+  it('names the sky its link opens: today, on the Today page', () => {
+    const finale = source.slice(source.indexOf('const finale = ('), source.indexOf('return (\n    <TourCard'));
+    expect(finale).toContain("href={localizePath(locale, '/today/')} data-tour-finale-today>{tourText(locale, 'finaleToday')}</a>");
+    expect(source).not.toContain('finaleTomorrow');
   });
 
   it('keeps the receipt at the end of the first chapter, after its paragraphs', () => {

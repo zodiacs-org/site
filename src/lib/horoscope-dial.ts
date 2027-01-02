@@ -2,14 +2,15 @@ import type { HoroscopeProgram, HoroscopeSign } from './horoscope-program';
 import { SIGNS, signBySlug } from './signs';
 
 /**
- * What the phone dial on /horoscopes/ says about a sign: the part of life the
- * day's reading starts from, in everyday words, and the reading's own first
- * sentence. Nothing here is written for the dial; it is the published reading.
+ * What the dial on /horoscopes/ says about a sign: the part of life the sign's
+ * own passage of the day starts from, in everyday words, and that passage's
+ * first sentence. Nothing here is written for the dial; it is the published
+ * reading.
  */
 export interface DialReading {
-  /** "travel and big ideas", or null when the reading records no starting place. */
+  /** "travel and big ideas", or null when the passage records no starting place. */
   topic: string | null;
-  /** The reading's first sentence, without "Today,": the line above it has just said so. */
+  /** The passage's first sentence, without "Today,": the line above it has just said so. */
   line: string;
   /** Where the topic comes from, in one sentence. */
   why: string | null;
@@ -39,12 +40,24 @@ function firstSentence(text: string): string {
   return bare.charAt(0).toUpperCase() + bare.slice(1);
 }
 
+/**
+ * Which of a day's passages is the sign's own. A reading that opens with the
+ * day's sky names the sign first and says the same words to all twelve; the
+ * passage after it, the one the sign's page heads "Where to focus", starts
+ * from the Moon's place counted from the sign. A reading without that opening
+ * starts from the Moon's place itself.
+ */
+export function ownPassageIndex(texts: readonly string[], signName: string): number {
+  return texts.length > 1 && texts[0]!.startsWith(`${signName}, `) ? 1 : 0;
+}
+
 export function dialReading(program: HoroscopeProgram, sign: HoroscopeSign): DialReading {
-  const opening = program.signs.find((entry) => entry.sign === sign)?.readings.today.passages[0];
-  if (!opening) throw new Error(`Horoscope program has no reading for ${sign}`);
-  const line = firstSentence(opening.text);
+  const passages = program.signs.find((entry) => entry.sign === sign)?.readings.today.passages ?? [];
+  const own = passages[ownPassageIndex(passages.map((passage) => passage.text), signBySlug(sign).name)];
+  if (!own) throw new Error(`Horoscope program has no reading for ${sign}`);
+  const line = firstSentence(own.text);
   const receipts = new Map(program.evidence.map((receipt) => [receipt.id, receipt]));
-  const from = opening.evidenceRefs
+  const from = own.evidenceRefs
     .map((id) => receipts.get(id))
     .find((receipt) => receipt?.kind === 'solar-house');
   const topic = DIAL_TOPICS[from?.house ?? 0];
@@ -54,7 +67,7 @@ export function dialReading(program: HoroscopeProgram, sign: HoroscopeSign): Dia
   return {
     topic,
     line,
-    why: `Why ${topic}? Today’s reading starts from ${body} in ${signBySlug(from.sign as HoroscopeSign).name}, ${place}.`,
+    why: `Why ${topic}? Today’s focus starts from ${body} in ${signBySlug(from.sign as HoroscopeSign).name}, ${place}.`,
   };
 }
 

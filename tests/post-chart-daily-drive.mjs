@@ -413,7 +413,10 @@ await withPreview({ port: 4426 }, async (baseURL) => {
         check(`${prefix} panel identity`, testCase.panel
           ? await shell.locator(`[data-post-chart-panel="${testCase.panel}"]`).isVisible()
           : await shell.locator('[data-post-chart-panel]').count() === 0);
-        check(`${prefix} computed Cancer is preselected`, await shell.locator('input[name="sign"][value="cancer"]').isChecked());
+        // The link opens Frida Kahlo's chart, not the reader's: her Sun sign is never chosen for them.
+        check(`${prefix} leaves the sign to the reader for someone else's chart`,
+          await shell.locator('input[name="sign"]:checked').count() === 0
+            || (await shell.locator('input[name="sign"]:checked').getAttribute('value')) === '');
         check(`${prefix} has no horizontal overflow`, await page.evaluate(() => (
           document.documentElement.scrollWidth <= document.documentElement.clientWidth
         )));
@@ -435,8 +438,8 @@ await withPreview({ port: 4426 }, async (baseURL) => {
           eventContract.serialized);
 
         const regionName = {
-          'device-only': 'Your Cancer day ahead.',
-          'signed-in-unsynced': 'Your Cancer day ahead.',
+          'device-only': 'Your day ahead.',
+          'signed-in-unsynced': 'Your day ahead.',
           'synced-eligible': 'This chart can have its own daily brief.',
           pending: 'Almost on.',
           active: 'Personal daily brief',

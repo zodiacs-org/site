@@ -16,9 +16,10 @@ import {
 } from '../account-v2/storage-identity';
 import { degreeInSign, signForLongitude, signName } from '../signs';
 import { dismissModalLayers, popLayer, pushLayer } from '../overlay-stack';
+import { pageLevel } from '../level';
 import type { BodyPosition } from '../engine/types';
 import {
-  MY_SIGN_COPY, asksAboutMySign, followUpsFor, pageStarters, skyGreeting, waitLinks, withMySign,
+  MY_SIGN_COPY, asksAboutMySign, followUpsFor, guideWelcome, skyGreeting, waitLinks, withMySign,
 } from './guide-conversation';
 import { SIGN_SLUGS, readMySign, rememberMySign, type SignSlug } from '../my-sign';
 
@@ -550,7 +551,7 @@ function getSession(): GuideSession {
   return session;
 }
 
-const PAGE_CATALOG = {
+export const PAGE_CATALOG = {
   guide: { title: 'Guide', facts: 'The current page is the canonical Guide home at /ask/.' },
   'birth-chart': { title: 'Birth chart', facts: 'The current page is part of the Zodiacs.org birth-chart calculator.' },
   'moon-sign': { title: 'Moon sign', facts: 'The current page is the canonical Zodiacs.org Moon-sign calculator and explanation at /moon-sign/.' },
@@ -559,12 +560,13 @@ const PAGE_CATALOG = {
   compatibility: { title: 'Compatibility', facts: 'The current page is part of the Zodiacs.org chart-comparison and compatibility guides.' },
   learn: { title: 'Learn astrology', facts: 'The current page is part of the Zodiacs.org Learn astrology reference.' },
   horoscopes: { title: 'Horoscopes and Today', facts: 'The current page is part of the dated Zodiacs.org horoscope or Today editions.' },
-  account: { title: 'Optional Zodiacs account', facts: 'The current page is part of the optional Zodiacs account and saved-chart area.' },
+  // The id stays `account`: the server picks its curated facts by `page:account`.
+  account: { title: 'Your saved chart page', facts: 'The current page is the visitor’s saved chart page at /profile/.' },
 } as const;
 
 type PageCatalogId = keyof typeof PAGE_CATALOG;
 
-function approvedPageId(pathname: string): PageCatalogId | null {
+export function approvedPageId(pathname: string): PageCatalogId | null {
   const path = pathname.replace(/^\/(?:es|pt|fr|it|ru)(?=\/|$)/, '') || '/';
   if (path === '/ask/' || path === '/ask') return 'guide';
   if (/^\/moon-sign(?:\/|$)/.test(path)) return 'moon-sign';
@@ -1280,7 +1282,9 @@ function renderTranscript(): void {
     greetingText.textContent = currentCopy().intro;
     greeting.append(greetingText);
     welcome.append(greeting);
-    void fillSkyGreeting(greetingText);
+    // Read at every open, so a level switched since the last one counts.
+    const offer = guideWelcome(locale, approvedPageId(location.pathname), pageLevel());
+    void fillSkyGreeting(greetingText, offer.retrogrades);
     const mine = readMySign();
     if (mine) {
       const line = document.createElement('p');
@@ -1295,7 +1299,7 @@ function renderTranscript(): void {
     }
     const starters = document.createElement('div');
     starters.className = 'zassistant__starters';
-    for (const prompt of pageStarters(locale, approvedPageId(location.pathname))) {
+    for (const prompt of offer.starters) {
       starters.append(questionChip(prompt, 'zassistant__starter'));
     }
     welcome.append(starters);
@@ -1316,10 +1320,10 @@ function renderTranscript(): void {
 }
 
 /** The sky right now, computed on this device. Display only: nothing is sent. */
-async function fillSkyGreeting(target: HTMLElement): Promise<void> {
+async function fillSkyGreeting(target: HTMLElement, retrogrades: boolean): Promise<void> {
   try {
     const { computeBodies } = await import('../engine/full');
-    const line = skyGreeting(locale, computeBodies(new Date()));
+    const line = skyGreeting(locale, computeBodies(new Date()), retrogrades);
     if (line && target.isConnected) target.textContent = line;
   } catch {
     // The plain intro already in place is the fallback.

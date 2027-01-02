@@ -69,6 +69,8 @@ export interface ChartRevealProps {
   shareLabel: string;
   shareDisabled: boolean;
   onShare: () => void;
+  /** The share options with the card's preview; the reader's recap offers it once every card is read. */
+  onPreviewCard?: () => void;
   wheelSelection?: { label: string; placement:number };
   onPlacement?: (index: number) => void;
   /** Give the chart its first paint before mounting the lower readings. */
@@ -85,6 +87,15 @@ export interface ChartRevealProps {
 const KIND_LABEL: Record<PlacementKind, string> = { sun: t('en', 'sun'), moon: t('en', 'moon'), rising: t('en', 'rising') };
 /** What each of the three is about, in two words, so nobody has to look up "Rising". */
 export const KIND_ROLE: Record<PlacementKind, string> = { sun: 'Core self', moon: 'Inner world', rising: 'First impression' };
+/**
+ * The way back into the cards once every one is read: what the reader said
+ * about them, or the recap itself when they read without answering.
+ */
+export function readerWayBack(progress: ReaderProgress | null, subject: 'self' | 'other'): string {
+  if (!progress?.read) return subject === 'self' ? 'Open your reading cards' : 'Open the reading cards';
+  if (progress.read < progress.of) return 'Keep reading';
+  return progress.answered ? `${progress.yes} of ${progress.answered} fit · Read cards again` : `See ${subject === 'self' ? 'your' : 'the'} recap`;
+}
 /** Under the plain words wheel: how to read its light and its dark. A lit symbol can be the Rising sign, which is not a planet. */
 export const PLAIN_LEGEND = 'Lit symbols mark your placements. Dim slices are quiet areas with no placements here.';
 export const plainLegend = (subject: 'self' | 'other') => (subject === 'other' ? PLAIN_LEGEND.replace('your', 'their') : PLAIN_LEGEND);
@@ -195,7 +206,7 @@ function useBeginner() {
 }
 
 /** The chart reader for this chart: opened by its button, kept while the chart is, gone with it. */
-function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: ChartRevealProps) {
+function useChartWords({ chart, subject, birthDate, onAddTime, onReader, saved, onSave, onShare, onPreviewCard }: ChartRevealProps) {
   const button = useRef<HTMLButtonElement | null>(null);
   const requestedPlacement = useRef<string | undefined>(undefined);
   const words = useRef<ChartWords | null>(null);
@@ -205,8 +216,10 @@ function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: Chart
   const [openFails, setOpenFails] = useState(0);
   const young = birthDate ? birthDateUnder18(birthDate) : false;
   const shown = useRef<Chart | null>(null);
-  const calls = useRef({ onAddTime, onReader });
-  calls.current = { onAddTime, onReader };
+  const calls = useRef({ onAddTime, onReader, saved, onSave, onShare, onPreviewCard });
+  calls.current = { onAddTime, onReader, saved, onSave, onShare, onPreviewCard };
+  // A chart saved from the recap (or anywhere else) changes what the recap offers next.
+  useEffect(() => { words.current?.refresh(); }, [saved]);
   useEffect(() => {
     shown.current = chart;
     setProgress(null);
@@ -240,6 +253,16 @@ function useChartWords({ chart, subject, birthDate, onAddTime, onReader }: Chart
         setProgress(next);
         if (next.read === next.of && !finished) { finished = true; calls.current.onReader?.('finished'); }
       },
+      // Only the reader's own chart is saved or sent to Today from its recap; the answers stay in the reader.
+      ...(subject === 'self' ? {
+        recap: {
+          saved: () => calls.current.saved,
+          save: (from: HTMLElement) => calls.current.onSave(from),
+          today: () => { window.location.assign('/today/'); },
+          preview: () => (calls.current.onPreviewCard ?? calls.current.onShare)(),
+          words: { save: 'Save on this device', today: 'See Today →', preview: 'Preview my card' },
+        },
+      } : {}),
     });
   };
   const open = async (from: HTMLButtonElement, placement?: string) => {
@@ -433,7 +456,7 @@ export default function ChartReveal(props: ChartRevealProps) {
           <p>One short card for each symbol. You say which ones sound like {subject === 'other' ? 'them' : 'you'}.</p>
           <button type="button" class="btn btn--primary" aria-haspopup="dialog" aria-busy={state === 'loading'}
             onPointerDown={warm} onClick={(event) => void open(event.currentTarget)} data-chart-words-invite>
-            {!progress?.read ? 'Start reading' : progress.read < progress.of ? 'Keep reading' : 'Read it again'}
+            {!progress?.read ? 'Start reading' : readerWayBack(progress, subject)}
           </button>
           {plain && <button type="button" class="btn btn--ghost" onClick={(event) => event.currentTarget.closest('.calc__result')
             ?.querySelector('.calc__wheel')?.scrollIntoView({ block: 'start' })} data-chart-full-wheel>Full wheel</button>}
@@ -447,7 +470,7 @@ export default function ChartReveal(props: ChartRevealProps) {
         <div class={`chart-glance__acts${subject === 'other' ? '' : ' chart-glance__save'}`}>
           <button type="button" class="chart-glance__read" aria-haspopup="dialog" aria-busy={state === 'loading'}
             onPointerDown={warm} onClick={(event) => void open(event.currentTarget)} data-chart-words-open>
-            {!progress?.read ? (subject === 'self' ? 'Open your reading cards' : 'Open the reading cards') : progress.read < progress.of ? 'Keep reading' : 'Read them again'}
+            {readerWayBack(progress, subject)}
           </button>
           {subject !== 'other' && (saved ? <>
             <a href="/today/" data-saved-today>Saved · See Today <span aria-hidden="true">→</span></a>

@@ -1,8 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { boundaryLine, boundaryNote } from './boundary';
 import { NOT_REALLY, REPLY_MS, notReally, symbolPicker } from './reader';
-import { showsHeaderCollectionChip } from '../trust-boundary';
-import { BEGINNER_ASPECTS, personalThread, plainAspect } from '../../islands/explorer/tour/personal';
+import { BEGINNER_ASPECTS, aspectMeaning, personalThread, plainAspect } from '../../islands/explorer/tour/personal';
+import { aspectLine } from '../../islands/explorer/young-readings';
 
 describe('newcomer words', () => {
   it('names the planets a date without a time leaves out, once, in plain words', () => {
@@ -69,12 +69,10 @@ describe('newcomer words', () => {
     });
   });
 
-  it('keeps the Registry chip in the phone bar only on the wing', () => {
-    for (const path of ['/', '/today/', '/birth-chart/', '/es/horoscopos/', '/people/']) expect(showsHeaderCollectionChip(path)).toBe(false);
-    for (const path of ['/astrofolio/', '/registry/aries/', '/terminal/', '/sdk/', '/thesis/', '/developers/', '/fomo/', '/es/astrofolio/', '/disclosure/', '/es/disclosure/']) {
-      expect(showsHeaderCollectionChip(path)).toBe(true);
-    }
-    expect(showsHeaderCollectionChip('/registryish/')).toBe(false);
+  it('keeps the Astrofolio chip in the phone bar on consumer pages too', async () => {
+    const source = await (await import('node:fs/promises')).readFile(new URL('../../components/SiteNav.astro', import.meta.url), 'utf8');
+    expect(source).toContain('const showCollection = true;');
+    expect(source).not.toMatch(/nav--consumer|showsHeaderCollectionChip/u);
   });
 
   it('threads one true thing about the chart through the tour', () => {
@@ -114,5 +112,77 @@ describe('newcomer words', () => {
     expect(personalThread('houses', { bodies, asc: 40, uncertainMoon: false, young: true })).not.toMatch(/career|job|reputation/u);
     expect(personalThread('houses', { bodies, asc: 40, uncertainMoon: false, young: false })).toContain('career and reputation');
     expect(Object.values(BEGINNER_ASPECTS).map((row) => row.chip)).toEqual(['Close pair', 'Easy step', 'In sync', 'Push and pull', 'Face to face']);
+  });
+
+  it('opens the chapters that had no line of their own on the chart too, and only on what it settles', () => {
+    const bodies = [{ body: 'Sun', lon: 130, house: 10 }, { body: 'Moon', lon: 250, house: null }];
+    // The first chapter opens on the portrait; only a Sun that waits for a birth time needs this line instead.
+    expect(personalThread('sky', { bodies, asc: null, uncertainMoon: false })).toBeNull();
+    expect(personalThread('sky', { bodies, asc: null, uncertainMoon: false, uncertainSun: true }))
+      .toBe('Your chart is drawn from your birth date alone. A birth time would settle which sign your Sun is in, and add your Rising sign.');
+    expect(personalThread('no-houses', { bodies, asc: null, uncertainMoon: true })).toBe('Without a birth time, your chart has no Rising sign and no houses yet.');
+    expect(personalThread('no-houses', { bodies, asc: 40, uncertainMoon: false })).toBeNull();
+    // With the Moon unsettled the next planet the date settles speaks, never one it leaves near a sign boundary.
+    const untimed = { asc: null, uncertainMoon: true, timeKnown: false };
+    expect(personalThread('planets', { ...untimed, bodies: [...bodies, { body: 'Mercury', lon: 61 }, { body: 'Venus', lon: 200 }] }))
+      .toBe('Your Venus is in Libra, a fair sign: that is how your taste tends to run.');
+    expect(personalThread('planets', { ...untimed, bodies: [...bodies, { body: 'Mercury', lon: 75 }] }))
+      .toBe('Your Mercury is in Gemini, a curious sign: that is how your mind tends to work.');
+    expect(personalThread('planets', { ...untimed, subject: 'other', bodies: [...bodies, { body: 'Mars', lon: 15 }] }))
+      .toBe('Their Mars is in Aries, a bold sign: that is how they tend to go after what they want.');
+    expect(personalThread('planets', { ...untimed, bodies: [...bodies, { body: 'Mercury', lon: 61 }, { body: 'Jupiter', lon: 100 }] }))
+      .toBe('Your Jupiter is in Cancer, a tender sign: that is how you tend to grow.');
+    expect(personalThread('planets', { ...untimed, bodies: [...bodies, { body: 'Mercury', lon: 61 }] })).toBeNull();
+  });
+
+  it('ends on the chart’s balance of elements, counting only the planets the chart settles', () => {
+    const at = (lons: number[]) => ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']
+      .map((body, i) => ({ body, lon: lons[i] }));
+    const timed = { asc: 10, uncertainMoon: false, timeKnown: true };
+    // Fire four, earth three, air two, water one.
+    expect(personalThread('whole', { ...timed, bodies: at([15, 135, 255, 45, 165, 285, 75, 195, 105, 20]) }))
+      .toBe('Four of your ten planets are in fire signs, more than in any other element.');
+    expect(personalThread('whole', { ...timed, bodies: at([15, 135, 255, 45, 165, 285, 75, 195, 105, 225]) }))
+      .toBe('Fire and earth signs tie for the most of your planets, with three each.');
+    expect(personalThread('whole', { ...timed, subject: 'other', bodies: at([15, 135, 255, 45, 165, 285, 75, 195, 315, 105]) }))
+      .toBe('Fire, earth and air signs tie for the most of their planets, with three each.');
+    // Without a birth time an unsettled Moon is not counted, and the line says what it counts.
+    const untimed = { asc: null, uncertainMoon: true, uncertainSun: false, timeKnown: false };
+    expect(personalThread('whole', { ...untimed, bodies: at([15, 105, 255, 45, 165, 285, 75, 195, 135, 20]) }))
+      .toBe('Of the nine planets whose signs your birth date settles, four are in fire signs, more than in any other element.');
+    expect(personalThread('whole', { ...untimed, subject: 'other', bodies: at([15, 135, 255, 45, 165, 285, 75, 195, 105, 20]) }))
+      .toBe('Of the nine planets whose signs their birth date settles, fire and earth signs tie for the most, with three each.');
+    // Mercury a degree into Aries and Venus a degree into Taurus could have been in the signs before.
+    expect(personalThread('whole', { ...untimed, bodies: at([15, 105, 1, 31, 165, 285, 75, 195, 135, 20]) }))
+      .toMatch(/^Of the seven planets whose signs your birth date settles, /u);
+    expect(personalThread('whole', { ...untimed, bodies: at([15, 105, 1, 31, 165, 285, 75, 195, 135, 20]).slice(0, 5) })).toBeNull();
+  });
+
+  it('reads somebody else’s loudest aspect as theirs, without the advice meant for the reader, for every pair', () => {
+    const planets = ['Sun', 'Moon', 'Mercury', 'Venus', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto'];
+    const advice = /(?:^|\. )(?:Ask|Be|Before|Check|Choose|Decide|Define|Find|Give|Keep|Leave|Let|Look|Make|Name|Notice|Pick|Remember|See|Start|Take|Test|Try|Use|Watch|Write)\b/u;
+    let read = 0;
+    for (const young of [false, true]) {
+      for (const [index, a] of planets.entries()) {
+        for (const b of planets.slice(index + 1)) {
+          for (const type of ['conjunction', 'sextile', 'square', 'trine', 'opposition']) {
+            const line = aspectLine(a, type, b, young);
+            // The reader's own chart reads the line as written, advice and all.
+            expect(aspectMeaning(line)).toBe(line);
+            expect(aspectMeaning(line, 'self')).toBe(line);
+            const theirs = aspectMeaning(line, 'other');
+            expect(theirs).toMatch(new RegExp(`^Their ${a} [^.]*?their ${b}\\b`, 'u'));
+            expect(theirs, theirs).not.toMatch(/\byou(?:rs?|rself)?\b|\byou['’]/iu);
+            expect(theirs, theirs).not.toMatch(/\b(?:between|from|gives?|helps?|pulls?|to|for|with|of)\s+they\b/u);
+            expect(theirs, theirs).not.toMatch(advice);
+            read += 1;
+          }
+        }
+      }
+    }
+    expect(read).toBe(2 * 45 * 5);
+    expect(aspectMeaning(aspectLine('Sun', 'square', 'Mars'), 'other')).toBe('Their Sun grinds against their Mars. The urge to act can outrun the purpose behind it.');
+    expect(aspectMeaning(aspectLine('Sun', 'conjunction', 'Moon'), 'other')).toBe('Their Sun is fused to their Moon. They were born near a new moon, and what they want and what they need mostly agree; the risk is not noticing there are two of them.');
+    expect(aspectMeaning(aspectLine('Venus', 'conjunction', 'Mars', true), 'other')).toBe('Their Venus is fused to their Mars. What they enjoy and what they go after move together, so their taste gives their drive a direction.');
   });
 });

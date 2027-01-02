@@ -8,7 +8,7 @@ import type { CardSign } from '../portrait';
 import { MANNERS, PLACES, YOUNG_PLACES } from '../../lib/chart-words/copy';
 import { birthDateUnder18 } from '../../lib/birth-date-policy';
 import { DIAL_TOPICS } from '../../lib/horoscope-dial';
-import { CONTACT_CONFIDENCE_NOTE } from '../../lib/reading-confidence-note';
+import { todayConfidence } from '../../lib/today/confidence';
 import { SIGNS } from '../../lib/signs';
 import { chartMarks, placeOf, signIndex } from '../../lib/today/moon-ring';
 
@@ -247,7 +247,7 @@ export default function FocusDeck({ days, chartName, natal, places, placements, 
               </>
             )}
             <p class="focus-from">
-              Read against {called ? `the chart you saved as ${called}` : 'your chart'}. Reading confidence {places.rising === null ? 55 : 70}%. {CONTACT_CONFIDENCE_NOTE}
+              Read against {called ? `the chart you saved as ${called}` : 'your chart'}. Reading confidence {todayConfidence(places.rising !== null).value}%. {todayConfidence(places.rising !== null).note}
             </p>
             {forecast && saveCalendar && (
               <>

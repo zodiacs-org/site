@@ -33,6 +33,7 @@ import { signArtSrc, signArtSrcset } from '../lib/sign-art';
 import type { TransitCatalog } from '../lib/today-sky';
 import { SIGNS, signBySlug } from '../lib/signs';
 import { signDateRange } from '../lib/sign-display';
+import { MODALITY_GLOSS, horoscopeShareText } from '../lib/horoscope-page-copy';
 import {
   alsoInSkyEvents,
   degreeLabel,
@@ -281,6 +282,14 @@ const jsonLd = [
 const heroKicker = reading.datePublished && ['today', 'tomorrow', 'love', 'career'].includes(surface)
   ? longDate(surface === 'tomorrow' && tomorrowPeriod ? tomorrowPeriod.from : reading.datePublished.slice(0, 10))
   : reading.label;
+// A shared link carries the page's own date and one sentence of the reading, exactly as published.
+const shareText = horoscopeShareText({
+  sign: sign.name,
+  surface,
+  when: heroKicker,
+  title: reading.title,
+  passages: surface === 'monthly' ? [monthlyLead] : reading.sections.map((section) => section.body),
+});
 // The description's own words after its "Sign … for <date>:" lead.
 const descriptionTail = reading.description.includes(': ')
   ? reading.description.slice(reading.description.indexOf(': ') + 2)
@@ -292,7 +301,7 @@ const heroTitleEms: Record<HoroscopeSurface, number> = { today: 10.7, tomorrow: 
 const heroFacts = [
   { label: signDateRange(sign), disc: true },
   { label: capitalize(sign.element) },
-  { label: capitalize(sign.modality) },
+  { label: capitalize(sign.modality), gloss: `\u00a0(${MODALITY_GLOSS[sign.modality]})` },
   { label: `Ruled by ${sign.ruler}`, class: 'hz-hero__ruler' },
 ];
 const heroArtSizes = '(min-width: 920px) 74vw, calc(100vw - 16px)';
@@ -476,7 +485,7 @@ const ctaLede = edgeMoon && moonHouse
             <span class="hz-hero__title" data-label={heroTitle}></span>
             <p class="kfacts hz-hero__facts">
               {heroFacts.map((fact) => (
-                <span class={fact.class} data-label={fact.label}>{fact.disc && <i class="hz-hero__measure-disc"></i>}</span>
+                <span class={fact.class} data-label={fact.label}>{fact.disc && <i class="hz-hero__measure-disc"></i>}{fact.gloss && <span class="hz-hero__gloss" data-label={fact.gloss}></span>}</span>
               ))}
             </p>
           </div>
@@ -489,7 +498,7 @@ const ctaLede = edgeMoon && moonHouse
             : <p class="program__description hz-hero__cap">{heroCaption}</p>}
           <p class="kfacts hz-hero__facts">
             {heroFacts.map((fact) => (
-              <span class={fact.class}>{fact.disc && <SignIcon sign={sign.slug} size={20} webpOnly class="hz-hero__disc" />}{fact.label}</span>
+              <span class={fact.class}>{fact.disc && <SignIcon sign={sign.slug} size={20} webpOnly class="hz-hero__disc" />}{fact.label}{fact.gloss && <span class="hz-hero__gloss">{fact.gloss}</span>}</span>
             ))}
           </p>
         </div>
@@ -619,7 +628,8 @@ const ctaLede = edgeMoon && moonHouse
         </details>
 
         <ShareRow
-          text={`${sign.name} ${reading.title}, ${reading.label}`}
+          text={shareText}
+          subject={`${sign.name} ${reading.title}, ${reading.label}`}
           url={canonicalUrl}
           label="Send this reading"
           variant="pills"
@@ -1382,6 +1392,7 @@ const ctaLede = edgeMoon && moonHouse
     .hz-hero__measure [data-label]::after { content: attr(data-label); }
     .hz-hero__measure .hz-hero__title { display: block; }
     .hz-hero__measure-disc { width: 20px; height: 20px; margin-right: 8px; }
+    .hz-hero__measure .hz-hero__gloss { order: 1; }
     /* One line for every sign: a second one would push the date up onto the figure. */
     .hz-hero__title { font-size: min(var(--text-2xl), (100vw - 56px) / var(--title)); line-height: 1.04; letter-spacing: -0.005em; }
     .hz-hero__cap { display: none; }
@@ -1424,9 +1435,13 @@ const ctaLede = edgeMoon && moonHouse
     .hz-hero::before { background: linear-gradient(90deg, var(--void-1) 50%, transparent 73%), linear-gradient(0deg, var(--void-1), transparent 32%); }
     .hz-hero__body { right: 40%; }
   }
-  @media (max-width: 420px) {
-    /* One line of facts on a phone; the ruler is in the sign guide. */
+  /* One line of facts on a phone: where the modality's plain word would not leave room for the ruler, the ruler goes (the sign guide has it). */
+  @media (max-width: 519.5px), (761px <= width < 800px) {
     .hz-hero__facts > .hz-hero__ruler { display: none; }
+  }
+  /* On the narrowest phones the plain word goes too, and the facts still keep one line. */
+  @media (max-width: 379.5px) {
+    .hz-hero__gloss { display: none; }
   }
   @media (max-width: 560px) {
     .program :global(.dfy__actions) { align-items: stretch; }

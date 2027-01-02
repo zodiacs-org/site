@@ -30,7 +30,7 @@ window.fixture={reads:[],analytics:[],clearEvents:[],session:{access_token:'synt
  async getSession(){this.reads.push('session');return this.sessionHold?this.sessionHold.promise:this.session;},
  ids(){this.reads.push('ids');return Promise.resolve({data:[{id:'${ID}'}],error:null});},
  clear(){clearPostChartContext();},
- publish(contextId=1,sunSign='cancer'){const context={mode:'full',sunSign,chartId:'${ID}',contextId};dispatchEvent(new CustomEvent('zodiacs:chart-computed',{detail:context}));publishPostChartContext(context);},
+ publish(contextId=1,sunSign='cancer'){const context={mode:'full',sunSign,chartId:'${ID}',contextId};dispatchEvent(new CustomEvent('zodiacs:chart-computed',{detail:{...context,owner:'self'}}));publishPostChartContext(context);},
  republish(){publishPostChartContext({mode:'full',sunSign:'cancer',chartId:'${ID}',contextId:1});},
  refresh(){dispatchEvent(new Event('zodiacs:profile-synced'));dispatchEvent(new Event('zodiacs:profile-access'));this.auth?.(this.session);},
  mount(){render(h(PostChartDailyBrief,{idPrefix:'managed'}),document.getElementById('controller'));},

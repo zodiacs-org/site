@@ -68,13 +68,13 @@ The CONTENT boundary survives the visual merge:
    scanner's own rules, and the legal pages (Privacy, Terms, Disclosure)
    carry the wallet/provider/market-risk disclosures that the Registry
    features legally require — disclosure language there is compliance text,
-   not a boundary breach. Owner-approved navigation exception (2026-10-06, updated
-   2027-01-01): desktop primary navigation, including tools and shared-chart
-   receivers, places Profile and Search before the divider with Astrofolio alone
-   on the right; on phones, wing routes keep ZODIACS | ASTROFOLIO in the top bar
-   in their established order, while consumer astrology routes show ZODIACS alone
-   in the phone top bar and keep Astrofolio in the mobile menu (and in the footer on
-   pages that are not tools, Profile included).
+   not a boundary breach. Owner-approved navigation exception (2026-10-06, phone
+   bar restored 2027-01-02): every primary navigation, including tools and
+   shared-chart receivers, includes Astrofolio. Desktop places Profile and Search
+   before the divider with Astrofolio alone on the right; phones keep
+   ZODIACS | ASTROFOLIO in the top bar in its established order on every route,
+   consumer astrology pages included, with Astrofolio also in the mobile menu (and
+   in the footer on pages that are not tools, Profile included).
    This does not change the content or footer boundary. The wing's nav label is "Astrofolio" in every
    locale; the owner-approved navigation description names the official Zodiac token
    collection before the click (2026-10-01, exact localized copy checked by the scanner); the footer column heading is "Registry". Wing URL topology (all

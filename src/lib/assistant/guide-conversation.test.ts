@@ -1,7 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import {
+  GUIDE_BEGINNER_STARTERS,
   GUIDE_PAGE_STARTERS,
   followUpsFor,
+  guideWelcome,
   pageStarters,
   skyGreeting,
   starterTopic,
@@ -67,6 +69,47 @@ describe('Guide conversation copy', () => {
     expect(waitLinks('en')).toEqual({ daily: '/horoscopes/', chart: '/birth-chart/', privacy: '/privacy/' });
     expect(waitLinks('fr').daily).toBe('/fr/transits/');
     expect(waitLinks('es').daily).toBe('/es/horoscopes/');
+  });
+});
+
+describe('Guide welcome by reader level', () => {
+  it('leads the chart page with the reader\'s own Sun, Moon and rising at the Beginner level, without "Retrograde now"', () => {
+    const offer = guideWelcome('en', 'birth-chart', 'beginner');
+    expect(offer.starters[0]).toBe('What do my Sun, Moon and rising signs mean?');
+    expect(offer.retrogrades).toBe(false);
+    expect(skyGreeting('en', SKY, offer.retrogrades)).toBe(
+      'The Moon is in Taurus today and the Sun is in Scorpio. What would you like to know?',
+    );
+    for (const [locale, sets] of Object.entries(GUIDE_BEGINNER_STARTERS)) {
+      for (const [topic, starters] of Object.entries(sets ?? {})) {
+        expect(starters, `${locale} ${topic}`).toHaveLength(3);
+        for (const starter of starters) {
+          expect(starter.trim(), `${locale} ${topic}`).toBe(starter);
+          expect(starter, `${locale} ${topic}`).not.toMatch(DASHES);
+        }
+      }
+    }
+  });
+
+  it('keeps the chart page\'s starters and whole greeting at Intermediate, Advanced and on a page without levels', () => {
+    for (const level of ['intermediate', 'advanced', null] as const) {
+      const offer = guideWelcome('en', 'birth-chart', level);
+      expect(offer.starters, String(level)).toEqual(GUIDE_PAGE_STARTERS.en['birth-chart']);
+      expect(offer.retrogrades, String(level)).toBe(true);
+      expect(skyGreeting('en', SKY, offer.retrogrades), String(level)).toContain('Retrograde now: Mercury and Saturn.');
+    }
+  });
+
+  it('changes nothing on other pages, or in languages the level switch is not in', () => {
+    for (const locale of LOCALES) {
+      for (const page of ['horoscopes', 'transits', 'learn', 'account', null]) {
+        expect(guideWelcome(locale, page, 'beginner'), `${locale} ${page}`)
+          .toEqual({ starters: pageStarters(locale, page), retrogrades: true });
+      }
+      if (locale === 'en') continue;
+      expect(guideWelcome(locale, 'birth-chart', 'beginner'), locale)
+        .toEqual({ starters: pageStarters(locale, 'birth-chart'), retrogrades: true });
+    }
   });
 });
 

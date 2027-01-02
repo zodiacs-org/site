@@ -219,11 +219,9 @@ async function checkPeopleIndex({ browser, baseURL }) {
       check(`People index ${width}: hero fits`, await peopleFit(peoplePage, '.people-page__hero'));
       await shot(peoplePage.locator('.people-page__hero'), `people-index-${width}.png`);
 
-      // Consumer pages keep the chip off the phone bar; it shows on the
-      // desktop row and phones reach Astrofolio through the menu.
       const navLink = peoplePage.locator('[data-nav] .nav__chip');
-      check(`People index ${width}: Astrofolio navigation retains its destination`,
-        (await navLink.isVisible()) === (width >= 920)
+      check(`People index ${width}: visible Astrofolio navigation retains its destination`,
+        await navLink.isVisible()
         && (await navLink.getAttribute('href')) === '/astrofolio/'
         && (await navLink.textContent()).trim() === 'Astrofolio');
       for (const [slug, name, identity] of identityFixtures) {
@@ -339,11 +337,8 @@ async function checkNavigationBreakpoints({ browser, baseURL }) {
           state.mobileRegistryVisible = await navPage.locator('.mobile-menu__registry').count() > 0
             && await navPage.locator('.mobile-menu__registry').isVisible();
         }
-        // Consumer pages: the chip stands on the desktop row only; phones
-        // keep Astrofolio in the menu.
         const door = expectsDoor
-          ? state.chipVisible === desktop
-            && state.chipPresent
+          ? state.chipVisible
             && state.chipHref === '/astrofolio/'
             && state.chipText === 'Astrofolio'
             && state.chipCue === englishOnlyCue

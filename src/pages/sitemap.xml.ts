@@ -1060,6 +1060,10 @@ const EVERGREEN_LASTMOD = new Map<string, string>([
   ['/', '2026-12-28'] as const,
   // Mobile chart recovery, comparison instructions and account guidance.
   ...['/birth-chart/', '/birth-chart/someone-else/', '/profile/'].map((loc) => [loc, '2026-12-29'] as const),
+  // A labelled line from the sample chart on the home and birth chart pages, the Beginner level's new hint, and the
+  // compatibility page's way in for someone who only knows the two signs, on the day of the daily edition they were
+  // built with, last so they win.
+  ...['/', '/birth-chart/', '/compatibility/'].map((loc) => [loc, '2027-01-02'] as const),
 ]);
 
 function getLastmod(loc: string): string {

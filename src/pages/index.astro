@@ -216,6 +216,7 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
         secondary="Horoscope for your sign"
         trust="Free · No signup · Calculated in your browser"
         returning={{ primary: 'See your sky today', secondary: 'Open my chart', trust: 'Welcome back. Your chart is ready where you left it.' }}
+        example={{ label: 'Sample chart · Aries Moon', line: 'Feelings tend to arrive fast and honestly.' }}
       />
       <picture>
         <source
@@ -258,6 +259,11 @@ const compactDates = (slug: string) => signDates(slug).split(' – ').join(' · 
       <div class="hero__content">
         <h1 class="hero__title">See yourself through your birth chart.</h1>
         <p class="hero__sub">Explore how you come across to other people and what feels familiar to you. Your chart starts with the positions of the planets on the day you were born.</p>
+        {/* One line from the sample chart on /birth-chart/ (its Aries Moon),
+            labelled as a sample, so a first visit sees what a chart says
+            before it asks for a birth date. Plain markup, no script. A
+            visitor with a saved chart has their own and does not see it. */}
+        <p class="hero__example" style={`--sign:${SIGNS[0].hue}`}><span class="hero__example-k">Sample chart · Aries Moon</span><span class="hero__example-line">Feelings tend to arrive fast and honestly.</span></p>
         {/* A visitor with a saved chart: the same two places, their own doors.
             The head's prepaint sets html[data-home-returning="chart"] before
             the first paint, so one pair shows from the start and nothing moves.

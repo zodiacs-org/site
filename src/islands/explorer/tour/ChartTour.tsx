@@ -37,7 +37,9 @@ import PlanetGlyph from '../../../components/PlanetGlyph';
 import AspectGlyph from '../../../components/AspectGlyph';
 import AstroTerm from '../../AstroTerm';
 import { chartPortrait } from '../../../lib/chart-words/portrait';
-import { BEGINNER_ASPECTS, personalThread, plainAspect } from './personal';
+import {
+  BEGINNER_ASPECTS, HOW_FEATURES, HOW_KEYS, HOW_THIS_WORKS, aspectMeaning, chapterWhy, personalThread, plainAspect,
+} from './personal';
 
 type EngineLoader = () => Promise<typeof import('../../../lib/engine/full')>;
 export type TourVariant = 'quick' | 'full';
@@ -124,6 +126,8 @@ export default function ChartTour({
   const [housePreview, setHousePreview] = useState(false);
   const [altScene, setAltScene] = useState<ChartSceneModel | null>(null);
   const [aspectFocus, setAspectFocus] = useState<AspectType | null>(null);
+  /** A beginner's "How this works": closed until opened, then as the reader leaves it. */
+  const [howOpen, setHowOpen] = useState(false);
 
   const headingRef = useRef<HTMLHeadingElement | null>(null);
   const rafRef = useRef<number | null>(null);
@@ -699,33 +703,51 @@ export default function ChartTour({
     }
   }
 
-  // Big-three sub-step content: the receipt + the existing reading line.
-  const paragraphs: ComponentChildren[] = chapterDef.bodyKeys.map(
-    (key) => tourText(locale, (key === 'skyBody1' && !hasBirthTime ? 'skyBody1NoTime'
+  // The chapter's own lines. A beginner finds the ones on how the wheel is
+  // drawn under "How this works", below; the deeper levels read them here.
+  const personal = english && variant === 'full';
+  const folded = personal && beginner;
+  const paragraphs: ComponentChildren[] = [];
+  const method: ComponentChildren[] = [];
+  for (const key of chapterDef.bodyKeys) {
+    const line = tourText(locale, (key === 'skyBody1' && !hasBirthTime ? 'skyBody1NoTime'
       // Without a birth time the chapter has two placements, not three.
-      : key === 'big-threeBody1' && !scene.angles ? 'big-threeBody1NoTime' : key) as TourKey),
-  );
-  // The person first: the opening chapter leads with this chart in one
-  // sentence, and each chapter after it says one true thing about this chart.
-  if (english && variant === 'full') {
-    if (chapterDef.id === 'sky') {
-      const line = chartPortrait(chart);
-      if (line) paragraphs.unshift(<strong class="tour__portrait" data-tour-portrait>{line}</strong>);
-    } else {
-      const loudest = chapterDef.id === 'aspects'
-        ? topAspects(tourScene.aspects.map((a) => ({ a: a.a, b: a.b, type: a.type, orb: a.orb, applying: a.applying })), 1)[0] ?? null
-        : null;
-      const thread = personalThread(chapterDef.id, {
-        bodies: scene.bodies,
-        asc: scene.angles?.asc ?? null,
-        loudest,
-        uncertainMoon,
-        uncertainSun: !sunSettled,
-        subject,
-        young,
-      });
-      if (thread) paragraphs.push(<span class="tour__thread" data-tour-thread>{thread}</span>);
+      : key === 'big-threeBody1' && !scene.angles ? 'big-threeBody1NoTime' : key) as TourKey);
+    (folded && HOW_KEYS.has(key) ? method : paragraphs).push(line);
+  }
+  // The person first: every chapter opens on one true thing about this chart
+  // (the first on its portrait), then says in one plain sentence why the
+  // chapter matters (personal.ts). The big three open on the placements.
+  if (personal && chapterDef.id !== 'big-three') {
+    const loudest = chapterDef.id === 'aspects'
+      ? topAspects(tourScene.aspects.map((a) => ({ a: a.a, b: a.b, type: a.type, orb: a.orb, applying: a.applying })), 1)[0] ?? null
+      : null;
+    const portrait = chapterDef.id === 'sky' ? chartPortrait(chart, subject) : null;
+    const thread = portrait ? null : personalThread(chapterDef.id, {
+      bodies: scene.bodies,
+      asc: scene.angles?.asc ?? null,
+      loudest,
+      uncertainMoon,
+      uncertainSun: !sunSettled,
+      timeKnown: hasBirthTime,
+      subject,
+      young,
+    });
+    const why = chapterWhy(chapterDef.id, subject);
+    const opening: ComponentChildren[] = [];
+    if (portrait) opening.push(<strong class="tour__portrait" data-tour-portrait>{portrait}</strong>);
+    if (thread) opening.push(<span class="tour__thread" data-tour-thread>{thread}</span>);
+    // What the loudest aspect means, in the chart's own aspect reading, told
+    // whether the birth date is under 18 (young-readings.ts).
+    if (loudest) {
+      opening.push(
+        <span class="tour__thread" data-tour-meaning>
+          {aspectMeaning(readAspect(loudest.a, loudest.type, loudest.b, young), subject)}
+        </span>,
+      );
     }
+    if (why) opening.push(<span data-tour-why>{why}</span>);
+    paragraphs.unshift(...opening);
   }
   if (chapterDef.id === 'big-three') {
     const sub = chapterDef.subs[stop.sub];
@@ -743,7 +765,7 @@ export default function ChartTour({
         // A Moon sign settled across the birth date, without a birth time, is the sign alone: the noon
         // reference's degree is not the Moon's degree at birth.
         const signOnly = kind === 'moon' && !uncertain && moonDegreeUnsettled(chart);
-        paragraphs.push(
+        const placement = (
           <>
             <span class="mono tour__sub-receipt">
               {label} · {uncertain
@@ -757,8 +779,12 @@ export default function ChartTour({
                 has no ES tables — master-plan P10). The receipt above is fully
                 localized; better no sentence than an English one mid-Spanish. */}
             {locale === 'en' && !uncertain && !sunOpen ? <>{' '}{bigThree(kind, sign.slug)}</> : null}
-          </>,
+          </>
         );
+        // The person first: in English the placement leads, and the chapter's
+        // own line follows it as the reason the three matter.
+        if (personal) paragraphs.unshift(placement);
+        else paragraphs.push(placement);
       }
       feature = (
         <p class="mono--label tour__sub-progress">
@@ -773,6 +799,31 @@ export default function ChartTour({
     }
   }
 
+  // "How this works": the beginner's way into the method and the wheel's two
+  // demonstrations. It is drawn with the chapter, closed until the reader
+  // opens it, so nothing on the card moves as a chapter opens.
+  const foldsFeature = folded && HOW_FEATURES.has(chapterDef.feature ?? '');
+  if (method.length > 0 || foldsFeature) {
+    const shown = feature;
+    feature = (
+      <>
+        {foldsFeature ? null : shown}
+        <details
+          class="insp__exact tour__how"
+          open={howOpen}
+          onToggle={(event) => setHowOpen((event.currentTarget as HTMLDetailsElement).open)}
+          data-tour-how
+        >
+          <summary>{HOW_THIS_WORKS}</summary>
+          <div class="insp__exact-body">
+            {method.map((line, i) => <p class="insp__read" key={i}>{line}</p>)}
+            {foldsFeature ? shown : null}
+          </div>
+        </details>
+      </>
+    );
+  }
+
   // O7: the last chapter ends on three calm next steps. The links carry no
   // birth details, no query and no fragment: the visit's own chart goes with
   // the reader in this tab, never in the address.
@@ -781,7 +832,7 @@ export default function ChartTour({
       {saved
         ? <p class="tour__step-saved" role="status" data-tour-finale-saved>{tourText(locale, 'finaleSaved')}</p>
         : <button class="btn btn--primary tour__step" type="button" onClick={onSave} data-tour-finale-save>{tourText(locale, 'finaleSave')}</button>}
-      <a class="btn btn--ghost tour__step" href={localizePath(locale, '/today/')} data-tour-finale-today>{tourText(locale, 'finaleTomorrow')}</a>
+      <a class="btn btn--ghost tour__step" href={localizePath(locale, '/today/')} data-tour-finale-today>{tourText(locale, 'finaleToday')}</a>
       <a class="btn btn--ghost tour__step" href={localizePath(locale, '/compatibility/')} data-tour-finale-compare>{tourText(locale, 'finaleCompare')}</a>
     </div>
   );

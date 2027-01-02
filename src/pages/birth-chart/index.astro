@@ -231,6 +231,14 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
   /* Never stack the first-visit question and the level switch at the same time. */
   html[data-level-ask='open'] .bc-level-slot .level-switch { display: none; }
   .bc-main { grid-area: main; min-width: 0; }
+  /* The sample line above the form. Its faces are the optional ones: drawn at
+     once if the font is there, otherwise kept in the local face, so a late
+     font never moves the form below it. */
+  .bc-example { margin: 0 0 18px; max-width: 36em; padding-left: 12px; border-left: 2px solid var(--sign, var(--hair-2)); }
+  .bc-example__k { display: block; font-family: 'Instrument Sans Phase1', 'Instrument Sans Fallback', 'Instrument Sans Fallback Android', system-ui, -apple-system, sans-serif; font-size: 13px; line-height: 1.4; color: var(--muted); }
+  .bc-example__line { display: block; margin-top: 2px; font-family: 'EB Garamond Phase1', 'EB Garamond Fallback', 'EB Garamond Fallback Android', 'EB Garamond Fallback Times', 'Iowan Old Style', Georgia, serif; font-size: 1.12rem; line-height: 1.3; color: var(--text); }
+  .bc-grid[data-chart-result] .bc-example,
+  html[data-chart-share-receiver] .bc-example { display: none; }
   .bc-aside { grid-area: aside; min-width: 0; }
   html[data-chart-reload] { scroll-behavior: auto; }
   .bc-return, .bc-return [hidden] { display: none; }
@@ -700,6 +708,11 @@ const moreAspects = SAMPLE_ASPECTS.length - shownAspects.length;
 
       <ChartOpening locale="en" />
       <div class="bc-main" id="bc-form">
+        {/* One line from the sample chart further down (its Moon card),
+            labelled as a sample, so the first screen shows what a chart
+            says before it asks for a birth date. Plain markup, no script;
+            gone in the frame a chart of the reader's own is shown. */}
+        <p class="bc-example" style={`--sign:${moon.sign.hue}`}><span class="bc-example__k">Sample chart · {moon.sign.name} Moon</span><span class="bc-example__line">Feelings tend to arrive fast and honestly.</span></p>
         <ChartCalculator mode="full" toggleBelowTime client:painted>
           <div slot="levels" class="bc-level-slot"><LevelSwitch idPrefix="bc-level" /></div>
         </ChartCalculator>

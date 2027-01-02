@@ -171,6 +171,29 @@ function expectEmpty(context: Record<string, any>) {
 }
 
 describe('ChartCalculator result ownership', () => {
+  it('tells the daily email whose chart it is, so only the reader’s own chart picks their sign', async () => {
+    const h = harness();
+    const events: Record<string, unknown>[] = [];
+    h.context.CustomEvent = class {
+      type: string; detail: Record<string, unknown>;
+      constructor(type: string, init: { detail: Record<string, unknown> }) { this.type = type; this.detail = init.detail; }
+    };
+    h.context.window.dispatchEvent = (event: { type: string; detail: Record<string, unknown> }) => {
+      if (event.type === 'zodiacs:chart-computed') events.push(event.detail);
+    };
+    await h.context.runChart({ ...input(), subjectMode: 'self' }, true);
+    await h.context.runChart({ ...input('1991-06-15'), subjectMode: 'other' }, true);
+    await h.context.runChart({ ...input('1992-06-15'), subjectMode: 'self' }, false, 'shared_details');
+    await h.context.runChart({ ...input('1993-06-15'), subjectMode: 'self' }, false, 'shared_positions');
+    await h.context.runChart({ ...input('1994-06-15'), subjectMode: 'self', name: 'Synthetic friend' }, true);
+    // The reader's own chart reopened from Profile is still theirs.
+    h.context.primaryProfileChartIdRef.current = 'synthetic-profile-id';
+    h.context.selfChartIdRef.current = 'synthetic-profile-id';
+    await h.context.runChart({ ...input('1995-06-15'), subjectMode: 'self', fromSavedChart: true }, false, 'shared_details');
+    expect(events.map((detail) => detail.owner)).toEqual(['self', 'other', 'shared', 'shared', 'other', 'self']);
+    expect(events.map((detail) => detail.mode)).toEqual(Array(6).fill('full'));
+  });
+
   it('carries only a reader’s own successful full form, never imports, friends or a partial chart', async () => {
     const { context } = harness();
     const mine = { ...input(), subjectMode: 'self' };

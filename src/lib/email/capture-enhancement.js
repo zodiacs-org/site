@@ -120,7 +120,8 @@ function enhanceEmailCapture(initialContext) {
     if (mode !== "full") return;
     document.querySelectorAll('[data-reveal-on-chart="true"]').forEach((surface) => {
       advanceCapture(surface);
-      preselectCaptureSign(surface, detail?.sunSign);
+      // Only the reader's own chart chooses their sign; someone else's leaves it to them.
+      preselectCaptureSign(surface, detail?.owner === "self" ? detail?.sunSign : void 0);
       const managed = surface.dataset.postChartManaged === "true" && document.documentElement.hasAttribute("data-daily-email-lifecycle");
       if (!managed || !preserveManagedVisibility) surface.hidden = managed;
     });

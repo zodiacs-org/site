@@ -7,7 +7,7 @@
 import { DEFAULT_LEVEL, LEVEL_ASKED_KEY, LEVEL_EVENT, LEVEL_STORAGE_KEY, isLevel, pageLevel, type Level } from './level';
 
 const STATUS: Record<Level, string> = {
-  beginner: 'Showing plain words and the key parts first.',
+  beginner: 'Showing the key parts first, without jargon.',
   intermediate: 'Showing houses, aspects and transits too.',
   advanced: 'Showing everything, down to exact positions.',
 };

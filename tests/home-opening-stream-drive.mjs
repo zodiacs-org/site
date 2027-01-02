@@ -33,7 +33,7 @@ const SAVED_CHART = { 'zodiacs.profile.v1': JSON.stringify({ version: 1, charts:
 // saved chart gets the greeting in its place. `skip` is the one of the two that this visitor does not see.
 const VISITS = [
   { path: '/', visitor: 'first visit', storage: {}, skip: ['<astro-island', '</astro-island>'],
-    shown: ['.hero__title', '.hero__sub', '.hero__ctas .btn--primary', '.hero__ghost', '.hero__trust', '.hero__ask', '.hero__signs li:last-child a', '.home-sky__link'] },
+    shown: ['.hero__title', '.hero__sub', '.hero__example-line', '.hero__ctas .btn--primary', '.hero__ghost', '.hero__trust', '.hero__ask', '.hero__signs li:last-child a', '.home-sky__link'] },
   { path: '/', visitor: 'saved chart', storage: SAVED_CHART, skip: ['<section class="container first-reading"', '</section>'],
     shown: ['.hero__title', '.hero__sub', '.hero__ctas .hero__door--returning.btn--primary', '.hero__ghost-return', '.hero__trust--returning', '.wb-chart .btn', '.home-sky__link'] },
   ...['/es/', '/ru/'].map((path) => ({ path, visitor: 'first visit', storage: {},
@@ -101,7 +101,7 @@ function watchOpening() {
     return { places, shift };
   };
   window.openingHides = (selectors) => selectors.filter((selector) => {
-    const element = document.querySelector(selector.replace(/^(\.l?hero__(?:title|sub|ctas|trust))/u, ':is(.hero__content, .lhero__content) $1'));
+    const element = document.querySelector(selector.replace(/^(\.l?hero__(?:title|sub|example-line|ctas|trust))/u, ':is(.hero__content, .lhero__content) $1'));
     return !element || !visible(element);
   });
 }

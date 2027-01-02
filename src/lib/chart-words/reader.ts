@@ -52,6 +52,17 @@ export interface ReaderHost {
   onOwn?: () => void;
   /** A symbol was tapped on the page's own chart (`inPage`). */
   onEnter?: (n: number, from: HTMLElement) => void;
+  /** The reader's own chart, once every card is read: what to do next, in the page's own words (ChartReveal). */
+  recap?: ReaderRecap;
+}
+/** What the recap offers for the reader's own chart. The answers never leave the reader: only these actions do. */
+export interface ReaderRecap {
+  saved(): boolean;
+  save(from: HTMLElement): void;
+  today(): void;
+  /** The card for this chart; the reader closes first, so no two dialogs are ever open. */
+  preview(): void;
+  words: { save: string; today: string; preview: string };
 }
 export interface Reader {
   /** Called once the reader is on screen. */
@@ -64,6 +75,8 @@ export interface Reader {
   back(): boolean;
   /** The size on screen may have changed. */
   resized(): void;
+  /** Something the recap offers has changed, such as the chart being saved. */
+  refresh(): void;
   destroy(): void;
 }
 
@@ -86,6 +99,8 @@ interface Card {
   truth: HTMLButtonElement;
   decoy: HTMLButtonElement;
   fit: HTMLElement;
+  /** Once every card is read: the way to the whole chart's recap, answered or not. */
+  recap: HTMLButtonElement;
   next: HTMLButtonElement;
   label: HTMLElement;
   /** A short answer back after "Not really". */
@@ -134,6 +149,34 @@ export const NOT_REALLY = [
 const chartOf = (subject: 'self' | 'other' | 'famous') => (subject === 'self' ? 'your chart' : subject === 'other' ? 'their chart' : 'this chart');
 export function notReally(n: number, subject: 'self' | 'other' | 'famous'): string {
   return NOT_REALLY[n % NOT_REALLY.length].replace('{chart}', chartOf(subject));
+}
+/**
+ * The recap, once every card is read: how many sounded right, and one line
+ * to keep. With answers, the first card the reader said was them; with none
+ * that fitted, a calm word about the cards answered, not the ones skipped;
+ * with no answers, a line the chart settles by itself. The answers stay in
+ * the reader, in memory, and go nowhere else.
+ */
+export function readerRecap(
+  subject: 'self' | 'other' | 'famous', answered: number, yes: number, endorsed: string | null, settled: string,
+  total = answered,
+): { heading: string; label: string; line: string } {
+  const whole = subject === 'self' ? 'Your whole chart' : 'The whole chart';
+  if (answered && yes && endorsed) {
+    return {
+      heading: soundsLike(yes, answered, subject),
+      label: `One thing you recognized in ${subject === 'other' ? 'them' : 'yourself'}`,
+      line: plain(endorsed),
+    };
+  }
+  if (answered && !yes) {
+    const who = subject === 'other' ? 'them' : 'you';
+    const none = answered >= total ? `None of the cards sounded like ${who}`
+      : answered === 1 ? `The card you answered did not sound like ${who}`
+      : `None of the cards you answered sounded like ${who}`;
+    return { heading: whole, label: '', line: `${none}, and that is a fair answer too.` };
+  }
+  return { heading: whole, label: settled ? `One thing ${chartOf(subject)} says` : '', line: plain(settled) };
 }
 
 const CHEVRON = '<svg viewBox="0 0 9 16" aria-hidden="true"><path d="M8 1 1 8l7 7"/></svg>';
@@ -255,7 +298,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       <div class="cw-seg" role="group" aria-label="How to show the chart"><button type="button" data-to="simple" aria-pressed="false">Plain words</button><button type="button" data-to="advanced" aria-pressed="true">Astrology terms</button></div>
     </div>
     <div class="cw-head cw-far"><h2 id="chart-words-title" tabindex="-1"></h2></div>
-    <div class="cw-foot cw-far"><p data-chart-words-lead></p><div class="cw-acts"><button class="cw-btn" type="button" data-chart-words-go></button><button class="cw-btn cw-btn--ghost" type="button" data-chart-words-more hidden></button></div></div>
+    <div class="cw-foot cw-far"><p data-chart-words-lead></p><div class="cw-acts"><button class="cw-btn" type="button" data-chart-words-go></button><button class="cw-btn cw-btn--ghost" type="button" data-chart-words-more hidden></button><button class="cw-btn cw-btn--ghost" type="button" data-chart-words-also hidden></button><button class="cw-btn cw-btn--ghost" type="button" data-chart-words-time hidden></button></div></div>
     <p class="sr-only" aria-live="polite" data-chart-words-live></p>`;
   const $ = <T extends HTMLElement>(selector: string, inside: ParentNode = root) => inside.querySelector<T>(selector)!;
   const gallery = $('.cw-gallery');
@@ -270,6 +313,8 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   $('.cw-foot').prepend(symbolPicker(symbols, (n) => openAt(n), subject));
   const go1 = $<HTMLButtonElement>('[data-chart-words-go]');
   const go2 = $<HTMLButtonElement>('[data-chart-words-more]');
+  const go3 = $<HTMLButtonElement>('[data-chart-words-also]');
+  const go4 = $<HTMLButtonElement>('[data-chart-words-time]');
   const live = $('[data-chart-words-live]');
   const modes = [...root.querySelectorAll<HTMLButtonElement>('.cw-seg button')];
   const strokes = [...root.querySelectorAll<HTMLElement>('.cw-line i')];
@@ -514,6 +559,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
         <button class="cw-back" type="button" aria-label="Turn the card back over">${TURNING}</button>
         <div class="cw-text"><p class="cw-label">${PLAIN}</p><p class="cw-say${symbol.line.length > 96 ? ' is-long' : ''}">${marked(symbol.line)}</p><p class="cw-reply"></p></div>
         <div class="cw-fit" role="group" aria-label="Does this sound like ${them ? 'them' : 'you'}?" tabindex="-1">${[yes, 'Not really'].map((text) => `<button type="button" aria-pressed="false">${text}</button>`).join('')}</div>
+        <button class="cw-recap" type="button" data-chart-words-recap>${mine ? 'See your recap' : 'See the recap'}</button>
         <button class="cw-next" type="button">${ARROW}</button>
       </article></div>`;
     rounds.append(page);
@@ -525,7 +571,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       symbol, n: symbol.n, button, page, bead, solo,
       ask: $('.cw-ask', page), answer: $('.cw-answer', page), picture: $('.cw-picture', page),
       truth: $<HTMLButtonElement>('.cw-truth', page), decoy: $<HTMLButtonElement>('.cw-decoy', page),
-      fit: $('.cw-fit', page), next: $<HTMLButtonElement>('.cw-next', page), label: $('.cw-label', page), reply: $('.cw-reply', page),
+      fit: $('.cw-fit', page), recap: $<HTMLButtonElement>('.cw-recap', page), next: $<HTMLButtonElement>('.cw-next', page), label: $('.cw-label', page), reply: $('.cw-reply', page),
       tile: solo, front: false, turning: null, late: 0, said: '',
     };
     card.answer.inert = true;
@@ -535,6 +581,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     press(card.truth, () => choose(card, true));
     press(card.decoy, () => choose(card, false));
     press(card.next, () => next(card));
+    press(card.recap, () => look(false));
     press($('.cw-back', page), () => turnBack(card));
     card.fit.querySelectorAll('button').forEach((button, i) => press(button, () => sounds(card, i === 0)));
     card.answer.addEventListener('click', (event) => {
@@ -843,6 +890,7 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   function colour(card: Card) {
     if (read.has(card.n)) return;
     read.add(card.n);
+    if (read.size === total) root.dataset.recap = 'on';
     for (const part of slices[card.symbol.sign].parts) part.classList.add('is-on');
     light();
     count();
@@ -1044,6 +1092,15 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
   const leftOut = boundaryLine(model.boundaryOmitted, subject);
   let primary: Action = ['', () => {}];
   let secondary: Action | null = null;
+  let third: Action | null = null;
+  let fourth: Action | null = null;
+  /** The recap's words: the first card the reader said fitted, or a line the chart settles by itself. */
+  const recapOf = (answered: number, me: number) => readerRecap(subject, answered, me,
+    cards.find((card) => fits.get(card.n) === true)?.symbol.line ?? null,
+    model.signature ?? (symbols.find((symbol) => symbol.id === 'Sun') ?? symbols[0])?.line ?? '', total);
+  const escapeHtml = (text: string) => text.replace(/[&<>]/gu, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' }[c]!));
+  /** What the lead was last given: the browser writes some characters back differently, so its own HTML is no guide. */
+  let leadHtml = '';
   function facts(soft = false) {
     const n = read.size;
     const all = n === total;
@@ -1055,7 +1112,9 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     const me = tally(fits);
     const tap = wide ? 'Choose' : 'Tap';
     const firstThree = symbols.filter((symbol) => ['Sun', 'Moon', 'Rising'].includes(symbol.id));
+    const recap = all && !inTest ? recapOf(answered, me) : null;
     const heading = inTest && done ? `${right} of ${total} right`
+      : recap ? recap.heading
       : answered === total ? soundsLike(me, total, subject)
       : all ? (mine ? 'Your whole chart' : 'The whole chart')
       : n ? (mine ? 'Your chart so far' : 'The chart so far')
@@ -1081,14 +1140,36 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
     const invite = all && !m && !inTest;
     primary = !all ? [n ? 'Keep reading' : 'Start reading', keepReading] : invite || addTime || (m && !done) ? take : own ?? leave;
     secondary = invite ? addTime ?? own ?? leave : addTime ?? (!all ? null : m && !done ? leave : take);
+    third = null;
+    fourth = null;
+    // The reader's own chart, all read: keep it first (saved, then on to Today), see its card, and the test after.
+    const mineNext = recap && host.recap;
+    if (mineNext) {
+      primary = mineNext.saved() ? [mineNext.words.today, mineNext.today] : [mineNext.words.save, () => mineNext.save(go1)];
+      secondary = [mineNext.words.preview, mineNext.preview];
+      third = take;
+      fourth = addTime;
+    }
     title.classList.toggle('is-long', heading.length > 18);
-    for (const [node, text] of [[title, heading], [lead, under], [go1, primary[0]]] as const) {
+    for (const [node, text] of [[title, heading], [go1, primary[0]]] as const) {
       if (node.textContent === text) continue;
       node.textContent = text;
       if (soft && !still()) node.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: EASE });
     }
-    go2.hidden = !secondary;
-    if (secondary) go2.textContent = secondary[0];
+    // The recap's line to keep is set apart from its label; any other lead is plain text.
+    const html = recap
+      ? recap.label ? `<span class="cw-k">${escapeHtml(recap.label)}</span><span class="cw-q">“${escapeHtml(recap.line)}”</span>` : escapeHtml(recap.line)
+      : escapeHtml(under);
+    if (leadHtml !== html) {
+      leadHtml = html;
+      lead.innerHTML = html;
+      lead.classList.toggle('cw-recap-line', Boolean(recap));
+      if (soft && !still()) lead.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 300, easing: EASE });
+    }
+    for (const [button, action] of [[go2, secondary], [go3, third], [go4, fourth]] as const) {
+      button.hidden = !action;
+      if (action) button.textContent = action[0];
+    }
   }
   const keepReading = () => openAt(fits.has(index) ? nextOf(cards[index])?.n ?? index : index);
 
@@ -1161,8 +1242,10 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       setMode(button.dataset.to as Mode);
     });
   }
-  press(go1, () => primary[1](), () => primary[1] === host.onClose || primary[1] === host.onOwn);
+  press(go1, () => primary[1](), () => primary[1] === host.onClose || primary[1] === host.onOwn || primary[1] === host.recap?.today);
   go2.addEventListener('click', () => secondary?.[1]());
+  go3.addEventListener('click', () => third?.[1]());
+  go4.addEventListener('click', () => fourth?.[1]());
   press(whole, back);
   steps.forEach((button, i) => press(button, () => go((aim ?? index) + (i ? 1 : -1))));
   $('[data-chart-words-close]').addEventListener('click', () => host.onClose());
@@ -1269,7 +1352,8 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       if (!begun) {
         root.classList.add('is-busy');
         later('wait', still() ? 0 : HOLD_MS, () => unlock(0));
-      } else if (view === 'close') { rounds.scrollLeft = index * width; later('settle', 300, settled); }
+      } else if (view === 'close' && read.size === total && !testing) look(false);
+      else if (view === 'close') { rounds.scrollLeft = index * width; later('settle', 300, settled); }
     },
     back() {
       if (view !== 'close') return false;
@@ -1277,6 +1361,9 @@ export function mountReader(root: HTMLElement, model: ChartWordsModel, host: Rea
       return true;
     },
     resized: measure,
+    refresh() {
+      if (view === 'whole' && !paged) facts();
+    },
     destroy() {
       for (const timer of Object.values(timers)) clearTimeout(timer);
       for (const card of cards) clearTimeout(card.late);

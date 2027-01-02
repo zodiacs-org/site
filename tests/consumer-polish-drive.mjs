@@ -24,13 +24,7 @@ await withPreview({port:8907},async base=>{
      await page.evaluate(()=>document.fonts.ready);
      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),`${route} overflows at ${width}`);
      if(route.endsWith('/profile/')){
-      // Consumer pages keep Astrofolio out of the phone bar: the desktop row
-      // shows it last, phones reach it in the menu, and the footer holds it.
-      if(width>=1040) assert(await page.locator('[data-nav] a[href="/astrofolio/"]').isVisible(),`${route} misses Astrofolio`);
-      else if(width<920) {
-       assert.equal(await page.locator('[data-nav] .nav__chip').isVisible(),false,`${route} shows the Astrofolio chip in the phone bar`);
-       assert.equal(await page.locator('[data-mobile-menu] a.mobile-menu__registry[href="/astrofolio/"]').count(),1,`${route} misses Astrofolio in the menu`);
-      }
+      assert(await page.locator('[data-nav] a[href="/astrofolio/"]').isVisible(),`${route} misses Astrofolio`);
       assert.equal(await page.locator('.zfooter a[href="/astrofolio/"]').count(),1);
      }
      if(['/birth-chart/','/today/','/compatibility/','/sky-calendar/','/tools/'].includes(route)) assert.equal(await page.locator('[data-nav] a[href="/astrofolio/"]').count(),1);
