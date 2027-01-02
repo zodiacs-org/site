@@ -43,7 +43,10 @@ export function dialReading(program: HoroscopeProgram, sign: HoroscopeSign): Dia
   const opening = program.signs.find((entry) => entry.sign === sign)?.readings.today.passages[0];
   if (!opening) throw new Error(`Horoscope program has no reading for ${sign}`);
   const line = firstSentence(opening.text);
-  const from = program.evidence.find((receipt) => receipt.kind === 'solar-house' && opening.evidenceRefs.includes(receipt.id));
+  const receipts = new Map(program.evidence.map((receipt) => [receipt.id, receipt]));
+  const from = opening.evidenceRefs
+    .map((id) => receipts.get(id))
+    .find((receipt) => receipt?.kind === 'solar-house');
   const topic = DIAL_TOPICS[from?.house ?? 0];
   if (!topic || !from?.body || !from.sign || !from.house) return { topic: null, line, why: null };
   const body = from.body === 'Moon' || from.body === 'Sun' ? `the ${from.body}` : from.body;

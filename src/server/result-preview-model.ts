@@ -310,7 +310,7 @@ export interface HoroscopeCardModel {
   kicker: string;
   /** "Leo horoscope for Saturday 17 October", for the page. */
   heading: string;
-  /** The reading's line for the sign ("For Leo, …", or a month's or year's opening sentence), or the sign's dates when the reading is no longer kept. */
+  /** The reading's line for the sign ("For Leo, …", "Leo, …" on a sky-first day, or a month's or year's opening sentence), or the sign's dates when the reading is no longer kept. */
   line: string;
   /** The reading's first passage, when it is kept. */
   passage: string | null;
@@ -363,7 +363,7 @@ export function horoscopeCardModel(
     : window.editions.find((edition) => edition.anchorDate === share.date)?.signs[share.sign][share.focus === 'general' ? 'today' : share.focus];
   const kept = reading && reading.status === 'publishable' ? reading : null;
   const text = kept ? kept.passages.map((passage) => passage.text).join(' ') : '';
-  const quoted = new RegExp(`For ${name}, [^.!?]+[.!?]`, 'u').exec(text)?.[0];
+  const quoted = new RegExp(`(?:For ${name}|^${name}), [^.!?]+[.!?]`, 'u').exec(text)?.[0];
   const when = week ? weekWords(share.date, kept?.period.through ?? addDays(share.date, 6)) : dayLabel(share.date);
   const focusWord = week || share.focus === 'general' ? '' : `${cap(share.focus)} `;
   return {

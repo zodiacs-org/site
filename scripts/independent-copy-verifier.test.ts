@@ -42,12 +42,19 @@ function backReferenceCase(
   return { failures: verifyHoroscopeProgramCopy(program), path: `program.signs[${signIndex}].readings.${surface}` };
 }
 
+/** All distinct solar houses a passage cites for its own sign, in citation order. */
+function citedHouses(program: BackReferenceProgram, refs: readonly string[]): number[] {
+  const byId = new Map(program.evidence.map((candidate) => [String(candidate.id), candidate]));
+  const houses = refs
+    .map((id) => byId.get(id))
+    .filter((candidate): candidate is Record<string, unknown> => Boolean(candidate) && candidate?.kind === 'solar-house')
+    .map((candidate) => Number(candidate.house));
+  return [...new Set(houses)];
+}
+
 /** The solar house a passage cites for its own sign (the first, when it cites several). */
 function citedHouse(program: BackReferenceProgram, refs: readonly string[]): number {
-  const receipt = program.evidence.find((candidate) => (
-    refs.includes(String(candidate.id)) && candidate.kind === 'solar-house'
-  ));
-  return Number(receipt?.house);
+  return citedHouses(program, refs)[0];
 }
 
 const firstSentence = (text: string): string => text.split(/(?<=[.!?])\s/u, 1)[0];
@@ -187,9 +194,11 @@ describe('independent copy verifier', () => {
     const reading = tampered.signs.find((entry) => entry.sign === 'aquarius')?.readings.today;
     expect(reading).toBeDefined();
     if (!reading) return;
-    const repeatedAction = reading.passages[1].text.match(/^[^.]+\./u)?.[0];
+    // Duplicate the last passage's canonical action clause into the middle passage so
+    // both Moon-led and sky-first daily structures trigger intra-reading action checks.
+    const repeatedAction = reading.passages[2].text.match(/^[^.]+\./u)?.[0];
     expect(repeatedAction).toBeDefined();
-    reading.passages[2].text = reading.passages[2].text.replace(
+    reading.passages[1].text = reading.passages[1].text.replace(
       /^[^.]+\./u,
       repeatedAction ?? '',
     );
@@ -237,14 +246,16 @@ describe('independent copy verifier', () => {
       }>;
     };
     const reading = tampered.signs[0].readings.today;
+    const readingRefs = new Set(reading.passages.flatMap((passage) => passage.evidenceRefs));
     const moon = tampered.evidence.find((receipt) => (
-      reading.passages[0].evidenceRefs.includes(String(receipt.id))
+      readingRefs.has(String(receipt.id))
       && receipt.kind === 'body-position'
       && receipt.body === 'Moon'
     ));
     const signedBody = tampered.evidence.find((receipt) => (
-      reading.passages[1].evidenceRefs.includes(String(receipt.id))
+      readingRefs.has(String(receipt.id))
       && receipt.kind === 'body-position'
+      && receipt.body !== 'Moon'
       && typeof receipt.sign === 'string'
     ));
     const derived = tampered.evidence.find((receipt) => (
@@ -281,16 +292,22 @@ describe('independent copy verifier', () => {
   });
 
   describe('house back-references in a dated reading', () => {
-    // The first sign whose today reading cites different houses in its first two passages. The
-    // second body shares the Moon's house only when it shares the Moon's sign, so one exists.
+    // Pick a dated reading whose first passage introduces one solar house and whose second
+    // passage introduces a different house. Today opens with two houses on sky-first aspect
+    // days, so fall back to tomorrow (also a dated surface) when today opens with two houses.
     const program = horoscopeProgram as unknown as BackReferenceProgram;
+    const singleHouseSurface = citedHouses(program, program.signs[0].readings.today.passages[0].evidenceRefs).length === 1
+      ? 'today'
+      : 'tomorrow';
     const distinctIndex = program.signs.findIndex((entry) => {
-      const [first, second] = entry.readings.today.passages;
-      return citedHouse(program, first.evidenceRefs) !== citedHouse(program, second.evidenceRefs);
+      const [first, second] = entry.readings[singleHouseSurface].passages;
+      const firstHouses = citedHouses(program, first.evidenceRefs);
+      const secondHouses = citedHouses(program, second.evidenceRefs);
+      return firstHouses.length === 1 && secondHouses.some((house) => !firstHouses.includes(house));
     });
 
     it('accepts a back-reference once an earlier passage introduced the house', () => {
-      const { failures, path } = backReferenceCase(0, 'today', (passages) => {
+      const { failures, path } = backReferenceCase(0, singleHouseSurface, (passages) => {
         passages[1].evidenceRefs = [...passages[0].evidenceRefs];
         passages[1].text = `${firstSentence(passages[1].text)} In this reading, the same area stays in view.`;
       });
@@ -298,7 +315,7 @@ describe('independent copy verifier', () => {
     });
 
     it('rejects a back-reference when no earlier passage introduced the house', () => {
-      const { failures, path } = backReferenceCase(0, 'today', (passages) => {
+      const { failures, path } = backReferenceCase(0, singleHouseSurface, (passages) => {
         passages[1].evidenceRefs = [...passages[0].evidenceRefs];
         passages[1].text = `${firstSentence(passages[1].text)} In this reading, the same area stays in view.`;
         passages[0].text = 'Today, pick the one thing that matters. The same area is in view.';
@@ -309,7 +326,7 @@ describe('independent copy verifier', () => {
 
     it('rejects a back-reference that points at a house the reading has not named', () => {
       expect(distinctIndex).toBeGreaterThanOrEqual(0);
-      const { failures, path } = backReferenceCase(distinctIndex, 'today', (passages, mutable) => {
+      const { failures, path } = backReferenceCase(distinctIndex, singleHouseSurface, (passages, mutable) => {
         const house = citedHouse(mutable, passages[1].evidenceRefs);
         expect(passages[1].text).toContain(HOUSE_THEMES[house]);
         passages[1].text = passages[1].text.replace(HOUSE_THEMES[house], 'the same area');
@@ -318,21 +335,21 @@ describe('independent copy verifier', () => {
     });
 
     it('accepts the short name and "both areas" after their introduction, and neither before it', () => {
-      const introduced = backReferenceCase(distinctIndex, 'today', (passages, mutable) => {
+      const introduced = backReferenceCase(distinctIndex, singleHouseSurface, (passages, mutable) => {
         const house = citedHouse(mutable, passages[0].evidenceRefs);
         passages[2].evidenceRefs = [...passages[0].evidenceRefs, ...passages[1].evidenceRefs];
         passages[2].text = `Keep both areas in one plan, starting with ${HOUSE_SHORT_NAMES[house]}.`;
       });
       expect(themeFailuresAt(introduced.failures, `${introduced.path}.passages[2].text`)).toEqual([]);
 
-      const shortName = backReferenceCase(distinctIndex, 'today', (passages, mutable) => {
+      const shortName = backReferenceCase(distinctIndex, singleHouseSurface, (passages, mutable) => {
         const house = citedHouse(mutable, passages[0].evidenceRefs);
         passages[2].evidenceRefs = [...passages[0].evidenceRefs];
         passages[2].text = `Keep ${HOUSE_SHORT_NAMES[house]} in view.`;
       });
       expect(themeFailuresAt(shortName.failures, `${shortName.path}.passages[2].text`)).toEqual([]);
 
-      const unintroduced = backReferenceCase(distinctIndex, 'today', (passages, mutable) => {
+      const unintroduced = backReferenceCase(distinctIndex, singleHouseSurface, (passages, mutable) => {
         const house = citedHouse(mutable, passages[0].evidenceRefs);
         passages[2].evidenceRefs = [...passages[0].evidenceRefs];
         passages[2].text = `Keep ${HOUSE_SHORT_NAMES[house]} in view.`;
@@ -340,7 +357,7 @@ describe('independent copy verifier', () => {
       });
       expect(themeFailuresAt(unintroduced.failures, `${unintroduced.path}.passages[2].text`)).toContain('COPY-EVIDENCE-THEME');
 
-      const oneArea = backReferenceCase(distinctIndex, 'today', (passages) => {
+      const oneArea = backReferenceCase(distinctIndex, singleHouseSurface, (passages) => {
         passages[2].evidenceRefs = [...passages[1].evidenceRefs];
         passages[2].text = 'Keep both areas in one plan.';
         passages[0].text = 'Today, pick the one thing that matters most.';
@@ -357,7 +374,7 @@ describe('independent copy verifier', () => {
     });
 
     it('needs two introduced houses before "both areas" refers back', () => {
-      const { failures, path } = backReferenceCase(0, 'today', (passages) => {
+      const { failures, path } = backReferenceCase(0, singleHouseSurface, (passages) => {
         passages[1].evidenceRefs = [...passages[0].evidenceRefs];
         passages[1].text = `${firstSentence(passages[1].text)} Both areas stay in view.`;
       });
