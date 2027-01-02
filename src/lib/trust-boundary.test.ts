@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { footerAcquisitionDisclosureVisible } from './footer-boundary.mjs';
-import { isAstrologyToolPath, showsCollectionNavigation, showsHeaderCollectionChip } from './trust-boundary';
+import { isAstrologyToolPath, showsCollectionNavigation } from './trust-boundary';
 
 describe('collection navigation', () => {
   it.each(['', '/es', '/pt', '/fr', '/it', '/ru'])('restores the profile hub link without widening the tool boundary in %s', prefix => {
@@ -16,34 +16,24 @@ describe('collection navigation', () => {
 });
 
 describe('the wing in the phone bar', () => {
-  const locales = ['', '/es', '/pt', '/fr', '/it', '/ru'];
+  const nav = async () => (await import('node:fs/promises')).readFile(new URL('../components/SiteNav.astro', import.meta.url), 'utf8');
 
-  it.each(locales)('keeps the ASTROFOLIO chip on the disclosure page in %s', (prefix) => {
-    expect(showsHeaderCollectionChip(`${prefix}/disclosure/`)).toBe(true);
-    expect(showsHeaderCollectionChip(`${prefix}/disclosure`)).toBe(true);
-    // The footer there carries the wing's acquisition disclosure.
+  it('keeps ZODIACS | ASTROFOLIO in the phone bar on every route, consumer pages included', async () => {
+    const source = await nav();
+    expect(source).toContain('const showCollection = true;');
+    expect(source).not.toMatch(/nav--consumer|showsHeaderCollectionChip|consumerBar/u);
+    // Every phone grid keeps the chip's track beside the lockup.
+    expect(source).toContain("grid-template-areas: 'menu . mark chip . search profile';");
+    expect(source).toContain("grid-template-areas: 'menu . mark chip . search';");
+    expect(source).toContain("grid-template-areas: 'menu . mark chip . .';");
+    expect(source).not.toMatch(/\.nav__chip\)\s*\{\s*display:\s*none/u);
+  });
+
+  it.each(['', '/es', '/pt', '/fr', '/it', '/ru'])('keeps the wing disclosure in the footer of the disclosure page in %s', (prefix) => {
     expect(footerAcquisitionDisclosureVisible(`${prefix}/disclosure/`.replace(/^\/[a-z]{2}(?=\/)/u, ''))).toBe(true);
-    // Neighbouring consumer and legal pages keep the lockup alone.
-    for (const route of ['privacy', 'terms', 'about', 'today', 'birth-chart', 'disclosures-of-the-sky']) {
-      expect(showsHeaderCollectionChip(`${prefix}/${route}/`)).toBe(false);
-    }
   });
 
-  it('shows the chip wherever the footer carries the wing disclosure', () => {
-    for (const path of ['/astrofolio/', '/astrofolio/how-to-buy/', '/terminal/', '/terminal/markets/', '/registry/', '/registry/collection/', '/sdk/', '/thesis/', '/archive/', '/disclosure/']) {
-      expect(footerAcquisitionDisclosureVisible(path), path).toBe(true);
-      expect(showsHeaderCollectionChip(path), path).toBe(true);
-    }
-    for (const path of ['/', '/race/', '/birth-chart/', '/compatibility/', '/horoscopes/', '/aries/', '/today/', '/about/', '/astrofolio-news/', '/registryish/', '/disclosures/']) {
-      expect(showsHeaderCollectionChip(path), path).toBe(false);
-    }
-  });
-
-  it('says in its note where Astrofolio stays on a consumer page', async () => {
-    const { readFile } = await import('node:fs/promises');
-    const source = await readFile(new URL('./trust-boundary.ts', import.meta.url), 'utf8');
-    expect(source).toContain('Astrofolio stays in the menu there, and in the footer on the pages\n * that are not tools (showsCollectionNavigation).');
-    // The phone menu always lists it; the footer only off the tools, Profile included.
+  it('lists Astrofolio in the footer only off the tools, Profile included', () => {
     expect(showsCollectionNavigation('/today/')).toBe(false);
     expect(showsCollectionNavigation('/profile/')).toBe(true);
     expect(showsCollectionNavigation('/aries/')).toBe(true);

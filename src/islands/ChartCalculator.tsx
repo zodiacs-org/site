@@ -2108,11 +2108,15 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
       // Before the result is drawn, so nothing in it is ever measured while it is hidden.
       endChartOpening();
       setArrivalNote('');
+      let matched: string | null = null;
       try {
-        if (names) setMatchedName(names.findMatchingChart({
-          birth: { date: input.date, time: input.timeKnown ? input.time : null, timeKnown: input.timeKnown, place: input.city },
-          summary: { houseSystem: result.houses?.system ?? input.houseSystem, ...(result.flags.includes('dst-fold') ? { utcISO: result.input.utc.toISOString(), flags: result.flags } : {}) },
-        })?.name ?? null);
+        if (names) {
+          matched = names.findMatchingChart({
+            birth: { date: input.date, time: input.timeKnown ? input.time : null, timeKnown: input.timeKnown, place: input.city },
+            summary: { houseSystem: result.houses?.system ?? input.houseSystem, ...(result.flags.includes('dst-fold') ? { utcISO: result.input.utc.toISOString(), flags: result.flags } : {}) },
+          })?.name ?? null;
+          setMatchedName(matched);
+        }
       } catch { /* A damaged entry among the saved charts costs the name, not the chart. */ }
       setChart(result);
       setOnMeanTime(resolved.localMeanTime !== undefined);
@@ -2222,10 +2226,20 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
         if (locale !== 'ru') void import('./PwaInstallPrompt').then(setPwaInstallModule, () => {});
         setPwaComputationCount((count) => count + 1);
       }
+      // Whose chart this is. Only the reader's own chart, calculated here or
+      // reopened as theirs, may choose the daily email's sign for them; a
+      // chart under a person's name, someone else's, or one opened from a
+      // link leaves the sign for the reader to pick (capture-enhancement.js).
+      const ownNames = automaticNames(computedSun ? signForLongitude(computedSun.lon) : null, input.date);
+      const personNamed = [input.name, matched].some((name) => Boolean(name) && !ownNames.includes(name as string));
+      const chartOwner: 'self' | 'other' | 'shared' = input.subjectMode === 'other' || personNamed
+        ? 'other'
+        : reopened || source === 'fresh' ? 'self' : 'shared';
       window.dispatchEvent(new CustomEvent('zodiacs:chart-computed', {
         detail: {
           mode,
           sunSign: input.timeKnown && computedSun ? signForLongitude(computedSun.lon).slug : undefined,
+          owner: chartOwner,
           contextId,
         },
       }));
@@ -3329,7 +3343,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
               }}
               birthDate={computedInput?.date} saveError={saveError} saved={saved === 'saved'} onSave={(trigger) => openSavePrompt('free', trigger)}
               shareLabel={preparingChartImage ? shareLabel : shareActionStatusLabel} shareDisabled={shareActionDisabled}
-              onShare={shareChartFromAction} onAddTime={addBirthTime}
+              onShare={shareChartFromAction} onPreviewCard={openShareOptions} onAddTime={addBirthTime}
               onReader={(step) => {
                 if (step === 'opened') {
                   shareIntentRef.current += 1;

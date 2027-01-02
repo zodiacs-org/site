@@ -8,11 +8,9 @@
  * plain-node generators import it as it is.
  *
  * The favicon and app icons keep the flat ring (BrandMark.astro,
- * public/assets/app-icons/), and on phones wing routes keep
- * ZODIACS | ASTROFOLIO in the top bar while consumer astrology routes show
- * ZODIACS alone (keeping Astrofolio in the menu, and in the footer on pages
- * that are not tools): the owner's
- * exceptions (updated 2027-01-01).
+ * public/assets/app-icons/), and phones keep ZODIACS | ASTROFOLIO in the top
+ * bar on every route: the owner's two exceptions (phone bar restored
+ * 2027-01-02).
  */
 
 /**

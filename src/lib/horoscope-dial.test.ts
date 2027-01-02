@@ -1,13 +1,30 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import programData from '../data/horoscope-program.json';
-import { DIAL_STEP, DIAL_TOPICS, dialReading, dialStartCss, discAt, paintingAt, rowAt } from './horoscope-dial';
-import type { HoroscopeProgram } from './horoscope-program';
-import { SIGNS } from './signs';
+import { DIAL_STEP, DIAL_TOPICS, dialReading, dialStartCss, discAt, ownPassageIndex, paintingAt, rowAt } from './horoscope-dial';
+import type { HoroscopePassage, HoroscopeProgram } from './horoscope-program';
+import { pageReadingFromProgram } from './horoscope-page-data';
+import { SIGNS, signBySlug } from './signs';
 
 const program = programData as HoroscopeProgram;
 const component = readFileSync(new URL('../components/HoroscopeDial.astro', import.meta.url), 'utf8');
 const chartSign = readFileSync(new URL('./dial-sign.ts', import.meta.url), 'utf8');
+const hub = readFileSync(new URL('../pages/horoscopes/index.astro', import.meta.url), 'utf8');
+const cap = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** The committed edition with every sign's daily passages changed the same way. */
+function withTodayPassages(change: (passages: HoroscopePassage[], name: string) => HoroscopePassage[]): HoroscopeProgram {
+  return {
+    ...program,
+    signs: program.signs.map((entry) => ({
+      ...entry,
+      readings: {
+        ...entry.readings,
+        today: { ...entry.readings.today, passages: change(entry.readings.today.passages, signBySlug(entry.sign).name) },
+      },
+    })),
+  };
+}
 
 describe('what the dial says about a sign', () => {
   it('quotes the published reading and adds nothing to it', () => {
@@ -20,17 +37,47 @@ describe('what the dial says about a sign', () => {
     }
   });
 
-  it('names the part of life the reading starts from, and where that comes from', () => {
+  it('gives each sign its own sentence of the committed edition: twelve different ones, each as the sign’s page prints it', () => {
+    const lines = SIGNS.map((sign) => {
+      const { line } = dialReading(program, sign.slug);
+      const { sections } = pageReadingFromProgram(program, sign.slug, 'today');
+      const own = ownPassageIndex(sections.map((section) => section.body), sign.name);
+      // The first sentence of that passage, word for word: only a leading "Today," or "First," is left to the line above it.
+      const printed = cap(sections[own]!.body.replace(/^(?:Today|First), /u, ''));
+      expect(printed.startsWith(line) && [' ', undefined].includes(printed[line.length]), `${sign.name}: ${line}`).toBe(true);
+      if (own === 1) {
+        // A day that opens with its sky says that line to all twelve signs; the dial quotes what comes after it.
+        expect(sections[0]!.body.startsWith(`${sign.name}, `), sign.name).toBe(true);
+        expect(sections[1]!.heading, sign.name).toBe('Where to focus');
+      }
+      return line;
+    });
+    expect(new Set(lines).size, lines.join(' | ')).toBe(12);
+  });
+
+  it('finds the same passage whether or not the day opens with its sky', () => {
+    const skyFirst = program.signs.every((entry) => entry.readings.today.passages[0]!.text.startsWith(`${signBySlug(entry.sign).name}, `));
+    const other = skyFirst
+      ? withTodayPassages((passages) => passages.slice(1))
+      : withTodayPassages((passages, name) => [{ ...passages[0]!, text: `${name}, a line the sky says to every sign. It goes on.` }, ...passages]);
+    for (const sign of SIGNS) expect(dialReading(other, sign.slug), sign.name).toEqual(dialReading(program, sign.slug));
+    expect(ownPassageIndex(['Aries, the sky line.', 'Settle one thing.'], 'Aries')).toBe(1);
+    expect(ownPassageIndex(['Today, settle one thing. For Aries, the rest.', 'Then this.'], 'Aries')).toBe(0);
+    expect(ownPassageIndex(['Aries, the only passage.'], 'Aries')).toBe(0);
+    expect(ownPassageIndex([], 'Aries')).toBe(0);
+  });
+
+  it('names the part of life the sign’s own passage starts from, and where that comes from', () => {
     const readings = SIGNS.map((sign) => dialReading(program, sign.slug));
     // One sky, twelve signs: every sign counts to it from its own place.
     expect(new Set(readings.map(({ topic }) => topic))).toEqual(new Set(Object.values(DIAL_TOPICS)));
     for (const { topic, why } of readings) {
-      expect(why).toMatch(new RegExp(`^Why ${topic}\\? Today’s reading starts from (?:the Moon|the Sun|[A-Z][a-z]+) in [A-Z][a-z]+, (?:your own sign|the [a-z]+ sign counting from yours)\\.$`, 'u'));
+      expect(why).toMatch(new RegExp(`^Why ${topic}\\? Today’s focus starts from (?:the Moon|the Sun|[A-Z][a-z]+) in [A-Z][a-z]+, (?:your own sign|the [a-z]+ sign counting from yours)\\.$`, 'u'));
       expect(why).not.toMatch(/house|transit|aspect/iu);
     }
   });
 
-  it('keeps the opening passage’s own citation order even when program.evidence is ordered differently', () => {
+  it('keeps the sign’s own passage’s citation order even when program.evidence is ordered differently', () => {
     const reversed = { ...program, evidence: [...program.evidence].reverse() } as HoroscopeProgram;
     for (const sign of SIGNS) {
       expect(dialReading(reversed, sign.slug)).toEqual(dialReading(program, sign.slug));
@@ -41,6 +88,15 @@ describe('what the dial says about a sign', () => {
     const bare = { ...program, evidence: program.evidence.filter((receipt) => receipt.kind !== 'solar-house') } as HoroscopeProgram;
     expect(dialReading(bare, 'leo')).toEqual({ topic: null, line: dialReading(program, 'leo').line, why: null });
     expect(() => dialReading({ ...program, signs: [] }, 'leo')).toThrow('no reading for leo');
+  });
+});
+
+describe('the reading confidence on /horoscopes/', () => {
+  it('is printed once, beside what the readings are based on, and not again in the dial', () => {
+    const markup = hub.split(/^---$/mu)[2]!;
+    expect(component).not.toMatch(/confidence/iu);
+    expect(markup.split('{SUN_SIGN_READING_CONFIDENCE_LABEL}')).toHaveLength(2);
+    expect(markup).toContain('<p class="horo-confidence" data-reading-confidence><strong>{SUN_SIGN_BASIS}</strong> {SUN_SIGN_READING_CONFIDENCE_LABEL}. {READING_CONFIDENCE_NOTE}</p>');
   });
 });
 

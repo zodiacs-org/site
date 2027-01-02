@@ -8,7 +8,7 @@ import { signForLongitude, signName } from '../lib/signs';
 import { firstSentence } from '../lib/chart-reveal';
 import type { Chart } from '../lib/engine/types';
 import ChartReveal, {
-  CARDS_UNAVAILABLE, CardsRecovery, PLAIN_LEGEND, REVEAL_WAIT_MS, eitherMoonNote, focusLanding, loadOutcome, plainLegend, whenShown, type ChartRevealProps,
+  CARDS_UNAVAILABLE, CardsRecovery, PLAIN_LEGEND, REVEAL_WAIT_MS, eitherMoonNote, focusLanding, loadOutcome, plainLegend, readerWayBack, whenShown, type ChartRevealProps,
 } from './ChartReveal';
 import { boundaryOmitted } from '../lib/chart-words/boundary';
 import { ModuleLoadError, createModuleLoader } from '../lib/module-load';
@@ -357,6 +357,33 @@ describe('ChartReveal', () => {
     expect(reader).toContain('gallery.append(template.content)');
     expect(reader).not.toContain('gallery.innerHTML');
     expect(reader.match(/painting\(/g)).toHaveLength(2);
+  });
+
+  it('names what the reader earned on the way back into the cards', () => {
+    expect(readerWayBack(null, 'self')).toBe('Open your reading cards');
+    expect(readerWayBack({ read: 4, of: 11, answered: 3, yes: 2 }, 'self')).toBe('Keep reading');
+    expect(readerWayBack({ read: 11, of: 11, answered: 11, yes: 9 }, 'self')).toBe('9 of 11 fit · Read cards again');
+    // Read without answering: the recap itself.
+    expect(readerWayBack({ read: 11, of: 11, answered: 0, yes: 0 }, 'self')).toBe('See your recap');
+    expect(readerWayBack({ read: 11, of: 11, answered: 0, yes: 0 }, 'other')).toBe('See the recap');
+    expect(island).not.toContain('Read them again');
+    // The wide screen's invitation says the same once every card is read.
+    expect(island).toContain("{!progress?.read ? 'Start reading' : readerWayBack(progress, subject)}");
+    for (const label of [readerWayBack({ read: 11, of: 11, answered: 5, yes: 1 }, 'other'), readerWayBack({ read: 11, of: 11, answered: 0, yes: 0 }, 'self')]) {
+      expect(label).not.toMatch(/[\u2013\u2014]/u);
+    }
+  });
+
+  it('offers saving, Today and the card from the recap only for the reader\'s own chart, the card after the reader closes', () => {
+    expect(island).toMatch(/\.\.\.\(subject === 'self' \? \{\s*recap: \{/u);
+    expect(island).toContain("words: { save: 'Save on this device', today: 'See Today →', preview: 'Preview my card' }");
+    expect(island).toContain('preview: () => (calls.current.onPreviewCard ?? calls.current.onShare)()');
+    // A chart saved while the reader is open changes its next step at once.
+    expect(island).toContain('useEffect(() => { words.current?.refresh(); }, [saved]);');
+    // The card opens in the share dialog, which refuses while the reader is open, so the reader closes first.
+    expect(calculator).toContain('onPreviewCard={openShareOptions}');
+    expect(calculator).toContain("if (document.querySelector?.('dialog.chart-words[open]')) {");
+    expect(sheet).toContain('recap: { ...recap, preview: () => { leave(); recap.preview(); } }');
   });
 
   it('keeps the answers in memory: the reader stores and sends nothing', () => {

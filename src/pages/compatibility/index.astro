@@ -77,6 +77,8 @@ const inviteUiEnabled = import.meta.env.PUBLIC_COMPAT_INVITES_ENABLED === '1';
       <p>
         Compare two <AstroTerm term="birth-chart" label="birth charts" surface="compatibility" />{' '}to explore where a relationship flows and where it catches. You don’t need their birth details: send a link and they add their own.
       </p>
+      {/* For someone with no birth dates at hand: the sign pairings further down. A plain link, no script. */}
+      <p class="compat-hero__signs">Only know your signs? <a href="#sun-signs">Explore your two signs together <span aria-hidden="true">→</span></a></p>
     </div>
 
     <Motion />
@@ -107,7 +109,7 @@ const inviteUiEnabled = import.meta.env.PUBLIC_COMPAT_INVITES_ENABLED === '1';
     </noscript>
   </section>
 
-  <section class="section container">
+  <section class="section container compat-suns" id="sun-signs">
     <div class="section-head">
       <h2>Start with sun signs</h2>
       <p>
@@ -162,6 +164,9 @@ const inviteUiEnabled = import.meta.env.PUBLIC_COMPAT_INVITES_ENABLED === '1';
     line-height: 1.04;
   }
   .compat-hero p { margin: 0; color: var(--muted); font-size: var(--text-lg); text-wrap: pretty; }
+  .compat-hero .compat-hero__signs { margin-top: 12px; font-size: var(--text-base); }
+  .compat-hero__signs a { color: var(--text); font-weight: 550; text-underline-offset: 3px; }
+  .compat-suns { scroll-margin-top: 96px; }
 
   .compat-choices {
     display: grid;

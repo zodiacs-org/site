@@ -9,9 +9,11 @@ interface Props {
   label?: string;
   /** `pills`: the same links as neutral pills (the kit's `.pill`), for reading pages. */
   variant?: 'line' | 'pills';
+  /** An email's subject line, when it should be shorter than `text`. */
+  subject?: string;
 }
 
-const { text, url, locale = 'en', label, variant = 'line' } = Astro.props;
+const { text, url, locale = 'en', label, variant = 'line', subject } = Astro.props;
 const LABEL = {
   en: 'Send this page:',
   es: 'Comparte esta página:',
@@ -26,6 +28,7 @@ const message = `${text} ${url}`;
 const encodedText = encode(text);
 const encodedUrl = encode(url);
 const encodedMessage = encode(message);
+const encodedSubject = subject === undefined ? encodedText : encode(subject);
 ---
 {variant === 'pills' ? (
 <div class="identity-share identity-share--pills">
@@ -33,7 +36,7 @@ const encodedMessage = encode(message);
   <a class="pill" href={`https://x.com/intent/post?text=${encodedMessage}`} target="_blank" rel="noopener noreferrer">X</a>
   <a class="pill" href={`https://wa.me/?text=${encodedMessage}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>
   <a class="pill" href={`https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`} target="_blank" rel="noopener noreferrer">Telegram</a>
-  <a class="pill" href={`mailto:?subject=${encodedText}&body=${encodedMessage}`} target="_blank" rel="noopener noreferrer">{locale === 'fr' || locale === 'it' ? 'E-mail' : 'Email'}</a>
+  <a class="pill" href={`mailto:?subject=${encodedSubject}&body=${encodedMessage}`} target="_blank" rel="noopener noreferrer">{locale === 'fr' || locale === 'it' ? 'E-mail' : 'Email'}</a>
 </div>
 ) : (
 <p class="identity-share">
@@ -41,7 +44,7 @@ const encodedMessage = encode(message);
   <a href={`https://x.com/intent/post?text=${encodedMessage}`} target="_blank" rel="noopener noreferrer">X</a>{' · '}
   <a href={`https://wa.me/?text=${encodedMessage}`} target="_blank" rel="noopener noreferrer">WhatsApp</a>{' · '}
   <a href={`https://t.me/share/url?url=${encodedUrl}&text=${encodedText}`} target="_blank" rel="noopener noreferrer">Telegram</a>{' · '}
-  <a href={`mailto:?subject=${encodedText}&body=${encodedMessage}`} target="_blank" rel="noopener noreferrer">{locale === 'fr' || locale === 'it' ? 'E-mail' : 'Email'}</a>
+  <a href={`mailto:?subject=${encodedSubject}&body=${encodedMessage}`} target="_blank" rel="noopener noreferrer">{locale === 'fr' || locale === 'it' ? 'E-mail' : 'Email'}</a>
 </p>
 )}
 

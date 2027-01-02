@@ -211,6 +211,57 @@ describe('WebMCP consumer search', () => {
         .toBe(true);
     });
 
+  describe('newcomer questions', () => {
+    const signs = ['aries', 'taurus', 'gemini', 'cancer', 'leo', 'virgo', 'libra', 'scorpio', 'sagittarius', 'capricorn', 'aquarius', 'pisces'];
+    const newcomer: SearchEntry[] = [
+      { path: '/rising-sign/', title: 'Rising Sign Calculator: What Is My Rising Sign?', description: 'Find your rising sign free with your birth time and place.', kind: 'tool' },
+      { path: '/learn/glossary/#rising-sign', title: 'Rising sign', description: 'The rising sign is the tropical sign containing the ascendant.', kind: 'term' },
+      { path: '/compatibility/', title: 'Compatibility Calculator: Compare Two Birth Charts', description: 'Compare two birth charts, with guides to all 78 sign pairings.', kind: 'tool' },
+      ...signs.map((sign): SearchEntry => ({
+        path: `/horoscopes/${sign}/love/`,
+        title: `${sign[0].toUpperCase()}${sign.slice(1)} love horoscope, January 2, 2027`,
+        description: 'What connection needs, where to soften, and what to say clearly.',
+        kind: 'horoscope',
+      })),
+      { path: '/numerology/life-path/1/', title: 'Life Path 1 Meaning: Traits, Work, Love, and Growth', description: 'Life Path 1 in Pythagorean numerology.', kind: 'tool' },
+      { path: '/birth-chart/', title: 'Free Birth Chart Calculator: Sun, Moon & Rising', description: 'Calculate your free birth chart: sun, moon, rising, planets and houses.', kind: 'tool' },
+      { path: '/learn/glossary/#no-time-chart', title: 'No-time chart', description: 'A no-time chart is the reduced chart used when a birth time is unknown.', kind: 'term' },
+      { path: '/developers/docs/birth-chart-api/', title: 'Birth chart API | Zodiacs developer guides', description: 'Calculate a birth chart over HTTP from a local birth time and place.', kind: 'page' },
+      { path: '/registry/', title: 'The 12 Zodiac Profiles', description: 'Choose your Zodiac sign.', kind: 'registry', keywords: ['registry', 'love'] },
+    ];
+    const rank = (query: string) => rankConsumerSearchEntries(newcomer, query).map((entry) => entry.path);
+
+    it('answers a question the way the visible search does, stop words and all', () => {
+      expect(rank('what does rising mean').slice(0, 2)).toEqual(['/rising-sign/', '/learn/glossary/#rising-sign']);
+      expect(rank('What is my rising?').slice(0, 2)).toEqual(['/rising-sign/', '/learn/glossary/#rising-sign']);
+      const consumer = newcomer.filter((entry) => entry.kind !== 'registry');
+      for (const query of ['what does rising mean', 'love', 'are we compatible', 'birth time', "don't know my birth time"]) {
+        expect(rankConsumerSearchEntries(newcomer, query)).toEqual(
+          searchIndex(consumer, query, SEARCH_RESULT_LIMIT).map(({ title, path, kind, description }) => ({ title, path, kind, description })),
+        );
+      }
+    });
+
+    it.each(['love', 'relationship', 'am i compatible', 'are we compatible'])(
+      'fills its five results with Compatibility and the love horoscopes for %s',
+      (query) => {
+        expect(rank(query)).toEqual([
+          '/compatibility/', '/horoscopes/aries/love/', '/horoscopes/taurus/love/', '/horoscopes/gemini/love/', '/horoscopes/cancer/love/',
+        ]);
+      },
+    );
+
+    it('answers birth time with the consumer guidance, not the developer guide', async () => {
+      expect(rank('birth time').slice(0, 2)).toEqual(['/birth-chart/', '/learn/glossary/#no-time-chart']);
+      expect(rank('no birth time')[0]).toBe('/birth-chart/');
+      const result = await executeWebMcpSearch({ query: "don't know my birth time" }, { fetch: okFetch(newcomer) });
+      expect(result).toEqual({
+        ok: true,
+        data: { results: [expect.objectContaining({ path: '/birth-chart/' }), expect.objectContaining({ path: '/learn/glossary/#no-time-chart' })] },
+      });
+    });
+  });
+
   it('rejects wing paths even if their kind is wrong', () => {
     const mistaggedWing: SearchEntry[] = [
       { path: '/registry/', title: 'Registry', description: 'Registry records.', kind: 'page' },

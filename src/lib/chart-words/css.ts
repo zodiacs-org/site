@@ -177,6 +177,14 @@ export const CHART_WORDS_CSS = `
 .cw-fit button:active { transform:scale(.97); }
 .cw .cw-fit button[aria-pressed=true] { background:var(--ink-0); color:var(--void-0); }
 .cw[data-test=off] :is(.cw-next,.cw-label), .cw[data-test=on] .cw-fit { display:none; }
+/* Once every card is read, each card offers the recap, answered or not. */
+.cw .cw-recap { display:none; flex:none; align-items:center; justify-content:center; min-height:44px; margin:-4px 14px 14px; border-radius:22px; box-shadow:inset 0 0 0 1px var(--hair-3); font:600 15px/1 var(--font-sans); color:var(--ink-0); transition:transform .1s var(--cw-ease); }
+.cw[data-recap=on][data-test=off] .cw-recap { display:flex; }
+.cw-recap:active { transform:scale(.97); }
+/* The recap's line to keep: its label, then the line itself. */
+.cw-foot .cw-recap-line { gap:6px; }
+.cw-recap-line .cw-k { font:italic 400 16px/1.25 var(--font-serif); color:var(--ink-2); }
+.cw-recap-line .cw-q { font:500 19px/1.3 var(--font-serif); color:var(--ink-0); display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:4; overflow:hidden; }
 .cw[data-test=on] .cw-text { min-height:82px; padding-right:82px; }
 .cw .cw-next, .cw .cw-back { position:absolute; z-index:1; display:grid; place-items:center; border-radius:50%; transition:transform .1s var(--cw-ease); }
 .cw .cw-next { right:16px; bottom:16px; width:50px; height:50px; background:var(--ink-0); color:var(--void-0); }
@@ -242,6 +250,7 @@ export const CHART_WORDS_CSS = `
 .is-wide .cw-say { font-size:calc(var(--cw) * .061px); line-height:1.2; }
 .is-wide .cw-say.is-long { font-size:calc(var(--cw) * .0545px); }
 .is-wide .cw-fit { margin:0 20px 20px; }
+.is-wide .cw-recap { margin:-4px 20px 20px; }
 .is-wide .cw-beads { left:calc(var(--cl) * 1px + 52px); right:auto; bottom:calc(var(--cb) * 1px - 37px); width:calc(var(--cw) * 1px - 104px); }
 .cw.is-wide .cw-step { position:absolute; z-index:2; top:calc((var(--ct) + var(--ch)) * 1px + 12px); display:grid; place-items:center; width:44px; height:44px; padding:0; border:1px solid var(--hair-2); border-radius:50%; color:var(--ink-0); transition:opacity .16s ease-out,visibility 0s .16s,transform .1s var(--cw-ease),border-color .16s; }
 .cw.is-wide[data-view=close] .cw-step { transition:opacity .44s var(--cw-ease) .42s,visibility 0s,transform .1s var(--cw-ease),border-color .16s; }

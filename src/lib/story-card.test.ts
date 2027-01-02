@@ -103,6 +103,34 @@ describe('big three story rows', () => {
     expect(settledMoon[1]).toMatchObject({ name: 'Pisces', degree: null, settled: true });
   });
 
+  it('names no Sun sign for 23 August 1987 in New York without a birth time, as the birth chart page names none', async () => {
+    const { cardRingFront, imagePositions } = await import('./share-card');
+    const { computeBodies } = await import('./engine/full');
+    const { settledSignIndex } = await import('./profile/settled-signs');
+    // The page reads the Sun at midday in New York (16:00 UTC that day) and leaves its sign open.
+    const page = computeBodies(new Date('1987-08-23T16:00:00Z')).find((body) => body.body === 'Sun')!;
+    expect(settledSignIndex('Sun', page.lon, false)).toBeNull();
+    // The story card draws the date's reference positions and must not name Leo or Virgo either.
+    const drawn = await imagePositions({ bodies: [], angles: null, engineVersion: 'test' }, '1987-08-23');
+    const sun = drawn.bodies.find((body) => body.body === 'Sun')!;
+    expect(['leo', 'virgo']).toContain(SIGNS[Math.floor(sun.lon / 30)].slug);
+    const rows = bigThreeStoryRows(drawn);
+    expect(rows[0]).toMatchObject({ kind: 'sun', slug: '', name: 'Needs a birth time', degree: null, hue: null, settled: false });
+    expect(rows.find((row) => row.kind === 'rising')).toMatchObject({ slug: '', name: 'Needs a birth time', degree: null, settled: false });
+    expect(rows.map((row) => row.name).join(' ')).not.toMatch(/Leo|Virgo/u);
+    expect(rows.filter((row) => row.kind === 'rising')).toHaveLength(1);
+    // The lockup's ring brings no sign to the front either.
+    expect(cardRingFront(drawn)).toBeNull();
+  });
+
+  it('still names a Sun sign the date settles, without a birth time', async () => {
+    const { cardRingFront, imagePositions } = await import('./share-card');
+    const drawn = await imagePositions({ bodies: [], angles: null, engineVersion: 'test' }, '1987-08-10');
+    const rows = bigThreeStoryRows(drawn);
+    expect(rows[0]).toMatchObject({ kind: 'sun', slug: 'leo', name: 'Leo', degree: null, settled: true });
+    expect(cardRingFront(drawn)).toBe('leo');
+  });
+
   it('carries no dashes in the story copy, in any locale', () => {
     for (const [locale, copy] of Object.entries(STORY_CARD_COPY)) {
       for (const [key, text] of Object.entries(copy)) {

@@ -18,7 +18,7 @@
 import type { Chart } from '../engine/types';
 import { CHART_WORDS_CSS } from './css';
 import { chartWordsModel, type Subject } from './model';
-import { mountReader, symbolPicker, type ReaderProgress } from './reader';
+import { mountReader, symbolPicker, type ReaderProgress, type ReaderRecap } from './reader';
 
 export type { ReaderProgress } from './reader';
 
@@ -35,12 +35,16 @@ export interface ChartWordsOptions {
   /** A famous person's name, and the way from their chart to the reader's own. */
   name?: string;
   onOwn?: () => void;
+  /** The reader's own chart: what its recap offers once every card is read (reader.ts). */
+  recap?: ReaderRecap;
 }
 
 export interface ChartWords {
   open(trigger: HTMLElement | null, placement?: string): void;
   /** Show the whole chart here, in the page, whenever the reader is closed. */
   page(place: HTMLElement): void;
+  /** Something the recap offers has changed, such as the chart being saved. */
+  refresh(): void;
   destroy(): void;
 }
 
@@ -55,7 +59,7 @@ export function installChartWordsStyle() {
   }
 }
 
-export function createChartWords({ chart, subject, young, onProgress, onAddTime, onOpen, name, onOwn }: ChartWordsOptions): ChartWords {
+export function createChartWords({ chart, subject, young, onProgress, onAddTime, onOpen, name, onOwn, recap }: ChartWordsOptions): ChartWords {
   installChartWordsStyle();
   const dialog = document.createElement('dialog');
   dialog.className = 'chart-words';
@@ -77,6 +81,8 @@ export function createChartWords({ chart, subject, young, onProgress, onAddTime,
     },
     ...(name ? { name } : {}),
     ...(onOwn ? { onOwn } : {}),
+    // The card opens in its own dialog, so the reader closes first: two dialogs are never open at once.
+    ...(recap ? { recap: { ...recap, preview: () => { leave(); recap.preview(); } } } : {}),
     ...(onAddTime && model.missing.includes('Rising') ? {
       onAddTime: () => {
         trigger = null; // The birth-time dialog opens next and keeps the focus.
@@ -176,6 +182,9 @@ export function createChartWords({ chart, subject, young, onProgress, onAddTime,
       }, model.subject));
       watch.observe(at);
       if (!dialog.open) rest();
+    },
+    refresh() {
+      reader.refresh();
     },
     destroy() {
       trigger = null;

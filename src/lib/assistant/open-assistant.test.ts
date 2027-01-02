@@ -3,6 +3,8 @@ import { readFile } from 'node:fs/promises';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import {
+  PAGE_CATALOG,
+  approvedPageId,
   consumeAssistantStream,
   guideDayAnchorMatches,
   parseAssistantMarkdown,
@@ -553,6 +555,25 @@ describe('Guide response links', () => {
     );
     expect(pageCatalog).toContain("'moon-sign': { title: 'Moon sign'");
     expect(pageCatalog).toContain("if (/^\\/moon-sign(?:\\/|$)/.test(path)) return 'moon-sign';");
+  });
+
+  it('names the profile page for what it is, the saved chart page, under the id the server reads', () => {
+    for (const path of ['/profile/', '/es/profile/', '/profile']) expect(approvedPageId(path), path).toBe('account');
+    // The server picks its own curated facts by `page:account` (projectionFromEphemeral).
+    expect(GUIDE_KNOWLEDGE_ENTRIES.some(({ id }) => id === 'account')).toBe(true);
+    // What the reader sees on the context chip: "This page: Your saved chart page".
+    expect(PAGE_CATALOG.account.title).toBe('Your saved chart page');
+    expect(PAGE_CATALOG.account.facts).toBe('The current page is the visitor’s saved chart page at /profile/.');
+    expect(`${PAGE_CATALOG.account.title} ${PAGE_CATALOG.account.facts}`).not.toMatch(/account/iu);
+  });
+
+  it('offers the welcome for the reader\'s level each time Guide opens', async () => {
+    const source = await readFile(new URL('./open-assistant.ts', import.meta.url), 'utf8');
+    const render = source.slice(source.indexOf('function renderTranscript(): void {'), source.indexOf('async function fillSkyGreeting('));
+    expect(render).toContain('const offer = guideWelcome(locale, approvedPageId(location.pathname), pageLevel());');
+    expect(render).toContain('void fillSkyGreeting(greetingText, offer.retrogrades);');
+    expect(render).toContain('for (const prompt of offer.starters) {');
+    expect(render).not.toContain('pageStarters(');
   });
 });
 

@@ -94,6 +94,17 @@ describe('level rules in the page', () => {
     expect(wiring).toContain('[data-level-set="${pageLevel() ?? DEFAULT_LEVEL}"]`)?.focus()');
   });
 
+  it('leaves the words "Plain words" to the chart toggle, so a phone never shows them twice', async () => {
+    const { readFile } = await import('node:fs/promises');
+    const component = await readFile(new URL('../components/LevelSwitch.astro', import.meta.url), 'utf8');
+    const wiring = await readFile(new URL('./level-switch.ts', import.meta.url), 'utf8');
+    const reveal = await readFile(new URL('../islands/ChartReveal.tsx', import.meta.url), 'utf8');
+    expect(component).toContain("hint: 'Key parts first, everyday language'");
+    expect(wiring).toContain("beginner: 'Showing the key parts first, without jargon.',");
+    expect(`${component}\n${wiring}`).not.toMatch(/plain words/iu);
+    expect(reveal).toContain('data-chart-view="plain">Plain words</button>');
+  });
+
   it('lets the chart island follow the level without loading the shared level code', async () => {
     const { readFile } = await import('node:fs/promises');
     const island = await readFile(new URL('../islands/ChartCalculator.tsx', import.meta.url), 'utf8');

@@ -244,7 +244,7 @@ class FakeElement {
 const observers: { callback: (entries: unknown[]) => void; targets: Set<unknown> }[] = [];
 const resized = vi.fn();
 const inPage = vi.fn();
-let readerHost: { onEnter: (n: number, from: unknown) => void; onClose: () => void } | null = null;
+let readerHost: { onEnter: (n: number, from: unknown) => void; onClose: () => void; recap?: { preview(): void } } | null = null;
 
 vi.mock('./model', () => ({ chartWordsModel: () => ({ symbols: [], missing: [] }) }));
 vi.mock('./reader', async (importOriginal) => ({
@@ -257,6 +257,7 @@ vi.mock('./reader', async (importOriginal) => ({
       enter: (_n: unknown, show: () => void) => show(),
       opened: () => {},
       back: () => false,
+      refresh: () => {},
       destroy: () => {},
     };
   },
@@ -369,5 +370,27 @@ describe('the sheet that holds the reader', () => {
     dialog.close();
     expect(visible.focused).toBe(1);
     expect(visible.scrolled).toEqual([]);
+  });
+
+  it('closes the reader before the recap opens the card, so two dialogs are never open at once', async () => {
+    const { createChartWords } = await import('./sheet');
+    let openWhenAsked: boolean | null = null;
+    const words = createChartWords({
+      chart: {} as never, subject: 'self', young: false, onProgress: () => {},
+      recap: {
+        saved: () => false, save: () => {}, today: () => {},
+        preview: () => { openWhenAsked = dialog.open; },
+        words: { save: 'Save on this device', today: 'See Today →', preview: 'Preview my card' },
+      },
+    });
+    const dialog = body.children.find((child) => child.tagName === 'DIALOG')!;
+    const place = new FakeElement('div');
+    place.clientWidth = 350;
+    words.page(place as never);
+    readerHost!.onEnter(0, new FakeElement('button'));
+    expect(dialog.open).toBe(true);
+    readerHost!.recap!.preview();
+    expect(openWhenAsked).toBe(false);
+    expect(dialog.open).toBe(false);
   });
 });

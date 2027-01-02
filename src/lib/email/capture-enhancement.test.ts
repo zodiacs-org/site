@@ -89,3 +89,64 @@ describe('email_subscribed', () => {
     expect(JSON.stringify(page.track.mock.calls)).not.toContain('visitor@example.com');
   });
 });
+
+// The daily email's sign is chosen for the reader only from their own chart:
+// someone else's chart, or one opened from a link, leaves it unselected.
+describe('the sign a chart chooses for the daily email', () => {
+  function surfaceAfter(detail: Record<string, unknown>) {
+    const listeners: Record<string, Handler> = {};
+    const radios = ['', 'gemini', 'leo'].map((value) => ({
+      value, checked: value === '', defaultChecked: value === '', dataset: { signName: value ? value[0].toUpperCase() + value.slice(1) : '' },
+    }));
+    const title = { textContent: 'Your daily horoscope', dataset: { defaultTitle: 'Your daily horoscope', personalTitle: 'Your {sign} day ahead' } };
+    const summary = { hidden: true, dataset: { summaryTemplate: 'Using your Sun sign: {sign}' } };
+    const summaryCopy = { textContent: '' };
+    const chooser = { hidden: false };
+    const change = { setAttribute: vi.fn() };
+    const parts: Record<string, unknown> = {
+      '[data-email-title]': title,
+      '[data-email-sign-summary]': summary,
+      '[data-email-sign-summary-copy]': summaryCopy,
+      '[data-email-signs]': chooser,
+      '[data-email-sign-change]': change,
+    };
+    const surface = {
+      dataset: {} as Record<string, string>,
+      hidden: true,
+      querySelector: (selector: string) => parts[selector] ?? null,
+      querySelectorAll: (selector: string) => (selector === 'input[name="sign"]' ? radios : []),
+    };
+    vi.stubGlobal('window', { addEventListener: (type: string, handler: Handler) => { listeners[type] = handler; } });
+    vi.stubGlobal('document', {
+      querySelectorAll: (selector: string) => (selector === '[data-reveal-on-chart="true"]' ? [surface] : []),
+      documentElement: { hasAttribute: () => false },
+    });
+    return { surface, radios, title, summaryCopy, fire: () => listeners['zodiacs:chart-computed']({ detail }) };
+  }
+
+  async function reveal(detail: Record<string, unknown>) {
+    const page = surfaceAfter(detail);
+    vi.resetModules();
+    const { enhanceEmailCapture } = await import('./capture-enhancement.js');
+    enhanceEmailCapture();
+    page.fire();
+    return page;
+  }
+
+  it("preselects the reader's own Sun sign", async () => {
+    const page = await reveal({ mode: 'full', sunSign: 'gemini', owner: 'self', contextId: 1 });
+    expect(page.radios.find((radio) => radio.checked)?.value).toBe('gemini');
+    expect(page.surface.dataset.personalizedSign).toBe('true');
+    expect(page.title.textContent).toBe('Your Gemini day ahead');
+    expect(page.summaryCopy.textContent).toBe('Using your Sun sign: Gemini');
+  });
+
+  it.each(['other', 'shared', undefined])('leaves the sign unselected for a chart owned by %s', async (owner) => {
+    const page = await reveal({ mode: 'full', sunSign: 'gemini', owner, contextId: 1 });
+    expect(page.radios.find((radio) => radio.checked)?.value).toBe('');
+    expect(page.surface.dataset.personalizedSign).toBeUndefined();
+    expect(page.title.textContent).toBe('Your daily horoscope');
+    expect(page.summaryCopy.textContent).not.toContain('Gemini');
+    expect(page.surface.hidden).toBe(false);
+  });
+});

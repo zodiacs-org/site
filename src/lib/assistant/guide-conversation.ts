@@ -5,6 +5,7 @@
  * site. Nothing in this module reads the visitor's chart or sends anything.
  */
 import type { ReleasedLocale as Locale } from '../i18n/core';
+import type { Level } from '../level';
 import { planetLabel } from '../i18n/astrology';
 import { signForLongitude, signName } from '../signs';
 
@@ -95,6 +96,38 @@ export function pageStarters(locale: Locale, pageId: string | null | undefined):
   return set[starterTopic(pageId)];
 }
 
+/**
+ * Starters for a reader who told the level switch they are new to astrology.
+ * Only the English chart page has the switch (LevelSwitch.astro), so only its
+ * page group has a set; everywhere else the page's own starters stand.
+ */
+export const GUIDE_BEGINNER_STARTERS: Partial<Record<Locale, Partial<Starters>>> = {
+  en: {
+    'birth-chart': ['What do my Sun, Moon and rising signs mean?', 'Why does my birth time matter?', 'What should I look at first in my chart?'],
+  },
+};
+
+export interface GuideWelcome {
+  /** The suggested questions, in the order they are shown. */
+  starters: readonly string[];
+  /** Whether the sky greeting names the planets retrograde right now. */
+  retrogrades: boolean;
+}
+
+/**
+ * What the empty conversation offers on a page. At the Beginner level
+ * (html[data-level], read through pageLevel) the chart page leads with the
+ * reader's own Sun, Moon and rising, and the greeting leaves out "Retrograde
+ * now", a term a beginner has not met yet. Intermediate, Advanced and pages
+ * without a level keep the page's starters and the whole greeting.
+ */
+export function guideWelcome(locale: Locale, pageId: string | null | undefined, level: Level | null): GuideWelcome {
+  const beginner = level === 'beginner' ? GUIDE_BEGINNER_STARTERS[locale]?.[starterTopic(pageId)] : undefined;
+  return beginner
+    ? { starters: beginner, retrogrades: false }
+    : { starters: pageStarters(locale, pageId), retrogrades: true };
+}
+
 const FOLLOW_UPS: Record<Locale, { general: readonly string[]; retrograde: string }> = {
   en: { general: ['Tell me more', 'What does this mean for my sign?', 'Can you give an example?'], retrograde: 'When does it end?' },
   es: { general: ['Cuéntame más', '¿Qué significa para mi signo?', '¿Me das un ejemplo?'], retrograde: '¿Cuándo termina?' },
@@ -130,15 +163,17 @@ function joinNames(locale: Locale, names: string[]): string {
  * One or two sentences about the sky right now, e.g. "The Moon is in Taurus
  * today and the Sun is in Scorpio. Retrograde now: Mercury." Returns null when
  * the positions are missing, so the caller can fall back to the plain intro.
+ * With `retrogrades` false (a beginner's welcome) only the first sentence and
+ * the question are said.
  */
-export function skyGreeting(locale: Locale, bodies: readonly GreetingBody[]): string | null {
+export function skyGreeting(locale: Locale, bodies: readonly GreetingBody[], retrogrades = true): string | null {
   const sun = bodies.find((entry) => entry.body === 'Sun');
   const moon = bodies.find((entry) => entry.body === 'Moon');
   if (!sun || !moon) return null;
   const sunSign = signName(signForLongitude(sun.lon), locale);
   const moonSign = signName(signForLongitude(moon.lon), locale);
   const retro = RETROGRADE_CAPABLE
-    .filter((name) => bodies.some((entry) => entry.body === name && entry.retrograde))
+    .filter((name) => retrogrades && bodies.some((entry) => entry.body === name && entry.retrograde))
     .map((name) => planetLabel(locale, name));
   const list = joinNames(locale, retro);
   switch (locale) {

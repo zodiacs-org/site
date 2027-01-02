@@ -38,6 +38,7 @@ import {
   withShareBrandIcon,
 } from './share-card-brand';
 import { ringFront } from './ring-front';
+import { settledSignIndexWithin } from './profile/settled-signs';
 import { downloadPreparedChartCard, savePngBlob, type CardOutcome, type PreparedChartCard } from './share-card-save';
 
 // The save and download steps live in share-card-save.ts so lighter cards
@@ -274,7 +275,10 @@ export const SHARE_CARD_WORDMARK = Object.freeze({
  * no birth-time flag, so its angles stand for one.
  */
 export function cardRingFront(chart: Pick<BigThreeCardChart, 'bodies' | 'angles'> & { input?: { timeKnown?: boolean } }): string | null {
-  return ringFront(chart.bodies, chart.input ? chart.input.timeKnown === true : chart.angles !== null);
+  const timed = chart.input ? chart.input.timeKnown === true : chart.angles !== null;
+  // Without a birth time the ring follows the card's own rows: no Sun sign the rows leave open.
+  if (!timed && !imageSettlesSun(chart.bodies)) return null;
+  return ringFront(chart.bodies, timed);
 }
 
 async function drawPortraitShareBrand(
@@ -404,7 +408,7 @@ export interface BigThreePlacement {
 }
 
 export function bigThreePlacements(
-  chart: Pick<BigThreeCardChart, 'bodies' | 'angles' | 'moonSignCandidates'>,
+  chart: Pick<BigThreeCardChart, 'bodies' | 'angles' | 'moonSignCandidates'> & { input?: { timeKnown?: boolean } },
   locale: Locale = 'en',
 ): BigThreePlacement[] {
   const sun = chart.bodies.find((body) => body.body === 'Sun');
@@ -415,13 +419,30 @@ export function bigThreePlacements(
     { kind: 'moon', lon: moon.lon },
   ];
   if (chart.angles) rows.push({ kind: 'rising', lon: chart.angles.asc });
+  // As cardRingFront: a chart from a link carries no birth-time flag, so its angles stand for one.
+  const timed = chart.input ? chart.input.timeKnown === true : chart.angles !== null;
   return rows.map(({ kind, lon }) => {
     const sign = signForLongitude(lon);
+    if (kind === 'sun' && !timed && !imageSettlesSun(chart.bodies)) {
+      // A Sun near a sign's edge on the date: the card names no sign, as the page names none.
+      return { kind, lon, slug: '', sign: t(locale, 'needsBirthTime'), degree: degreeInSign(lon), uncertain: true as const };
+    }
     if (kind === 'moon' && moonIsUncertain(chart)) {
       return { kind, lon, slug: '', sign: moonLabel(chart, locale), degree: degreeInSign(lon), uncertain: true as const };
     }
     return { kind, lon, slug: sign.slug, sign: signName(sign, locale), degree: degreeInSign(lon) };
   });
+}
+
+/**
+ * Whether an image of a chart without a birth time may name the Sun's sign:
+ * only when the Sun stays in it IMAGE_SPREAD_HOURS longer on both sides of
+ * the reference moment the image is drawn at (settledSignIndexWithin), the
+ * rule approachCardContent already applies to Mercury and Mars.
+ */
+export function imageSettlesSun(bodies: readonly Pick<BodyPosition, 'body' | 'lon'>[]): boolean {
+  const sun = bodies.find((body) => body.body === 'Sun');
+  return sun !== undefined && settledSignIndexWithin('Sun', sun.lon, IMAGE_SPREAD_HOURS) !== null;
 }
 
 /** A placement's degree in its sign as a card prints it: the rising sign's only whole, as imagePositions keeps it. */
@@ -573,7 +594,8 @@ export function signatureCardContent(
   return {
     title: shareCardText(locale, 'signatureTitle'),
     kicker: shareCardText(locale, 'signatureKicker'),
-    signature: authoredSignatureForLocale(chart, locale),
+    // A signature may name the Sun's sign, so a card that leaves it open draws the Big Three instead.
+    signature: !chart.input.timeKnown && !imageSettlesSun(chart.bodies) ? null : authoredSignatureForLocale(chart, locale),
     bigThree: bigThreePlacements(chart, locale),
     notes: shareCardTimeNotes(locale, {
       referenceTime: !chart.input.timeKnown,
@@ -883,7 +905,9 @@ async function drawBigThreeCard(
     const descriptorKey = `${placement.kind}Descriptor` as 'sunDescriptor' | 'moonDescriptor' | 'risingDescriptor';
     ctx.fillStyle = INK_2;
     ctx.font = `400 28px ${SERIF}`;
-    ctx.fillText(placement.uncertain ? t(locale, 'needsBirthTime') : shareCardText(locale, descriptorKey), 334, y + 137, W - 400);
+    // A row whose name already says a birth time is needed keeps its descriptor, so the words are not said twice.
+    const needsTime = placement.uncertain && placement.sign !== t(locale, 'needsBirthTime');
+    ctx.fillText(needsTime ? t(locale, 'needsBirthTime') : shareCardText(locale, descriptorKey), 334, y + 137, W - 400);
   });
 
   ctx.textAlign = 'center';

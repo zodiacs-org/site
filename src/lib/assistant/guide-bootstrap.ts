@@ -54,12 +54,25 @@ let protectedActionsWired = false;
 
 /** What a tap on the page is meant for: the launcher must not sit over one. */
 const PROTECTED_ACTION = 'a, button, input, select, textarea, label, summary, [role=button], [role=link], [tabindex]:not([tabindex="-1"])';
+/**
+ * The daily horoscopes page, known by its dial (HoroscopeDial.astro). On a
+ * phone the launcher stands 12px above the tab bar, in the column the dial
+ * keeps its own lines out of (100vw - 112px); the copy after the twelve signs
+ * (the reading confidence line, the email note, the links paragraph, the
+ * method note) runs the full width, so there the launcher also steps aside
+ * over words, not only over links and controls.
+ */
+const CLEAR_COPY_PAGE = '[data-horo-dial]';
+/** Attributes that show or hide part of a page where it stands. */
+const REVEAL_ATTRIBUTES = ['class', 'hidden', 'open', 'inert'];
 /** The wing pages' phone menu while it is open (scripts/wing-nav.mjs). */
 const WING_MENU_OPEN = '.wnav-menu.is-open';
 /** How far in from the launcher's rim its samples sit (matches the circle's ~13px inner reach while covering the wide pill). */
 const AVOID_INSET_PX = 9;
 /** The most room between two samples, so no control this wide or wider slips between them. */
 const SAMPLE_GAP_PX = 24;
+/** How far inside the launcher's rim a line of words must reach to be covered: a line's box runs a few pixels past its letters. */
+const COPY_INSET_PX = 4;
 /** The scroll fallback where `scrollend` is missing. */
 const SCROLL_SETTLE_MS = 120;
 
@@ -289,12 +302,29 @@ export function launcherSamples(cx: number, cy: number, width: number, height: n
   return samples;
 }
 
+/** True when a line of the element's own words comes `under` the launcher: not its padding, nor the blank end of a short line. */
+function wordsUnder(element: Element, range: Range, under: (line: DOMRect) => boolean): boolean {
+  for (const node of element.childNodes) {
+    if (node.nodeType !== 3 || !node.nodeValue?.trim()) continue;
+    range.selectNodeContents(node);
+    for (const line of range.getClientRects()) if (under(line)) return true;
+  }
+  return false;
+}
+
 /**
- * True when the launcher rests over something on the page that takes a tap.
- * Each sample (launcherSamples) reads the topmost element beneath the
- * launcher; the launcher itself is skipped.
+ * True when the launcher rests over something on the page that takes a tap,
+ * or, with `copy` (CLEAR_COPY_PAGE), over the page's words. Each sample
+ * (launcherSamples) reads the topmost element beneath the launcher; the
+ * launcher itself is skipped. Words count by their lines: a line reaching
+ * more than COPY_INSET_PX inside the launcher's rim is covered, so a word
+ * under its edge counts too, which no sample reaches.
  */
-export function launcherCoversAction(target: HTMLElement, at: Pick<Document, 'elementsFromPoint'> = document): boolean {
+export function launcherCoversAction(
+  target: HTMLElement,
+  at: Pick<Document, 'elementsFromPoint'> & Partial<Pick<Document, 'createRange'>> = document,
+  copy = false,
+): boolean {
   if (typeof at.elementsFromPoint !== 'function') return false;
   const rect = target.getBoundingClientRect();
   if (rect.width <= AVOID_INSET_PX * 2 || rect.height <= AVOID_INSET_PX * 2) return false;
@@ -302,19 +332,81 @@ export function launcherCoversAction(target: HTMLElement, at: Pick<Document, 'el
   // cannot clear an edge sample and oscillate back into view.
   const width = Math.max(rect.width, target.offsetWidth || 0);
   const height = Math.max(rect.height, target.offsetHeight || 0);
-  const samples = launcherSamples(rect.left + rect.width / 2, rect.top + rect.height / 2, width, height);
+  const cx = rect.left + rect.width / 2;
+  const cy = rect.top + rect.height / 2;
+  const samples = launcherSamples(cx, cy, width, height);
+  const range = copy ? at.createRange?.() : undefined;
+  // The launcher's rounded shape: everything within its radius of the line
+  // between the centres of its round ends (a point for the circle).
+  const end = Math.abs(width - height) / 2;
+  const [ex, ey] = width >= height ? [end, 0] : [0, end];
+  const reach = Math.min(width, height) / 2 - COPY_INSET_PX;
+  const under = (line: DOMRect): boolean => Math.hypot(
+    Math.max(cx - ex - line.right, line.left - cx - ex, 0),
+    Math.max(cy - ey - line.bottom, line.top - cy - ey, 0),
+  ) < reach;
+  const read = new Set<Element>();
   return samples.some(([x, y]) => {
     const beneath = at.elementsFromPoint(x, y).find((element) => element !== target && !target.contains(element));
-    return Boolean(beneath?.closest(PROTECTED_ACTION));
+    if (!beneath) return false;
+    if (beneath.closest(PROTECTED_ACTION)) return true;
+    if (!range || read.has(beneath)) return false;
+    read.add(beneath);
+    return wordsUnder(beneath, range, under);
   });
 }
 
 /**
- * Beside syncLauncherWithFooterGuide: once a scroll stops, and after a
- * resize or click-driven layout change, the launcher steps aside
- * (`data-guide-avoid`) while it covers a link or control, and comes back when
- * it does not. A few hit tests per stop, never per frame. A focused launcher
- * stays, so keyboard users never lose it.
+ * The step-aside's watch on what changes after first paint without a scroll,
+ * a resize or a click: an island that hydrates late (the profile's "Send my
+ * card" row), or a state the root reveals once storage has been read
+ * (data-pf-wait). `check` runs once a burst of such changes has been quiet for
+ * SCROLL_SETTLE_MS: one check a burst, never one a frame. Nothing is watched
+ * while the launcher is not drawn (a page rule hides it; the ResizeObserver
+ * sees it come back), and only the root while the site menu or an overlay
+ * owns the screen, so that their closing still brings a check.
+ */
+function watchLatePageChanges(target: HTMLElement, check: () => void): void {
+  if (typeof MutationObserver === 'undefined') return;
+  const root = document.documentElement;
+  let timer: ReturnType<typeof setTimeout> | null = null;
+  let drawn = true;
+  let watching = -1;
+  const observer = new MutationObserver((records) => {
+    if (records.some(({ type, target: node, addedNodes, removedNodes }) => !target.contains(node)
+      && (type === 'attributes' || [...addedNodes, ...removedNodes].some(({ nodeType }) => nodeType === 1)))) {
+      if (timer !== null) clearTimeout(timer);
+      timer = setTimeout(() => { timer = null; check(); }, SCROLL_SETTLE_MS);
+    }
+    watch();
+  });
+  function watch(): void {
+    const next = !drawn ? 0 : root.classList.contains('nav-menu-open') || root.hasAttribute('data-overlay') ? 1 : 2;
+    if (next === watching) return;
+    watching = next;
+    observer.disconnect();
+    if (next) observer.observe(root, { attributes: true });
+    if (next === 2) observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: REVEAL_ATTRIBUTES });
+  }
+  if (typeof ResizeObserver !== 'undefined') {
+    new ResizeObserver(([entry]) => {
+      const now = Boolean(entry && entry.contentRect.width > 0);
+      if (now === drawn) return;
+      drawn = now;
+      watch();
+      if (drawn) check();
+    }).observe(target);
+  }
+  watch();
+}
+
+/**
+ * Beside syncLauncherWithFooterGuide: once a scroll stops, after a resize or
+ * click-driven layout change, and once late changes to the page settle
+ * (watchLatePageChanges), the launcher steps aside (`data-guide-avoid`) while
+ * it covers a link or control, or a word on CLEAR_COPY_PAGE, and comes back
+ * when it does not. A few hit tests per stop, never per frame. A focused
+ * launcher stays, so keyboard users never lose it.
  */
 function syncLauncherWithProtectedActions(): void {
   if (!launcher || protectedActionsWired) return;
@@ -329,7 +421,8 @@ function syncLauncherWithProtectedActions(): void {
     const root = document.documentElement;
     if (root.classList.contains('nav-menu-open') || root.hasAttribute('data-overlay') || root.querySelector(WING_MENU_OPEN)) return;
     const keepForFocus = document.activeElement === launcher;
-    launcher.toggleAttribute('data-guide-avoid', !keepForFocus && launcherCoversAction(launcher));
+    const copy = Boolean(document.querySelector(CLEAR_COPY_PAGE));
+    launcher.toggleAttribute('data-guide-avoid', !keepForFocus && launcherCoversAction(launcher, document, copy));
   };
   const settle = (): void => {
     if (settleTimer !== null) clearTimeout(settleTimer);
@@ -345,6 +438,7 @@ function syncLauncherWithProtectedActions(): void {
   document.addEventListener('click', settle, { passive: true });
   launcher.addEventListener('focus', updateLauncher);
   launcher.addEventListener('blur', updateLauncher);
+  watchLatePageChanges(launcher, updateLauncher);
   updateLauncher();
 }
 

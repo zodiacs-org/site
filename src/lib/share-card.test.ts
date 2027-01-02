@@ -404,6 +404,15 @@ describe('share-card content', () => {
     ]);
   });
 
+  it('names no Sun sign on a no-time signature when the Sun is at a sign edge that date', async () => {
+    const drawn = await imageChart(computeChart({ utc: new Date('1987-08-23T16:00:00Z'), houseSystem: 'whole', timeKnown: false }), '1987-08-23');
+    const content = signatureCardContent(drawn, 'en', true);
+    expect(content.signature).toBeNull();
+    expect(content.bigThree[0]).toMatchObject({ kind: 'sun', slug: '', sign: 'Needs a birth time', uncertain: true });
+    expect(JSON.stringify(content)).not.toMatch(/Leo|Virgo/u);
+    for (const placement of bigThreePlacements(drawn)) expect(placement.kind).not.toBe('rising');
+  });
+
   it('builds audience-facing approach content and carries Moon ambiguity', () => {
     const content = approachCardContent({
       ...chart,
