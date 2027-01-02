@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'preact/ho
 import type { RepeatedChoice } from './RepeatedTime';
 import { loadEngine } from '../lib/hooks/useEngine';
 import EvidenceDisclosure from './EvidenceDisclosure';
-import { BirthFields, birthDateForChart, type CalendarChoice } from './BirthFields';
+import { BirthFields, birthDateForChart, calendarInPlay, type CalendarChoice } from './BirthFields';
 import type { City } from '../lib/geo/search';
 import { pairSlug } from '../lib/compat';
 import { decodeChartLink, NAME_MAX, type ShareChartInput } from '../lib/share';
@@ -191,6 +191,11 @@ export default function SomeoneElseChart() {
   const [date, setDate] = useState('');
   const [calendar, setCalendar] = useState<CalendarChoice>('gregorian');
   const [dateError, setDateError] = useState('');
+  // A birth date less than 13 years ago, or still to come, is refused at the
+  // date as soon as it is entered, before their time or birthplace is asked
+  // for. A date before 1924 is checked once it is converted, on submit.
+  const dateRefusal = calendarInPlay(date, calendar) ? null : birthDateRefusal(date);
+  const enteredRefusal = dateRefusal ? birthDateRefusalText(dateRefusal) : '';
   const [time, setTime] = useState('');
   const [timeKnown, setTimeKnown] = useState(true);
   const [city, setCity] = useState<City | null>(null);
@@ -576,7 +581,7 @@ export default function SomeoneElseChart() {
                 onDateChange={(value) => { cancelPending(); setDate(value); setDateError(''); }}
                 calendar={calendar}
                 onCalendarChange={(value) => { cancelPending(); setCalendar(value); setDateError(''); }}
-                dateError={dateError || undefined}
+                dateError={dateError || enteredRefusal || undefined}
                 onTimeChange={(value) => { cancelPending(); setTime(value); }}
                 onTimeKnownChange={(value) => { cancelPending(); setTimeKnown(value); }}
                 onCityChange={(value) => { cancelPending(); setCity(value); }}

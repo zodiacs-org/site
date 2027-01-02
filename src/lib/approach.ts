@@ -2,6 +2,7 @@ import type { Chart } from './engine/types';
 import type { CommunicationSign } from './communication';
 import { signForLongitude } from './signs';
 import { moonIsUncertain } from './moon-certainty';
+import { settledSignIndex, settledSignIndexWithin } from './profile/settled-signs';
 
 /**
  * Audience-facing advice for meeting the chart owner. These lines are
@@ -84,12 +85,36 @@ export interface ApproachRead {
   moon: ApproachPart | null;
   avoid: ApproachPart | null;
   moonAmbiguous: boolean;
+  /**
+   * Mercury or Mars near a sign boundary on a birth date without a birth
+   * time: left out of the guide, never read in a guessed sign.
+   */
+  unsettled: ApproachBoundaryBody[];
   limitations: string[];
 }
+
+/** The planets whose cue a birth date without a birth time may leave open. */
+export type ApproachBoundaryBody = 'Mercury' | 'Mars';
 
 export interface ApproachReadOptions {
   /** True when a no-time civil day crosses a Moon-sign boundary. */
   moonAmbiguous?: boolean;
+  /**
+   * False for a chart without a birth time. Its positions are a reference
+   * moment on the birth date, so Mercury and Mars are read only when they stay
+   * in one sign all that date, by the rule the birth chart's first screen and
+   * cards use (settled-signs.ts). Left out, the positions are read as a birth
+   * time's.
+   */
+  timeKnown?: boolean;
+  /**
+   * For a chart without a birth time drawn at another moment of the birth
+   * date than the page's (the image, at 12:00 UTC): how many hours apart the
+   * two moments can be. A planet is then read only when it stays in its sign
+   * that much longer, so the image never names a sign the page left out
+   * (settledSignIndexWithin).
+   */
+  spreadHours?: number;
 }
 
 const SIGNS = new Set<CommunicationSign>(Object.keys(APPROACH_RISING) as CommunicationSign[]);
@@ -112,12 +137,28 @@ function bodyPart(
   return { body, role, sign, reading: corpus[sign] };
 }
 
-/** Pure positions-to-reading layer; it never reads Chart.input. */
+/** Whether a planet's sign can be read: always with a birth time, and without one only when the birth date settles it. */
+function settles(body: ApproachBoundaryBody, longitude: number, options: ApproachReadOptions): boolean {
+  if (options.timeKnown !== false) return true;
+  const index = options.spreadHours
+    ? settledSignIndexWithin(body, longitude, options.spreadHours)
+    : settledSignIndex(body, longitude, false);
+  return index !== null;
+}
+
+/**
+ * Pure positions-to-reading layer; it never reads Chart.input. Whether the
+ * chart has a birth time comes in `options.timeKnown`.
+ */
 export function approachRead(
   chart: Pick<Chart, 'bodies' | 'angles' | 'moonSignCandidates'>,
   options: ApproachReadOptions = {},
 ): ApproachRead {
   const moonAmbiguous = options.moonAmbiguous === true || moonIsUncertain(chart);
+  const unsettled = (['Mercury', 'Mars'] as const).filter((body) => {
+    const placement = chart.bodies.find((candidate) => candidate.body === body);
+    return placement !== undefined && !settles(body, placement.lon, options);
+  });
   const rising = chart.angles
     ? (() => {
       const sign = signSlug(chart.angles.asc);
@@ -132,13 +173,18 @@ export function approachRead(
   const limitations: string[] = [];
   if (!rising) limitations.push('A birth time is needed to know how you first come across.');
   if (moonAmbiguous) limitations.push('The Moon may change signs on this birth date, so exact birth time could change the trust advice.');
+  if (unsettled.length) {
+    const one = unsettled.length === 1;
+    limitations.push(`${unsettled.join(' and ')} ${one ? 'was' : 'were'} near a sign boundary on this birth date, so a birth time is needed to read ${one ? 'it' : 'them'}.`);
+  }
 
   return {
     rising,
-    mercury: bodyPart(chart, 'Mercury', 'How to say it', APPROACH_MERCURY),
+    mercury: unsettled.includes('Mercury') ? null : bodyPart(chart, 'Mercury', 'How to say it', APPROACH_MERCURY),
     moon: moonAmbiguous ? null : bodyPart(chart, 'Moon', 'What builds trust', APPROACH_MOON),
-    avoid: bodyPart(chart, 'Mars', 'What to avoid under pressure', APPROACH_MARS),
+    avoid: unsettled.includes('Mars') ? null : bodyPart(chart, 'Mars', 'What to avoid under pressure', APPROACH_MARS),
     moonAmbiguous,
+    unsettled: [...unsettled],
     limitations,
   };
 }

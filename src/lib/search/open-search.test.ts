@@ -1,6 +1,7 @@
+import { readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { PENDING_NOTICE_MS, SEARCH_COPY, SEARCH_STARTERS, cycleFocus, offerGuide, resultsFor, searchStatus } from './open-search';
+import { PENDING_NOTICE_MS, SEARCH_COPY, SEARCH_STARTERS, cycleFocus, offerGuide, resultsFor, sameResults, searchStatus } from './open-search';
 
 describe('search status by index state', () => {
   it('never says nothing matches, and offers no Guide hand-off, while the index is on its way', () => {
@@ -51,6 +52,51 @@ describe('search status by index state', () => {
 
   it('uses no em or en dash in the new words', () => {
     for (const text of Object.values(SEARCH_COPY)) expect(text).not.toMatch(/[\u2013\u2014]/u);
+  });
+});
+
+describe('the chosen row in the search list', () => {
+  const tokens = readFileSync(new URL('../../styles/tokens.css', import.meta.url), 'utf8');
+  const hex = (value: string) => [1, 3, 5].map((i) => parseInt(value.slice(i, i + 2), 16));
+  const token = (name: string): number[] => {
+    const value = new RegExp(`${name}:\\s*([^;]+);`, 'u').exec(tokens)![1].trim();
+    return value.startsWith('var(') ? token(/var\((--[\w-]+)\)/u.exec(value)![1]) : hex(value);
+  };
+  const channel = (value: number) => {
+    const c = value / 255;
+    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  };
+  const luminance = (rgb: number[]) => 0.2126 * channel(rgb[0]) + 0.7152 * channel(rgb[1]) + 0.0722 * channel(rgb[2]);
+  const ratio = (a: number[], b: number[]) => {
+    const [x, y] = [luminance(a), luminance(b)].sort((m, n) => n - m);
+    return (x + 0.05) / (y + 0.05);
+  };
+
+  it('keeps its description and its kind at 4.5:1 or more on the chosen tint', async () => {
+    const source = await readFile(new URL('./open-search.ts', import.meta.url), 'utf8');
+    const fixes = source.slice(source.indexOf('const SEARCH_FIX_CSS'), source.indexOf('function addStyles('));
+    const base = readFileSync(new URL('../../styles/base.css', import.meta.url), 'utf8');
+    // The tint every page gets: the text colour at 10% over the panel (--void-1).
+    const share = Number(/\.zsearch__opt\.is-active\{[^}]*background:color-mix\(in oklab,var\(--text,#EEF1F7\) (\d+)%,transparent\)/u.exec(fixes)![1]) / 100;
+    expect(share).toBe(0.1);
+    expect(base).toMatch(/\.zsearch__panel \{[^}]*background: var\(--void-1\);/u);
+    const tint = token('--void-1').map((value, i) => value * (1 - share) + token('--text')[i] * share);
+    // The faint ink of a row at rest would fall short there.
+    expect(ratio(token('--faint'), tint)).toBeLessThan(4.5);
+    expect(fixes).toContain('.zsearch__opt.is-active .zsearch__desc,.zsearch__opt.is-active .zsearch__kind{color:var(--muted,#8E96AB)}');
+    expect(base).toContain('.zsearch__opt.is-active .zsearch__desc,\n.zsearch__opt.is-active .zsearch__kind { color: var(--muted); }');
+    expect(hex('#8E96AB')).toEqual(token('--muted'));
+    expect(ratio(token('--muted'), tint)).toBeGreaterThanOrEqual(4.5);
+  });
+});
+
+describe('search lists drawn again', () => {
+  it('counts two lists the same only when they show the same places in the same order', () => {
+    const [a, b] = SEARCH_STARTERS;
+    expect(sameResults(SEARCH_STARTERS, [...SEARCH_STARTERS])).toBe(true);
+    expect(sameResults([a, b], [b, a])).toBe(false);
+    expect(sameResults([a], [a, b])).toBe(false);
+    expect(sameResults([], [])).toBe(true);
   });
 });
 
@@ -268,6 +314,60 @@ describe('search dialog on the page', () => {
     expect(input.value).toBe('saturn retu');
     expect(doc.body.find('zsearch__opt')?.textContent).toContain('Saturn return');
     expect(status.hidden).toBe(true);
+  });
+
+  it('keeps the chosen starter while the index arrives, and starts each open at the top', async () => {
+    const { openSearch } = await import('./open-search');
+    const opening = openSearch(null);
+    const input = doc.body.find('zsearch__input')!;
+    const list = doc.body.find('zsearch__list')! as Node & { scrollTop: number };
+    const chosen = () => list.children.findIndex((li) => li.getAttribute('aria-selected') === 'true');
+    const first = list.children[0];
+    expect(list.children).toHaveLength(SEARCH_STARTERS.length);
+    expect(chosen()).toBe(0);
+
+    for (let i = 0; i < 3; i += 1) input.dispatch('keydown', { key: 'ArrowDown' });
+    expect(chosen()).toBe(3);
+    list.scrollTop = 90;
+
+    // The quiet wait ends: the status line may change, the list does not.
+    vi.advanceTimersByTime(PENDING_NOTICE_MS);
+    expect(chosen()).toBe(3);
+    expect(input.getAttribute('aria-activedescendant')).toBe('zsearch-opt-3');
+    expect(list.children[0]).toBe(first);
+    expect(list.scrollTop).toBe(90);
+
+    // The index arrives with the box still empty: the same starters stay put.
+    fetches[0].resolve(ok());
+    await opening;
+    expect(chosen()).toBe(3);
+    expect(input.getAttribute('aria-activedescendant')).toBe('zsearch-opt-3');
+    expect(list.children[0]).toBe(first);
+    expect(list.scrollTop).toBe(90);
+    input.dispatch('keydown', { key: 'Enter' });
+    expect((window as unknown as { location: { href: string } }).location.href).toBe(SEARCH_STARTERS[3].path);
+
+    // A new list starts at its top with its first option chosen.
+    input.value = 'aries';
+    input.dispatch('input');
+    expect(list.children[0].textContent).toContain('Aries');
+    expect(chosen()).toBe(0);
+    expect(list.scrollTop).toBe(0);
+
+    // Back to the starters, choose one, scroll, close, and open again.
+    input.value = '';
+    input.dispatch('input');
+    input.dispatch('keydown', { key: 'ArrowDown' });
+    input.dispatch('keydown', { key: 'ArrowDown' });
+    expect(chosen()).toBe(2);
+    list.scrollTop = 60;
+    doc.key('Escape');
+    expect(doc.body.find('zsearch')!.hidden).toBe(true);
+    await openSearch(null);
+    expect(list.children).toHaveLength(SEARCH_STARTERS.length);
+    expect(chosen()).toBe(0);
+    expect(input.getAttribute('aria-activedescendant')).toBe('zsearch-opt-0');
+    expect(list.scrollTop).toBe(0);
   });
 
   it('keeps the query on error and re-ranks it after Try again', async () => {

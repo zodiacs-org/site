@@ -2114,6 +2114,20 @@ async function retryTurn(): Promise<void> {
   await runTurn({ ...prior, body, attemptId: nextAttemptId });
 }
 
+/**
+ * Where Tab wraps to inside the open drawer, or null to let the browser move
+ * on: forward from the last control to the first, and back from the first
+ * control, or from the dialog itself (which takes focus when the drawer
+ * opens), to the last. Focus never leaves the drawer for the page behind it.
+ */
+export function wrappedFocus<T>(controls: readonly T[], active: unknown, back: boolean, dialog: unknown): T | null {
+  if (!controls.length) return null;
+  const first = controls[0];
+  const last = controls[controls.length - 1];
+  if (back) return active === first || (active != null && active === dialog) ? last : null;
+  return active === last ? first : null;
+}
+
 function focusableControls(): HTMLElement[] {
   if (!root) return [];
   return [...root.querySelectorAll<HTMLElement>('button:not([hidden]):not([disabled]), textarea:not([disabled]), a[href]')]
@@ -2271,12 +2285,8 @@ function build(): void {
   root.addEventListener('click', (event) => { if (event.target === root) closeAssistant(); });
   root.addEventListener('keydown', (event) => {
     if (event.key !== 'Tab') return;
-    const controls = focusableControls();
-    if (!controls.length) return;
-    const first = controls[0];
-    const last = controls[controls.length - 1];
-    if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-    else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+    const to = wrappedFocus(focusableControls(), document.activeElement, event.shiftKey, panel);
+    if (to) { event.preventDefault(); to.focus(); }
   });
   panel = document.createElement('div');
   panel.className = 'zassistant__panel';

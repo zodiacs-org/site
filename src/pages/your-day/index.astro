@@ -70,6 +70,9 @@ const jsonLd = [
   /* The birthplace keeps its cell beside the day to read, locked or open, so no field moves when the date is accepted. */
   @media (min-width: 720px) { :global(.yd .calc__fields > .field:has(#yd-place)) { grid-column: auto; } }
   :global(.yd .calc__submit > span:first-child) { min-inline-size: 6em; text-align: start; }
+  /* The bar over a folded form: "Reading <name>" and "Use different details" keep apart, and a long name wraps inside a 320px screen. */
+  :global(.yd .bc-edit) { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
+  :global(.yd .bc-edit > span) { min-width: 0; overflow-wrap: anywhere; }
   /* Two lines held from the first paint: the zone is filled in after load, and the longest names
      (America/Argentina/Rio Gallegos at 360px to 768px) take the second line without moving the button below. */
   :global(.yd__clock) { line-height: 1.5; block-size: 3em; overflow: hidden; overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }

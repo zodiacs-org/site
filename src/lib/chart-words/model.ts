@@ -70,8 +70,8 @@ export interface ChartWordsModel {
   /** What only a birth time would add. */
   missing: readonly SymbolId[];
   /**
-   * Planets other than the Moon left out because they changed sign on the
-   * birth date (boundary.ts); the reader says so in one line.
+   * Planets other than the Moon left out because they were near a sign
+   * boundary on the birth date (boundary.ts); the reader says so in one line.
    */
   boundaryOmitted: readonly SymbolId[];
   /** One line for the Sun, Moon and Rising signs, when the chart has all three. */

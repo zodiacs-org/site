@@ -48,6 +48,9 @@
 /* An open overlay (Search, Guide, a menu, the tour) owns the screen: the
    launcher steps aside at once, as it does for the site menu. */
 html[data-overlay] .zguide-launcher { visibility: hidden; pointer-events: none; }
+/* So does the phone menu of the wing pages (scripts/wing-nav.mjs), which sits
+   below the launcher and would otherwise lose its last links under it. */
+html:has(.wnav-menu.is-open) .zguide-launcher { visibility: hidden; pointer-events: none; }
 /* Resting over a link or control of the page, the launcher fades out so it
    never takes the tap meant for it (guide-bootstrap.ts). */
 .zguide-launcher[data-guide-avoid] { opacity: 0; pointer-events: none; transform: scale(0.88); }

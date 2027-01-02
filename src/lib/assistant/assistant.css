@@ -458,6 +458,9 @@
 }
 .zguide-launcher__avatar { width: 32px; height: 32px; }
 .zguide-launcher__label { letter-spacing: 0.01em; white-space: nowrap; }
+/* The wing pages' phone menu (scripts/wing-nav.mjs) owns the screen while it
+   is open, so the launcher steps aside as it does for the site menu. */
+html:has(.wnav-menu.is-open) .zguide-launcher { visibility: hidden; pointer-events: none; }
 
 @media (max-width: 560px) {
   /* On phones Guide is a full-screen sheet: nothing to expand, one menu for Clear. */

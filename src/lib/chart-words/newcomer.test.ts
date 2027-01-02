@@ -1,19 +1,43 @@
-import { describe, expect, it } from 'vitest';
-import { boundaryNote } from './boundary';
-import { NOT_REALLY, REPLY_MS, notReally } from './reader';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { boundaryLine, boundaryNote } from './boundary';
+import { NOT_REALLY, REPLY_MS, notReally, symbolPicker } from './reader';
 import { showsHeaderCollectionChip } from '../trust-boundary';
 import { BEGINNER_ASPECTS, personalThread, plainAspect } from '../../islands/explorer/tour/personal';
 
 describe('newcomer words', () => {
   it('names the planets a date without a time leaves out, once, in plain words', () => {
     expect(boundaryNote([])).toBeNull();
-    expect(boundaryNote(['Mars'])).toBe('Mars was changing signs on your birth date, so it is left out of the simple cards until you add a birth time.');
-    expect(boundaryNote(['Venus', 'Mars'], 'other')).toBe('Venus and Mars were changing signs on that birth date, so they are left out of the simple cards until you add a birth time.');
+    expect(boundaryNote(['Mars'])).toBe('Mars was near a sign boundary on your birth date, so it is left out of the simple cards until you add a birth time.');
+    expect(boundaryNote(['Venus', 'Mars'], 'other')).toBe('Venus and Mars were near a sign boundary on that birth date, so they are left out of the simple cards until you add a birth time.');
     expect(boundaryNote(['Mercury'], 'famous')).toContain('since no birth time is known');
+    // A planet this close to a boundary may never cross it that day, so the note never says it changed sign.
+    for (const subject of ['self', 'other', 'famous'] as const) {
+      expect(boundaryNote(['Sun', 'Mercury', 'Mars'], subject)).not.toMatch(/chang/iu);
+    }
+  });
+
+  it('says the same under the reader\'s whole chart in one line, where its wheel has no symbol for them', () => {
+    expect(boundaryLine([])).toBeNull();
+    expect(boundaryLine(['Mars'])).toBe('Mars was near a sign boundary, so it waits for a birth time.');
+    expect(boundaryLine(['Mercury', 'Mars'], 'other')).toBe('Mercury and Mars were near a sign boundary, so they wait for a birth time.');
+    expect(boundaryLine(['Venus'], 'famous')).toBe('Venus was near a sign boundary, so it is left out.');
+    for (const subject of ['self', 'other', 'famous'] as const) {
+      expect(boundaryLine(['Sun', 'Venus', 'Mars'], subject)).not.toMatch(/chang|[\u2013\u2014]/iu);
+    }
+  });
+
+  it('adds that line to what the whole chart says while it is being read, and only when something was left out', async () => {
+    const source = await (await import('node:fs/promises')).readFile(new URL('./reader.ts', import.meta.url), 'utf8');
+    expect(source).toContain('const leftOut = boundaryLine(model.boundaryOmitted, subject);');
+    expect(source).toContain("`${n ? `${n} of ${total} read. ` : ''}${tap} any symbol to read it.${leftOut ? ` ${leftOut}` : ''}`");
   });
 
   it('answers "Not really" calmly, in turn, about the chart and not the reader', () => {
-    expect(REPLY_MS).toBeGreaterThanOrEqual(2000);
+    // Long enough to read the longest answer back, about twenty words, before the next card comes.
+    expect(REPLY_MS).toBe(3400);
+    const words = Math.max(...NOT_REALLY.map((line) => notReally(NOT_REALLY.indexOf(line), 'self').split(/\s+/u).length));
+    expect(words).toBeLessThanOrEqual(20);
+    expect(REPLY_MS / words).toBeGreaterThanOrEqual(170);
     expect(notReally(0, 'self')).toContain('your chart');
     expect(notReally(0, 'other')).toContain('their chart');
     expect(notReally(0, 'famous')).toContain('this chart');
@@ -21,9 +45,33 @@ describe('newcomer words', () => {
     for (const line of NOT_REALLY) expect(line).not.toMatch(/[\u2013\u2014]/u);
   });
 
+  describe('the picker of symbols', () => {
+    afterEach(() => vi.unstubAllGlobals());
+    const picker = (subject?: 'self' | 'other' | 'famous') => {
+      const made = { attributes: new Map<string, string>(), options: [] as { text: string; value: string }[], className: '', onchange: null as unknown };
+      vi.stubGlobal('document', { createElement: () => ({ ...made, setAttribute: (name: string, value: string) => made.attributes.set(name, value), add: (option: { text: string; value: string }) => made.options.push(option) }) });
+      vi.stubGlobal('Option', class { constructor(public text: string, public value: string) {} });
+      const symbols = [{ n: 0, id: 'Sun', label: 'Who you are' }, { n: 1, id: 'Moon', label: 'What you feel' }] as unknown as Parameters<typeof symbolPicker>[0];
+      symbolPicker(symbols, () => {}, subject);
+      return { label: made.attributes.get('aria-label'), first: made.options[0]?.text, count: made.options.length };
+    };
+
+    it('asks about your chart, their chart or this chart, as the chart is', () => {
+      expect(picker()).toEqual({ label: 'Choose a part of your chart', first: 'Choose a part of your chart', count: 3 });
+      expect(picker('other')).toEqual({ label: 'Choose a part of their chart', first: 'Choose a part of their chart', count: 3 });
+      expect(picker('famous')).toEqual({ label: 'Choose a part of this chart', first: 'Choose a part of this chart', count: 3 });
+    });
+
+    it('is told whose chart it is, in the reader and on the page', async () => {
+      const read = async (file: string) => (await import('node:fs/promises')).readFile(new URL(file, import.meta.url), 'utf8');
+      expect(await read('./reader.ts')).toContain("symbolPicker(symbols, (n) => openAt(n), subject)");
+      expect(await read('./sheet.ts')).toMatch(/symbolPicker\(model\.symbols, \(n, from\) => \{[\s\S]*?\}, model\.subject\)\);/u);
+    });
+  });
+
   it('keeps the Registry chip in the phone bar only on the wing', () => {
     for (const path of ['/', '/today/', '/birth-chart/', '/es/horoscopos/', '/people/']) expect(showsHeaderCollectionChip(path)).toBe(false);
-    for (const path of ['/astrofolio/', '/registry/aries/', '/terminal/', '/sdk/', '/thesis/', '/developers/', '/fomo/', '/es/astrofolio/']) {
+    for (const path of ['/astrofolio/', '/registry/aries/', '/terminal/', '/sdk/', '/thesis/', '/developers/', '/fomo/', '/es/astrofolio/', '/disclosure/', '/es/disclosure/']) {
       expect(showsHeaderCollectionChip(path)).toBe(true);
     }
     expect(showsHeaderCollectionChip('/registryish/')).toBe(false);
@@ -39,7 +87,32 @@ describe('newcomer words', () => {
     expect(personalThread('planets', { bodies, asc: null, uncertainMoon: true })).toBeNull();
     expect(personalThread('houses', { bodies, asc: null, uncertainMoon: false })).toContain('10th house, the area of career and reputation');
     expect(personalThread('aspects', { bodies, asc: null, uncertainMoon: false, loudest: { a: 'Sun', b: 'Pluto', type: 'square' } })).toBe('Your loudest pattern: Sun and Pluto pulling against each other.');
+    // A Sun the birth date leaves near a sign boundary is given no sign, and no house either.
+    expect(personalThread('zodiac', { bodies, asc: null, uncertainMoon: false, uncertainSun: true })).toBe('Your Sun was near a sign boundary on your birth date, so a birth time is needed to be sure of its sign.');
+    expect(personalThread('zodiac', { bodies, asc: null, uncertainMoon: false, uncertainSun: true })).not.toContain('Leo');
+    expect(personalThread('houses', { bodies, asc: null, uncertainMoon: false, uncertainSun: true })).toBeNull();
     expect(plainAspect('Venus', 'trine', 'Mars')).toBe('Venus and Mars in easy flow with each other');
+  });
+
+  it('speaks of somebody else’s chart as theirs, all through the tour', () => {
+    const bodies = [{ body: 'Sun', lon: 130, house: 2 }, { body: 'Moon', lon: 250, house: null }];
+    const other = { bodies, asc: 215, uncertainMoon: false, subject: 'other' as const };
+    expect(personalThread('zodiac', other)).toBe('Their Sun sits in Leo. That is the sign people mean when they ask for theirs.');
+    expect(personalThread('horizon', other)).toBe('Their Rising sign is Scorpio: the sign coming up in the east as they were born, and how people first meet them.');
+    expect(personalThread('planets', other)).toBe('Their Moon is in Sagittarius, a free sign: that is how their feelings tend to move.');
+    expect(personalThread('houses', other)).toBe('Their Sun is in the 2nd house, the area of money and what they value. That is where they most like to shine.');
+    expect(personalThread('aspects', { ...other, loudest: { a: 'Sun', b: 'Pluto', type: 'square' } })).toBe('Their loudest pattern: Sun and Pluto pulling against each other.');
+    expect(personalThread('zodiac', { ...other, uncertainSun: true })).toBe('Their Sun was near a sign boundary on their birth date, so a birth time is needed to be sure of its sign.');
+    for (const chapter of ['zodiac', 'horizon', 'planets', 'houses']) expect(personalThread(chapter, other)).not.toMatch(/\byou(r|rs|rself)?\b/iu);
+    const first = [{ body: 'Sun', lon: 130, house: 1 }];
+    expect(personalThread('houses', { bodies: first, asc: 100, uncertainMoon: false, subject: 'other' })).toContain('the area of themselves and first impressions');
+  });
+
+  it('reads the tenth house as school and goals for someone under 18', () => {
+    const bodies = [{ body: 'Sun', lon: 130, house: 10 }];
+    expect(personalThread('houses', { bodies, asc: 40, uncertainMoon: false, young: true })).toBe('Your Sun is in the 10th house, the area of school and goals. That is where you most like to shine.');
+    expect(personalThread('houses', { bodies, asc: 40, uncertainMoon: false, young: true })).not.toMatch(/career|job|reputation/u);
+    expect(personalThread('houses', { bodies, asc: 40, uncertainMoon: false, young: false })).toContain('career and reputation');
     expect(Object.values(BEGINNER_ASPECTS).map((row) => row.chip)).toEqual(['Close pair', 'Easy step', 'In sync', 'Push and pull', 'Face to face']);
   });
 });

@@ -82,7 +82,8 @@ tilted twelve-dot ring and ZODIACS · ORG. Its numbers live in
   pages, every share and export image, the OG cards, emails and the assistant
   cards. Two exceptions, by the owner's choice (updated 2027-01-01): on phones
   the top bar keeps ZODIACS | ASTROFOLIO on wing routes while consumer astrology
-  pages show ZODIACS alone (keeping Astrofolio in the menu and footer), and the
+  pages show ZODIACS alone (keeping Astrofolio in the menu, and in the footer on
+  pages that are not tools), and the
   favicon, website install icons and the bio page's
   orbit emblem keep the flat ring (`BrandMark.astro`), which reads better
   small. Cards already published under a pinned or dated name keep the

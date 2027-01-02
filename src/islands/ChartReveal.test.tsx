@@ -1,13 +1,16 @@
 import { readFileSync } from 'node:fs';
 import { h } from 'preact';
 import render from 'preact-render-to-string';
-import { afterEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { computeChart } from '../lib/engine/full';
 import { bigThree } from '../lib/interpretations';
 import { signForLongitude, signName } from '../lib/signs';
 import { firstSentence } from '../lib/chart-reveal';
 import type { Chart } from '../lib/engine/types';
-import ChartReveal, { CARDS_UNAVAILABLE, CardsRecovery, loadOutcome, type ChartRevealProps } from './ChartReveal';
+import ChartReveal, {
+  CARDS_UNAVAILABLE, CardsRecovery, PLAIN_LEGEND, REVEAL_WAIT_MS, eitherMoonNote, focusLanding, loadOutcome, plainLegend, whenShown, type ChartRevealProps,
+} from './ChartReveal';
+import { boundaryOmitted } from '../lib/chart-words/boundary';
 import { ModuleLoadError, createModuleLoader } from '../lib/module-load';
 import { t } from '../lib/i18n';
 import { CHART_REVEAL_CSS as css } from './chart-reveal-sheet';
@@ -110,6 +113,187 @@ describe('ChartReveal', () => {
     expect(island).toContain('const [revealRequest, setRevealRequest] = useState<{ target: string; seq: number } | null>(null);');
     expect(island).toContain('setRevealRequest((prev) => ({ target, seq: (prev?.seq ?? 0) + 1 }));');
     expect(island).toContain('}, [expanded, revealRequest]);');
+    // It waits for what was asked for however long its code takes, then takes the focus there too.
+    expect(island).toMatch(/return whenShown\(result, revealRequest\.target, \(into\) => \{[\s\S]*?into\.scrollIntoView\([\s\S]*?focusLanding\(into\);/u);
+    expect(island).not.toMatch(/tries > 40|tries\+\+/u);
+    // The guide's heading can take the focus, and says where the reader is.
+    expect(source('./ApproachRead.tsx')).toContain('<h2 id="calc-approach-title" tabIndex={-1}>How to approach you</h2>');
+  });
+
+  describe('bringing what a tap asked for into view', () => {
+    type Watch = { callback: () => void; watching: boolean; options: unknown };
+    let watches: Watch[];
+    let frames: Map<number, () => void>;
+    beforeEach(() => {
+      vi.useFakeTimers();
+      watches = [];
+      frames = new Map();
+      let next = 0;
+      vi.stubGlobal('MutationObserver', class {
+        record: Watch;
+        constructor(callback: () => void) { this.record = { callback, watching: false, options: null }; watches.push(this.record); }
+        observe(_node: unknown, options: unknown) { Object.assign(this.record, { watching: true, options }); }
+        disconnect() { this.record.watching = false; }
+      });
+      vi.stubGlobal('requestAnimationFrame', (callback: () => void) => { frames.set(++next, callback); return next; });
+      vi.stubGlobal('cancelAnimationFrame', (id: number) => { frames.delete(id); });
+    });
+    afterEach(() => { vi.useRealTimers(); vi.unstubAllGlobals(); });
+    const frame = () => { for (const [id, callback] of [...frames]) { frames.delete(id); callback(); } };
+    const changed = () => { for (const watch of watches) if (watch.watching) watch.callback(); };
+    const element = (name: string, shown = true) => ({ name, getClientRects: () => (shown ? [{}] : []) }) as unknown as HTMLElement & { name: string };
+    const page = (found: Record<string, HTMLElement | null>) => ({ querySelector: (selector: string) => found[selector] ?? null }) as unknown as ParentNode;
+
+    it('waits for a guide whose code comes late, past the forty frames it used to give up after', () => {
+      const found: Record<string, HTMLElement | null> = { '.calc__three': element('three') };
+      const land = vi.fn();
+      whenShown(page(found), '[data-approach-read]', land);
+      expect(watches[0].options).toEqual({ childList: true, subtree: true });
+      for (let i = 0; i < 60; i += 1) frame();
+      vi.advanceTimersByTime(3_000);
+      expect(land).not.toHaveBeenCalled();
+      found['[data-approach-read]'] = element('guide');
+      changed();
+      expect(land).toHaveBeenCalledTimes(1);
+      expect(land.mock.calls[0][0].name).toBe('guide');
+      // Once there, it stops watching and never lands again.
+      expect(watches[0].watching).toBe(false);
+      changed();
+      vi.advanceTimersByTime(REVEAL_WAIT_MS);
+      expect(land).toHaveBeenCalledTimes(1);
+    });
+
+    it('lands at the next frame when it is already there, and not while it is hidden', () => {
+      const land = vi.fn();
+      const hidden = { '[data-approach-share]': element('share', false) };
+      whenShown(page(hidden), '[data-approach-share]', land);
+      frame();
+      expect(land).not.toHaveBeenCalled();
+      hidden['[data-approach-share]'] = element('share');
+      changed();
+      expect(land.mock.calls.map(([into]) => into.name)).toEqual(['share']);
+      const ready = vi.fn();
+      whenShown(page({ '.calc__three': element('three') }), '.calc__three', ready);
+      frame();
+      expect(ready.mock.calls.map(([into]) => into.name)).toEqual(['three']);
+    });
+
+    it('brings the full reading instead after five seconds, if what was asked for never comes', () => {
+      expect(REVEAL_WAIT_MS).toBe(5000);
+      const land = vi.fn();
+      whenShown(page({ '.calc__three': element('three') }), '[data-approach-read]', land);
+      frame();
+      vi.advanceTimersByTime(REVEAL_WAIT_MS - 1);
+      expect(land).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(1);
+      expect(land.mock.calls.map(([into]) => into.name)).toEqual(['three']);
+      expect(watches[0].watching).toBe(false);
+      // With nothing at all to show, it just stops.
+      const none = vi.fn();
+      whenShown(page({}), '[data-approach-read]', none);
+      vi.advanceTimersByTime(REVEAL_WAIT_MS);
+      expect(none).not.toHaveBeenCalled();
+      expect(watches[1].watching).toBe(false);
+    });
+
+    it('does nothing once the page has moved on', () => {
+      const found: Record<string, HTMLElement | null> = {};
+      const land = vi.fn();
+      const stop = whenShown(page(found), '[data-approach-read]', land);
+      stop();
+      found['[data-approach-read]'] = element('guide');
+      found['.calc__three'] = element('three');
+      frame();
+      vi.advanceTimersByTime(REVEAL_WAIT_MS);
+      expect(land).not.toHaveBeenCalled();
+      expect(frames.size).toBe(0);
+    });
+
+    it('takes the focus to the share button itself, to the heading of the guide, or to the readings', () => {
+      interface Focusable {
+        tabIndex: number;
+        focus: ReturnType<typeof vi.fn>;
+        matches: (selector: string) => boolean;
+        querySelector: (selector: string) => Focusable | null;
+        hasAttribute: (name: string) => boolean;
+      }
+      const focusable = (button: boolean, heading?: Focusable): Focusable => {
+        const attributes = new Set<string>();
+        const node: Focusable = {
+          tabIndex: 0,
+          focus: vi.fn(),
+          matches: (selector: string) => selector === 'button' && button,
+          querySelector: (selector: string) => (selector === 'h2' ? heading ?? null : null),
+          hasAttribute: (name: string) => attributes.has(name),
+        };
+        return new Proxy(node, { set(target, key, value) { if (key === 'tabIndex') attributes.add('tabindex'); return Reflect.set(target, key, value); } });
+      };
+      const share = focusable(true);
+      focusLanding(share as unknown as HTMLElement);
+      expect(share.focus).toHaveBeenCalledWith({ preventScroll: true });
+      expect(share.tabIndex).toBe(0);
+      const title = focusable(false);
+      const guide = focusable(false, title);
+      focusLanding(guide as unknown as HTMLElement);
+      expect(title.tabIndex).toBe(-1);
+      expect(title.focus).toHaveBeenCalledWith({ preventScroll: true });
+      expect(guide.focus).not.toHaveBeenCalled();
+      const three = focusable(false);
+      focusLanding(three as unknown as HTMLElement);
+      expect(three.tabIndex).toBe(-1);
+      expect(three.focus).toHaveBeenCalledWith({ preventScroll: true });
+    });
+  });
+
+  it('lets the plain words wheel go down to 200px on a phone up to 670px tall, so the reader\'s buttons clear the dock', () => {
+    const phone = css.slice(css.indexOf('@media (width < 920px) {'));
+    const compact = phone.slice(phone.indexOf('@media (max-height: 670px) {'), phone.indexOf('@media (max-height: 620px) {'));
+    expect(compact).toContain('.chart-plain__wheel { max-width: max(200px, 100svh - 496px - env(safe-area-inset-bottom)); }');
+    expect(compact).toContain('.chart-glance { gap: 6px; }');
+    // Taller phones keep the 240px floor, and the shortest ones close the gaps further after it.
+    expect(css).toContain('.chart-plain__wheel { max-width: max(240px, 100svh - 496px - env(safe-area-inset-bottom)); }');
+    expect(phone.indexOf('@media (max-height: 670px) {')).toBeLessThan(phone.indexOf('@media (max-height: 620px) {'));
+  });
+
+  it('says what the plain words wheel lights without calling the Rising sign a planet', () => {
+    expect(PLAIN_LEGEND).toBe('Lit symbols mark your placements. Dim slices are quiet areas with no placements here.');
+    expect(plainLegend('self')).toBe(PLAIN_LEGEND);
+    expect(plainLegend('other')).toBe('Lit symbols mark their placements. Dim slices are quiet areas with no placements here.');
+    for (const subject of ['self', 'other'] as const) expect(plainLegend(subject)).not.toMatch(/planet|[\u2013\u2014]/iu);
+  });
+
+  it('keeps a date\'s boundary note on the full wheel, where the plain words and their note are hidden', () => {
+    // 28 January 1990, New York, no birth time: Mars stayed in Sagittarius all day, a fraction of a degree from Capricorn.
+    const mars = computeChart({ utc: new Date('1990-01-28T17:00:00Z'), latitude: 40.7128, longitude: -74.006, houseSystem: 'whole', timeKnown: false });
+    expect(boundaryOmitted(mars)).toEqual(['Mars']);
+    const notes = (markup: string) => markup.match(/data-chart-boundary-note/gu)?.length ?? 0;
+    const glance = (markup: string) => markup.slice(markup.indexOf('<div class="chart-glance">'));
+    vi.stubGlobal('document', { documentElement: { getAttribute: (name: string) => (name === 'data-level' ? 'beginner' : null) } });
+    try {
+      const onPlain = html(mars);
+      const onWheel = html(mars, { fullReading: true });
+      // In plain words, under the wheel; on the full wheel, in the part that stays on screen as well.
+      expect(notes(onPlain)).toBe(1);
+      expect(notes(glance(onPlain))).toBe(0);
+      expect(notes(glance(onWheel))).toBe(1);
+      expect(css).toContain('[data-chart-shows=wheel] .chart-plain,');
+    } finally {
+      vi.unstubAllGlobals();
+    }
+    // Not a beginner: once, as before.
+    expect(notes(html(mars))).toBe(1);
+    expect(notes(html(timed))).toBe(0);
+  });
+
+  it('says a Moon that changed signs that day was in one of two signs, not that its signs are unverified', () => {
+    const either: Chart = { ...noon, moonSignCandidates: ['gemini', 'cancer'] };
+    const moon = text(html(either, { wheelSelection: { label: 'Moon', placement: 1 } }).split('chart-glance__reading')[1]);
+    expect(moon).toContain('The Moon changed signs on your birth date, so it was in Gemini or Cancer. Add a birth time to know which.');
+    expect(moon).not.toContain('unverified');
+    expect(eitherMoonNote(['gemini', 'cancer'], 'other')).toBe('The Moon changed signs on their birth date, so it was in Gemini or Cancer. Add a birth time to know which.');
+    // A Moon whose signs were not checked still says so.
+    const unknown: Chart = { ...noon, moonSignCandidates: [] };
+    expect(text(html(unknown, { wheelSelection: { label: 'Moon', placement: 1 } }).split('chart-glance__reading')[1])).toContain(t('en', 'moonUnverifiedNotice'));
   });
 
   it('shows Sun, Moon and Rising at once, with the first sentence of the one chosen', () => {

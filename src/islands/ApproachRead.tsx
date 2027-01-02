@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'preact/hooks';
 import { moonCandidates, moonLabel } from '../lib/moon-certainty';
 import PlanetGlyph from '../components/PlanetGlyph';
-import { approachRead, type ApproachPart } from '../lib/approach';
+import { approachRead, type ApproachBoundaryBody, type ApproachPart } from '../lib/approach';
 import { trackAnalytics } from '../lib/analytics';
 import type { Chart } from '../lib/engine/types';
 import type { ReleasedLocale as Locale } from '../lib/i18n';
@@ -29,6 +29,12 @@ const BODY_LABEL: Record<ApproachPart['body'], string> = {
   Mercury: 'Mercury',
   Moon: 'Moon',
   Mars: 'Mars',
+};
+
+/** The cue a planet near a sign boundary leaves open, in the guide's own words. */
+const OPEN_ROLE: Record<ApproachBoundaryBody, string> = {
+  Mercury: 'How to say it',
+  Mars: 'What to avoid under pressure',
 };
 
 function SignDisc({ part, locale }: { part: ApproachPart; locale: Locale }) {
@@ -75,7 +81,8 @@ export default function ApproachRead({
   prepareImage = true,
 }: Props) {
   const read = useMemo(
-    () => approachRead(chart, { moonAmbiguous }),
+    // Without a birth time a planet near a sign boundary is left out, as the chart's cards leave it out.
+    () => approachRead(chart, { moonAmbiguous, timeKnown: chart.input.timeKnown }),
     [chart, moonAmbiguous],
   );
   const [shareState, setShareState] = useState<ShareState>('preparing');
@@ -129,7 +136,7 @@ export default function ApproachRead({
       <header class="calc__approach-head">
         <div>
           <span class="mono--label">A guide for the people in your life</span>
-          <h2 id="calc-approach-title">How to approach you</h2>
+          <h2 id="calc-approach-title" tabIndex={-1}>How to approach you</h2>
         </div>
         <button
           class="btn btn--ghost calc__approach-share"
@@ -150,7 +157,7 @@ export default function ApproachRead({
           <span class="orb" aria-hidden="true">{shareState === 'saved' ? '✓' : '↗'}</span>
         </button>
       </header>
-      {!chart.input.timeKnown && <p class="field__help" data-card-no-time>Without a birth time, this page reads the sky at noon where you were born, and the image the sky at 12:00 UTC on your birth date, so the image says nothing about your birthplace. On a day a planet changes sign, the two can show different signs.</p>}
+      {!chart.input.timeKnown && <p class="field__help" data-card-no-time>Without a birth time, this page reads the sky at noon where you were born, and the image the sky at 12:00 UTC on your birth date, so the image says nothing about your birthplace. On a day a planet is near a sign boundary, the image can leave out a sign this page shows.</p>}
       <p class="calc__approach-intro">
         A practical guide to making a good first move, saying things so they land, building trust,
         and keeping pressure from becoming conflict.
@@ -172,6 +179,12 @@ export default function ApproachRead({
           <p><strong>How to open</strong> A birth time is needed to know how you first come across.</p>
         </div>
       )}
+      {read.unsettled.map((body) => (
+        <div class="calc__approach-missing" role="note" key={body} data-approach-open={body}>
+          <span class="calc__approach-planet" aria-hidden="true"><PlanetGlyph body={body} size={21} /></span>
+          <p><strong>{OPEN_ROLE[body]}</strong> {body} was near a sign boundary on your birth date, so this cue needs a birth time.</p>
+        </div>
+      ))}
 
       <div class="calc__approach-grid">
         {parts.map((part) => <PartCard part={part} locale={locale} key={part.body} />)}

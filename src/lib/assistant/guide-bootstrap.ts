@@ -54,8 +54,12 @@ let protectedActionsWired = false;
 
 /** What a tap on the page is meant for: the launcher must not sit over one. */
 const PROTECTED_ACTION = 'a, button, input, select, textarea, label, summary, [role=button], [role=link], [tabindex]:not([tabindex="-1"])';
-/** How far in from the launcher's edge its four corner samples sit. */
-const AVOID_INSET_PX = 4;
+/** The wing pages' phone menu while it is open (scripts/wing-nav.mjs). */
+const WING_MENU_OPEN = '.wnav-menu.is-open';
+/** How far in from the launcher's rim its samples sit (matches the circle's ~13px inner reach while covering the wide pill). */
+const AVOID_INSET_PX = 9;
+/** The most room between two samples, so no control this wide or wider slips between them. */
+const SAMPLE_GAP_PX = 24;
 /** The scroll fallback where `scrollend` is missing. */
 const SCROLL_SETTLE_MS = 120;
 
@@ -248,12 +252,47 @@ function syncLauncherWithFooterGuide(): void {
 }
 
 /**
- * True when the round launcher rests over something on the page that takes a
- * tap. Five samples (the centre and four diagonal rim points inset 4px inside
- * the circle's radius) read the topmost element beneath the launcher; the
- * launcher itself is skipped. Staying inside the circular rim prevents false
- * hides when a neighbour link only enters the empty outer corner of the
- * bounding square.
+ * Where to look beneath a launcher of this size, centred at cx, cy: a grid
+ * over its whole box, three rows and at least three columns, no two samples
+ * more than SAMPLE_GAP_PX apart (so the wide "Guide" pill is read to both of
+ * its ends), each drawn into the launcher's own rounded shape 4px inside its
+ * rim. A point of the grid outside that shape moves straight towards the
+ * middle of the nearer round end: the round launcher's corners become its
+ * four diagonal rim points, so a neighbour link that only enters the empty
+ * corner of the bounding box never hides it.
+ */
+export function launcherSamples(cx: number, cy: number, width: number, height: number): Array<[number, number]> {
+  const left = cx - width / 2;
+  const top = cy - height / 2;
+  const reach = Math.min(width, height) / 2 - AVOID_INSET_PX;
+  // The line the rounded shape is drawn around: a point for a circle, the middle of a pill.
+  const end = (Math.max(width, height) - Math.min(width, height)) / 2;
+  const [ax, ay, bx, by] = width >= height ? [cx - end, cy, cx + end, cy] : [cx, cy - end, cx, cy + end];
+  const inside = (x: number, y: number): [number, number] => {
+    const length = (bx - ax) ** 2 + (by - ay) ** 2;
+    const t = length ? Math.min(1, Math.max(0, ((x - ax) * (bx - ax) + (y - ay) * (by - ay)) / length)) : 0;
+    const [px, py] = [ax + (bx - ax) * t, ay + (by - ay) * t];
+    const away = Math.hypot(x - px, y - py);
+    return away <= reach ? [x, y] : [px + ((x - px) * reach) / away, py + ((y - py) * reach) / away];
+  };
+  const steps = (size: number) => Math.max(3, Math.ceil((size - 2 * AVOID_INSET_PX) / SAMPLE_GAP_PX) + 1);
+  const [columns, rows] = [steps(width), steps(height)];
+  const samples: Array<[number, number]> = [];
+  for (let row = 0; row < rows; row += 1) {
+    for (let column = 0; column < columns; column += 1) {
+      samples.push(inside(
+        left + AVOID_INSET_PX + ((width - 2 * AVOID_INSET_PX) * column) / (columns - 1),
+        top + AVOID_INSET_PX + ((height - 2 * AVOID_INSET_PX) * row) / (rows - 1),
+      ));
+    }
+  }
+  return samples;
+}
+
+/**
+ * True when the launcher rests over something on the page that takes a tap.
+ * Each sample (launcherSamples) reads the topmost element beneath the
+ * launcher; the launcher itself is skipped.
  */
 export function launcherCoversAction(target: HTMLElement, at: Pick<Document, 'elementsFromPoint'> = document): boolean {
   if (typeof at.elementsFromPoint !== 'function') return false;
@@ -263,17 +302,7 @@ export function launcherCoversAction(target: HTMLElement, at: Pick<Document, 'el
   // cannot clear an edge sample and oscillate back into view.
   const width = Math.max(rect.width, target.offsetWidth || 0);
   const height = Math.max(rect.height, target.offsetHeight || 0);
-  const cx = rect.left + rect.width / 2;
-  const cy = rect.top + rect.height / 2;
-  const dx = (width / 2 - AVOID_INSET_PX) * Math.SQRT1_2;
-  const dy = (height / 2 - AVOID_INSET_PX) * Math.SQRT1_2;
-  const samples: Array<[number, number]> = [
-    [cx, cy],
-    [cx - dx, cy - dy],
-    [cx + dx, cy - dy],
-    [cx - dx, cy + dy],
-    [cx + dx, cy + dy],
-  ];
+  const samples = launcherSamples(rect.left + rect.width / 2, rect.top + rect.height / 2, width, height);
   return samples.some(([x, y]) => {
     const beneath = at.elementsFromPoint(x, y).find((element) => element !== target && !target.contains(element));
     return Boolean(beneath?.closest(PROTECTED_ACTION));
@@ -284,7 +313,7 @@ export function launcherCoversAction(target: HTMLElement, at: Pick<Document, 'el
  * Beside syncLauncherWithFooterGuide: once a scroll stops, and after a
  * resize or click-driven layout change, the launcher steps aside
  * (`data-guide-avoid`) while it covers a link or control, and comes back when
- * it does not. Five hit tests per stop, never per frame. A focused launcher
+ * it does not. A few hit tests per stop, never per frame. A focused launcher
  * stays, so keyboard users never lose it.
  */
 function syncLauncherWithProtectedActions(): void {
@@ -294,11 +323,11 @@ function syncLauncherWithProtectedActions(): void {
   const updateLauncher = (): void => {
     if (settleTimer !== null) { clearTimeout(settleTimer); settleTimer = null; }
     if (!launcher) return;
-    // When the site menu or an overlay owns the screen, CSS hides the launcher
-    // already; do not sample controls inside that overlay and leave
-    // data-guide-avoid stuck after Escape closes it.
+    // When the site menu, the wing pages' phone menu or an overlay owns the
+    // screen, CSS hides the launcher already; do not sample controls inside
+    // it and leave data-guide-avoid stuck after Escape closes it.
     const root = document.documentElement;
-    if (root.classList.contains('nav-menu-open') || root.hasAttribute('data-overlay')) return;
+    if (root.classList.contains('nav-menu-open') || root.hasAttribute('data-overlay') || root.querySelector(WING_MENU_OPEN)) return;
     const keepForFocus = document.activeElement === launcher;
     launcher.toggleAttribute('data-guide-avoid', !keepForFocus && launcherCoversAction(launcher));
   };

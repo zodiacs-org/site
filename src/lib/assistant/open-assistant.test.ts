@@ -10,6 +10,7 @@ import {
   placementSummaryForChart,
   selectedSelfChartFromJson,
   todaySkySummary,
+  wrappedFocus,
 } from './open-assistant';
 import { GUIDE_CLOUD_DISCLOSURE_POLICY_VERSION } from '../guide-server/policy';
 import { GUIDE_KNOWLEDGE_ENTRIES } from '../guide-knowledge/catalog';
@@ -311,6 +312,35 @@ describe('Guide day and retry boundaries', () => {
     expect(run).toContain('if (rotateGuideDayIfNeeded())');
     expect(retry).toContain('prior.body.contextEpoch !== state.contextEpoch');
     expect(retry).toContain('prior.body.baseRevision !== state.revision');
+  });
+});
+
+describe('Guide drawer focus', () => {
+  it('wraps Tab inside the drawer, from the dialog itself too', () => {
+    const dialog = { name: 'dialog' };
+    const [close, send, link] = [{ name: 'close' }, { name: 'send' }, { name: 'link' }];
+    const controls = [close, send, link];
+    // Shift+Tab from the dialog (focused when the drawer opens on a phone) goes to the last control, not the page.
+    expect(wrappedFocus(controls, dialog, true, dialog)).toBe(link);
+    expect(wrappedFocus(controls, close, true, dialog)).toBe(link);
+    expect(wrappedFocus(controls, link, false, dialog)).toBe(close);
+    // Anywhere else the browser moves focus on its own.
+    expect(wrappedFocus(controls, dialog, false, dialog)).toBeNull();
+    expect(wrappedFocus(controls, send, true, dialog)).toBeNull();
+    expect(wrappedFocus(controls, send, false, dialog)).toBeNull();
+    expect(wrappedFocus([], dialog, true, dialog)).toBeNull();
+    // With no dialog yet, nothing matches an empty focus.
+    expect(wrappedFocus(controls, null, true, null)).toBeNull();
+  });
+
+  it('uses the wrap for every Tab in the drawer, with the dialog as a start', async () => {
+    const source = await readFile(new URL('./open-assistant.ts', import.meta.url), 'utf8');
+    const build = source.slice(source.indexOf('function build(): void {'), source.indexOf("panel = document.createElement('div');"));
+    expect(build).toContain('const to = wrappedFocus(focusableControls(), document.activeElement, event.shiftKey, panel);');
+    expect(build).toContain('if (to) { event.preventDefault(); to.focus(); }');
+    // The dialog can hold focus: that is where a phone's drawer opens.
+    expect(source).toContain('panel.tabIndex = -1;');
+    expect(source).toContain("if (window.matchMedia('(max-width: 560px)').matches && !keyboardOpen) panel!.focus({ preventScroll: true });");
   });
 });
 
@@ -887,6 +917,22 @@ describe('Guide in the page overlay stack', () => {
     }
   });
 
+  it('hides the launcher while the wing pages\' phone menu is open', async () => {
+    const wingNav = await readFile(new URL('../../../scripts/wing-nav.mjs', import.meta.url), 'utf8');
+    // The class and the open state the wing script gives its phone menu.
+    expect(wingNav).toContain('<div class="wnav-menu" id="wnav-menu" data-wnav-mobile hidden>');
+    expect(wingNav).toContain("var mobile = document.querySelector('[data-wnav-mobile]');");
+    expect(wingNav).toContain("mobile.classList.toggle('is-open', open);");
+    const rule = 'html:has(.wnav-menu.is-open) .zguide-launcher { visibility: hidden; pointer-events: none; }';
+    const shellCss = await readFile(new URL('./guide-bootstrap.css', import.meta.url), 'utf8');
+    const drawerCss = await readFile(new URL('./assistant.css', import.meta.url), 'utf8');
+    expect(shellCss).toContain(rule);
+    expect(drawerCss).toContain(rule);
+    // Both come after the launcher's own rule, so nothing later shows it again.
+    expect(shellCss.indexOf(rule)).toBeGreaterThan(shellCss.indexOf('.zguide-launcher {'));
+    expect(drawerCss.indexOf(rule)).toBeGreaterThan(drawerCss.indexOf('.zguide-launcher {'));
+  });
+
   it('hides the launcher under any overlay and steps it aside over a control, after the sliced launcher rule', async () => {
     const shellCss = await readFile(new URL('./guide-bootstrap.css', import.meta.url), 'utf8');
     const launcherRule = shellCss.slice(
@@ -909,7 +955,8 @@ describe('Guide in the page overlay stack', () => {
     expect(sync).toContain("window.addEventListener('scrollend', updateLauncher, { passive: true })");
     expect(sync).toContain("window.addEventListener('scroll', settle, { passive: true })");
     expect(sync).toContain("window.addEventListener('resize', settle, { passive: true })");
-    expect(sync).toContain("if (root.classList.contains('nav-menu-open') || root.hasAttribute('data-overlay')) return;");
+    expect(sync).toContain("if (root.classList.contains('nav-menu-open') || root.hasAttribute('data-overlay') || root.querySelector(WING_MENU_OPEN)) return;");
+    expect(shell).toContain("const WING_MENU_OPEN = '.wnav-menu.is-open';");
     expect(sync).toContain('const keepForFocus = document.activeElement === launcher;');
     expect(sync).not.toContain('requestAnimationFrame');
     expect(shell).toContain('const SCROLL_SETTLE_MS = 120;');
@@ -944,10 +991,30 @@ describe('Guide in the page overlay stack', () => {
     });
 
     expect(launcherCoversAction(launcher as unknown as HTMLElement, page(() => body) as unknown as Document)).toBe(false);
-    const d = (22 - 4) * Math.SQRT1_2;
-    expect(sampled).toEqual([[322, 722], [322 - d, 722 - d], [322 + d, 722 - d], [322 - d, 722 + d], [322 + d, 722 + d]]);
-    // Every sample stays strictly inside the circular rim (radius 22, inset 4).
-    for (const [x, y] of sampled) expect(Math.hypot(x - 322, y - 722)).toBeLessThanOrEqual(18 + 1e-9);
+    const d = (22 - 9) * Math.SQRT1_2;
+    // A 3 by 3 grid drawn into the circle: its four corners become the
+    // diagonal rim points, its edge midpoints and centre stay where they are.
+    const expected: Array<[number, number]> = [
+      [322 - d, 722 - d], [322, 709], [322 + d, 722 - d],
+      [309, 722], [322, 722], [335, 722],
+      [322 - d, 722 + d], [322, 735], [322 + d, 722 + d],
+    ];
+    expect(sampled).toHaveLength(expected.length);
+    sampled.forEach(([x, y], i) => {
+      expect(x).toBeCloseTo(expected[i][0], 9);
+      expect(y).toBeCloseTo(expected[i][1], 9);
+    });
+    // Every sample stays inside the circular rim (radius 22, inset 9).
+    for (const [x, y] of sampled) expect(Math.hypot(x - 322, y - 722)).toBeLessThanOrEqual(13 + 1e-9);
+    // A control under the middle of one side counts, which no diagonal sample reaches.
+    expect(launcherCoversAction(
+      launcher as unknown as HTMLElement,
+      page((x) => (x > 333 ? link : body)) as unknown as Document,
+    )).toBe(true);
+    expect(launcherCoversAction(
+      launcher as unknown as HTMLElement,
+      page((_x, y) => (y < 711 ? link : body)) as unknown as Document,
+    )).toBe(true);
     // Text inside a link counts as the link.
     expect(launcherCoversAction(launcher as unknown as HTMLElement, page(() => linkText) as unknown as Document)).toBe(true);
     // One rim point inside the circle over a control is enough.
@@ -955,16 +1022,55 @@ describe('Guide in the page overlay stack', () => {
       launcher as unknown as HTMLElement,
       page((x, y) => (Math.abs(x - (322 + d)) < 1e-6 && Math.abs(y - (722 + d)) < 1e-6 ? link : body)) as unknown as Document,
     )).toBe(true);
+    // A neighbour link grazing only the outer 6px edge of the 44px circle (as on /learn/ at 360px 125% text) does not hide Guide.
+    expect(launcherCoversAction(
+      launcher as unknown as HTMLElement,
+      page((x) => (x < 306 ? link : body)) as unknown as Document,
+    )).toBe(false);
     // A neighbour link entering only the empty square corner outside the circle does not hide Guide.
     expect(launcherCoversAction(
       launcher as unknown as HTMLElement,
-      page((x, y) => (x < 309 && y < 709 ? link : body)) as unknown as Document,
+      page((x, y) => (x < 312 && y < 712 ? link : body)) as unknown as Document,
     )).toBe(false);
     // Only the topmost element beneath counts: a link under an opaque panel is not tappable there.
     const panel = element('div', false);
     expect(launcherCoversAction(launcher as unknown as HTMLElement, {
       elementsFromPoint: () => [launcher, panel, link, body],
     } as unknown as Document)).toBe(false);
+    // The wide "Guide" pill is read to both of its round ends.
+    const pill = {
+      getBoundingClientRect: () => ({ left: 300, top: 700, right: 395, bottom: 744, width: 95, height: 44 }),
+      contains: () => false,
+    };
+    const pillSampled: Array<[number, number]> = [];
+    const pillPage = (beneath: (x: number, y: number) => unknown) => ({
+      elementsFromPoint: (x: number, y: number) => {
+        pillSampled.push([x, y]);
+        return [pill, beneath(x, y), body];
+      },
+    });
+    expect(launcherCoversAction(pill as unknown as HTMLElement, pillPage(() => body) as unknown as Document)).toBe(false);
+    expect(pillSampled).toHaveLength(15);
+    const xs = pillSampled.map(([x]) => x);
+    expect(Math.min(...xs)).toBeCloseTo(309, 9);
+    expect(Math.max(...xs)).toBeCloseTo(386, 9);
+    // Inside the pill: within 13px of the line between the centres of its two round ends.
+    for (const [x, y] of pillSampled) {
+      const along = Math.min(373, Math.max(322, x));
+      expect(Math.hypot(x - along, y - 722)).toBeLessThanOrEqual(13 + 1e-9);
+    }
+    // No two neighbouring samples in a row are more than 24px apart.
+    for (let i = 1; i < 5; i += 1) expect(pillSampled[5 + i][0] - pillSampled[5 + i - 1][0]).toBeLessThanOrEqual(24);
+    // A link under the right end only (the old five samples stopped at x 378).
+    expect(launcherCoversAction(
+      pill as unknown as HTMLElement,
+      pillPage((x) => (x > 380 ? link : body)) as unknown as Document,
+    )).toBe(true);
+    // A link only in the empty corner beyond the pill's round end does not hide it.
+    expect(launcherCoversAction(
+      pill as unknown as HTMLElement,
+      pillPage((x, y) => (x > 387 && y < 712 ? link : body)) as unknown as Document,
+    )).toBe(false);
     // A launcher with no box (hidden by a page rule) never steps aside.
     expect(launcherCoversAction({
       getBoundingClientRect: () => ({ left: 0, top: 0, right: 0, bottom: 0, width: 0, height: 0 }),

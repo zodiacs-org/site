@@ -695,6 +695,10 @@ body:has(:focus-visible) .reveal { animation: none; }
   font-size: 12px;
   color: var(--faint);
 }
+/* The chosen row's tint (open-search.ts) takes the faint words below 4.5:1,
+   so there they step up to the muted ink. */
+.zsearch__opt.is-active .zsearch__desc,
+.zsearch__opt.is-active .zsearch__kind { color: var(--muted); }
 .zsearch__status {
   margin: 0;
   padding: 14px 16px;

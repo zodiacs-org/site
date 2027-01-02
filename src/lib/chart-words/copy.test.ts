@@ -99,10 +99,13 @@ describe('chart words: under 18', () => {
   it('speaks of school instead of a job in the tenth place', () => {
     expect(placeWord(10)).toBe('career');
     expect(placeWord(10, true)).toBe('school');
-    for (const { line, name } of every.filter((card) => card.young && card.house === 10 && !['Neptune', 'Venus', 'Rising'].includes(card.id))) {
+    for (const { line, name } of every.filter((card) => card.young && card.house === 10 && !['Venus', 'Rising'].includes(card.id))) {
       expect(line, name).toMatch(/school|class/u);
       expect(line, name).not.toMatch(/at work|meeting|job/u);
     }
+    // Neptune's dream in the tenth place is a school year under 18, and a job only for an adult.
+    expect(cardLine('Neptune', 0, 10, true)).toContain('*the perfect school year*');
+    expect(cardLine('Neptune', 0, 10)).toContain('*the perfect job*');
   });
 
   it('changes only those two places', () => {

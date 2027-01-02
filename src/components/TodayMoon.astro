@@ -85,7 +85,7 @@ const data = days.map(({ angle, name, fact, title, line, sign, at }) => [angle, 
         </span>
       </p>
       <p class="moon-days__line" data-moon-line>{own.line}</p>
-      <p class="moon-days__chart-note">Outer symbols mark your saved birth chart.</p>
+      <p class="moon-days__chart-note">Outer symbols mark your chart.</p>
       {tomorrow && <p class="moon-days__tomorrow" data-moon-tomorrow><EditionText current="Tomorrow" dated={weekday(tomorrow.date)} editionDate={own.date} />: {tomorrow.title}.</p>}
     </div>
     <div class="moon-days__scroll" data-moon-scroll>

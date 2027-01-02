@@ -266,12 +266,31 @@ export const CHART_WORDS_CSS = `
 @container (width > 360px) {
   .cw-what .cw-planet { display:inline; margin:0 0 0 8px; vertical-align:middle; }
 }
-@container (width < 350px) {
-  .cw .cw-seg button { padding:0 8px; }
+/* A phone's width: the bar draws in and the segment's words get smaller, so "Whole chart" keeps its whole name beside them. */
+@container (width < 431px) {
+  .cw-top { right:10px; column-gap:6px; }
+  .cw .cw-out { gap:6px; padding-right:8px; }
+  .cw .cw-seg button { padding:0 9px; font-size:12.5px; }
+}
+@container (width < 361px) {
+  .cw-top { right:8px; column-gap:4px; }
+  .cw .cw-out { gap:5px; padding-right:6px; font-size:14px; }
+  .cw .cw-seg button { padding:0 7px; font-size:12px; }
+}
+@container (width < 341px) {
+  .cw-top { left:16px; right:6px; }
+  .cw .cw-out { left:-4px; padding:0 4px; font-size:13.5px; }
+  .cw .cw-seg button { padding:0 6px; }
 }
 @media (max-height:620px) {
   .cw .cw-say { font-size:min(20px,5.4cqw); }
   .cw .cw-say.is-long { font-size:min(18px,4.9cqw); }
+}
+/* A small card: the reading starts below a heading of two lines, and the answer back to "Not really" stays whole, above the buttons. */
+@media (max-width:380px), (max-height:620px) {
+  .cw .cw-picture { min-height:88px; }
+  .cw .cw-say { flex-shrink:20; }
+  .cw .cw-reply { flex:0 1 auto; min-height:0; overflow-y:auto; margin-top:6px; font-size:14px; line-height:1.3; }
 }
 @media (max-height:500px) {
   .cw .cw-tile:not(.cw-solo) { padding:11px 12px; font-size:min(16px,4.5cqw); line-height:1.15; }

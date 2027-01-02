@@ -1813,6 +1813,7 @@ export async function sitemapEntries(): Promise<SitemapEntry[]> {
   ]);
   for (const url of urls) {
     if (NEWCOMER_PASS_PAGES.has(url.loc) || /^\/rising-sign\/[a-z]+\/$/u.test(url.loc)) url.lastmod = laterDate(url.lastmod, '2027-01-01');
+    if (url.loc === '/transits/') url.lastmod = laterDate(url.lastmod, '2027-01-02');
   }
   for (const url of [...urls, ...localizedUrls]) {
     const engineUpdated = de440UpdatedDate(url.loc);

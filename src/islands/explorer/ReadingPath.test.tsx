@@ -144,6 +144,20 @@ describe('ReadingPath', () => {
     expect(missing).toContain('href="/learn/#learning-path-title"');
   });
 
+  it('reads no aspect as romance or attraction when the birth date is under 18', () => {
+    const venusMars = [
+      { a: 'Venus', b: 'Mars', type: 'conjunction', orb: 1, applying: true },
+      { a: 'Mercury', b: 'Venus', type: 'trine', orb: 2, applying: false },
+    ] as const;
+    const adult = render(h(ReadingPath, { ...baseProps, topAspects: venusMars }));
+    expect(adult).toContain('the charm has momentum');
+    expect(adult).toContain('your way of loving');
+    const young = render(h(ReadingPath, { ...baseProps, topAspects: venusMars, young: true }));
+    expect(young).not.toMatch(/charm|appetite|loving/u);
+    expect(young).toContain('What you enjoy and what you go after move together');
+    expect(young).toContain('Your way of thinking and your way of caring help each other');
+  });
+
   it('only smooth-scrolls for pointer activation without reduced motion', () => {
     expect(readingScrollBehavior(1, false)).toBe('smooth');
     expect(readingScrollBehavior(0, false)).toBe('instant');

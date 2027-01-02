@@ -29,6 +29,7 @@ import type { ChartSceneModel, EntityRef, SceneEmphasis } from '../../../lib/sce
 import type { Aspect, AspectType, Chart } from '../../../lib/engine/types';
 import { formatLongitude, signForLongitude, signName } from '../../../lib/signs';
 import { moonAspectsUnsettled, moonCandidates, moonDegreeUnsettled, moonIsUncertain, moonLabel } from '../../../lib/moon-certainty';
+import { settledSignIndex } from '../../../lib/profile/settled-signs';
 import { bigThree } from '../../../lib/interpretations';
 import { aspectLabel, planetLabel } from '../../../lib/i18n/astrology';
 import { englishOnlyCue, localizePath, t, type CatalogLocale as Locale } from '../../../lib/i18n';
@@ -48,6 +49,10 @@ export interface ChartTourProps {
   variant: TourVariant;
   initialStep?: number;
   moonAmbiguous?: boolean;
+  /** Whose chart the tour walks: the reader's own, or somebody else's (/birth-chart/someone-else/). */
+  subject?: 'self' | 'other';
+  /** The birth date is under 18 (birth-date-policy.ts): nothing is read as a career. */
+  young?: boolean;
   selection: EntityRef | null;
   loadEngine: EngineLoader;
   /**
@@ -65,9 +70,9 @@ export interface ChartTourProps {
   /** natal.ts's loudest-aspect ranking, injected for the same bundling reason. */
   topAspects: (aspects: Aspect[], n?: number) => Aspect[];
   /** English authored reading, injected to keep natal.ts in the host chunk. */
-  readAspect: (a: string, type: string, b: string) => string;
+  readAspect: (a: string, type: string, b: string, young?: boolean) => string;
   /** English authored house reading, injected for the same bundling reason. */
-  readHouse: (body: string, house: number) => string;
+  readHouse: (body: string, house: number, young?: boolean) => string;
   onSelect: (e: EntityRef | null) => void;
   onAnnounce: (msg: string) => void;
   onVisual: (v: TourVisual | null) => void;
@@ -94,7 +99,7 @@ const easeInOutCubic = (k: number) =>
   (k < 0.5 ? 4 * k * k * k : 1 - ((-2 * k + 2) ** 3) / 2);
 
 export default function ChartTour({
-  scene, chart, locale, variant, initialStep = 0, moonAmbiguous = false, selection,
+  scene, chart, locale, variant, initialStep = 0, moonAmbiguous = false, subject = 'self', young = false, selection,
   loadEngine, buildScene, renderInspector, topAspects, readAspect, readHouse,
   onSelect, onAnnounce, onVisual, onEnsure, onTrack, onProgress, onComplete,
   onOpenForecast, onSave, saved = false, shareLabel, shareStatusLabel, shareDisabled, onShare, onExit, returnFocus,
@@ -126,6 +131,11 @@ export default function ChartTour({
   const buttonGuard = useRef(createButtonGuard()).current;
   const completedRef = useRef(false);
   const hasBirthTime = chart.input.timeKnown !== false && !chart.flags.includes('no-time');
+  // The first screen's rule (chart-reveal.ts): without a birth time the Sun is
+  // given a sign only when it stays in that sign all the birth date. A Sun
+  // near a sign boundary is given neither a sign nor a degree here either.
+  const sunLon = chart.bodies.find((body) => body.body === 'Sun')?.lon;
+  const sunSettled = sunLon !== undefined && settledSignIndex('Sun', sunLon, chart.input.timeKnown) !== null;
   // "I'm new to it" (docs/LEVELS.md): plain words first, the technical stamps left to the deeper levels.
   const readLevel = () => typeof document !== 'undefined' && document.documentElement.dataset.level === 'beginner';
   const [beginner, setBeginner] = useState(readLevel);
@@ -493,18 +503,17 @@ export default function ChartTour({
         sun ? {
           role: tourText(locale, 'quickRoleDrive'),
           label: planetLabel(locale, 'Sun'),
-          lon: sun.lon,
+          value: sunSettled ? signName(signForLongitude(sun.lon), locale) : t(locale, 'needsBirthTime'),
         } : null,
         moon ? {
           role: tourText(locale, 'quickRoleNeed'),
           label: planetLabel(locale, 'Moon'),
-          lon: moon.lon,
-          uncertain: uncertainMoon,
+          value: uncertainMoon ? moonLabel(chart, locale) : signName(signForLongitude(moon.lon), locale),
         } : null,
         scene.angles ? {
           role: tourText(locale, 'quickRoleImpression'),
           label: t(locale, 'rising'),
-          lon: scene.angles.asc,
+          value: signName(signForLongitude(scene.angles.asc), locale),
         } : null,
       ];
       feature = (
@@ -516,7 +525,7 @@ export default function ChartTour({
                   <>
                     <span class="tour__first-role">{entry.role}</span>
                     <span class="tour__first-value">
-                      <strong>{entry.uncertain ? moonLabel(chart, locale) : signName(signForLongitude(entry.lon), locale)}</strong>
+                      <strong>{entry.value}</strong>
                       <small>{entry.label}</small>
                     </span>
                   </>
@@ -532,6 +541,7 @@ export default function ChartTour({
               </li>
             ))}
           </ul>
+          {!sunSettled && <p class="tour__note" data-tour-sun-unsettled>{tourText(locale, 'sunUnsettled')}</p>}
           {uncertainMoon && <p class="tour__note">{moonCandidates(chart).length === 2
             ? t(locale, 'moonAmbiguousNotice') : `${t(locale, 'moon')} · ${t(locale, 'needsBirthTime')}`}</p>}
           <div class="tour__why">
@@ -545,6 +555,20 @@ export default function ChartTour({
     case 'first-sun': {
       const sun = scene.bodies.find((body) => body.body === 'Sun');
       if (!sun) break;
+      if (!sunSettled) {
+        // No Sun sign, reading or degree for a Sun the birth date does not settle.
+        feature = (
+          <div class="tour__feature">
+            <p class="insp__read tour__personal-reading" data-tour-sun-unsettled>{tourText(locale, 'sunUnsettled')}</p>
+            <p class="mono tour__first-receipt">{planetLabel(locale, 'Sun')} · {t(locale, 'needsBirthTime')}</p>
+            <div class="tour__why">
+              <span>{tourText(locale, 'quickWhyLabel')}</span>
+              <p>{tourText(locale, 'quickSunWhy')}</p>
+            </div>
+          </div>
+        );
+        break;
+      }
       const sign = signForLongitude(sun.lon);
       feature = (
         <div class="tour__feature">
@@ -555,13 +579,13 @@ export default function ChartTour({
           </p>
           <p class="insp__read tour__life-area">
             {sun.house != null && locale === 'en'
-              ? readHouse('Sun', sun.house)
+              ? readHouse('Sun', sun.house, young)
               : sun.house != null
                 ? tourFormat(locale, 'quickSunHouse', { n: sun.house })
                 : tourText(locale, 'quickSunNoHouse')}
           </p>
           <p class="mono tour__first-receipt">
-            {planetLabel(locale, 'Sun')} · {formatLongitude(sun.lon, locale)} · {signName(sign, locale)}
+            {planetLabel(locale, 'Sun')} · {formatLongitude(sun.lon, locale)}
             {sun.house != null ? (
               <> · {locale === 'en'
                 ? <AstroTerm term="house" label={`${t(locale, 'house')} ${sun.house}`} surface="first-reading" />
@@ -587,7 +611,7 @@ export default function ChartTour({
         <div class="tour__feature">
           <p class="insp__read tour__personal-reading">
             {locale === 'en'
-              ? readAspect(ref.a, ref.type, ref.b)
+              ? readAspect(ref.a, ref.type, ref.b, young)
               : tourFormat(locale, 'quickAspectPersonal', {
                 a: planetLabel(locale, ref.a),
                 b: planetLabel(locale, ref.b),
@@ -621,7 +645,8 @@ export default function ChartTour({
     }
     case 'first-next': {
       const sun = scene.bodies.find((body) => body.body === 'Sun');
-      const sunSign = sun ? signForLongitude(sun.lon) : null;
+      // A Sun the birth date does not settle leads to the horoscopes, not to one sign's.
+      const sunSign = sun && sunSettled ? signForLongitude(sun.lon) : null;
       // The tour promises a monthly forecast; those editions are still English-only.
       const horoscopePath = sunSign ? `/horoscopes/${sunSign.slug}/monthly/` : '/horoscopes/';
       const horoscopeHref = localizePath(locale, horoscopePath);
@@ -676,7 +701,9 @@ export default function ChartTour({
 
   // Big-three sub-step content: the receipt + the existing reading line.
   const paragraphs: ComponentChildren[] = chapterDef.bodyKeys.map(
-    (key) => tourText(locale, (key === 'skyBody1' && !hasBirthTime ? 'skyBody1NoTime' : key) as TourKey),
+    (key) => tourText(locale, (key === 'skyBody1' && !hasBirthTime ? 'skyBody1NoTime'
+      // Without a birth time the chapter has two placements, not three.
+      : key === 'big-threeBody1' && !scene.angles ? 'big-threeBody1NoTime' : key) as TourKey),
   );
   // The person first: the opening chapter leads with this chart in one
   // sentence, and each chapter after it says one true thing about this chart.
@@ -693,6 +720,9 @@ export default function ChartTour({
         asc: scene.angles?.asc ?? null,
         loudest,
         uncertainMoon,
+        uncertainSun: !sunSettled,
+        subject,
+        young,
       });
       if (thread) paragraphs.push(<span class="tour__thread" data-tour-thread>{thread}</span>);
     }
@@ -708,6 +738,8 @@ export default function ChartTour({
         const kind = sub.id === 'asc' ? 'rising' : (sub.id as 'sun' | 'moon');
         const label = sub.entity.kind === 'body' ? planetLabel(locale, sub.entity.body) : 'ASC';
         const uncertain = kind === 'moon' && uncertainMoon;
+        // The Sun near a sign boundary on a date without a birth time: no sign, no degree, no reading.
+        const sunOpen = kind === 'sun' && !sunSettled;
         // A Moon sign settled across the birth date, without a birth time, is the sign alone: the noon
         // reference's degree is not the Moon's degree at birth.
         const signOnly = kind === 'moon' && !uncertain && moonDegreeUnsettled(chart);
@@ -716,12 +748,15 @@ export default function ChartTour({
             <span class="mono tour__sub-receipt">
               {label} · {uncertain
                 ? `${moonLabel(chart, locale)} · ${t(locale, 'needsBirthTime')}`
-                : signOnly ? signName(sign, locale) : `${formatLongitude(lon, locale)} · ${signName(sign, locale)}`}
+                : sunOpen ? t(locale, 'needsBirthTime')
+                  // formatLongitude already ends with the sign's name.
+                  : signOnly ? signName(sign, locale) : formatLongitude(lon, locale)}
             </span>
+            {sunOpen ? <>{' '}<span data-tour-sun-unsettled>{tourText(locale, 'sunUnsettled')}</span></> : null}
             {/* The reading sentence exists in English only (interpretations.ts
                 has no ES tables — master-plan P10). The receipt above is fully
                 localized; better no sentence than an English one mid-Spanish. */}
-            {locale === 'en' && !uncertain ? <>{' '}{bigThree(kind, sign.slug)}</> : null}
+            {locale === 'en' && !uncertain && !sunOpen ? <>{' '}{bigThree(kind, sign.slug)}</> : null}
           </>,
         );
       }

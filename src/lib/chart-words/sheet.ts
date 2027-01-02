@@ -173,7 +173,7 @@ export function createChartWords({ chart, subject, young, onProgress, onAddTime,
         trigger = from;
         show(n);
         onOpen?.();
-      }));
+      }, model.subject));
       watch.observe(at);
       if (!dialog.open) rest();
     },

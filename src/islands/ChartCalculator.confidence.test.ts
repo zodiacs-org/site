@@ -301,7 +301,8 @@ describe('ChartCalculator reference confidence', () => {
     expect(buildSceneModel(chart).moonSignCandidates).toEqual([]);
     expect(bigThreePlacements(chart).find(row => row.kind === 'moon')).toMatchObject({ sign: 'Needs a birth time', slug: '', uncertain: true });
     for (const content of [communicationCardContent(chart), approachCardContent(chart)]) {
-      expect(content.rows.find(row => row.body === 'Moon')).toMatchObject({ sign: 'Needs a birth time', reading: 'Needs a birth time' });
+      // Said once: the label is the whole answer, with no second line repeating it.
+      expect(content.rows.find(row => row.body === 'Moon')).toMatchObject({ sign: 'Needs a birth time', reading: '' });
     }
     const received = decodePositionsLink(positions(chart))!;
     expect(received).not.toHaveProperty('moonSignCandidates'); expect(received.angles).toBeNull();
@@ -513,9 +514,11 @@ describe('an untimed Moon sign verified across the birth date', () => {
 
     const receipt = (markup: string) => /<span class="mono tour__sub-receipt">([\s\S]*?)<\/span>/u.exec(markup)![1];
     expect(receipt(tour(chart, 'full', 'big-three', 'moon'))).toBe('Moon · Aries');
-    expect(receipt(tour(known, 'full', 'big-three', 'moon'))).toBe(`Moon · ${noon} · Aries`);
-    // The Sun's sub-step is unchanged.
-    expect(receipt(tour(chart, 'full', 'big-three', 'sun'))).toMatch(/^Sun · \d+°\d{2}′ Capricorn · Capricorn$/u);
+    // The degree already ends with its sign, so the sign is not printed a second time.
+    expect(receipt(tour(known, 'full', 'big-three', 'moon'))).toBe(`Moon · ${noon}`);
+    expect(noon).toMatch(/ Aries$/u);
+    // The Sun's sub-step gives its degree and sign once.
+    expect(receipt(tour(chart, 'full', 'big-three', 'sun'))).toMatch(/^Sun · \d+°\d{2}′ Capricorn$/u);
   });
 
   it('keeps noon’s Moon degree and aspects out of the inspector’s Moon and Aries readings, which give both with the time', async () => {

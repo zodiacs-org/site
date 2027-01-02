@@ -218,11 +218,35 @@ function signSlug(entry: SearchEntry): string | null {
   return entry.path.replaceAll('/', '') || null;
 }
 
+/** True when two lists show the same places in the same order. */
+export function sameResults(a: readonly SearchEntry[], b: readonly SearchEntry[]): boolean {
+  return a.length === b.length && a.every((entry, i) => entry.path === b[i].path);
+}
+
 function render(query: string) {
   if (!list || !status || !input) return;
-  results = resultsFor(query, entries, indexState);
+  const next = resultsFor(query, entries, indexState);
+  // The same list drawn again (the starters while the index arrives, or only
+  // the status line changing) keeps its chosen option and its scroll. A new
+  // list starts at its top with its first option chosen.
+  if (!sameResults(results, next)) drawList(list, next);
+  const shown = searchStatus(indexState, query, results.length, pendingNoticeDue);
+  status.textContent = shown.text;
+  status.hidden = shown.hidden;
+  if (retryButton) retryButton.hidden = !shown.retry;
+  if (askButton) {
+    const trimmed = query.trim();
+    askButton.hidden = !shown.offerGuide;
+    askButton.textContent = `Ask Guide: “${trimmed.slice(0, 80)}${trimmed.length > 80 ? '…' : ''}”`;
+  }
+  input.setAttribute('aria-expanded', String(results.length > 0));
+  input.setAttribute('aria-activedescendant', active >= 0 ? `zsearch-opt-${active}` : '');
+}
+
+function drawList(into: HTMLUListElement, next: SearchEntry[]) {
+  results = next;
   active = results.length ? 0 : -1;
-  list.textContent = '';
+  into.textContent = '';
   for (const [i, entry] of results.entries()) {
     const li = document.createElement('li');
     li.id = `zsearch-opt-${i}`;
@@ -253,19 +277,9 @@ function render(query: string) {
     kind.textContent = KIND_LABEL[entry.kind] ?? entry.kind;
     li.append(text, kind);
     li.addEventListener('click', () => go(entry));
-    list.appendChild(li);
+    into.appendChild(li);
   }
-  const shown = searchStatus(indexState, query, results.length, pendingNoticeDue);
-  status.textContent = shown.text;
-  status.hidden = shown.hidden;
-  if (retryButton) retryButton.hidden = !shown.retry;
-  if (askButton) {
-    const trimmed = query.trim();
-    askButton.hidden = !shown.offerGuide;
-    askButton.textContent = `Ask Guide: “${trimmed.slice(0, 80)}${trimmed.length > 80 ? '…' : ''}”`;
-  }
-  input.setAttribute('aria-expanded', String(results.length > 0));
-  input.setAttribute('aria-activedescendant', active >= 0 ? `zsearch-opt-${active}` : '');
+  into.scrollTop = 0;
 }
 
 function setActive(next: number) {
@@ -341,6 +355,7 @@ const SEARCH_FIX_CSS = `
 .zsearch__status{overflow-wrap:anywhere}
 .zsearch__x{flex:0 0 44px;inline-size:44px;block-size:44px;min-inline-size:44px;min-block-size:44px}
 .zsearch__opt.is-active{box-shadow:inset 3px 0 0 var(--text,#EEF1F7);background:color-mix(in oklab,var(--text,#EEF1F7) 10%,transparent)}
+.zsearch__opt.is-active .zsearch__desc,.zsearch__opt.is-active .zsearch__kind{color:var(--muted,#8E96AB)}
 .zsearch__retry{display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:44px;margin:0 12px 12px 16px;padding:10px 16px;border:1px solid var(--hair-3,rgba(198,204,218,.28));border-radius:12px;background:none;color:var(--text,#EEF1F7);font:inherit;font-size:var(--text-sm,.875rem);cursor:pointer}
 .zsearch__retry[hidden]{display:none}
 .zsearch__retry:focus-visible{outline:1.5px solid var(--accent,#C6CCDA);outline-offset:2px}
@@ -458,6 +473,8 @@ export async function openSearch(from?: HTMLElement | null) {
     dismissModalLayers('search');
     opener = from ?? (document.activeElement as HTMLElement | null);
     root!.hidden = false;
+    // Each open starts with a fresh list at its top, whatever the last one chose.
+    drawList(list!, []);
     pushLayer({
       id: 'search',
       modal: true,

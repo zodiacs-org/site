@@ -66,7 +66,7 @@ import {
   type MineHandoff,
   type SubjectMode,
 } from '../lib/chart-handoff';
-import { birthDateRefusal, birthDateRefusalLang, birthDateRefusalText } from '../lib/birth-date-policy';
+import { birthDateRefusal, birthDateRefusalLang, birthDateRefusalText, birthDateUnder18 } from '../lib/birth-date-policy';
 import type { PositionsShareChart } from '../lib/share-positions';
 import type { TourVisual } from '../lib/scene/chapters';
 import { ENGINE_VERSION } from '../lib/engine/types';
@@ -462,6 +462,15 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   }, [mode, busy, chart, RingTurn]);
   const [error, setError] = useState('');
   const [fieldErrors, setFieldErrors] = useState<FormFieldErrors>({});
+  // A birth date less than 13 years ago, or still to come, is refused as it is
+  // entered, before the time or the birthplace is asked for, and compute()
+  // refuses it first. An English page says so at the date; a translated page
+  // says so in the form's message, marked as English. A date before 1924 is
+  // checked once it is converted, on submit.
+  const enteredRefusal = calendarInPlay(date, calendar) ? null : birthDateRefusal(date);
+  const refusalText = enteredRefusal ? birthDateRefusalText(enteredRefusal) : '';
+  const refusalAtDate = locale === 'en' && refusalText !== error ? refusalText : '';
+  const formMessage = error || (locale === 'en' ? '' : refusalText);
   const [saved, setSaved] = useState<'idle' | 'saved' | 'full' | 'error' | 'unavailable'>('idle');
   const chartAccountSave = useAccountSaveModule(Boolean(chart) && mode === 'full' && locale === 'en');
   const [shareInput, setShareInput] = useState<ShareChartInput | null>(null);
@@ -2365,6 +2374,12 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   function compute(e: Event) {
     e.preventDefault();
     if (busy) return;
+    // A refused date is refused at once, with no time or birthplace asked for.
+    if (!calendarInPlay(date, calendar) && birthDateRefusal(date)) {
+      setFieldErrors({});
+      void runChart({ date } as RunInput, true);
+      return;
+    }
     const dateInput = formRef.current?.querySelector<HTMLInputElement>('#birth-date');
     const nextFieldErrors: FormFieldErrors = {
       date: date === '' ? 'required' : dateInput?.validity.valid === false ? 'range' : undefined,
@@ -2991,6 +3006,8 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
   const PwaInstallPrompt = pwaInstallModule?.default;
   // Whose chart the result reads as: the reader's own, or someone else's.
   const resultSubject = subjectMode === 'other' || personName ? 'other' : 'self';
+  // Under 18 nothing in the chart's readings is framed as romance, attraction or a career (birth-date-policy.ts).
+  const resultYoung = computedInput ? birthDateUnder18(computedInput.date) : false;
   // The aspect lines the wheel draws. The inspector's hint names them only
   // when there are some, as it names houses only when the wheel draws them.
   const wheelAspects = mode === 'full' && chart && lens === 'natal'
@@ -3133,9 +3150,9 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                 : undefined}
               placeHelp={locale === 'en' ? 'Enter the city or town where you were born.' : t(locale, 'searchGeo')}
               fitPlaceList={fitPlaceList}
-              dateError={fieldErrors.calendar ?? (fieldErrors.date === 'range'
+              dateError={fieldErrors.calendar ?? (refusalAtDate || (fieldErrors.date === 'range'
                 ? t(locale, 'birthDateRange')
-                : fieldErrors.date ? t(locale, 'birthDateRequired') : undefined)}
+                : fieldErrors.date ? t(locale, 'birthDateRequired') : undefined))}
               timeError={fieldErrors.time ? t(locale, 'birthTimeRequired') : undefined}
               placeError={fieldErrors.place ? t(locale, 'placePickHint') : undefined}
             />
@@ -3204,7 +3221,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
             </details>
           )}
           {locale === 'en' && <p class="calc__guide">Need a hand? <a href="/ask/" data-assistant-open>Ask the Astrology Guide</a></p>}
-          {error && <p class="calc__error" role="alert" tabIndex={-1} ref={errorRef} lang={birthDateRefusalLang(error)}>{error}</p>}
+          {formMessage && <p class="calc__error" role="alert" tabIndex={-1} ref={errorRef} lang={birthDateRefusalLang(formMessage)}>{formMessage}</p>}
           <CalculationReload error={error} locale={locale} />
         </div>
       </form>
@@ -3607,12 +3624,14 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                         variant={tourKind ?? 'full'}
                         initialStep={tourKind === 'quick' ? firstReading.step : 0}
                         moonAmbiguous={moonAmbiguous}
+                        subject={saved === 'saved' ? subjectMode : resultSubject}
+                        young={resultYoung}
                         selection={selection}
                         loadEngine={loadEngine}
                         buildScene={buildSceneModel}
                         topAspects={chartActionDockModule.topAspects}
-                        readAspect={chartActionDockModule.natalAspectLine}
-                        readHouse={chartActionDockModule.planetInHouseLine}
+                        readAspect={chartActionDockModule.aspectLine}
+                        readHouse={chartActionDockModule.houseLine}
                         renderInspector={(inspScene, banner) => (
                           <Inspector
                             scene={inspScene}
@@ -3622,6 +3641,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                             banner={banner}
                             housesVisible={viewCusps !== null}
                             aspectsVisible={wheelAspects.length > 0}
+                            young={resultYoung}
                           />
                         )}
                         onSelect={applySelect}
@@ -3666,6 +3686,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                           locale={locale}
                           housesVisible={viewCusps !== null}
                           aspectsVisible={wheelAspects.length > 0}
+                          young={resultYoung}
                         />
                       )}
                       {shareInput && ChartActionDock && (
@@ -3819,6 +3840,7 @@ export default function ChartCalculator({ mode, locale: rawLocale = 'en', levels
                   housesKnown={chart.houses != null}
                   moonSignCandidates={moonCandidates(chart)}
                   selection={selection}
+                  young={resultYoung}
                   onShowOnChart={showOnChartFromReading}
                 />
               )}

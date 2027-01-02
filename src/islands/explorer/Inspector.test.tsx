@@ -127,3 +127,55 @@ describe('Inspector beginner hierarchy', () => {
     expect(inspectorMarkup(selections[2])).toMatch(/sextile/i);
   });
 });
+
+describe('Inspector under 18', () => {
+  // Venus in the fifth house fused to Mars in the fifth, Neptune in the tenth.
+  function youngScene(): ChartSceneModel {
+    const model = scene();
+    const bodies = [
+      body('Venus', 'libra', 5, { lon: 190, drawLon: 190, aspects: ['aspect:Venus-conjunction-Mars'] }),
+      body('Mars', 'libra', 5, { lon: 192, drawLon: 192, aspects: ['aspect:Venus-conjunction-Mars'] }),
+      body('Neptune', 'capricorn', 10, { lon: 280, drawLon: 280 }),
+    ];
+    return {
+      ...model,
+      bodies,
+      houses: model.houses!.map((house) => ({ ...house, occupants: bodies.filter((b) => b.house === house.index).map((b) => b.body) })),
+      aspects: [{ a: 'Venus', b: 'Mars', type: 'conjunction', orb: 2, applying: true, weight: 2 }],
+    };
+  }
+  const markup = (selection: Parameters<typeof Inspector>[0]['selection'], young: boolean, locale: 'en' | 'es' = 'en') => render(h(Inspector, {
+    scene: youngScene(), selection, onSelect: () => {}, locale, young,
+  })).replace(/&#39;|&rsquo;/gu, '’');
+
+  it('reads Venus without attraction, and the fifth house without romance or children', () => {
+    const venus = { kind: 'body', body: 'Venus' } as const;
+    expect(markup(venus, false)).toContain('Venus represents attraction');
+    expect(markup(venus, false)).toContain('pleasure, romance, children');
+    expect(markup(venus, true)).not.toMatch(/attraction|romance|children/u);
+    expect(markup(venus, true)).toContain('Venus represents affection, taste, pleasure');
+    expect(markup(venus, true)).toContain('The fifth house brings it into pleasure, play, and what you make for its own sake.');
+    const fifth = { kind: 'house', house: 5 } as const;
+    expect(markup(fifth, false)).toContain('House 5 covers pleasure, romance, children');
+    expect(markup(fifth, true)).toContain('House 5 covers pleasure, play, and what you make for its own sake.');
+  });
+
+  it('reads the tenth house as school, never a career', () => {
+    const tenth = { kind: 'house', house: 10 } as const;
+    expect(markup(tenth, false)).toContain('House 10 covers career, reputation');
+    expect(markup(tenth, true)).toContain('House 10 covers school, goals, and what you want to be known for.');
+    expect(markup(tenth, true)).not.toMatch(/career|reputation/u);
+    // The translated pages show the planet's English house line.
+    const neptune = { kind: 'body', body: 'Neptune' } as const;
+    expect(markup(neptune, false, 'es')).toContain('The career refuses to stay literal');
+    expect(markup(neptune, true, 'es')).toContain('Your Neptune is in the tenth house: school, goals, and what you want to be known for.');
+    expect(markup(neptune, true, 'es')).not.toMatch(/career/u);
+  });
+
+  it('reads Venus fused to Mars as taste and drive, not attraction', () => {
+    const pair = { kind: 'aspect', a: 'Venus', b: 'Mars', type: 'conjunction' } as const;
+    expect(markup(pair, false)).toContain('the charm has momentum');
+    expect(markup(pair, true)).not.toMatch(/charm|appetite|wanting/iu);
+    expect(markup(pair, true)).toContain('What you enjoy and what you go after move together');
+  });
+});
